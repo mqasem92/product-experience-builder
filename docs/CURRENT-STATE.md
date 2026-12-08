@@ -1,7 +1,7 @@
 # Current state (read first)
 
 One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SOLUTION-GUIDE.md](SOLUTION-GUIDE.md)
-(architecture and capabilities). History: docs/ROADMAP.md. Migration: docs/MIGRATION.md. Updated 2026-12-08.
+(architecture and capabilities). History: docs/ROADMAP.md. Migration: docs/MIGRATION.md. Updated 2026-12-09 (C3 accepted).
 
 ## Session handover (2026-12-08)
 - **Where we are:** Guide Composition C1–C2.3 accepted. **W1 Development & Validation Efficiency complete (accepted
@@ -10,17 +10,26 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
   `factory-author` agent, automatic subagent usage). Measured: a guide `--check` with nothing changed 64 → 5.7 s, a
   content edit 65 → 8.9 s, a composed `--check` 77 → 4.6 s, an unchanged browser check 32–179 s → under 1 s, browser
   validation of the C2.3 outputs 10.9 min → 2.7 min, author evidence for 4 visits 210 → 29 KB (docs/VALIDATION-BASELINE.md).
-  **Pending verification:** the actual AI token savings, measured from the SubagentStop hook data during the next real
-  authoring task (no regeneration for benchmarking). Latest commit: see `git log -1` on `main` (pushed to
+  W1's token savings were measured in C3 (docs/VALIDATION-BASELINE.md "C3 measurements"). Latest commit: see `git log -1` on `main` (pushed to
   https://github.com/mqasem92/infa-demo-factory).
 - **Strategic direction (DECISIONS.md D-S1):** every recording, reference, demo and guide in this workspace is a
   development test asset. Build a reliable, intelligent, efficient, portable Factory Engine first (clean installation
   without recordings, references or outputs); the production library comes later, across several products. Improve
   reusable intelligence instead of correcting outputs; natural-language refinement over Studio editing. Guide Studio
   deferred indefinitely; Demo Studio kept, not prioritized.
-- **Next milestone: C3 — Guide Contextualization & Personalization** (docs/ROADMAP.md W2, docs/GUIDE-COMPOSITION-PLAN.md);
-  start with an assessment, no implementation before approval. Its first authoring task is the first real measurement
-  of W1's AI token savings (`factory.js metrics`). Later, by the user's choice: C4, G3.1b, W3
+- **C3 — Guide Contextualization & Personalization: accepted 2026-12-09** (D-G5,
+  COMPOSITION.md 7, SOLUTION-GUIDE 5.9b). One business context per guide (`<output>/_internal/context/context.json`):
+  assets with stable ids map baseline values to context values; the Factory derives the overlay map and the derived
+  learner layer and re-validates every task on its personalized screens. References are never changed. Review outputs:
+  generic `outputs/guides/general/domain-and-policy-shared-context/guide.html` (Twin Pines Insurance) and customer
+  `outputs/guides/riyadh-municipality/glossary-and-policy-foundations/guide.html` (building permits; profile
+  `customers/riyadh-municipality/customer.json`); reports in each `_internal/context/report.md`. Review refinement (2026-12-09): business content is generated from asset
+  type and field semantics (`factory/intel/BUSINESS-CONTENT.md`, `business-content.js`), and both contexts were revised. Efficiency (2026-12-09, approved proposals 1–2): `guide compose build <dir> --check --fast`
+  runs the context-level checks in under a second for authoring iterations; per-screen learner cache keys re-derive only
+  the screens a changed value can reach (a one-value change: full check 11 s instead of about 140 s). **C3 accepted
+  2026-12-09.** Next: a comprehensive customer guide generation test (real-world content quality, scalability and
+  performance); then **Shared Intent & Discovery Intelligence** (assessment first), then **C4 Guide
+  Output Refinement & Management**. Later, by the user's choice: G3.1b, W3
   architecture inventory and capability catalog, W4 Presales Demo reassessment (fresh recordings from the user; no
   deletion before a reviewed dependency audit), W5 Knowledge Engine, W6 storage and portability.
 - **W1 limitations and deferred optimizations:** ROADMAP W1 "Deferred" (cache storage growth, Demo Reference
@@ -128,7 +137,10 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
     `cdgc-create-domain` (fc81375ee754), `cdgc-create-policy` (6dfe56afd8f2) and
     `outputs/guides/general/glossary-domain-and-governance-policy/guide.html` ("Structure and Govern Business Data").
     The other references keep pre-C2.3 content (they validate; warnings show what a regeneration would improve).
-  - **Not started:** C3 contextualization and personalization, C4 lifecycle, refinement, quality and integration.
+  - **C3 (business context and personalization): accepted 2026-12-09** (D-G5; docs/GUIDE-COMPOSITION-PLAN.md "C3 design").
+    `guide compose context <dir>` writes the context pack; `guide compose build` applies and validates the context.
+    The Riyadh plan was revised to Sign-in → Domain → Policy (Business Term reported missing; legacy pin not repaired).
+  - **Not started:** C4 lifecycle, refinement, quality and integration.
     G3.1b pending; G4 Guide Studio deferred indefinitely (D-S1).
   - Guides are an independent path: no dependency on the customer demo workflow.
 - **W1 Round 1, E1 + E2 (accepted 2026-12-08):** run telemetry (`factory/metrics.js`, `factory.js metrics`,
@@ -183,7 +195,7 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 | Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…" [--steps a..b]` / `--apply` · `library meta [--check]` · `library uses <path>` |
 | Guide tasks (G3) | `guide discover <recording> [--private-check [--fix] | --steps a-b | --apply]` → AI (`intel/TASKS.md`) · `guide tasks ["<words>"]` · `guide new --task "<words>" [--id x]` |
 | Guide Reference | `guide brief <id>` → AI (`intel/GUIDING.md`) → `guide build <id> [--check] [--update-source]` → `references/guides/<id>/guide.html` |
-| Guide composition (C1–C2) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` → AI `composition.json` → `guide compose build <…> [--check]` → `<…>/guide.html` |
+| Guide composition (C1–C3) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` (pins, pack.md, context pack) → AI `composition.json` + `context.json` (customer or several worlds) → `guide compose build <…> [--check [--fast]]` (`--fast`: context-level checks while authoring; the full check before delivery) → `<…>/guide.html` · `guide compose context <…>` rewrites the context pack |
 | Capture (optional) | `capture login` · `capture "<url>" --id x [--guide] [--reference]` → `inbox/demos/` (or `inbox/guides/`) |
 | Housekeeping | `tidy [--apply] [--clear-cache] [--originals]` (`--originals`: compress original HARs in `recordings/` and `archive/` only) |
 

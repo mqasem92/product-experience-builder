@@ -114,3 +114,53 @@ fingerprint test). The composed check gives identical output cold and warm and n
 **Not measured.** AI token savings (measured on the next real authoring task with the hook data; no regeneration for
 benchmarking); compose pack timing; Demo Reference generation and customer builds (not stamped; customer builds keep
 their M08 caching). Cold runs after a code change are as slow as before.
+
+## C3 measurements (2026-12-08, actual; first real authoring after W1)
+Two composed guides, three tasks each (Sign In → Glossary Domain → Governance Policy, 63 learner steps, 63 screens):
+`outputs/guides/general/domain-and-policy-shared-context` and `outputs/guides/riyadh-municipality/glossary-and-policy-foundations`.
+
+| Measure | Result |
+|---|---|
+| AI authoring of the business context, generic guide (one `factory-author`, Opus) | 6.0 min · 11 requests · peak context 81k tokens · 81k written to cache · 10k output · 764k processed in total (88 % cache reads) |
+| AI authoring, customer guide incl. public research and the customer profile | 8.3 min · 23 requests · peak context 99k · 99k written to cache · 18k output · 1.86M processed in total (94 % cache reads) |
+| Authoring input | context pack ≈ 11 KB + composition text copied from an accepted guide (no evidence, no screens, no reference regeneration) |
+| Comparison | W1 baseline: regenerating one reference cost about 100–140k tokens (per reference). A three-task context cost one author with an 81–99k peak context; no reference was re-authored |
+| `guide compose build --check`, context unchanged | **8 s** (both guides) |
+| Context-only change, engine unchanged | **52–78 s** (new personalized screens: learner screens and validation of each task again; evidence and signals reused). The C3 proposal estimated seconds; the measured cost is about a minute |
+| Same after a Factory code change | 86–211 s (cold: everything is invalidated by design) |
+| `guide compose build` (write) | 12–21 s |
+| `guide compose pack` / `context` | 3.2–3.4 s / 21 s cold, ≈ 4 s warm |
+| Browser suite, both guides in parallel | 157 s wall-clock (67 learner steps each, 26/26 journey checks, no issues); one guide alone 132 s |
+| Engine tests | `npm test`: 13 tests (8 for the context), under 1 s |
+
+**Not measured:** main-session tokens (only in Claude Code's own usage view). Optimization candidate (not done): a
+context change that touches only some tasks re-validates only those (already per reference); a persona or
+organization change touches every task.
+
+### C3 business-content revision (2026-12-08/09, actual)
+| Measure | Generic | Riyadh |
+|---|---|---|
+| Revision agent (Opus), wall time | 7.4 min | 6.7 min (in parallel) |
+| Values revised | 2 descriptions, 1 new policy asset, purposes, summary, 1 lead | 13 descriptions/definitions, 2 comments, purposes |
+| Requests · peak context · output | 17 · 71k · 5.9k | 15 · 75k · 11k |
+| Time inside `guide compose build --check` | 368 s of 445 s (3 runs: 170 s cold after an engine change, 139 s, 59 s) | 278 s of 400 s (2 runs: 137 s, 141 s) |
+| Phases of a context-changed check | learner screens 51–58 s · validate 62–76 s · context screen check 14–15 s · evidence and signals reused (1 s; 14–16 s once after the engine change) | same |
+| Final check / build (main session) | 61 s / 18 s | 43 s / 17 s |
+
+About three quarters of each agent's time was waiting for full re-validation of the personalized screens. Every context
+change re-derives all 63 screens (the screen cache key covers the whole map) and re-runs the learner validation, although
+a description change touches only the screens that show it. Improvement options: docs/ROADMAP.md W2 (C3 efficiency).
+
+### C3 efficiency: fast context tier and per-screen keys (2026-12-09, actual; telemetry `.metrics/runs.jsonl`)
+| Scenario (Riyadh customer guide, 3 tasks, 63 screens) | Before | After |
+|---|---|---|
+| Context error caught (`--check --fast`, weak description) | after a full check (about 140 s) | 0.27 s |
+| Fast context check, passing | — | 0.23 s (generic) · 0.29 s (Riyadh) |
+| Full `--check` after one description changed | 137–141 s (learner screens 51–58 s, validate 62–76 s) | **11 s** (learner screens 1.7 s, validate 1.5 s) |
+| Full `--check`, nothing changed | 6 s | 6 s |
+| Full `--check` after a Factory code change (cold) | 86–211 s | 106–148 s (unchanged: backlog item) |
+
+Reliability: both guides rebuilt after the change are byte-identical to the builds made before it; the accepted C2.3
+composed guide and the cdgc-create-policy reference pass their checks; tests cover the key (scoped, unscoped, elements,
+private maps, encoded text, chained maps, no occurrence test). A first version that decoded every screen for the
+occurrence test cost 46 s per run; occurrence is now memoized per screen.

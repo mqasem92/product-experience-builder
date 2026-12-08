@@ -3,7 +3,7 @@ name: interactive-guide
 description: Plan a standalone interactive guide from existing Guide References (one or several tasks, generic or for a customer). Use when the user asks for an interactive guide, tutorial or training covering tasks or a learning objective, e.g. "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a Data Governance Policy". Not for new Guide References from recordings (demo-library / guide new) or customer demos (customer-demo).
 ---
 
-# Interactive guide (composition C1–C2: plan, coverage, composed build)
+# Interactive guide (composition C1–C3: plan, coverage, composed build, business context)
 
 The interactive-guide path is independent of customer demos. Follow `factory/guides/COMPOSITION.md` exactly. The plan is
 docs/GUIDE-COMPOSITION-PLAN.md.
@@ -28,7 +28,14 @@ docs/GUIDE-COMPOSITION-PLAN.md.
 6. **After the answer,** write `approval` with the revisions `check` printed. Then run
    `node factory/factory.js guide compose pack <folder>`. It verifies and pins each reference and writes `pack.md`. A
    refused reference (sources not reproducible) is reported to the user. Never re-pin a reference or work around a refusal.
-7. **Write the connecting text** (COMPOSITION.md 6). One `factory-author` subagent (Opus) writes
+7. **Write the connecting text and the business context** (COMPOSITION.md 6 and 7). One `factory-author` subagent (Opus) writes
+   both in one run:
+   - `_internal/context/context.json` from `_internal/context/context-pack.md`. It is required for a customer guide
+     and for tasks from several recording worlds. A generic guide whose tasks share one coherent recording world needs
+     none (no AI work).
+   - For a customer: reuse `customers/<slug>/customer.json` (shared with demos). Research and write it only when it is
+     missing, older than about 90 days, missing facts, or the user asks for a refresh.
+   - The subagent also writes
    `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case, concise and freely rephrased where clearer (`factory/intel/WRITING.md` "Intelligent rephrasing"; the build lists restated titles: include them in the report),
    the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
 8. **Build** with `node factory/factory.js guide compose build <folder>`. It writes `<folder>/guide.html`.
@@ -38,8 +45,12 @@ docs/GUIDE-COMPOSITION-PLAN.md.
    - the prerequisites included and left out;
    - the missing coverage.
 
-   Then say that customer contextualization and personalization (C3) are not available yet: a customer plan builds with
-   the references' own sample values.
+   - with a context: the scenario, the main assets and the limits from `_internal/context/report.md`.
+
+   For a context-only change later, edit `context.json`, iterate `--check --fast` (context level, about a second),
+   then run the full `--check` once. Evidence, signals and every screen the change cannot reach are reused.
+   Do not change Factory code while authoring subagents run: it invalidates their incremental checks (cold runs).
+   Brief context authors to iterate `--check --fast` and finish with one full `--check`.
 
 Never change Guide References, recordings or demos. Never write `approval` without the user's answer.
 

@@ -18,7 +18,8 @@ Working method (it keeps the context small; the content standards are unchanged)
    stays the source of truth for screens, elements and interactions.
 4. Write only the files the task names. Keep ids, order and targets stable unless the task requires a change.
 5. Iterate the named check (a build with `--check`: it writes nothing and is incremental, so repeated runs are fast)
-   until it passes. Fix the causes of its errors and warnings in your files; never weaken or bypass a check.
+   until it passes. Where the caller names a fast tier (`--check --fast`), iterate that first and finish with one
+   full `--check`. Fix the causes of its errors and warnings in your files; never weaken or bypass a check.
 6. Do not run browser checks (`factory.js check`), regenerate other references or outputs, call live services, or
    change Factory code. These are the main session's decisions.
 

@@ -1,7 +1,7 @@
 # Guide Composition & Personalization plan (C1–C4)
 
 Approved 2026-12-08, with the user's refinements. Each phase is accepted before the next starts. **C1, C2 and C2.1 accepted 2026-12-08. C2.2 (Coach template redesign) accepted
-2026-12-08. C2.3 (educational intelligence) accepted 2026-12-08. Next phases per docs/ROADMAP.md W2. C3, C4 and G4 have not started.**
+2026-12-08. C2.3 (educational intelligence) accepted 2026-12-08. C3 (business context) built 2026-12-08, awaiting review (D-G5). C4 and G4 have not started.**
 
 ## Goal
 Users request a standalone interactive guide in natural language, built from one or several existing Guide References.
@@ -62,3 +62,13 @@ Out of scope: Studio guide mode (G4), Learning Paths, Presales Deep Dive, assess
   evidence reproducible on this computer. It then writes `_internal/compose/pins.json` and `pack.md`. A reference whose
   sources can't be verified is refused, never re-pinned.
 - **Dependencies:** `library uses <reference>` lists guide outputs that pin it.
+
+## C3 design (built 2026-12-08, awaiting review; D-G5)
+- **Standard:** COMPOSITION.md 7. **Code:** `factory/guides/context.js`; hooks in `build-guide.js prepare({ overlay })`,
+  `intel/guide.js` (option labels read through the maps; examples in the private-data check), `guides/build-composed.js`
+  and `guides/compose.js` (`pack` and `context` write `_internal/context/context-pack.md`). Tests: `factory/test/context.test.js`.
+- **Flow:** plan and approval (C1) → pack (pins + context pack) → one `factory-author` writes `context.json` (and adapts
+  `composition.json`) → `guide compose build --check` → build → `factory.js check`.
+- **Outputs (test assets):** generic `outputs/guides/general/domain-and-policy-shared-context` (Twin Pines Insurance;
+  base world kept, the Domain task rebound) and customer `outputs/guides/riyadh-municipality/glossary-and-policy-foundations`
+  (building permits scenario; 17 assets). Measurements: docs/VALIDATION-BASELINE.md "C3 measurements".

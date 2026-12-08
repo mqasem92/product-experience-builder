@@ -25,10 +25,9 @@ const { execFileSync } = require('child_process');
 const PATHS = require('../paths.js'), T = require('../customer/text.js'), A = require('./anchors.js'), CM = require('./common.js'), R = require('../capture/render.js'), MEMO = require('../memo.js');
 
 const SCREENS_VERSION = '2';   // the screen derivation below (stages, maps, private data attributes)
-// the replacement engine (customer/text.js: text attributes, element field values) of the learner screens. Kept out of
+// The text engine (customer/text.js) is part of the learner-screen key (finalScreenKey, by its source), but kept out of
 // the source-stage key: re-deriving identical source screens can still change their gzip bytes (another zlib), and the
 // evidence fingerprint hashes those bytes, so a pinned guide would stop without any content change.
-const ENGINE_VERSION = '2';
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const readJSON = (f, what) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error('cannot read ' + (what || path.relative(process.cwd(), f)) + ': ' + e.message); } };
 const run = (script, a) => { try { return execFileSync(process.execPath, [path.join(__dirname, '..', script), ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch (e) { throw new Error(((e.stdout || '') + (e.stderr || '')).toString().trim()); } };
@@ -107,14 +106,16 @@ function screens(ctx, out, stage) {
   const S = path.join(out, '_internal'); fs.mkdirSync(path.join(S, 'previews'), { recursive: true });
   fs.writeFileSync(path.join(S, 'flow.json'), JSON.stringify({ ...ctx.recFlow, id: ctx.flowId, steps: ctx.steps.map((s, k) => ({ ...s, order: k })), sliced_from: { recording: ctx.src.recording, steps: [ctx.from, ctx.to] } }, null, 1));
   fs.writeFileSync(path.join(S, 'captures-manifest.json'), JSON.stringify({ ...ctx.recMan, captures: ctx.recMan.captures.filter(c => ctx.nodes.includes(c.node_key)) }, null, 1));
-  const CACHE = PATHS.cache('guide-screens'), mapKey = sha(JSON.stringify(use.map(m => ({ file: m.file, private: !!m.private, map: m.map }))) + SCREENS_VERSION + (stage === 'final' ? '/engine' + ENGINE_VERSION : ''));
+  const CACHE = PATHS.cache('guide-screens'), mapKey = sha(JSON.stringify(use.map(m => ({ file: m.file, private: !!m.private, map: m.map }))) + SCREENS_VERSION);   // source stage (the final stage keys per screen)
   fs.mkdirSync(CACHE, { recursive: true });
   const hits = {}, problems = [];
   const add = h => Object.entries(h).forEach(([k, v]) => { hits[k] = (hits[k] || 0) + v; });
   for (const n of ctx.nodes) {
     const file = path.join(ctx.recDir, 'previews', n + '.html');
     if (!fs.existsSync(file)) throw new Error('recording screen missing: ' + n);
-    const key = sha(mapKey + sha(fs.readFileSync(file))), cached = path.join(CACHE, key + '.html'), meta = path.join(CACHE, key + '.json');
+    const bytes = fs.readFileSync(file);
+    const sSha = sha(bytes), occ = stage === 'final' ? screenOccurs(use, n, () => T.readCapture(file).html, path.join(CACHE, 'occurs-' + sha(sSha + TEXT_ENGINE) + '.json')) : null;
+    const key = stage === 'final' ? finalScreenKey(use, n, sSha, occ) : sha(mapKey + sSha), cached = path.join(CACHE, key + '.html'), meta = path.join(CACHE, key + '.json');
     if (!(fs.existsSync(cached) && fs.existsSync(meta))) {
       const own = {}, ownProblems = [];
       let { page, html } = T.readCapture(file);
@@ -134,6 +135,45 @@ function screens(ctx, out, stage) {
   }
   return { dir: out, hits, problems };
 }
+// C3: a learner screen's cache key holds only what can change that screen:
+// - the map entries that apply to it: an entity listing the screen; an entity without a screen list only when its text
+//   can occur there (in the decoded screen, or in a replacement output of any map, since maps chain); its element
+//   texts; the e-mail setting;
+// - a private map's entities in full (its data-attribute replacement ignores screen lists);
+// - the screen's bytes, the derivation version and the text engine's own source (any change to customer/text.js
+//   re-derives every learner screen).
+// Occurrence is a necessary condition for any replacement (exact or whole-word, on decoded text and attribute values),
+// so leaving out an entry whose text occurs nowhere cannot change the result. Without an occurrence test every
+// unscoped entry counts. The source stage keeps its whole-map key: its bytes feed the pinned evidence.
+const TEXT_ENGINE = sha(fs.readFileSync(require.resolve('../customer/text.js'), 'utf8'));
+// occurs(text): can this text occur on the screen? True when it is in a replacement output of any map (maps chain) or
+// in the decoded screen. Screen results are memoized per screen bytes and text engine (memoFile), so the screen is only
+// decoded for a text it has not been asked about before.
+function screenOccurs(use, node, getHtml, memoFile) {
+  const outs = [];
+  for (const m of use) { const map = m.map || {}; if (map.email) outs.push(map.email);
+    for (const e of map.entities || []) if (e.to !== undefined) outs.push(String(e.to));
+    for (const e of map.elements || []) if (e.node_key === node) outs.push(String(e.to !== undefined ? e.to : ''), String(e.text || '')); }
+  const out = outs.join(String.fromCharCode(10)), own = Object.prototype.hasOwnProperty;
+  let memo = Object.create(null), dirty = false, text = null;
+  if (memoFile && fs.existsSync(memoFile)) try { Object.assign(memo, JSON.parse(fs.readFileSync(memoFile, 'utf8'))); } catch (e) { memo = Object.create(null); }
+  const occurs = from => {
+    if (out.includes(from)) return true;
+    if (own.call(memo, from)) return memo[from] === 1;
+    if (text === null) { const h = getHtml(); text = T.decode(h) + String.fromCharCode(10) + h; }
+    const r = text.includes(from); memo[from] = r ? 1 : 0; dirty = true; return r;
+  };
+  occurs.save = () => { if (dirty && memoFile) { fs.writeFileSync(memoFile, JSON.stringify(memo)); dirty = false; } };
+  return occurs;
+}
+function screenMapPart(m, node, occurs) {
+  const map = m.map || {}, can = e => !occurs || !e.from || occurs(e.from);
+  return { file: m.file, private: !!m.private, email: map.email || null,
+    entities: m.private ? (map.entities || []) : (map.entities || []).filter(e => e.screens ? e.screens.includes(node) : can(e)),
+    elements: (map.elements || []).filter(e => e.node_key === node) };
+}
+// occurs: screenOccurs(...) of this screen, or omitted (every unscoped entry counts)
+const finalScreenKey = (use, node, screenSha, occurs) => { const k = sha('final|' + SCREENS_VERSION + '|' + TEXT_ENGINE + '|' + screenSha + '|' + JSON.stringify(use.map(m => screenMapPart(m, node, occurs)))); if (occurs && occurs.save) occurs.save(); return k; };
 const screenHtml = (dir, node) => T.readCapture(path.join(dir, '_internal', 'previews', node + '.html')).html;
 
 // identity of a screens folder (sliced flow, manifest and every screen file): the input of evidence and signals
@@ -565,7 +605,9 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     if (c.kind && !['text', 'option', 'setting', 'display'].includes(c.kind)) E(name + ': kind must be text, option, setting or display');
     if (c.kind === 'setting' && x) { const a = an(x.node, x.click); if (!a || !a.found) E(name + ': the control of ' + c.step + ' is not on its screen'); else res.checks.push('control'); }
     if (c.kind === 'option') {
-      const a = x && an(x.node, x.click), sa = x && V[x.s.visit].anchor, list = (a && a.list) || (sa && sa.list);
+      const a = x && an(x.node, x.click), sa = x && V[x.s.visit].anchor, list0 = (a && a.list) || (sa && sa.list);
+      // C3: the evidence lists the recorded option labels; a guide context shows them under their context names
+      const list = list0 && ctx.overlay ? { ...list0, options: list0.options.map(o => ({ ...o, label: ctx.overlay.translate(o.label) })) } : list0;
       // an option row names its value exactly, first ("Data Steward (2)"), or as whole words after a state or an
       // avatar prefix ("Selected Data Set", "JL Jordan Lee"); the closest match wins
       const optOf = os => { const v0 = norm(value), w = new RegExp('(^|[^\\p{L}\\p{N}_])' + v0.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}_])', 'u');
@@ -635,7 +677,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const dv = [...new Set(disp.flatMap(h => h.v))].sort((a, b) => a - b);
     if (replaced && dv.length && !reportedChoice.has(norm(e.from))) E('sample content: "' + String(e.from).slice(0, 50) + '" (recording world: "' + String(e.to).slice(0, 50) + '") is replaced on some screens but still displayed on visit(s) ' + dv.join(', ') + ' (' + where(disp) + '): map every place it is shown (content-map.json)');
     else if ((un.length || dv.length) && !reportedChoice.has(norm(e.from))) W('sample content: "' + String(e.from).slice(0, 50) + '" (recording world: "' + String(e.to).slice(0, 50) + '") is still shown on visit(s) ' + [...new Set([...un, ...dv])].sort((a, b) => a - b).join(', ') + (dv.length ? ' (' + where(disp) + ')' : '') + ' (map it, or add it to the world\'s keep list)');
-    if (diff.length) W('sample content: "' + String(e.from).slice(0, 50) + '" is shown differently from the recording world ("' + String(e.to).slice(0, 50) + '") on visit(s) ' + [...new Set(diff)].join(', '));
+    if (diff.length && !ctx.overlay) W('sample content: "' + String(e.from).slice(0, 50) + '" is shown differently from the recording world ("' + String(e.to).slice(0, 50) + '") on visit(s) ' + [...new Set(diff)].join(', '));
   }
   {
     const known = new Set([...(W0 ? W0.entities.flatMap(e => [e.from, e.to]) : []), ...ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])), ...(W0 ? W0.keep.map(k => k.text) : [])].filter(Boolean).map(norm));
@@ -683,7 +725,8 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   // the learner hears about the product, never about how the guide was made (GUIDING.md 5a)
   const process = [...texts, ...(T0.achieved || []), T0.outcome].filter(Boolean).map(String).filter(t => PROCESS.test(t));
   for (const t of process) E('learner text mentions the recording or the authoring process ("' + t.match(PROCESS)[0] + '"): teach the product instead (GUIDING.md 5a)');
-  for (const p of privates) if (all.includes(p)) E('learner text contains private data replaced on the screens: "' + p + '"');
+  const exAll = learner.flatMap(x => examplesOf(x.g)).join(' | ');   // examples are learner text too (C2.3 gap, closed in C3)
+  for (const p of privates) if (all.includes(p) || exAll.includes(p)) E('learner text contains private data replaced on the screens: "' + p + '"');
   for (const w of require('./writing.js').referenceWarnings(story, guide)) W(w);   // naming standard (WRITING.md): warnings
   // 8. semantic instruction (C2.3): every bold label of an instruction is classified from the evidence, not from the
   // wording: the control the learner acts on or checks (target), a sample value, or another native UI label. The Coach
@@ -745,7 +788,7 @@ function report(ctx, ev, sig, v, story) {
   return L.join('\n') + '\n';
 }
 
-module.exports = { loadSource, screens, evidence, pinEvidence, signals, brief, validate, report, privateNames, SCREENS_VERSION };
+module.exports = { finalScreenKey, screenOccurs, loadSource, screens, evidence, pinEvidence, signals, brief, validate, report, privateNames, SCREENS_VERSION };
 
 // ---- CLI: brief ----
 if (require.main === module) (async () => {

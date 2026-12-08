@@ -17,7 +17,7 @@
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../paths.js'), L = require('../library.js'), COMPOSE = require('./compose.js'), WR = require('../intel/writing.js');
-const { prepare } = require('../build-guide.js'), M = require('../metrics.js');
+const { prepare } = require('../build-guide.js'), M = require('../metrics.js'), CX = require('./context.js');
 const PACK = require('../capture/pack.js'), REACH = require('../capture/reach.js'), B = require('../build-demo.js'), { assembleDemo } = require('../player/assemble.js');
 
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -53,8 +53,9 @@ function checkComposition(c, seq) {
 }
 
 (async () => {
-  const a = process.argv.slice(2), check = a.includes('--check'), arg = a.find(x => !x.startsWith('--'));
-  if (!arg) die('usage: build-composed.js <outputs/guides/<owner>/<guide>> [--check]');
+  const a = process.argv.slice(2), check = a.includes('--check'), fast = a.includes('--fast'), arg = a.find(x => !x.startsWith('--'));
+  if (!arg) die('usage: build-composed.js <outputs/guides/<owner>/<guide>> [--check [--fast]]');
+  if (fast && !check) die('--fast is a check (--check --fast): a build always runs the full validation');
   const dir = path.resolve(arg), C = path.join(dir, '_internal', 'compose');
 
   // 1. approved plan, its pins, and references unchanged since pinning
@@ -71,18 +72,58 @@ function checkComposition(c, seq) {
   }
   const comp = readJSON(path.join(C, 'composition.json')), cE = checkComposition(comp, seq);
   if (cE.length) die('composition.json:\n- ' + cE.join('\n- '));
+  // C3: the guide's shared business context (COMPOSITION.md 7). A customer guide needs one; a generic guide without one
+  // keeps its references' baseline worlds (one coherent recording world needs no context).
+  const ctxJ = CX.load(dir), refs = v.seq.map(s => s.x);
+  if (!ctxJ && v.cust) die('a customer guide needs its business context: write _internal/context/context.json (COMPOSITION.md 7; input: factory.js guide compose context ' + PATHS.store(dir) + ')');
+  const cxW = [];
+  if (!ctxJ && v.recs.length > 1) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
+  if (ctxJ) { const r = CX.check(ctxJ, refs, v); if (r.E.length) die('context.json:\n- ' + r.E.join('\n- ') + (r.W.length ? '\nWarnings:\n- ' + r.W.join('\n- ') : '')); cxW.push(...r.W); }
+  // C3 fast context tier: everything that needs no screens (schema, identities, business content, typed lengths,
+  // private-data resemblance, the derived learner text, task leads) runs first, in seconds. Its errors stop here, before
+  // the per-task screen validation. --check --fast stops after this tier (authoring iterations); a full --check and
+  // every build always continue with the complete validation on the personalized screens.
+  const derived = new Map();
+  if (ctxJ) {
+    const E = [], W = [], org = String(ctxJ.scenario.organization || '').toLowerCase().trim();
+    for (const p of pins.pins) { const d = M.time('context derivation', () => CX.derive(ctxJ, p.reference)); derived.set(p.reference, d);
+      const t = M.time('context text check', () => CX.textCheck(ctxJ, { ref: p.reference, recording: p.recording, d }, v.cust)); E.push(...t.E); W.push(...t.W); }
+    // the organization frames the scenario (decision 3); asset names stay in the steps
+    for (const t of ctxJ.tasks || []) { const hits = WR.sampleHits(t.lead, CX.pairs(ctxJ).map(p => p.to).filter(x => String(x).toLowerCase().trim() !== org)); if (hits.length) W.push('tasks lead (' + t.reference + ') names sample values (' + hits.join(', ') + '): frame the scenario; examples stay in the steps'); }
+    cxW.push(...W);
+    if (E.length) die('guide context (fast tier; the screens were not validated yet):\n- ' + E.join('\n- ') + (cxW.length ? '\nWarnings:\n- ' + cxW.join('\n- ') : ''));
+    if (fast) {
+      if (cxW.length) console.log('Warnings:\n- ' + cxW.join('\n- '));
+      console.log('Fast context check passed: ' + ctxJ.scenario.organization + ' · ' + (ctxJ.assets || []).length + ' assets · ' + [...derived.values()].reduce((k, d) => k + d.pairs.length, 0) + ' value bindings. Context level only: the personalized screens were not validated; run the full --check before delivery.');
+      return;
+    }
+  } else if (fast) die('--fast checks a guide context: this guide has no _internal/context/context.json');
 
   // 2. every reference validated as in its own build (read-only)
   const segs = [];
   for (const p of pins.pins) {
     process.stdout.write('Validating ' + p.reference + ' … ');
     let r;
-    try { r = await M.time('reference validation', () => prepare(PATHS.resolveStored(p.reference), { check: true }, () => {})); }
+    const d = ctxJ ? derived.get(p.reference) : null;
+    try { r = await M.time('reference validation', () => prepare(PATHS.resolveStored(p.reference), { check: true, overlay: d }, () => {})); }
     catch (e) { console.log('refused'); die(p.reference + ': ' + (e.plain ? e.message : e.stack || e.message) + '\nNothing was built; the reference is unchanged.'); }
     if (r.ctx.src.evidence_fingerprint !== p.evidence_fingerprint) { console.log('refused'); die(p.reference + ': its evidence ' + r.ctx.src.evidence_fingerprint + ' differs from the pinned ' + p.evidence_fingerprint + '. Nothing was built.'); }
     const n = r.GD.steps.length;
     console.log('valid · ' + n + ' learner steps · ' + r.inp.chapters.length + ' chapters' + (r.reused ? ' (validation reused: unchanged since it passed)' : ''));
-    segs.push({ ref: p.reference, ...r });
+    segs.push({ ref: p.reference, recording: p.recording, d, ...r });
+  }
+  // C3 guide-level checks: one identity per asset across the tasks, no baseline value left on the learner screens or in
+  // the learner text, every displayed baseline value bound, kept or part of the base world
+  let cxRes = null;
+  if (ctxJ) {
+    const E = [], W = [];
+    const b = CX.bindCheck(ctxJ, segs); E.push(...b.E); W.push(...b.W);
+    // the text checks and task leads ran in the fast tier (their warnings are in cxW)
+    for (const s of segs) { const a = M.time('context screen check', () => CX.screenCheck(ctxJ, s, v.cust)); s.shown = a.shown; E.push(...a.E); W.push(...a.W); }
+    cxRes = { E, W: [...cxW, ...W] };
+    if (E.length) die('guide context:\n- ' + E.join('\n- ') + (cxRes.W.length ? '\nWarnings:\n- ' + cxRes.W.join('\n- ') : ''));
+    const n = segs.reduce((k, s) => k + s.d.pairs.length, 0), subs = segs.reduce((k, s) => k + s.d.subs.length, 0), rw = segs.reduce((k, s) => k + s.d.rewrites.length, 0);
+    console.log('Context: ' + ctxJ.scenario.organization + ' · ' + (ctxJ.assets || []).length + ' assets · ' + n + ' value bindings across ' + segs.length + ' tasks · ' + subs + ' learner-text substitutions · ' + rw + ' rewrites (each task re-validated on its personalized screens)');
   }
 
   // 2b. titles the composition sets: Title Case, concise, one per chapter (WRITING.md). Intelligent rephrasing is allowed
@@ -135,7 +176,7 @@ function checkComposition(c, seq) {
     const introStory = s.v.learner.find(x => x.role === 'intro');
     tasks.push({
       title: comp.tasks[t].title, product: T0.product || '', goal: T0.goal || '', minutes: T0.minutes || 0, outcome: T0.outcome || '', achieved: T0.achieved || [],
-      lead: introStory ? [].concat(introStory.s.narration || []).join(' ') : '', transition: t ? comp.transitions[t - 1].text : '',
+      lead: ((ctxJ && (ctxJ.tasks || []).find(x => String(x.reference).replace(/\/$/, '') === s.ref)) || {}).lead || (introStory ? [].concat(introStory.s.narration || []).join(' ') : ''), transition: t ? comp.transitions[t - 1].text : '',
       chapters: [ch0, chapters.length - 1], reference: s.ref,
     });
     // the guide's introduction (task 1) or this task's transition card stands on the reference's opening screen
@@ -155,7 +196,8 @@ function checkComposition(c, seq) {
     '\nTasks: ' + tasks.map((t, k) => (k + 1) + '. ' + t.title + ' (' + (t.chapters[1] - t.chapters[0] + 1) + ' chapters)').join(' → ') +
     (v.recs.length > 1 ? '\nRecordings: ' + v.recs.join(', ') + ' (joined by transition cards; no captured navigation between them is claimed)' : ''));
   if (tN.length) console.log('Restated titles (check that each keeps its meaning and scope):\n- ' + tN.join('\n- '));
-  if (tW.length) console.log('Warnings:\n- ' + tW.join('\n- '));
+  const allW = [...tW, ...(cxRes ? cxRes.W : cxW)];
+  if (allW.length) console.log('Warnings:\n- ' + allW.join('\n- '));
   if (check) { console.log('Check passed (nothing written).'); return; }
 
   // 4. guide.html: the shared player, the Coach and the guide runtime, as for a Guide Reference
@@ -171,6 +213,8 @@ function checkComposition(c, seq) {
   M.phase('assemble and write', Date.now() - tw);
   fs.writeFileSync(path.join(C, 'build.json'), JSON.stringify({ schema_name: 'guide-composed-build', schema_version: '1', built_at: new Date().toISOString(),
     references: pins.pins.map(p => ({ reference: p.reference, revision: p.revision, evidence_fingerprint: p.evidence_fingerprint })),
+    context: ctxJ ? { organization: ctxJ.scenario.organization, assets: (ctxJ.assets || []).length, customer: ctxJ.customer || null, base: ctxJ.base || null } : null,
     tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens }, null, 2) + '\n');
+  if (ctxJ) { fs.writeFileSync(path.join(CX.dirOf(dir), 'report.md'), CX.reportText(ctxJ, v, segs, cxRes)); console.log('Context report: ' + PATHS.store(path.join(CX.dirOf(dir), 'report.md'))); }
   console.log('Guide written: ' + PATHS.store(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB)');
 })().catch(e => die(e.stack || e.message));

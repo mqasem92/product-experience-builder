@@ -215,8 +215,9 @@ Earlier detail: M01 delivered: five engine bugs fixed (RC1–RC5), CSS mojibake 
 | G1.5 | Reusable Guide References and lifecycle folders (`inbox/ recordings/ references/ outputs/` × `demos/ guides/`), `factory/paths.js`, one-time verified migration, housekeeping audit (docs/GUIDE-REFERENCES-AND-LAYOUT-PLAN.md, D-G3) | **Complete (accepted 2026-12-07).** Cleanup: about 7.4 GB reclaimed |
 | G2 | Guide intelligence: anchor intelligence (`intel/anchors.js`), signals, brief and validation (`intel/guide.js`), `GUIDING.md`, the Create Business Term Guide Reference regenerated (docs/G2-GUIDE-INTELLIGENCE-REPORT.md) | **Complete (accepted 2026-12-07, after visual and functional review).** Refinements: structured learning insights, explicit preselected choices, comfortable scroll positioning. G3 not started; checkpoint docs/G3-CHECKPOINT.md |
 | C1–C2.3 | Guide composition: request, selection and coverage (C1), composed build (C2), guide intelligence (C2.1), unified production Coach (C2.2), educational intelligence (C2.3) (docs/GUIDE-COMPOSITION-PLAN.md) | **Complete (all accepted 2026-12-08)** |
-| C3 | Contextualization and personalization (customer and shared business context) | Not started |
-| C4 | Guide lifecycle, natural-language refinement, quality and integration | Not started |
+| C3 | Contextualization and personalization (customer and shared business context), business content intelligence, fast context checks | **Complete (accepted 2026-12-09)** (D-G5) |
+| SI | Shared Intent & Discovery Intelligence (the next milestone after C3, before C4; scope to be assessed) | Not started |
+| C4 | Guide Output Refinement & Management | Not started |
 | G3.1b | Reference independence (Guide References rebuild without their recording) | Pending (deferred) |
 | G4 | Guide Studio | **Deferred indefinitely** (decision D-S1) |
 
@@ -241,8 +242,8 @@ prioritized. No workstream starts without the user's go-ahead.
 - **E4 (accepted 2026-12-08):** `factory-author` agent, `factory.js evidence --visits/--find`, `guide refine --steps`
   brief, refinement reading list in GUIDING.md, automatic subagent usage (SubagentStop hook). Token savings: measured on
   the next real authoring task. Measurements: docs/VALIDATION-BASELINE.md "W1 Round 2 results".
-- **Pending verification:** actual AI token savings, from the SubagentStop hook data on the next real authoring task
-  (C3); no regeneration for benchmarking.
+- **Token measurement done in C3** (docs/VALIDATION-BASELINE.md "C3 measurements"): a three-task context cost one
+  author with an 81–99k peak context; no reference was re-authored.
 - **Deferred (limitations and optimization opportunities; each needs the user's decision):**
   - **Cache storage:** `.cache/` (render cache, memo) grows; old entries stay after a code change until `tidy
     --clear-cache` (6.2 GB measured, mostly render results). Possible: age- or size-based pruning.
@@ -268,7 +269,16 @@ prioritized. No workstream starts without the user's go-ahead.
 - **Known limitations:** no timing or token telemetry exists yet; session totals were unavailable in the baseline.
 
 ### W2 Remaining Guide milestones
-- **C3** contextualization and personalization; **C4** lifecycle, natural-language refinement, quality and integration;
+- **C3 efficiency (approved 2026-12-09):** (1) the fast context tier (`--check --fast`; a full check runs it first)
+  and (2) per-screen learner cache keys are **implemented**; the process lesson (no Factory code change while authoring
+  agents run) is adopted. **Backlog:** profile and memoize the learner validation per screen (a cold check is still
+  about 2 minutes); small, check-driven revisions in the main session instead of a fresh agent.
+- **C3** accepted 2026-12-09. Known limitations: a context-only change re-validates each affected task
+  (a one-value change about 10 seconds; a cold check about 2 minutes); text inside canvas and data images are not personalized; option values of recorded
+  lists stay native (only business options such as a related asset name change); the Domain and Policy tasks come from
+  different recordings, so the shared domain name never appears in the policy task; the asset-id binds need recordings
+  with a world (the walkthrough references bind by value). Next: **Shared Intent & Discovery Intelligence** (scope to be
+  assessed and approved), then **C4** Guide Output Refinement & Management;
   **G3.1b** reference independence (pending); **G4** Guide Studio (deferred).
 - **Deferred C2.3 observations (not blockers):**
   - *Screen state fidelity:* in the Domain guide the alias values appear only after the stakeholder assignment, not right
@@ -305,6 +315,9 @@ prioritized. No workstream starts without the user's go-ahead.
   new recordings. Assess which Guide lessons apply to demos (evidence interpretation, anchor intelligence, comfortable
   scrolling, instruction versus example, summaries); improve demo reference intelligence, storytelling, semantic
   targeting, grouping, composition, content, workflow, template and UX.
+- **Candidate from C3 (user's note, 2026-12-08):** apply the business content standard (factory/intel/BUSINESS-CONTENT.md,
+  `business-content.js`) to customer demo personalization and reference baseline maps, so demo content is generated from
+  asset type and field semantics rather than adapted from recorded samples. Needs its own evaluation (demo behaviour).
 - **Dependencies:** W3 inventory recommended first; the user's recordings.
 
 ### W5 Knowledge Engine

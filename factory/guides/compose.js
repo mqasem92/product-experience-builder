@@ -13,7 +13,9 @@
  *                   prints the plan for the user's single approval; writes nothing
  *   pack <dir>      approved plan only: verifies each reference (validated revision, sources unchanged, pinned evidence
  *                   reproducible here), then writes _internal/compose/pins.json and pack.md (the authoring input of C2/C3).
- *                   A reference that cannot be verified is refused, never re-pinned.
+ *                   A reference that cannot be verified is refused, never re-pinned. Also writes the C3 context pack.
+ *   context <dir>   approved and pinned plan: (re)writes _internal/context/context-pack.md, the input of the guide's
+ *                   business context (factory/guides/context.js, COMPOSITION.md 7); pins unchanged
  *
  * Output folders: outputs/guides/general/<guide>/ (generic) and outputs/guides/<customer>/<guide>/ (customer).
  */
@@ -231,6 +233,14 @@ function check(dir) {
   if (!ok) process.exit(1);
 }
 
+// ---- the context pack (C3) for an approved, pinned plan: no re-verification; pins unchanged ----
+function contextPack(dir) {
+  const v = validate(dir);
+  if (!report(v)) die('the plan is not valid (factory.js guide compose check ' + PATHS.store(dir) + ')');
+  if (!v.approved || !fs.existsSync(path.join(dir, '_internal', 'compose', 'pins.json'))) die('approve and pack the plan first (factory.js guide compose pack ' + PATHS.store(dir) + ')');
+  console.log('Context pack: ' + PATHS.store(require('./context.js').pack(v, dir)) + '\nNext: write _internal/context/context.json (COMPOSITION.md 7), then factory.js guide compose build ' + PATHS.store(dir) + ' --check.');
+}
+
 // ---- pins and the authoring pack (approved plans only) ----
 function verify(x) {
   const G = require('../intel/guide.js');
@@ -258,7 +268,8 @@ function pack(dir) {
   const C = path.join(dir, '_internal', 'compose');
   fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
   fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
-  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6), then factory.js guide compose build <this folder>. C3 contextualization is not available yet.');
+  const cp = require('./context.js').pack(v, dir);
+  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nContext pack: ' + PATHS.store(cp) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6) and, for a customer or several recording worlds, _internal/context/context.json (COMPOSITION.md 7); then factory.js guide compose build <this folder> --check.');
 }
 function packText(v) {
   const { q, cust, seq } = v, o = ['# Guide authoring pack', '', 'Input for the composed guide (C2) and its contextualization (C3). Plan: `request.json`; pins: `pins.json`. Reference files are read, never changed.', ''];
@@ -303,5 +314,6 @@ if (require.main === module) {
   if (cmd === 'list') list();
   else if (cmd === 'check' && arg) check(path.resolve(arg));
   else if (cmd === 'pack' && arg) pack(path.resolve(arg));
-  else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder>');
+  else if (cmd === 'context' && arg) contextPack(path.resolve(arg));
+  else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder> | context <guide folder>');
 }

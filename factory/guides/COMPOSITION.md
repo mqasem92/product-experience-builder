@@ -1,4 +1,4 @@
-# Guide composition standard: request, selection, coverage (C1), composed build (C2) and guide intelligence (C2.1)
+# Guide composition standard: request, selection, coverage (C1), composed build (C2), guide intelligence (C2.1) and business context (C3)
 
 A user asks for an interactive guide in their own words. You turn the request into **one guide plan** built from existing
 Guide References, the user approves it once, and the Factory pins it. The plan is docs/GUIDE-COMPOSITION-PLAN.md.
@@ -106,7 +106,7 @@ Report the plan as approved:
 - missing coverage;
 - what the next phases will do.
 
-Then continue with section 6. Contextualization (C3) is not available yet: say so.
+Then continue with section 6, and with section 7 for the business context.
 
 ## 6. Composed guide build (C2): titles and connecting text
 The build reuses every task unchanged: its chapters, learner steps, recorded interactions, learning content and sample
@@ -150,10 +150,147 @@ omits it.
   this guide already teaches.
 - **Sentence case** for the introduction, transitions, completion and next steps (WRITING.md). Keep official names.
 - **Wording:** use product names and terms as the references do (Knowledge Engine for facts,
-  `factory/intel/PRODUCT-DOCS.md`). No marketing language and no unsupported claims. Customer wording belongs to C3,
-  not C2.
+  `factory/intel/PRODUCT-DOCS.md`). No marketing language and no unsupported claims. Customer and scenario wording belongs to the business context (section 7).
 
 Run `node factory/factory.js guide compose build <output> --check` until it passes, then run it without `--check`.
 - It validates each pinned reference as that reference's own build does, then writes `<output>/guide.html`.
 - If a reference has changed since pinning, or fails validation, nothing is built. Report it, and never re-pin without
   the user's approval.
+
+## 7. Business context and personalization (C3)
+Every guide tells one coherent business story across its tasks. The context gives the sample content one organization,
+one set of assets and one vocabulary, on the screens and in the learning text. The product, its configuration, the
+recorded interactions and the approved educational content stay as they are. Code: `factory/guides/context.js`.
+
+### When a context is needed
+- **Customer guide:** always. The build refuses a customer guide without one.
+- **Generic guide, one recording world** (every task from one recording, and its values agree): keep that world. No
+  context and no AI work are needed unless the user asks for another scenario.
+- **Generic guide, several recording worlds:** write a context. Prefer the cheapest coherent result: keep the dominant
+  recording's world (`"base": "<recording>"`: its identities may stay as they are, but every kept value must meet the business content
+  standard below; the build refuses a weak one, such as a category-phrase description) and rebind only the other tasks' values
+  into it, or rebind everything into one fictional organization when no world fits the objective.
+- To share one world across several guides (a series for one customer, or a set of generic guides), copy an existing
+  `context.json` of the same owner and adapt it. Each output keeps its own copy.
+
+### Inputs (never the evidence or the screens)
+- `_internal/context/context-pack.md`, written by `guide compose pack`. To rewrite it later, use
+  `guide compose context <folder>`. It lists, per task, the baseline values shown on its screens (by asset id), what
+  the learner enters or chooses, the examples, the steps with learning content, the recorded values kept as recorded,
+  the asset identities shared between tasks and the existing contexts of the same owner.
+- **The customer profile** `customers/<slug>/customer.json` (customer-context v1, factory/customer/CUSTOMER-DEMO.md
+  section 2). It is shared by this customer's guides and demos.
+  - Reuse it as it is.
+  - Research and write it only when it is missing, older than about 90 days (the pack says so), missing facts the
+    scenario needs, or the user asks for a refresh.
+  - Facts carry their source and date. Assumptions are marked as illustrative. Never name real staff.
+- The product knowledge already recorded in each reference's `product-docs.md`. Query the Knowledge Engine only for
+  a product fact the scenario raises (factory/intel/PRODUCT-DOCS.md).
+
+### `_internal/context/context.json`
+```json
+{ "schema_name": "guide-context", "schema_version": "1",
+  "customer": "<customer slug> | null", "base": "<recording id> | null",
+  "scenario": { "organization": "", "industry": "", "unit": "<the team or business area the learner works in>",
+                "summary": "<one to three sentences: the business situation the tasks serve>",
+                "personas": [ { "role": "", "name": "<fictional>" } ] },
+  "assets": [ { "id": "<type>:<kebab-name>", "type": "<type>", "name": "", "description": "",
+                "purpose": "<one sentence: why the organization has this asset (not for person, organization, comment)>",
+                "binds": [ { "asset": "<a baseline asset id>", "reference": "<optional: one task only>" } ],
+                "values": { "<baseline value exactly as listed>": "<context value>" } } ],
+  "text":  [ { "reference": "references/guides/<id>", "step": "<step id>", "example": "…", "learn": "…", "note": "…" } ],
+  "tasks": [ { "reference": "references/guides/<id>", "lead": "<one or two sentences: this task in the scenario>" } ],
+  "keep":  [ { "text": "<a shown value left as it is>", "why": "" } ],
+  "sources": [ "customers/<slug>/customer.json", "<other cited source>" ],
+  "limits":  [ "<what could not be personalized, and why>" ] }
+```
+- **`values` drive everything.** Each key is a baseline value exactly as the pack lists it, or a recorded value kept
+  as recorded, such as a pre-existing term the learner selects. The Factory derives the rest:
+  - the screen replacement, with that value's own scope and match;
+  - typed prefixes (a value shown while it is typed follows the new value);
+  - the content choices;
+  - substitution in instructions, examples and learning content: whole words of three or more characters in prose,
+    and whole values in examples and content choices, including each part of a list ("HR, Human Capital, HC": give
+    HR and HC their own keys; no example rewrite is needed).
+- **`binds`** name the baseline asset ids an asset stands for. The build then requires a value for every baseline
+  value of that id that a task's screens show. One context asset may bind assets of several tasks (decision 2,
+  below).
+- **One identity per value:** a baseline value belongs to one context asset only, and each asset has one name
+  everywhere. A bound value that stays as it is (a good name) is left out of `values` and listed in `keep`.
+
+### Meaningful content, generated rather than adapted
+- **Follow factory/intel/BUSINESS-CONTENT.md for every business value.** The baseline values in the pack are
+  placeholders: they tell you which field to fill and where, never what to write.
+  - Start from the asset's `purpose`. Write each value for the field it fills, as the pack labels it (name,
+    description, list, code, comment, person).
+  - A policy description states the requirement. A term description defines the concept. A domain description gives
+    its scope. A system or data set description says what it holds, and for whom.
+  - Aliases are the abbreviations and synonyms the organization's people would really use. A pre-existing related
+    asset fits the scenario (for example the term a policy regulates).
+  - The build refuses category phrases ("Data quality rules for …", "Business concepts for …"), restated names and
+    policies without a requirement, and warns on thin descriptions and generic comments.
+- **Coherence:** the assets form one story. The domain covers the business area of the scenario. The policy governs
+  a concept of that area. The systems and data sets on display belong to the same organization.
+- **People:** fictional, plausible for the organization and its region, with consistent initials, usernames and
+  e-mail forms for every variant the pack lists (`Jordan Lee`, `Jordan L.`, `JL`, `jlee`). Never a real person.
+- **Customer facts** shape the scenario: services, business areas, terminology. Never present them as the customer's
+  internal data, systems or decisions. Everything shown is illustrative sample content.
+- **Lengths:** the pack gives a budget per value. Names, codes and list items stay close to their baseline length
+  (fixed headers, chips and lists). Descriptions, definitions and comments may take one or two full sentences (about
+  180 characters; a value the learner types is also the step's example: at most 160): their fields wrap. The browser check confirms the layout at acceptance.
+- **Never changed:**
+  - native product labels, predefined options, relationship types and statuses;
+  - configuration values the organization defined (`SR_cus_` roles, custom types);
+  - technical identifiers;
+  - generated ids, counts and dates.
+
+  List any shown value you deliberately keep in `keep`, with the reason.
+
+### Cross-task identities (decision 2)
+- One context asset may give the same name to assets **of the same type** in several tasks. Example: the domain
+  created in one task is the domain shown in another task's lists.
+- Each task still shows only what was recorded. Text never claims a recorded link that the screens don't show:
+  - Write "a business term such as Building Permit", not "the term you created earlier", unless both tasks' screens
+    show that asset in that role.
+  - The transitions follow section 6.
+
+### Educational enrichment
+- **Examples:** derived automatically. Rewrite one in `text[].example` only when substitution reads wrongly, for
+  example a description that must say something different.
+- **Scenario notes** (`text[].note`): one or two plain sentences, without bold, appended to a step's learning content.
+  - Write one only where the scenario adds real learning value: why this setting matters for the organization, or
+    how a concept maps to its business.
+  - At most about one per chapter. The pack shows each step's word count and the room left (learning content over
+    100 words is flagged).
+  - Product facts stay as the reference teaches them. A note never contradicts or repeats them.
+- **Full learning rewrites** (`text[].learn`) are rare. Use one only when a learning text is written around the
+  baseline scenario, and keep every product fact it teaches.
+- **Scenario framing (decision 3):**
+  - `tasks[].lead` replaces a task's opening lead on its opening or transition card: one or two sentences that place
+    the task in the scenario. It may name the organization, but no asset or other sample value.
+  - The composition's `intro.lead` may name the organization.
+  - Goals, outcomes, achievements, transitions and completion stay capability-oriented (WRITING.md "Summaries").
+  - Never overstate what the guide achieves: a domain and a policy are a start, not "a governed organization".
+- Wording follows WRITING.md and factory/intel/NARRATION.md. No marketing language, and nothing about how the guide
+  was made.
+
+### Validation and iteration
+While writing or revising `context.json`, iterate `node factory/factory.js guide compose build <folder> --check --fast`
+until it passes (about a second): the context-level checks only (schema, ids, one identity per value, business
+content, lengths including the 160-character limit of typed values, private-data resemblance, the derived learner
+text, notes and task leads). Then run the full `--check` once; it must pass before delivery, and a build always runs
+it. Only the screens a changed value can appear on are re-derived. With a context the full check:
+- runs the context-level checks first and stops on their errors;
+- re-validates **every task on its personalized screens** with the task's own checks:
+  - content choices on the result screens;
+  - examples and options;
+  - native labels never mapped;
+  - private data, including in examples;
+- checks the whole guide:
+  - no rebound value left on the screens or in the learner text;
+  - every baseline value shown is bound, kept, or part of the `base` world (an error for customer guides);
+  - every baseline value of a bound asset id has a context value.
+
+Fix the cause in `context.json`; never weaken a check. The build writes `_internal/context/report.md`: the scenario,
+every asset (baseline → context) per task, substitutions, rewrites, values kept and limits. Report the limits to the
+user.

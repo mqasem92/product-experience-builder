@@ -17,8 +17,9 @@ search results, table rows, relationship and graph views, breadcrumbs and conten
 - **Consistency:** one identity per asset on every screen and in every related reference. Recorded relationships stay
   true (a parent stays the parent, counts and links still match).
 - **Contextual relevance:** all assets belong to one stated business context and fit the learning objective.
-- **Enrichment:** meaningful names, descriptions and definitions (a data set says what information it holds; a policy
-  says what it governs and for whom).
+- **Enrichment:** meaningful names, descriptions and definitions written from the asset type and the field they fill
+  (factory/intel/BUSINESS-CONTENT.md): a data set says what it holds and at what grain, a policy states its requirement,
+  a term defines its concept. The recorded value is never a template.
 
 ## Four classes (decided in context, not by control type)
 1. **Native product labels** (UI, asset and relationship types, predefined options and statuses): never changed.
@@ -54,8 +55,12 @@ regenerated. Customer personalization starts from the baseline content.
 The checks (unmapped or differently mapped world entries, placeholder-looking text, a native label in a map) are
 supplementary hints; the judgement is yours.
 
-## Future requirement (not implemented)
-Customer Guide Generation, Presales Deep Dive and multi-reference composition will share **one customer context**:
-asset identities, terminology, synthetic data and relationships, across all personalized Demo and Guide References,
-whatever their baseline contexts. The baselines stay preserved. The optional `asset` field keeps today's content-map
-format compatible with that future mapping.
+## Guide business context (C3) and the future shared customer context
+- **Implemented for guides (C3):** a composed or customized guide carries one business context
+  (`<output>/_internal/context/context.json`, factory/guides/COMPOSITION.md 7). Its assets have stable ids
+  (`type:name`) and map the references' baseline values to context values. The Factory derives the screen and text
+  replacements, so the baselines stay preserved. The `asset` field of the content maps is what lets one context asset
+  bind the same business object in several references.
+- **Not implemented:** one customer context shared by guides *and* demos (Presales Deep Dive, Demo-to-Guide). The guide
+  context is designed for it: `customers/<slug>/customer.json` is already shared research, and a future shared world
+  can be lifted from the `assets` of guide contexts without changing the content-map format.

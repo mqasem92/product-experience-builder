@@ -74,6 +74,20 @@ Studio (G4) is deferred indefinitely; the Demo Studio is kept but not prioritize
 **Why:** the user's direction at the close of C2.3, after observing the cost of output-by-output correction and of
 repeated validation cycles.
 
+### D-G5: Guide business context (C3, approved 2026-12-08; built, awaiting review)
+**Decision:** every guide tells one business story through a guide-owned context (`<output>/_internal/context/context.json`,
+COMPOSITION.md 7): assets with stable ids map the references' baseline values to context values; the Factory derives an
+overlay map for the learner screens and a derived story and learner layer, and re-validates every task on its
+personalized screens. References and evidence are never changed. The user's decisions: (1) reuse a coherent existing
+world without AI work (one recording world: no context; several: `base` keeps one); (2) consistent identities across
+tasks, without claiming unrecorded links; (3) concise scenario framing (task leads and the introduction may name the
+organization; summaries stay capability-oriented, never overstated); (4) customer profiles `customers/<slug>/customer.json`
+are reused across guides (and shared with demos), refreshed after about 90 days or on request; (5) the legacy Business
+Term reference is not repaired: the customer test uses Sign-in, Domain and Policy.
+**Why:** coherent, realistic guides without regenerating references, with validation reused from the reference checks.
+**Rules out:** editing references or their maps for a customer; calling the customer demo workflow; sharing one world
+with demos (deferred: Demo-to-Guide).
+
 ### D-G4: Educational intelligence (C2.3, accepted 2026-12-08)
 **Decision:** guides teach a product capability, not the recorded scenario. Instructions separate the mandatory action
 from the scenario's `example` (GUIDING.md 4a); the build classifies instruction labels from the evidence (`step.ui`)

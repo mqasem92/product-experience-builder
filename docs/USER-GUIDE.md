@@ -568,11 +568,10 @@ Claude asks when it is unclear.
 - **Not available yet** (planned phases G4–G5):
   - editing guides in the Studio;
   - refining or removing guides, and protection of recordings used by guides;
-  - customer personalization of composed guides: see 11b.
 
   A guide's content is written by the AI from the brief, following `factory/intel/GUIDING.md`.
 
-## 11b. Create an interactive guide from existing Guide References (composition C1–C2.1)
+## 11b. Create an interactive guide from existing Guide References (composition C1–C3)
 Ask for a guide in your own words. Name the tasks or a learning objective, and optionally a customer or instructions:
 - "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a
   Data Governance Policy."
@@ -619,16 +618,50 @@ What happens (skill `/interactive-guide`):
     - The guide title names what the tasks teach together ("Data Governance Essentials"), not a list of task names.
     - The introduction, task transitions and completion are one or two short sentences about the capability; sample
       names and values appear only inside the tasks' instructions and examples.
-    - "Before you start" lists only what you must already have, never what the guide teaches. Tasks from different recordings keep their own examples, and the guide never claims they are
-    linked on screen.
+    - "Before you start" lists only what you must already have, never what the guide teaches. With a business context (below), every task uses
+    the same scenario. The guide never claims that tasks from different recordings are linked on screen.
 - If a reference changed after your approval, or no longer validates, nothing is built and you are told why.
 - **Guide References** are checked against the same writing standard: `guide build <id> --check` lists title
   deviations as warnings. Existing references are corrected only when you ask ("apply the writing standard to the
   domain guide"), with `guide refine`.
 
-**Not available yet** (next phases, each after your approval): one shared business context and customer
-personalization (C3; a customer plan today builds with the references' own sample values); checks, refinement and status
-listing for composed guides (C4).
+### One business story across the guide (C3)
+Every guide tells one coherent business story. The names, descriptions, people and related assets on the screens, and
+the examples in the instructions, belong to one organization. The product, its options, roles and configuration, and
+every recorded click stay as recorded.
+- **Generic guides:**
+  - When all tasks come from one recording with one consistent sample world, that world is kept (no extra AI work).
+  - When the tasks come from different recordings, Claude chooses one fictional organization, or keeps the dominant
+    world and fits the other tasks into it.
+- **Customer guides** ("… for Riyadh Municipality"):
+  - Claude researches the customer once from public sources and saves the profile in
+    `customers/<slug>/customer.json`. Later guides and demos for that customer reuse it.
+  - Say "refresh the research for <customer>" to update it. Claude offers a refresh when the profile is older than
+    about 90 days.
+  - The screens and examples then use a realistic scenario for that customer. All of it is illustrative sample content,
+    never the customer's real data, and no real staff are named.
+- **Realistic business content:** descriptions, definitions and comments are written for what each asset is and what
+  each field means, not adapted from the recording's sample text. For example, a policy description states the actual
+  requirement ("Every plot record must carry a verified survey number before a permit is approved"), a term gets a real
+  definition and a domain its scope. The build refuses placeholder-like content.
+- **Learning text:** where the scenario adds real value, a step's learning insight gets a short scenario note ("why
+  this matters here"). Each task's opening card is framed in the scenario. Goals, achievements and the completion
+  stay about the capability, and the guide never overstates what was achieved.
+- **The same asset keeps the same name everywhere.** A context asset can give the same name to assets of the same type
+  in several tasks. Tasks from different recordings are still never claimed to be linked on screen.
+- **Instructions you can add:** "use a building-permits scenario", "use these terms: …", "keep the original sample
+  data". To change the scenario of an existing guide: "In the Riyadh guide, use municipal licensing instead of
+  permits". Claude edits the context and rebuilds. The other tasks' validation is reused, so this takes seconds to
+  minutes, not a regeneration.
+- **What stays:**
+  - product labels, predefined options and statuses;
+  - your organization's custom roles and types;
+  - technical identifiers, dates and counts.
+
+  The report in `_internal/context/report.md` lists what was personalized, what was kept and why, and the limits.
+- Guide References are never changed. The personalization exists only in the guide output.
+
+**Not available yet** (next phase, after your approval): checks, refinement and status listing for composed guides (C4).
 
 ---
 
@@ -668,8 +701,10 @@ guide brief <id> [--update-source]       G2 authoring brief of a Guide Reference
 guide build <id> [--check] [--update-source]   validate and build references/guides/<id>/guide.html (Coach; report.md)
 guide compose list [--json]              composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
 guide compose check <outputs/guides/…/g> validate a guide plan (request.json) and print it for approval; writes nothing
-guide compose pack <outputs/guides/…/g>  approved plan: verify and pin its references, write the authoring pack
+guide compose pack <outputs/guides/…/g>  approved plan: verify and pin its references, write the authoring and context packs
+guide compose context <outputs/guides/…/g>  rewrite the context pack (input of the business context) of a pinned plan
 guide compose build <outputs/guides/…/g> [--check]   validate the pinned references and the connecting text, write the composed guide.html
+guide compose build <outputs/guides/…/g> --check --fast   the guide context checks only (about a second; while authoring; the full check is still required)
 ```
 Knowledge Engine (its own commands): `uv run --frozen --directory tools/informatica-kb rag verify | rollback | search "<query>"`.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
@@ -682,8 +717,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 - Interleaving several references in one composed demo (today: one segment per reference).
 - Recordings from tools other than Navattic. Languages other than English.
 - The M08 backlog (smaller files, parallel rendering, reuse of a customer world, personalization caching, branding).
-- Composed and customer guides beyond the build (C3–C4, docs/GUIDE-COMPOSITION-PLAN.md): its shared
-  context and personalization, its checks and refinement. Also Studio guide editing (G4), guide removal and protection of
+- Checks, refinement and status listing for composed guides (C4, docs/GUIDE-COMPOSITION-PLAN.md); one customer context
+  shared by guides and demos. Also Studio guide editing (G4), guide removal and protection of
   recordings used by guides (G5).
 - Combined outputs such as demos with guides or learning paths (future considerations only; no folders exist).
 - Guide enhancements (approved for later, see ROADMAP.md): Presales Deep Dive (Demo-to-Guide), Intelligent Learning

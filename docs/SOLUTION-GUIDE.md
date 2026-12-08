@@ -725,6 +725,71 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   - **Independence:** it uses only guide code and shared infrastructure (pack, reach, player assembly). Nothing in the
     Presales Demo workflow is called or changed.
 
+### 5.9b Guide business context and personalization (C3, built 2026-12-08, awaiting review)
+- **Purpose:** one coherent business story across a guide's tasks, generic or for a customer. The sample content on
+  the screens and in the learning text belongs to one organization, one set of assets and one vocabulary. The product,
+  its configuration, the recorded interactions and the approved educational content are unchanged.
+- **Code:** `factory/guides/context.js` (guide path only), used by `guide compose pack|context|build`. Standard:
+  `factory/guides/COMPOSITION.md` 7.
+- **Data:** `<output>/_internal/context/context.json` (`guide-context` v1, written by AI) holds:
+  - the scenario (organization, unit, summary, fictional personas);
+  - assets with stable ids (`type:name`), whose `values` map each baseline sample value of the references (or a
+    recorded value they kept) to its context value, and whose `binds` name the baseline asset ids they stand for;
+  - optional rewrites (`text[]`: example, learn, or a short scenario `note`), task framing (`tasks[].lead`), `keep`,
+    `sources` and `limits`.
+- **Derivation (deterministic, in memory; references are never written):** for each reference, `derive()` produces:
+  - an **overlay content map** applied after the reference's own maps, on the learner screens only. Each entry uses the
+    scope and match of its baseline entry, and typed prefixes follow the value they are typed into. The source screens
+    and the pinned evidence are unchanged.
+  - a **derived story and learner layer:** whole-word substitution of the sample values in instructions, examples,
+    learning content and content choices, then the explicit rewrites. A changed option choice states that its list and
+    dialogs are unchanged.
+- **Validation:**
+  - `prepare(dir, { check: true, overlay })` (build-guide.js) re-runs **every check of the reference** on the
+    personalized screens: content choices on the result screens, examples, option lists (the evidence's labels read
+    through the maps), native labels never mapped, private data (now including examples).
+  - The trusted stamp includes the overlay key. A context-only change re-validates with evidence and signals reused.
+  - Guide-level checks:
+    - `check`: schema, ids, one identity per value, lengths, notes and leads;
+    - `bindCheck`: every baseline value of a bound asset id has a context value;
+    - `screenCheck`: no rebound value is left on the screens, and every displayed baseline or kept recorded business
+      value is bound, kept, or in the `base` world;
+    - `textCheck`: no rebound or foreign value is left in the learner text.
+
+    Customer guides: errors. Generic guides: warnings for unbound values.
+- **When a context is used:**
+  - A customer guide requires one.
+  - A generic guide from one coherent recording world needs none (decision 1, no AI work).
+  - A generic guide from several recording worlds may keep one world as `base` and rebind the rest. The build warns
+    when it has no context.
+- **Inputs for the AI:** `_internal/context/context-pack.md` (written by `pack`, rewritten by `guide compose context`):
+  the values each task actually shows (filtered on its cached learner screens), the content choices, examples, learning
+  steps, kept recorded values, shared asset ids and existing contexts of the same owner. It contains no evidence and no
+  screens (about 11 KB for three tasks).
+- **Customer research:** `customers/<slug>/customer.json` (customer-context v1), shared with demos and reused across
+  guides. The pack offers a refresh after about 90 days.
+- **Outputs:** `guide.html`, plus `_internal/context/report.md` (scenario, assets per task, substitutions, rewrites,
+  values kept, limits, checks) and a `context` summary in `build.json`.
+- **Fast context tier and per-screen keys (C3 efficiency, 2026-12-09):** the composed build runs the context-level
+  checks (schema, identities, business content, typed lengths, private-data resemblance, derived learner text, task
+  leads) first and stops on their errors; `--check --fast` stops after them (under a second) for authoring iterations,
+  and a full `--check` or build always continues with the complete screen validation. Learner screens are cached per
+  screen (`finalScreenKey` in `factory/intel/guide.js`): the key holds the screen bytes, the derivation version, the text
+  engine's source and only the map entries that can reach that screen (scoped to it, or unscoped and occurring in the
+  decoded screen or in a map's replacement output; private maps in full). Occurrence is memoized per screen. The source
+  stage keeps its whole-map key (pinned evidence). Measured: a one-value change 11 s instead of about 140 s; outputs
+  byte-identical to the previous engine.
+- **Business content quality (C3 refinement):** generated business values follow `factory/intel/BUSINESS-CONTENT.md`
+  (shared, product-neutral): written from the asset type, the field a value fills, the asset's `purpose` (required per
+  asset) and the organization, never from the shape of the recorded or baseline value. `factory/intel/business-content.js`
+  classifies the field a value fills (from the content choices, or its shape) and lints it: category phrases ("Data
+  quality rules for …"), restated names and policy descriptions without a requirement are errors; thin descriptions and
+  generic comments warnings. Values kept from a `base` world are linted too. The pack labels every value with its field
+  and a length budget (names close to baseline; descriptions about 180 characters). Presales Demos do not use it yet
+  (W4 evaluation).
+- **Extensibility:** stable asset ids and the shared customer profile are the basis for a future shared customer
+  world (Demo-to-Guide, Presales Deep Dive). Nothing is shared with demos yet.
+
 ---
 
 ## 6. Intelligence layers
@@ -848,7 +913,7 @@ Validate what a change can affect; never weaken a check to save time (PRINCIPLES
 
 | Change | Run during development | Not needed |
 |---|---|---|
-| Guide or composition content (story, guide.json, learner text, composition text, content map) | `guide build <id> --check` / `guide refine <id> --apply --check` / `guide compose build <dir> --check` (no browser; includes the data-level semantic checks) | the browser suite: the runtime, template and screens did not change |
+| Guide or composition content (story, guide.json, learner text, composition text, content map, guide context) | `guide build <id> --check` / `guide refine <id> --apply --check` / `guide compose build <dir> --check` (guide context iterations: `--check --fast` first) (no browser; includes the data-level semantic checks) | the browser suite: the runtime, template and screens did not change |
 | Guide runtime, player, Guide Template (Coach) or check code | `check <guide> <guide> …` on representative guides (one single, one composed), in parallel | regenerating any content |
 | Validator code (`intel/guide.js`, `common.js`, `writing.js`, generator rules) | `guide build <id> --check` on every Guide Reference (a new rule starts as a warning; an error only after this sweep) | the browser suite unless rendering changed |
 | Demo player or demo build | rebuild one representative demo into a temporary folder + `check` | rebuilding every demo |
@@ -1020,9 +1085,9 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
   - G3: task discovery and task catalogs (in the guide recording's `_internal/catalog/`);
   - G4: Studio guide mode (guides have no `studio.html` yet);
   - G5: the guide checks, refine and remove, and the `product-guide` skill.
-  - Guide composition C3–C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)):
-    contextualization, personalization and educational enrichment, and the checks, refinement and status listing.
-    C1 (plan and pins) is accepted, and C2 (composed build) is built (5.9a).
+  - Guide composition C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)): read-only checks, natural-language
+    refinement and status listing for composed guides. C1–C2.3 are accepted; C3 (business context, 5.9b) is built.
+  - One customer context shared by guides and demos (Demo-to-Guide); guide contexts are designed for it (5.9b).
   - G3.1b Reference Independence (self-contained Guide References, distributable Reference Bundles).
   - Future considerations only (no folders, no code): combined demos with guides, learning paths.
   - Guide enhancement backlog (Presales Deep Dive, Learning Paths, Knowledge Assessment): [ROADMAP.md](ROADMAP.md).

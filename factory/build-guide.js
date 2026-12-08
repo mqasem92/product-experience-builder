@@ -41,7 +41,8 @@ function validationKey(ctx) {
     files(path.join(ctx.I, 'evidence')).map(f => [f, MEMO.fileHash(path.join(ctx.I, 'evidence', f))]),
     ['flow.json', 'captures-manifest.json'].map(f => MEMO.fileHash(path.join(ctx.recDir, f))),
     files(path.join(ctx.recDir, 'catalog')).map(f => [f, MEMO.fileHash(path.join(ctx.recDir, 'catalog', f))]),
-    ctx.nodes.map(n => MEMO.fileHash(path.join(ctx.recDir, 'previews', n + '.html'))));
+    ctx.nodes.map(n => MEMO.fileHash(path.join(ctx.recDir, 'previews', n + '.html'))),
+    ctx.overlay ? ctx.overlay.key : null);   // C3: a guide context's overlay (map, derived story and learner layer)
 }
 
 const die = m => { const e = new Error(m); e.plain = true; throw e; };
@@ -53,6 +54,12 @@ const run = (script, a) => { try { return execFileSync(process.execPath, [path.j
 // unless quiet. Writes only when !check (pinned evidence after --update-source).
 async function prepare(dir, args = {}, log = console.log) {
   const ctx = G.loadSource(dir, { updateSource: args['update-source'], write: !args.check }), I = ctx.I;
+  // C3 (factory/guides/context.js): a guide context adds one map after the reference's own maps (learner screens only:
+  // the source screens and the pinned evidence are unchanged) and supplies a derived story and learner layer, validated
+  // here exactly like the reference's own. Read-only: only a composed guide passes it, always with check.
+  const ov = args.overlay || null;
+  if (ov) { if (!args.check) die('a context overlay is validated read-only (check)'); ctx.maps = [...ctx.maps, { file: 'context (guide context overlay)', private: false, map: ov.map }]; ctx.overlay = ov; }
+  const readStory = () => ov ? ov.story : read(path.join(I, 'story.json')), readGuide = () => ov ? ov.guide : read(path.join(I, 'guide.json'));
   if (ctx.notice) log(ctx.notice);
   for (const f of ['story.json', 'guide.json', 'knowledge.json']) if (!fs.existsSync(path.join(I, f))) die('missing _internal/' + f + ' (author it from the brief: factory.js guide brief ' + path.basename(dir) + ', factory/intel/GUIDING.md)');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-'));
@@ -67,8 +74,8 @@ async function prepare(dir, args = {}, log = console.log) {
     fs.writeFileSync(path.join(fin.dir, '_internal', 'flow.json'), JSON.stringify(hit.flow, null, 1));
     fs.writeFileSync(path.join(fin.dir, 'chapters.json'), JSON.stringify(hit.chapters, null, 2));
     log(hit.log + '\nValidation reused: the inputs and the engine are unchanged since it passed on ' + hit.at + ' (W1 trusted stamp).');
-    const story = read(path.join(I, 'story.json')), guide = read(path.join(I, 'guide.json'));
-    return { ctx, I, tmp, out: fin.dir, story, guide, flow: hit.flow, v: hit.v, GD: hit.GD, reportText: hit.reportText, inp: B.loadInputs(fin.dir), reused: true };
+    const story = readStory(), guide = readGuide();
+    return { ctx, I, tmp, out: fin.dir, finDir: fin.dir, hits: hit.hits || fin.hits, story, guide, flow: hit.flow, v: hit.v, GD: hit.GD, reportText: hit.reportText, inp: B.loadInputs(fin.dir), reused: true };
   }
 
   // 1. Source screens and their pinned evidence
@@ -88,10 +95,11 @@ async function prepare(dir, args = {}, log = console.log) {
   const intel = path.join(tmp, 'intel'), out = path.join(tmp, 'out');
   fs.mkdirSync(intel);
   for (const f of ['evidence.json', 'evidence.md']) if (fs.existsSync(path.join(E.probe, f))) fs.copyFileSync(path.join(E.probe, f), path.join(intel, f));
-  for (const f of ['story.json', 'knowledge.json']) fs.copyFileSync(path.join(I, f), path.join(intel, f));
+  fs.copyFileSync(path.join(I, 'knowledge.json'), path.join(intel, 'knowledge.json'));
+  if (ov) fs.writeFileSync(path.join(intel, 'story.json'), JSON.stringify(ov.story, null, 1)); else fs.copyFileSync(path.join(I, 'story.json'), path.join(intel, 'story.json'));
   try { M.time('reference generator', () => run('intel/generate.js', ['--input', fin.dir, '--intel', intel, '--output', out, '--no-build', '--guide'])); }
   catch (e) { die('story.json rejected by the reference generator:\n' + e.message); }
-  const story = read(path.join(I, 'story.json')), guide = read(path.join(I, 'guide.json')), flow = read(path.join(out, '_internal', 'flow.json'));
+  const story = readStory(), guide = readGuide(), flow = read(path.join(out, '_internal', 'flow.json'));
 
   // 4. Learner layer: evidence-backed validation (factory/intel/guide.js)
   const sig = await M.time('signals', () => G.signals(ctx, evidence, src.dir));
@@ -111,9 +119,9 @@ async function prepare(dir, args = {}, log = console.log) {
     '\nCoverage: ' + v.coverage.length + ' recorded interactions covered, ' + v.inferred.length + ' inferred action(s), ' + v.choices.length + ' content choice(s) consistent, ' + v.learnWords + ' words of learning content' +
     (Object.keys(fin.hits).length ? '\nContent maps: ' + Object.entries(fin.hits).map(([k, n]) => k + ' ×' + n).join(', ') : '') + (v.warns.length ? '\nWarnings:\n- ' + v.warns.join('\n- ') : ''));
   log(summary);
-  if (vkey) MEMO.put('guide-validation', vkey, { at: new Date().toISOString().slice(0, 16).replace('T', ' '), log: summary, flow, chapters: read(path.join(out, 'chapters.json')), GD, reportText,
+  if (vkey) MEMO.put('guide-validation', vkey, { at: new Date().toISOString().slice(0, 16).replace('T', ' '), log: summary, flow, hits: fin.hits, chapters: read(path.join(out, 'chapters.json')), GD, reportText,
     v: { warns: v.warns, learner: v.learner.filter(x => x.role === 'intro').map(x => ({ role: x.role, s: { narration: x.s.narration } })) } });
-  return { ctx, I, tmp, out, story, guide, flow, v, GD, reportText, inp: B.loadInputs(out) };
+  return { ctx, I, tmp, out, finDir: fin.dir, hits: fin.hits, story, guide, flow, v, GD, reportText, inp: B.loadInputs(out) };
   } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
 }
 
