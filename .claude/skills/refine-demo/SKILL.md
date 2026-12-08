@@ -8,7 +8,7 @@ description: AI refinement of an existing demo after Studio editing. Use when th
 **Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):
 `node factory/factory.js guide refine <id> --request "<the user's words>"` → one fresh subagent on the Opus model: "Follow
 factory/intel/GUIDING.md, section Refinement. Edit only the files in references/guides/<id>/_internal/refine/work/." →
-`guide refine <id> --apply` (validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
+`guide refine <id> --apply` (iterate with `--apply --check`, which validates and shows warnings without promoting; validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
 a failure changes nothing, fix the work files and apply again; `--discard` drops it). Then refresh the library metadata
 (`factory.js library meta`, below) and apply the improvement workflow (docs/LESSONS-LEARNED.md) to the user's feedback.
 

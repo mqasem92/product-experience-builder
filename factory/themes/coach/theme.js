@@ -90,8 +90,14 @@
   const ownLearn = k => { const s = R.L[k], g = s.group != null && G.groups[s.group]; return [g && !group(k) ? g.learn : '', s.learn].filter(Boolean).join('\n\n'); };
   const narr = i => P.narrationHtml(i), text = i => narr(i).replace(/<\/p><p>/g, ' ').replace(/<\/?p>/g, '');
 
-  // ---- learner text: one highlight for the control to click or watch, typed values as a neutral chip, other labels plain ----
-  const instr = h => String(h || '')
+  // ---- learner text (C2.3): the build classifies each bold label from the evidence (step.ui): the control to act on or
+  // check is highlighted, a sample value is a neutral chip, other native labels stay plain; examples are shown apart ----
+  const uiText = (h, ui) => { const has = (l, t) => (l || []).some(x => x.toLowerCase() === t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim().toLowerCase());
+    return String(h || '').replace(/<strong>(.+?)<\/strong>/g, (m, t) => has(ui.target, t) ? '<span class="tg">' + t + '</span>' : has(ui.value, t) ? '<span class="tv">' + t + '</span>' : t); };
+  const example = (ui, cls) => ui && ui.example && ui.example.length ? '<div class="' + cls + '"><span class="exk">Example</span>' + ui.example.map(e => '<span class="exv">' + esc(e) + '</span>').join('') + '</div>' : '';
+  const instr = (h, ui) => ui ? uiText(h, ui) : legacy(h);
+  // guides built before C2.3 (no step.ui): emphasis from the wording
+  const legacy = h => String(h || '')
     .replace(/\b(type|enter|add|Type|Enter)\s+((?:<strong>.+?<\/strong>(?:,\s*|\s+and\s+)?)+)/g, (m, v, list) => v + ' ' + list.replace(/<strong>(.+?)<\/strong>/g, '<span class="tv">$1</span>'))
     .replace(/\b(click|select|choose|open|review|expand|check|clear|enable|press|switch to|Click|Select|Choose|Open|Review|Expand|Check|Clear|Enable|Press)\s+((?:the|on|your)\s+)?<strong>(.+?)<\/strong>/g, (m, v, a, t) => v + ' ' + (a || '') + '<span class="tg">' + t + '</span>')
     .replace(/<\/?strong>/g, '');
@@ -194,7 +200,7 @@
     if (g) h += '<div class="lr-seg" role="img" aria-label="Action ' + (g.sub + 1) + ' of ' + g.ks.length + '">' + g.ks.map((_, i) => '<i class="' + (i < g.sub ? 'done' : i === g.sub ? 'now' : '') + '"></i>').join('') + '</div><div class="lr-of">Action ' + (g.sub + 1) + ' of ' + g.ks.length + '</div>';
     const t = g && titleOf(k) !== g.title ? '<div class="lr-t">' + esc(titleOf(k)) + '</div>' : '';
     const kb = '<span class="lr-kb" data-tip="' + (act && s.click ? 'Click the highlighted control on the screen, or press Next' : 'Press Next when you are ready') + '">or <kbd>→</kbd></span>';
-    h += '<div class="lr-card' + (act ? '' : ' see') + '"><div class="lr-top"><div class="lr-k">' + (act ? I.tap + 'Do this now' : I.eye + 'Check on the screen') + '</div>' + kb + '</div>' + t + '<div class="ins">' + instr(narr(s.i)) + '</div></div>';
+    h += '<div class="lr-card' + (act ? '' : ' see') + '"><div class="lr-top"><div class="lr-k">' + (act ? I.tap + 'Do this now' : I.eye + 'Check on the screen') + '</div>' + kb + '</div>' + t + '<div class="ins">' + instr(narr(s.i), s.ui) + '</div>' + example(s.ui, 'lr-ex') + '</div>';
     if (g) h += '<div class="lr-also"><div class="lr-al">Also in this step</div><ul>' + g.ks.map((j, i) => i === g.sub ? '' : '<li class="' + (i < g.sub ? 'done' : 'next') + '"><span class="lr-m">' + (i < g.sub ? I.check : i + 1) + '</span>' + esc(titleOf(j)) + '</li>').join('') + '</ul></div>';
     const ins = insights([g && g.learn, ownLearn(k)].filter(Boolean).join('\n\n')), same = ins && ins === lastLearn; lastLearn = ins;
     if (ins) h += '<div class="lr-ins' + (same ? '' : ' fade') + '"><div class="lr-ih">' + I.bulb + 'Learning Insights</div><div class="lr-ib">' + ins + '</div></div>';
@@ -205,7 +211,7 @@
     if (lastPanel !== k) { const sc = $('#lp-scroll'); sc.innerHTML = learnView(); sc.scrollTop = 0; lastPanel = k; }
     const nx = R.L[k + 1], label = nx && nx.kind === 'task' ? 'Finish task' : nx && nx.kind === 'done' ? 'Finish' : 'Next', s = R.cur(), g = group(k);
     $('#nav').innerHTML = '<button class="btn ghost" data-a="prev" data-tip="Previous step (←)"' + (k === 0 ? ' disabled' : '') + '>' + I.left + 'Back</button><button class="btn primary" data-a="next" data-tip="' + label + ' (→ or Enter)">' + label + I.right + '</button>';
-    $('#float').innerHTML = '<div class="ft"><b>' + esc(g ? g.title : titleOf(k)) + ':</b> ' + instr(narr(s.i)) + '</div><button class="btn ghost" data-a="prev" aria-label="Back">' + I.left + '</button><button class="btn primary" data-a="next">' + label + I.right + '</button>';
+    $('#float').innerHTML = '<div class="ft"><b>' + esc(g ? g.title : titleOf(k)) + ':</b> ' + instr(narr(s.i), s.ui) + example(s.ui, 'f-ex') + '</div><button class="btn ghost" data-a="prev" aria-label="Back">' + I.left + '</button><button class="btn primary" data-a="next">' + label + I.right + '</button>';
   }
 
   // ---- contents drawer ----

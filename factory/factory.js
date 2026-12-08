@@ -605,9 +605,9 @@ function guide() {
   if (sub === 'plan') { if (!pos[1]) die('usage: factory.js guide plan <guide recording> [--json | --confirm [--by user]]'); try { node('intel/auto.js', ['plan', pos[1], ...(opt.json ? ['--json'] : []), ...(opt.confirm ? ['--confirm'] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'decide') { if (!pos[2]) die('usage: factory.js guide decide <recording> <task id> --skip | --keep-both | --replace <guide id> [--note "…"] [--by user]'); try { node('intel/auto.js', ['decide', pos[1], pos[2], ...(opt.skip ? ['--skip'] : opt['keep-both'] ? ['--keep-both'] : opt.replace ? ['--replace', opt.replace] : []), ...(opt.note ? ['--note', opt.note] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'refine') {
-    const gd = PATHS.references('guides', pos[1] || ''); if (!pos[1] || !fs.existsSync(path.join(gd, '_internal', 'source.json'))) die('usage: factory.js guide refine <guide id> --request "<what to change>" | --apply | --discard   (guides: ' + (guides().join(', ') || 'none') + ')');
+    const gd = PATHS.references('guides', pos[1] || ''); if (!pos[1] || !fs.existsSync(path.join(gd, '_internal', 'source.json'))) die('usage: factory.js guide refine <guide id> --request "<what to change>" | --apply [--check] | --discard   (guides: ' + (guides().join(', ') || 'none') + ')');
     const mode = opt.apply ? 'apply' : opt.discard ? 'discard' : 'prepare';
-    try { node('guide-refine.js', [mode, '--guide', gd, ...(mode === 'prepare' ? ['--request', opt.request || ''] : [])]); } catch { process.exit(1); } return;
+    try { node('guide-refine.js', [mode, '--guide', gd, ...(mode === 'prepare' ? ['--request', opt.request || ''] : []), ...(mode === 'apply' && process.argv.includes('--check') ? ['--check'] : [])]); } catch { process.exit(1); } return;
   }
   if (!['build', 'brief'].includes(sub) || !pos[1]) die('usage: factory.js guide discover <recording> | tasks ["<words>"] | new --task "<words>" [--id x] | brief|build <id> [--check] [--update-source]   (Guide References: ' + (guides().join(', ') || 'none') + ')');
   const dir = PATHS.references('guides', pos[1]);

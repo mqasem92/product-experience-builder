@@ -417,7 +417,8 @@ a validated Guide Reference (the library keeps the task as provenance).
   decision durably in the Task Catalog (`catalog/decisions.json`, also for "no reference created"). `guide new` refuses a covered
   task and an undecided candidate. The AI may record `--keep-both`; skipping or replacing a possible duplicate is refused unless `--by user` (the user decided).
   `--replace` creates a new reference and marks the old one superseded; nothing is removed.
-- **Safe refinement:** `guide refine <id> --request "…"` → AI edits work copies → `--apply` builds and validates a temporary
+- **Safe refinement:** `guide refine <id> --request "…"` → AI edits work copies → `--apply --check` validates them and
+  shows the warnings without promoting → `--apply` builds and validates a temporary
   copy, then archives the previous revision in `_internal/history/` and promotes; on failure nothing changes
   (`factory/guide-refine.js`). Lightweight protection: there is no removal command; regenerating an existing Demo Reference stops while customer
   demos pin it (`--accept-dependents`), `import` and `guide new` never overwrite.
@@ -596,8 +597,11 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
       "or →" hint; "Also in this step" (completed and upcoming actions, neutral markers, no strikethrough); one
       **Learning Insights** flow (paragraphs, bold subheadings such as Understanding options, Best practices and
       Important considerations, bullet lists, options as term and description, tips as a quiet callout with an icon).
-      Instructions highlight only the control to click or check; typed example values are a neutral chip; other labels
-      are plain text. A group's context (`groups[].learn`) stays across its actions. Content is shown only when present.
+      Instructions are rendered from structured data (C2.3, `step.ui`): the build classifies every bold label of an
+      instruction from the evidence (the target control's labels, or the review section; the guide's sample values),
+      so the control to click or check is highlighted, a sample value written into an older instruction is a neutral
+      chip, and other native labels stay plain. A step's `example` (guide.json) is shown as **Example** under the
+      instruction and in the floating bar. Guides built before C2.3 fall back to the earlier wording rule. A group's context (`groups[].learn`) stays across its actions. Content is shown only when present.
     - **Full-page moments:** the opening (title, lead, "About n min · n tasks · n steps", Start learning, a "Before you
       start" dialog without layout shift, the learning path capped at 5 items with the rest in Contents, and the live
       first screen in a tilted preview with a cursor gliding to the first target); a transition card before every later
@@ -664,13 +668,36 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   `include: false`, a `reason` (`covered`, `unnecessary`, `excluded`) and `why` an error. It warns when such a reference
   comes later. A mentioned relation is a note for the AI to judge.
 - **C2.1 writing standard:** `factory/intel/WRITING.md`, used by GUIDING.md and COMPOSITION.md.
-  - `factory/intel/writing.js` checks it: Title Case, sentence case, product repetition, and new words in a restated title.
+  - `factory/intel/writing.js` checks it: Title Case, sentence case, product repetition; restated titles are listed.
   - Guide References: `intel/guide.js` validate adds warnings for task, chapter, step and group titles. Existing
     references keep validating, and their revisions don't change.
   - Composed guides: composition schema 2 adds `tasks` (title and one title per chapter). The build refuses a title
-    that isn't Title Case or adds words the reference doesn't use. It warns when the introduction leaves out a task or
-    a non-access prerequisite matches a task of the guide.
+    that isn't Title Case. Since C2.3 titles may be rephrased (WRITING.md "Intelligent rephrasing"): the build lists each
+    restated title ("original" → "new") for review and warns about titles over about 6 words. It warns when the
+    introduction leaves out a task or a non-access prerequisite matches a task of the guide.
   - The Coach shows these titles. The template is not changed.
+- **C2.3 educational intelligence** (shared by Guide References and every composed guide, generic or customer; the
+  Presales Demo path is not involved):
+  - Standards: GUIDING.md 3 (granularity around learning objectives), 4 (titles, bold only for native UI labels),
+    **4a instruction versus example**, and the learning insights rules (implementation knowledge: why, options, best
+    practices, considerations; no filler; not every step); WRITING.md "Intelligent rephrasing"; COMPOSITION.md titles.
+  - Content model: optional `example` per learner action in guide.json (string or list; schema stays 2). The validator
+    accepts entered values and content choices in the instruction **or** the example, rejects an example on a
+    non-action, in bold or over 160 characters, and warns once when instructions still write sample values into the
+    instruction.
+  - The build derives `step.ui` (target labels, value labels, examples) for the Coach; composed guides carry it over
+    unchanged. Existing guide content keeps validating; the warning shows what a refinement would improve.
+  - **Capability, not scenario** (round 2): sample content stays in instructions, examples and insights. The summaries
+    (goal, outcome, 2–4 consolidated achievements, prerequisites, next steps, opening and completion; composed
+    introduction, transitions and completion) are concise and capability-oriented (WRITING.md "Summaries",
+    `writing.js` `sampleHits`, `sentenceCount`, `MAKING`). References get warnings; composed text gets errors.
+  - **Evidence interpretation** (`intel/guide.js` signals): a value is "Entered" only when its field was on the screen
+    before the action (or the action is on it), the value changed and the input is rendered visibly afterwards.
+    Restored searches, prefilled forms and hidden inputs are screen state. An `example` must be the action's own input or
+    choice on the screens (error); a content choice linked to a step that doesn't enter or choose it warns; display-only
+    content is `"kind": "display"` without a step.
+  - **Guide titles** name the collective learning objective (WRITING.md "Guide titles"); a title that strings task
+    titles together warns.
 - **Dependencies:** `library uses` lists guide outputs whose `pins.json` pins a reference. The existing replace guard
   therefore protects pinned Guide References too.
 - **Unchanged single references are used directly** (D-G3). A composed `guide.html` embeds the screens it needs, so it

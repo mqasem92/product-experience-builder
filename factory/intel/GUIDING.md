@@ -2,6 +2,24 @@
 
 You turn one recorded product task into an **interactive guide** (Coach): the learner performs the task on the
 recorded screens, one meaningful action at a time, with a short instruction and, where it helps, learning content.
+The aim is that learners can implement the capability **for their own business requirements**, not only reproduce the
+recorded example: the instruction says what to do, the example shows what this scenario used, and the insights explain
+how to decide. **The guide teaches a product capability, not the recorded scenario:** sample names, terms, people,
+dates and values appear only where they illustrate an action (instructions, examples, insights), never as the subject of
+the opening, the task summary or the completion (WRITING.md "Summaries").
+
+## 0. Read the evidence correctly
+Only what the learner sees on the rendered screen of a step is visible there. Keep apart:
+- **visible content** of the step's rendered screen (the evidence items of that visit);
+- **hidden markup** (hidden inputs, off-screen or collapsed content): never describe it as visible;
+- **earlier screen states:** a value on an earlier screen is not on this one;
+- **incidental content:** what the session happened to show (a restored search, recent items, other users' assets,
+  notification counts) is not part of the task. Don't mention it, and never turn it into an example;
+- **learner input and configuration:** values the task's own actions enter or choose (brief: "Entered", the open list
+  and the chosen option). Only these become examples and content choices.
+The brief lists as "Entered" only values whose field was on the screen before the action and that are visible after
+it; a field that first appears with a value shows restored or default state. When opening a product service, teach the
+service navigation (where services are, how to switch), not what the opened page happens to contain.
 Deterministic code sliced the screens, extracted the evidence, computed the signals and will validate and build what
 you write (`factory.js guide build <id> --check`). Your job is meaning: the learning objective of each action, the
 grouping, the instructions, the explanations and a coherent, realistic sample configuration.
@@ -68,6 +86,10 @@ needs. The evidence stays the source of truth for screens, elements and interact
   imperative) and `objective` (one sentence, internal).
 - Group across screen states (a dialog opening and closing) when the objective is the same; do not group across a
   page navigation or unrelated objectives. Most routine single actions stay ungrouped.
+- **Granularity:** organize the actions around what the learner is trying to achieve (set the validity period, relate
+  the policy to the term it governs), not around clicks. Every essential recorded interaction stays a learner action;
+  routine clicks inside a group (open a list, confirm, move to the next month) get a short title and instruction and no
+  insights of their own: the group's `learn` carries the context once.
 
 ## 4. Writing (guide voice)
 - **Naming and capitalization follow `factory/intel/WRITING.md`:**
@@ -77,26 +99,54 @@ needs. The evidence stays the source of truth for screens, elements and interact
   - task and chapter titles don't repeat the product name.
 
   `guide build --check` warns about deviations.
-- `title` (story.json) = the tooltip headline: imperative, ≤ 42 characters ("Choose the security level").
-- `narration` (story.json) = the **instruction**: one or two short sentences, what to do and where, the control in
-  **bold** and the value in **bold** after type/enter/add/select ("In **Reference ID**, type **BT-HR-017**.").
-  No explanation in the instruction.
-- `learn` (guide.json) = **learning insights: teach the product, not only where to click.** What the screen, field
-  or concept is, why it matters, how the options differ, a realistic example, a best practice, a consideration or a
-  downstream effect (search, lineage, data quality, access, workflow). Every important action deserves context,
-  including the first one (e.g. what the New menu creates).
+- **Titles** (WRITING.md "Titles"): concise and meaningful; rephrase freely when it reads better, keeping the task's
+  meaning, scope and the official product terms. `title` (story.json) = the step headline: imperative, ≤ 42 characters
+  ("Choose the security level", "Describe the policy"); a group title names its objective ("Set the validity period").
+- `narration` (story.json) = the **instruction**: one or two short sentences, what to do and where. **Bold marks only
+  native UI labels** (fields, buttons, tabs, menus, options as the screen shows them). The build classifies each bold
+  label from the evidence (the control acted on or checked is highlighted; other labels stay plain), so name the
+  control exactly. No explanation in the instruction.
+
+## 4a. Instruction versus example
+Separate what every learner must do from what this scenario happened to use.
+- **Mandatory product actions stay direct and precise:** "Click **New**.", "Select **Policy**.", "Click **Create**."
+  (the action is the same for everyone).
+- **Context-dependent values become examples:** names, descriptions, codes, dates and periods, people and stakeholders,
+  related assets and configuration choices that depend on the learner's requirement. The instruction states what to
+  provide or decide, generically and briefly; the step's `example` (guide.json) holds the value the playback uses:
+  - "In **Description**, describe the policy's purpose and scope." · example: "Data quality rules for licensed agent records."
+  - "From the list, choose the policy type that matches the rule." · example: "Data Standards"
+  - "In the calendar, select the day the policy takes effect." · example: "December 1, 2026 (12/01/2026)"
+- The example must match the playback exactly: the value typed or the option clicked on the recorded screens, as the
+  content choice records it (the build checks entered values and content choices against the instruction or example).
+  Write it without bold; several values are a list.
+- An example is always **this action's own input or choice** and serves its learning objective. The build rejects an
+  example that the action does not enter or choose on the screens (section 0: incidental content is never an example).
+- When the choice itself is the point of the task (the asset type to create, the option the task is about), keep it in
+  the instruction as a native label; it is not an example.
+- Do not overdo it: a value that is the same for everyone is part of the instruction.
+- `learn` (guide.json) = **learning insights: implementation knowledge.** Help the learner make this decision for
+  their own requirement: what the field, option or concept is, why it matters, how the available options differ and
+  when to use which, good practice, and considerations or downstream effects (search, lineage, data quality, access,
+  workflow). Use the Knowledge Engine and reliable documentation where they add substance; never generic filler
+  ("this is important", "make sure to fill this in"). Not every step needs every kind of content: decisions and new
+  concepts get insights; routine clicks usually get none.
   - **In step with the screen:** explain what the learner sees on that step's screen. Introduce the options of a list
     on the step where they are visible, not one screen earlier (the build warns when a bold term is not visible).
-  - **Structure, not dense text:** a one-line definition, then short sections under `### Heading` lines, e.g.
-    `### Why it matters`, `### Understanding options`, `### Examples`, `### Best practices`; `- ` bullets; selective
-    **bold** keywords; at most one `Tip: …` line. No filler: a routine step may have none.
+  - **Structure, not dense text:** a one- or two-sentence explanation, then only the sections that add value, under
+    `### Heading` lines the Coach recognizes: `### Understanding options` (a list of `- **Option**: when to use it`,
+    shown as terms with descriptions), `### Best practices`, `### Important considerations`, or a short heading of your
+    own; `- ` bullets; at most one `Tip: …` line (a practical shortcut or pitfall). Bold sparingly: an option or
+    concept name, not emphasis.
   - Up to about 100 words per step (130 at most), about 1,000–1,300 words for the guide. Never repeat content.
   - **Groups:** `learn` on a group is the context shown across all its actions (what the sub-task achieves); the
     steps add only what is specific to them.
-- `task` (guide.json): `product`, `goal` (one sentence), `minutes`, `prerequisites` (documented permissions or
-  setup), `outcome` (the result and what it enables), `achieved` (3–5 short bullets with **bold** keywords: what the
-  learner created) and `next` (2–3 actionable, documented next steps, each starting with a verb). The done step's
-  narration is one short sentence: the completion screen shows the lists.
+- `task` (guide.json), written as capabilities without sample content (WRITING.md "Summaries"): `product`, `goal`
+  (one sentence: the capability), `minutes`, `prerequisites` (documented access and setup), `outcome` (one or two
+  short sentences: what the learner can now do and what it enables), `achieved` (2–4 consolidated capabilities, about 10
+  words each: "Created and defined a governance policy") and `next` (2–3 actionable, documented next steps, each starting
+  with a verb). The intro narration is one or two short sentences on the learning value; the done step's narration is
+  one short sentence: the completion screen shows the lists.
 - No internal words in learner text: recorded, inferred, evidence, visit, capture id, page or chunk references.
   State an uncertainty only when it matters to the learner.
 
@@ -157,11 +207,12 @@ How to write it:
       "role": "intro | action | review | transition | done",
       "target": "capture id (optional: default = suggested target)", "focus": "capture id of the region",
       "no_click": false, "learn": "optional learner markdown",
+      "example": "illustrative value the playback uses (string or list; actions only; section 4a)",
       "incidental": "reason (transition carrying an incidental recorded click)",
       "inferred": "reason (action without a recorded click)",
       "why": "internal note", "refs": ["internal sources"] } },
   "content_choices": [ { "field": "", "recorded": "", "chosen": "value, or the recorded value + \" (kept)\"",
-      "why": "", "kind": "text | option | setting", "step": "story step id where it is entered or chosen",
+      "why": "", "kind": "text | option | setting | display", "step": "story step id where it is entered or chosen (none for display)",
       "depends_on": ["other field"], "behavior": "options only, when changed", "on_result": true } ] }
 ```
   `on_result: false` for a value the result screen does not show. `setting` = a check box or switch (its value as the
@@ -181,7 +232,8 @@ transitions, inferred actions, content choices (recorded → chosen, why), open 
 ## Refinement (G3.1c)
 `factory.js guide refine <id> --request "<the user's words>"` copies the editable files into `_internal/refine/work/`. Edit
 **only those copies**: `story.json`, `guide.json`, `knowledge.json`, `content-map.json`. The validated guide is untouched
-until `guide refine <id> --apply` builds and validates a temporary copy; only then is the previous revision archived in
+until `guide refine <id> --apply` builds and validates a temporary copy (iterate first with `--apply --check`: it validates
+and shows the warnings without promoting anything); only then is the previous revision archived in
 `_internal/history/` and the new one promoted. A failure changes nothing: fix the work files and apply again.
 - Change only what the request asks for. Keep ids, step order, groups and targets stable unless the request needs them to change.
 - Apply sections 5a and the voice rules to every changed text. A request that asks for something the evidence or the product

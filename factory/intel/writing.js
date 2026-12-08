@@ -58,4 +58,21 @@ function referenceWarnings(story, guide) {
   for (const g of (guide && guide.groups) || []) if (g.title) sc('group title', g.title);
   return W;
 }
-module.exports = { titleCase, sentenceCase, repeatsProduct, newWords, stems, referenceWarnings, MINOR };
+// ---- learner summaries (WRITING.md "Summaries"): introductions, transitions, completion, outcomes, achievements ----
+const plainText = s => String(s || '').replace(/\*\*|`/g, '').trim();
+const sentenceCount = s => (plainText(s).match(/[^.!?]+[.!?]+(\s|$)/g) || [plainText(s)].filter(Boolean)).length;
+const wordCount = s => plainText(s).split(/\s+/).filter(Boolean).length;
+// the scenario's sample values (names, descriptions, people, dates, chosen options) do not belong in summaries;
+// only values of 4+ characters, matched as a whole phrase
+function sampleHits(text, samples) {
+  const t = ' ' + plainText(text).toLowerCase().replace(/[.,;:!?)](?=\s|$)/g, ' ').replace(/[^\p{L}\p{N}/.-]+/gu, ' ') + ' ';
+  return [...new Set(samples)].filter(v => { const n = String(v || '').toLowerCase().replace(/[^\p{L}\p{N}/.-]+/gu, ' ').trim(); return n.length >= 4 && t.includes(' ' + n + ' '); });
+}
+// narrating how the guide was made: recordings, references, examples kept apart, composition decisions
+const MAKING = /\b(recording|recorded|captured?|screenshots?|guide references?|this reference|its own example|separate examples?|example data|not (related|linked) to the \w+ you (just )?created|composed|composition)\b/i;
+// a guide title that strings task titles together instead of naming the collective learning objective
+function concatenates(title, taskTitles) {
+  const have = new Set(stems(title));
+  return taskTitles.filter(tt => { const k = stems(tt); return k.length && k.every(w => have.has(w)); }).length >= 2;
+}
+module.exports = { titleCase, sentenceCase, repeatsProduct, newWords, stems, referenceWarnings, MINOR, sentenceCount, wordCount, sampleHits, MAKING, concatenates };

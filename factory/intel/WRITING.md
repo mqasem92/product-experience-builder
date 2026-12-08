@@ -24,9 +24,39 @@ keep their own standards (`AUTHORING.md`, `NARRATION.md`).
 ## Titles
 - Concise, meaningful and action-oriented: a verb and its object ("Create a Governance Policy", "Define the Domain").
   Task and chapter titles: at most about 6 words. Step and group titles: at most 42 characters (GUIDING.md).
+- **Intelligent rephrasing:** a title does not have to reuse the reference's or the recording's words. Choose the
+  clearest professional wording for the learner and the title's role in the guide, as long as it keeps the actual
+  meaning and scope and the official product terminology. A foundational task can be named by its role: a sign-in and
+  navigation task at the start of a larger guide can be "Getting Started"; "Relate the policy to a term" can become
+  "Link the Governed Term". Never broaden or narrow what the task really does.
 - Consistent: the same verb for the same kind of action across a guide (Create, Define, Assign, Review).
 - **Don't repeat the product name** in task and chapter titles when the guide already names the product. Keep it only
   where the product is the object of the task ("Sign In and Open Data Governance and Catalog").
+
+## Guide titles (composed guides)
+- Name the **collective learning objective** of the selected tasks, not their list: "Data Governance Essentials",
+  "Business Glossary Fundamentals", "Onboard a Data Source". Never string task titles together ("Create X and Y"). The
+  strategy is the same for 2 or 20 tasks: find what the tasks together enable, at the level the learner would search for.
+- Accurate to the requested scope: don't promise more than the tasks teach. At most about 6 words, Title Case.
+- A single-task guide keeps its task title.
+
+## Summaries: introductions, transitions, completion, outcomes and achievements
+These texts frame the learning; they teach the **capability**, never the recorded scenario.
+- **No sample content:** sample names, business terms, descriptions, people, dates and configuration values (the
+  content choices, entered values and chosen options) stay in instructions, examples and insights where they illustrate
+  an action. Not in the goal, outcome, achievements, next steps, prerequisites, opening, task card, transition or
+  completion. ("Create a governance policy", not "Create the Agent Data Standard policy".)
+- **Concise:** an introduction, transition, outcome or completion description is one or two short sentences (about
+  45 words at most; transitions and completion about 40) on the learning value. Don't enumerate the tasks (the opening
+  lists them), repeat the learning path, narrate the recording, or explain how the guide was composed (references,
+  separate examples, recordings).
+- **Completion:** a short title (≤ about 6 words) and a description of the capabilities acquired, not the steps.
+- **Achievements (`task.achieved`):** 2–4 consolidated capabilities at the right level of abstraction, each about 10
+  words at most: "Created and defined a governance policy", "Established governance relationships", "Assigned policy
+  accountability". Not every field, click or value.
+- **Prerequisites and next steps:** the same level: capabilities and access ("Permission to create policies"; "Define
+  approval workflows for policies"), not sample assets or values.
+- Valuable technical depth belongs in the learning insights; conciseness here never shortens them.
 
 ## Voice
 - Plain, professional English. Short sentences, second person, present tense. No marketing language.
@@ -37,5 +67,11 @@ keep their own standards (`AUTHORING.md`, `NARRATION.md`).
 `factory/intel/writing.js` checks this deterministically and product-neutrally:
 - **Guide References:** task, chapter, step and group titles, and product repetition, give warnings in
   `guide build --check` and `report.md`. Correct them in place with `guide refine` (G3.1c).
-- **Composed guides:** the guide, task and chapter titles that `composition.json` sets must pass. A failing title is an
-  error, except a repeated product name, which is a warning.
+- **Composed guides:** the guide, task and chapter titles that `composition.json` sets must be Title Case (error); a
+  repeated product name, a title over about 6 words or a guide title that strings task titles together is a warning.
+  Restated titles are listed ("original" → "new") for the reviewer, who checks that the meaning and scope are kept.
+  The introduction, transitions and completion must be one or two short sentences within their word limits, name no
+  sample content and not narrate how the guide was made (errors).
+- **Summaries of Guide References** (`guide build --check`, warnings so existing references keep building): sample
+  content in the goal, outcome, achievements, next steps, prerequisites, opening or completion; a long opening,
+  completion or outcome; achievements outside 2–4 items or over about 10 words.

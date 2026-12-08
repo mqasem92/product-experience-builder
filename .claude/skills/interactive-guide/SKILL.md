@@ -29,7 +29,7 @@ docs/GUIDE-COMPOSITION-PLAN.md.
    `node factory/factory.js guide compose pack <folder>`. It verifies and pins each reference and writes `pack.md`. A
    refused reference (sources not reproducible) is reported to the user. Never re-pin a reference or work around a refusal.
 7. **Write the connecting text** (COMPOSITION.md 6). One fresh subagent on the Opus model writes
-   `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case (`factory/intel/WRITING.md`),
+   `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case, concise and freely rephrased where clearer (`factory/intel/WRITING.md` "Intelligent rephrasing"; the build lists restated titles: include them in the report),
    the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
 8. **Build** with `node factory/factory.js guide compose build <folder>`. It writes `<folder>/guide.html`.
 9. **Report:**

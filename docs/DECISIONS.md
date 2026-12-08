@@ -64,6 +64,26 @@ This is the reference implementation pattern; the new renderer must be written c
 
 ## Interactive Guide presentation design — 2026-12-07
 
+### D-S1: Strategic direction: Engine first (2026-12-08)
+**Decision:** all existing recordings, references, demos and guides are development test assets. The priority is a
+reliable, intelligent, efficient and portable Factory Engine that supports a clean installation without recordings,
+references or outputs; the production reference library is built later across several Informatica products. Improve
+reusable intelligence over correcting individual outputs; prefer natural-language refinement to Studio editing. Guide
+Studio (G4) is deferred indefinitely; the Demo Studio is kept but not prioritized. Workstreams: docs/ROADMAP.md
+"Strategic direction and workstreams"; proposed next priority W1 Development & Validation Efficiency.
+**Why:** the user's direction at the close of C2.3, after observing the cost of output-by-output correction and of
+repeated validation cycles.
+
+### D-G4: Educational intelligence (C2.3, accepted 2026-12-08)
+**Decision:** guides teach a product capability, not the recorded scenario. Instructions separate the mandatory action
+from the scenario's `example` (GUIDING.md 4a); the build classifies instruction labels from the evidence (`step.ui`)
+and the Coach renders data, not wording. Only evidenced learner input counts as entered (field present before, value
+changed, visibly rendered after); an example must be the action's own input or choice; incidental screen content is
+display content. Summaries (goal, outcome, 2–4 achievements, prerequisites, next steps, opening, transitions,
+completion) are concise, capability-oriented and free of sample content (WRITING.md "Summaries"); composed-guide titles
+name the collective learning objective. References get warnings, composed text errors.
+**Why:** the user's review of three regeneration rounds (C2.3 report and round 2).
+
 ### D-G2: Coach template redesign (C2.2, accepted 2026-12-08)
 **Decision:** one unified Coach for single-task and composed guides, from the approved design playground (review only,
 removed after acceptance; the production template `factory/themes/coach/` is now the reference): full-page opening, task transitions and completion; a narrow learning panel on the left

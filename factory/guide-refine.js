@@ -10,7 +10,7 @@
  * prepare  copies the guide's editable files (story.json, guide.json, knowledge.json, content-map.json) into
  *          _internal/refine/work/ and writes request.md. The AI edits ONLY the work copies (factory/intel/GUIDING.md,
  *          "Refinement"); the validated guide is not touched.
- * apply    builds and validates a temporary copy of the guide with the work files (the normal `build-guide.js`).
+ * apply    (--check: validate only, warnings shown, nothing promoted) builds and validates a temporary copy of the guide with the work files (the normal `build-guide.js`).
  *          Only if that succeeds is the previous revision's files archived in _internal/history/<n>/ and the new
  *          files and guide.html promoted. On any failure nothing changes: the last validated guide stays in place and the
  *          work copies stay for correction. The Reference Library follows the validated revision (source.json "validated").
@@ -55,8 +55,13 @@ process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const T = path.join(tmp, path.basename(dir));
 fs.cpSync(dir, T, { recursive: true, filter: s => !['refine', 'history', 'authoring'].includes(path.basename(s)) || path.dirname(s) !== I });
 for (const f of changed) fs.copyFileSync(path.join(W, f), path.join(T, '_internal', f));
-try { execFileSync(process.execPath, [path.join(__dirname, 'build-guide.js'), '--guide', T], { stdio: ['ignore', 'pipe', 'pipe'] }); }
+let out = '';
+try { out = execFileSync(process.execPath, [path.join(__dirname, 'build-guide.js'), '--guide', T], { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); }
 catch (e) { console.error(((e.stdout || '') + (e.stderr || '')).toString().trim().split('\n').slice(-25).join('\n')); die('the refined guide did not validate: the last validated guide is unchanged. Correct the files in ' + rel(W) + ' and apply again.'); }
+
+// --check: validate the work files (warnings shown) without promoting anything; iterate, then apply
+if (a.includes('--check')) { const w = out.split('\n').filter(l => /^(Warnings:|- )/.test(l));
+  console.log((w.length ? w.join('\n') + '\n' : '') + 'Check passed (nothing promoted).'); process.exit(0); }
 
 // validated: archive the previous revision, then promote
 const hist = path.join(I, 'history'); fs.mkdirSync(hist, { recursive: true });

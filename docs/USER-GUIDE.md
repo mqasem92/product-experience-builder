@@ -509,6 +509,11 @@ Claude asks when it is unclear.
 - **The learning panel:** the step title (with segmented progress for a group of actions), a "Do this now" card with
   the action (or "Check on the screen" for a review step), "Also in this step", and **Learning Insights** below. In a
   group of actions, the group's context stays while you move through its actions.
+  - The instruction says what to do; when the value depends on your own requirement (a name, description, date,
+    stakeholder or configuration choice), it says what to provide and the card shows the value this guide uses as
+    **Example** below it. Only the control to click or check is highlighted.
+  - Guides whose content predates this (C2.3) keep working; regenerate or refine one to adopt it ("Refine the business
+    term guide to the current guide standards").
 - **Regenerate a guide's content (G2 guide intelligence):** say "Regenerate the business term guide". Claude runs
   `factory.js guide brief <id>` (an evidence-backed authoring brief: every recorded interaction with its meaningful
   control, field row or open list, entered values, possible loading screens, review sections), has a fresh AI context
@@ -592,7 +597,11 @@ What happens (skill `/interactive-guide`):
     - Titles follow the writing standard (`factory/intel/WRITING.md`): Title Case for the guide, task and chapter titles
       ("Create a Governance Policy", "Assign a Data Owner"); sentence case for step titles, instructions and
       explanations. Product names and native UI labels keep their own capitalization.
-    - A task or chapter title only restates the reference's own words, more concisely.
+    - Titles may be rephrased for clarity and for their role in the guide (a sign-in task first in a guide can be
+      "Getting Started"), keeping the meaning and the product terms. The build lists every restated title for review.
+    - The guide title names what the tasks teach together ("Data Governance Essentials"), not a list of task names.
+    - The introduction, task transitions and completion are one or two short sentences about the capability; sample
+      names and values appear only inside the tasks' instructions and examples.
     - "Before you start" lists only what you must already have, never what the guide teaches. Tasks from different recordings keep their own examples, and the guide never claims they are
     linked on screen.
 - If a reference changed after your approval, or no longer validates, nothing is built and you are told why.

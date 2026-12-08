@@ -118,33 +118,36 @@ reference's `_internal/guide.json` `task` and `_internal/story.json` titles, and
   "title": "<guide title in Title Case, at most 80 characters>",
   "tasks": [ { "reference": "references/guides/<id>", "title": "<task title in Title Case>",
                "chapters": ["<one Title Case title per reference chapter, in order>"] } ],
-  "intro": { "lead": "<15–90 words: what the learner does across the tasks and why it matters>",
+  "intro": { "lead": "<one or two short sentences, 8–45 words: the learning value>",
              "prerequisites": ["<1–6 consolidated prerequisites the guide does not teach>"] },
-  "transitions": [ { "to": "references/guides/<id of task 2>", "text": "<10–70 words>" } ],
-  "done": { "title": "<at most 80 characters>", "lead": "<10–70 words>", "next": ["<1–5 next steps>"] } }
+  "transitions": [ { "to": "references/guides/<id of task 2>", "text": "<one or two short sentences, 6–40 words>" } ],
+  "done": { "title": "<at most about 6 words>", "lead": "<one or two short sentences, 6–40 words>", "next": ["<1–5 next steps>"] } }
 ```
 `tasks` has one entry per task in guide order, and `transitions` one entry per task after the first. An optional
 `"product"` (at most 60 characters) names the product when the references spell it differently; otherwise the header
 omits it.
 - **Titles (WRITING.md):** the guide, task and chapter titles are in Title Case.
-  - Restate each reference's task and chapter titles with their own words: fix the case, make them concise, and drop a
-    repeated product name ("Create a governance policy in Data Governance and Catalog" becomes "Create a Governance Policy").
-  - Keep one title per chapter, with the same meaning. The build refuses a title with words the reference doesn't use.
-  - The guide title names the journey in Title Case ("Create a Glossary Domain and a Governance Policy").
-- **Introduction:** describe the complete learning journey, every task in order, including foundational tasks, and its
-  outcome. The task list, durations and step count are shown automatically. The build warns when a task seems missing.
+  - Write the clearest concise title for each task and chapter (WRITING.md "Intelligent rephrasing"): fix the case,
+    drop a repeated product name ("Create a governance policy in Data Governance and Catalog" becomes "Create a
+    Governance Policy"), and name a task by its role in this journey where that helps (a foundational sign-in task first
+    in the guide: "Getting Started").
+  - Keep one title per chapter, with the same meaning and scope. The build lists every restated title for review.
+  - The guide title names the collective learning objective (WRITING.md "Guide titles"), never a list of task titles.
+- **All connecting text follows WRITING.md "Summaries":** capability-focused, no sample content (names, terms, people,
+  dates, values of any task), and nothing about how the guide was made (recordings, references, separate examples).
+- **Introduction:** one or two short sentences on what the learner will be able to do and why it matters. The task
+  list, durations and step count are shown automatically: don't enumerate the tasks.
 - **Prerequisites:** only what the learner must already have: access, permissions, roles, licenses and existing
   assets that no task of this guide creates.
   - Never list what the guide teaches: with a sign-in task included, signing in is not a prerequisite.
   - Merge the references' learner prerequisites, without duplicates. The build warns when a prerequisite looks like a
     task of the guide.
-- **Transitions:** explain why the next task is relevant: what it adds to the learning journey, or what it depends on.
-  The card already shows what was achieved and the next task's own opening text, so don't repeat them.
-  - Claim a relationship between the tasks' sample assets only if both tasks' screens show it.
-  - Tasks from different recordings use different sample worlds. Say that the next task continues with its own example,
-    never that it opens the asset just created.
-- **Completion:** what the learner can now do as a whole, true to the selected tasks and their outcomes (each task's
-  achievements are listed automatically). Next steps must not repeat tasks this guide already teaches.
+- **Transitions:** one or two short sentences on what the next task adds to the learner's capability. The card already
+  shows what was achieved and the next task's own opening text, so don't repeat them. Never claim that a task works on
+  an asset created earlier unless both tasks' screens show it, and don't explain sample data or recordings to the learner.
+- **Completion:** a short title and one or two sentences on the capabilities acquired as a whole, not the steps (each
+  task's achievements are listed automatically). Next steps are capabilities to build next and must not repeat tasks
+  this guide already teaches.
 - **Sentence case** for the introduction, transitions, completion and next steps (WRITING.md). Keep official names.
 - **Wording:** use product names and terms as the references do (Knowledge Engine for facts,
   `factory/intel/PRODUCT-DOCS.md`). No marketing language and no unsupported claims. Customer wording belongs to C3,

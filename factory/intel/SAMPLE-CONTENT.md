@@ -1,5 +1,9 @@
 # Sample content standard (guides and demos)
 
+> Guides (C2.3): a content choice with a `step` is that step's own input or choice (the build warns otherwise).
+> Business content that is only shown (recent items, a restored search, list rows) is `"kind": "display"` without a
+> step: it may be improved on screen but never appears in instructions, examples or summaries.
+
 **Preserve the product. Improve the content.** A recording shows the product with whatever values happened to be in the
 tenant: keyboard mash, placeholders, test names. Learners and audiences see a clean, consistent, meaningful example
 instead, while every product label, behaviour and relationship stays exactly as recorded.

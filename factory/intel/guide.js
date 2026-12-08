@@ -42,6 +42,9 @@ const count = (hay, needle) => needle ? hay.split(needle).length - 1 : 0;
 const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || '');
 const chosenOf = c => kept(c) ? String(c.recorded) : String(c.chosen);
 const partsOf = v => v.includes(', ') ? v.split(', ').map(s => s.trim()).filter(Boolean) : [v];
+// C2.3: an illustrative value of the scenario, shown apart from the instruction (GUIDING.md 4a)
+const examplesOf = g => (g.example == null ? [] : Array.isArray(g.example) ? g.example : [g.example]).map(e => String(e).trim());
+const reads = x => norm(plain((x.s.narration || []).join(' ') + ' ' + examplesOf(x.g).join(' ')));
 // the display formats of one date value: a field shows "12/01/2026", an overview "Dec 1, 2026" (same date)
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function dateForms(v) {
@@ -156,7 +159,7 @@ async function signals(ctx, ev, srcDir) {
   const html = new Map(ctx.nodes.map(n => [n, screenHtml(srcDir, n)]));
   const jobs = [...Array(V).keys()].map(v => {
     const s = scr(v), t = ev.transitions[v];
-    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : [])].filter(Boolean) };
+    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : []), ...T.entered(html.get(s.node_key)).map(e => e.id)].filter(Boolean) };   // field values: is each input rendered visibly?
   });
   const scans = await A.analyze(jobs);
   const out = [];
@@ -174,7 +177,13 @@ async function signals(ctx, ev, srcDir) {
     const typedEnd = e => { let val = e.value;
       for (let w = v + 2; w < V; w++) { const sw = scr(w); if (sw.url_path !== s.url_path) break; const f = T.entered(html.get(sw.node_key)).find(x => x.id === e.id && x.field === e.field); if (!f) break; if (f.value.length > val.length && f.value.startsWith(val)) val = f.value; else if (f.value !== val) break; }
       return val === e.value ? e : { ...e, value: val, typing: e.value }; };
-    const entered = !r || (nx && nx.url_path !== s.url_path) ? [] : entNext.filter(e => (e.kind !== 'search query' || onField(e)) && !/\bpage\b/i.test(e.field) && !entNow.some(x => x.field === e.field && x.value === e.value)).map(typedEnd);
+    // learner input, not screen state (C2.3): the field was already on this screen (or the interaction is on it), its
+    // value changed, and the value is visible on the rendered next screen. A field that first appears with a value
+    // shows restored or default state (an earlier search, a prefilled form), and a hidden input is no evidence.
+    const cur = html.get(s.node_key), attrOf = f => ['aria-label', 'placeholder', 'name'].some(a => cur.includes(a + '="' + f + '"'));
+    const hadField = e => onField(e) || (e.id && cur.includes('data-capture-id="' + e.id + '"')) || (e.field && attrOf(e.field));
+    const shownNext = e => { const an = e.id && scans[v + 1] && (scans[v + 1].anchors || {})[e.id]; return an ? !!(an.found && an.visible) : true; };
+    const entered = !r || (nx && nx.url_path !== s.url_path) ? [] : entNext.filter(e => (e.kind !== 'search query' || onField(e)) && !/\bpage\b/i.test(e.field) && !entNow.some(x => x.field === e.field && x.value === e.value) && hadField(e) && shownNext(e)).map(typedEnd);
     const labels = new Set(s.items.map(i => i.label));
     const newText = nx ? nx.items.filter(i => /^(text|value)$/.test(i.kind) && !/^(header|nav)$/.test(i.region || '') && i.label && i.label.length >= 3 && i.label.length <= 160 && !labels.has(i.label)).map(i => i.label).slice(0, 4) : [];
     // selections without a recorded click: an element of the previous screen (same page) that became selected
@@ -413,6 +422,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     // (an icon button's accessible name is often hidden: "Add Stakeholders" next to the heading "Stakeholders (0)")
     const nm = (((M.get(x.node) || {}).display || {}).names || {}), seen0 = [x.click, a.control && a.control.id].flatMap(id => id && nm[id] ? [nm[id].title, nm[id].own, nm[id].near] : []).filter(t => t && t.length >= 3);
     const lab = [a.label, a.control && a.control.label, a.field && a.field.label, ...shown, ...rowText, ...seen0].filter(Boolean).map(norm);
+    x.lab = lab;
     const named = bolds(x.s.narration && x.s.narration.join(' ')).filter(b => !(!a.label && /^(check ?box|radio( button)?|toggle|switch|icon|row)$/.test(norm(b))) && !values.has(norm(b)) && !partsOf(b).every(p => values.has(norm(p))));
     if (named.length && lab.length && !named.some(b => lab.some(l => l.includes(norm(b)) || norm(b).includes(l)))) W(x.s.id + ': the instruction names ' + named.map(b => '"' + b + '"').join(', ') + ' but the target is labelled "' + (a.label || (a.field && a.field.label) || '') + '"');
   }
@@ -434,8 +444,8 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const choiceFor = v => (guide.content_choices || []).find(c => norm(c.recorded) === norm(v) || partsOf(String(c.recorded || '')).some(p => norm(p) === norm(v)));
   for (const x of V) for (const e of x.entered) {
     const want = choiceFor(e.value) ? chosenOf(choiceFor(e.value)) : e.value;
-    const ok = info.some(y => y.s.visit <= x.visit && y.s.visit >= x.visit - 2 && y.role === 'action' && partsOf(want).every(p => norm(plain((y.s.narration || []).join(' '))).includes(norm(p))) || norm(plain((y.s.narration || []).join(' '))).includes(norm(want)));
-    if (!ok) E('visit ' + x.visit + ': the value entered in ' + (e.field || 'a field') + ' ("' + want + '") is not in an instruction on that visit');
+    const ok = info.some(y => y.s.visit <= x.visit && y.s.visit >= x.visit - 2 && y.role === 'action' && (partsOf(want).every(p => reads(y).includes(norm(p))) || reads(y).includes(norm(want))));
+    if (!ok) E('visit ' + x.visit + ': the value entered in ' + (e.field || 'a field') + ' ("' + want + '") is not in an instruction or example on that visit');
   }
   // 3. inferred actions: a reason, a reachable target, and a visible effect on the recorded screens
   const inferred = [];
@@ -492,16 +502,36 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   // where a string is displayed on a learner screen (whole words, as the maps match)
   const shownAt = (n, p, exact) => { const re = new RegExp('(?<![\\p{L}\\p{N}_])' + escRe(p) + '(?![\\p{L}\\p{N}_])', 'u'); return (((M.get(n) || {}).display || {}).strings || []).filter(d => exact ? d.t === p : re.test(d.t)); };
   const where = hs => [...new Set(hs.flatMap(h => h.d).map(d => (d.k === 'value' ? 'field value' : d.k) + ' #' + d.id))].slice(0, 4).join(', ');
+  // C2.3 evidence of the learner's own input or choice at a step: a value entered on its page around the step, the
+  // field the step acts on, a label of the control or option it acts on, or new text its action produces. Screen
+  // state that is merely shown (a restored search, a list item, a default) is not. No-click actions are not measured.
+  const evidenced = (x, vals, field) => {
+    if (x.role !== 'action' || !x.click) return true;
+    const vs = vals.filter(Boolean).map(String), near = V.filter(y => Math.abs(y.visit - x.s.visit) <= 3 && y.url === V[x.s.visit].url);
+    const same = (a, b) => norm(a).length >= 2 && (norm(a).includes(norm(b)) || norm(b).includes(norm(a)));
+    if (near.some(y => (y.entered || []).some(e => vs.some(w => same(w, e.value) || partsOf(w).some(p => norm(e.value) === norm(p)) || (e.typing && norm(w).startsWith(norm(e.typing))))))) return true;
+    if (field && (x.lab || []).some(l => l && norm(field).length >= 3 && (l === norm(field) || l.startsWith(norm(field))))) return true;
+    if ((x.lab || []).some(l => l && vs.some(w => same(l, w)))) return true;
+    return (V[x.s.visit].newText || []).some(t => vs.some(w => same(t, w)));
+  };
   for (const c of guide.content_choices || []) {
     const name = 'content choice "' + c.field + '"';
     if (!c.field || c.recorded == null || !c.chosen || !c.why) { E(name + ': field, recorded, chosen and why are required'); continue; }
     const x = c.step ? info.find(y => y.s.id === c.step) : null;
     if (c.step && !x) { E(name + ': unknown step ' + c.step); continue; }
     const value = chosenOf(c), res = { field: c.field, recorded: c.recorded, chosen: value, kind: c.kind || 'value', checks: [] };
-    if (x) { const t = norm(plain((x.s.narration || []).join(' ')));
-      if (!partsOf(value).every(p => t.includes(norm(p)))) E(name + ': the instruction of ' + c.step + ' does not show "' + value + '"'); else res.checks.push('instruction'); }
-    else W(name + ': no "step" (the instruction that enters or chooses it is not linked)');
-    if (c.kind && !['text', 'option', 'setting'].includes(c.kind)) E(name + ': kind must be text, option or setting');
+    if (x) { const t = reads(x);
+      if (!partsOf(value).every(p => t.includes(norm(p)))) E(name + ': the instruction or example of ' + c.step + ' does not show "' + value + '"'); else res.checks.push(examplesOf(x.g).length ? 'example' : 'instruction');
+      // C2.3: a linked choice is the step's own input or choice, evidenced on the screens: a value entered on its page
+      // around the step, or a label of the control or option the step acts on. Screen state that is merely shown (a
+      // restored search, a list item, a default) is display content: kind "display", no step.
+      if (c.kind !== 'setting' && !evidenced(x, [String(c.recorded), value], c.field)) W(name + ': ' + c.step + ' does not enter or choose "' + c.recorded + '" on the screens (screen state, not the learner\'s input?): link it to the step that does, or make it display content (kind "display", no step) kept out of instructions and examples');
+    }
+    else if (c.kind !== 'display') W(name + ': no "step" (the instruction that enters or chooses it is not linked; display-only content has kind "display")');
+    if (c.kind === 'display' && c.step) E(name + ': display content has no step');
+    if (c.kind === 'display') { const dv = [String(c.recorded), value].filter(w => norm(w).length >= 4), hit = learner.find(y => dv.some(w => reads(y).includes(norm(w))));
+      if (hit) W(name + ': display content "' + value + '" appears in the text of ' + hit.s.id + ' (incidental screen content is not taught)'); }
+    if (c.kind && !['text', 'option', 'setting', 'display'].includes(c.kind)) E(name + ': kind must be text, option, setting or display');
     if (c.kind === 'setting' && x) { const a = an(x.node, x.click); if (!a || !a.found) E(name + ': the control of ' + c.step + ' is not on its screen'); else res.checks.push('control'); }
     if (c.kind === 'option') {
       const a = x && an(x.node, x.click), sa = x && V[x.s.visit].anchor, list = (a && a.list) || (sa && sa.list);
@@ -592,7 +622,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const narr = (x.s.narration || []).join(' '), learn = x.g.learn;
     if (learn !== undefined && !String(learn).trim()) E(x.s.id + ': empty "learn" (leave it out instead)');
     if (learn) { learnWords += words(learn); if (words(learn) > 130) E(x.s.id + ': learning content over 130 words'); else if (words(learn) > 100) W(x.s.id + ': learning content over 100 words'); if ((String(learn).match(/(^|\n)\s*Tip:/g) || []).length > 1) E(x.s.id + ': more than one Tip'); }
-    if (x.role === 'action') { if (words(narr) > 45) W(x.s.id + ': instruction over 45 words'); if (!/\*\*/.test(narr)) W(x.s.id + ': the instruction names no control or value in bold'); }
+    if (x.role === 'action') { if (words(narr) > 45) W(x.s.id + ': instruction over 45 words'); if (!/\*\*/.test(narr) && !examplesOf(x.g).length && !(guide.content_choices || []).some(c => c.step === x.s.id)) W(x.s.id + ': the instruction names no control or value in bold (or give the example the learner chooses)'); }
     if (x.role !== 'transition' && x.s.title && x.s.title.length > 42) W(x.s.id + ': title longer than 42 characters');
     const t = [learn, x.s.title, narr].join(' ');
     if (x.role !== 'transition' && INTERNAL.test(t)) E(x.s.id + ': learner text exposes an internal reference or classification');
@@ -604,6 +634,18 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   }
   for (const g of groups) if (g.learn) { learnWords += words(g.learn); if (words(g.learn) > 100) W('group ' + g.id + ': learning content over 100 words'); if (INTERNAL.test(g.learn)) E('group ' + g.id + ': learning content exposes an internal reference'); texts.push(g.learn); }
   if (T0.achieved && (!Array.isArray(T0.achieved) || T0.achieved.length > 5)) E('guide.json task: achieved must be a list of at most 5 items');
+  // C2.3 summaries teach the capability, not the scenario (WRITING.md "Summaries"): no sample values, concise,
+  // achievements as 2–4 capabilities (warnings, so existing references keep building)
+  {
+    const WRx = require('./writing.js'), samples = [...(guide.content_choices || []).flatMap(c => [String(c.recorded || ''), chosenOf(c)]), ...V.flatMap(y => (y.entered || []).map(e => e.value))];
+    const opening = info.find(x => x.role === 'intro'), closing = info.find(x => x.role === 'done'), say = x => x ? (x.s.narration || []).join(' ') : '';
+    const sums = [['goal', T0.goal], ['outcome', T0.outcome], ...(T0.achieved || []).map(a => ['achieved', a]), ...(T0.next || []).map(a => ['next', a]), ...(T0.prerequisites || []).map(a => ['prerequisite', a]), ['opening', say(opening)], ['completion', say(closing)]];
+    for (const [what, t] of sums) { const h = WRx.sampleHits(t, samples); if (h.length) W('summary: ' + what + ' names sample content (' + h.map(v => '"' + v + '"').join(', ') + '): describe the capability; examples belong in instructions and insights'); }
+    for (const [what, t] of [['opening', say(opening)], ['completion', say(closing)], ['outcome', T0.outcome]]) if (t && (WRx.sentenceCount(t) > 2 || WRx.wordCount(t) > 45)) W('summary: ' + what + ' is long (one or two short sentences, at most about 45 words)');
+    const ach = T0.achieved || [];
+    if (ach.length && (ach.length < 2 || ach.length > 4)) W('summary: achieved has ' + ach.length + ' items (2–4 capabilities, consolidated)');
+    for (const a of ach) if (WRx.wordCount(a) > 10) W('summary: achieved "' + String(a).slice(0, 50) + '…" is long (a capability in at most about 10 words)');
+  }
   if (!T0.achieved || !T0.achieved.length) W('guide.json task: no "achieved" list for the completion screen');
   if (learnWords > 1500) W('learning content totals ' + learnWords + ' words (GUIDING.md: about 1,000–1,300)');
   const all = texts.filter(Boolean).join('\n');
@@ -612,6 +654,37 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   for (const t of process) E('learner text mentions the recording or the authoring process ("' + t.match(PROCESS)[0] + '"): teach the product instead (GUIDING.md 5a)');
   for (const p of privates) if (all.includes(p)) E('learner text contains private data replaced on the screens: "' + p + '"');
   for (const w of require('./writing.js').referenceWarnings(story, guide)) W(w);   // naming standard (WRITING.md): warnings
+  // 8. semantic instruction (C2.3): every bold label of an instruction is classified from the evidence, not from the
+  // wording: the control the learner acts on or checks (target), a sample value, or another native UI label. The Coach
+  // renders this; examples are shown apart from the instruction.
+  const sample = new Set([...values, ...(guide.content_choices || []).map(c => norm(chosenOf(c)))]);
+  let asValue = 0;
+  for (const x of learner) {
+    const ex = examplesOf(x.g);
+    if (x.g.example !== undefined) {
+      if (x.role !== 'action') E(x.s.id + ': "example" belongs to an action step');
+      if (!ex.length || ex.some(e => !e || e.length > 160)) E(x.s.id + ': "example" needs 1–160 characters per value');
+      if (ex.some(e => e.includes('**'))) E(x.s.id + ': write the example without bold');
+      // an example is the value this action enters or chooses (GUIDING.md 4a), never incidental screen content
+      const own = (guide.content_choices || []).filter(c => c.step === x.s.id && c.kind !== 'display' && evidenced(x, [String(c.recorded), chosenOf(c)], c.field));
+      for (const e of ex) if (e && !evidenced(x, [e]) && !own.some(c => partsOf(chosenOf(c)).some(p => norm(e).includes(norm(p))))) E(x.s.id + ': example "' + e + '" is not a value this action enters or chooses on the screens (incidental screen content is not an example)');
+    }
+    const labs = x.role === 'review' ? x.focus.flatMap(id => { const a = an(x.node, id) || {}; return [a.label, ...(a.chain || []).slice(0, 2).map(c => c.text)]; }).filter(Boolean).map(norm) : (x.lab || []);
+    const b = bolds((x.s.narration || []).join(' ')), ui = { target: [], value: [], example: ex };
+    for (const t of b) {
+      const n = norm(t);
+      if (sample.has(n) || partsOf(t).every(p => sample.has(norm(p))) || ex.some(e => norm(e).includes(n))) ui.value.push(t);
+      else if (labs.some(l => l && (l.includes(n) || n.includes(l)))) ui.target.push(t);
+    }
+    // no label matched the evidence: the last native label of an action (the control usually ends the sentence)
+    const rest = b.filter(t => !ui.value.includes(t) && !ui.target.includes(t));
+    if (!ui.target.length && rest.length && (x.role === 'review' || x.click)) ui.target.push(rest[rest.length - 1]);
+    // one highlight per instruction: the control's own label, otherwise the last match ("On the Business Term node, click Expand")
+    if (ui.target.length > 1) ui.target = [ui.target.find(t => norm(t) === labs[0]) || ui.target[ui.target.length - 1]];
+    if (ui.value.length && x.role === 'action') asValue++;
+    x.ui = ui;
+  }
+  if (asValue) W(asValue + ' instruction(s) write a sample value into the instruction: state what to provide and show the value as "example" (GUIDING.md 4a)');
   return { errs, warns, info, learner, groupOf, coverage, inferred, choices, learnWords };
 }
 

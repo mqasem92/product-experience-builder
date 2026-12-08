@@ -214,8 +214,96 @@ Earlier detail: M01 delivered: five engine bugs fixed (RC1–RC5), CSS mojibake 
 | G1 | Interactive guides: production Coach runtime on the shared player, Guide Template family, guide build path (docs/GUIDE-ARCHITECTURE-PROPOSAL.md) | **Complete (accepted 2026-12-07).** G2 waits for G1.5 |
 | G1.5 | Reusable Guide References and lifecycle folders (`inbox/ recordings/ references/ outputs/` × `demos/ guides/`), `factory/paths.js`, one-time verified migration, housekeeping audit (docs/GUIDE-REFERENCES-AND-LAYOUT-PLAN.md, D-G3) | **Complete (accepted 2026-12-07).** Cleanup: about 7.4 GB reclaimed |
 | G2 | Guide intelligence: anchor intelligence (`intel/anchors.js`), signals, brief and validation (`intel/guide.js`), `GUIDING.md`, the Create Business Term Guide Reference regenerated (docs/G2-GUIDE-INTELLIGENCE-REPORT.md) | **Complete (accepted 2026-12-07, after visual and functional review).** Refinements: structured learning insights, explicit preselected choices, comfortable scroll positioning. G3 not started; checkpoint docs/G3-CHECKPOINT.md |
+| C1–C2.3 | Guide composition: request, selection and coverage (C1), composed build (C2), guide intelligence (C2.1), unified production Coach (C2.2), educational intelligence (C2.3) (docs/GUIDE-COMPOSITION-PLAN.md) | **Complete (all accepted 2026-12-08)** |
+| C3 | Contextualization and personalization (customer and shared business context) | Not started |
+| C4 | Guide lifecycle, natural-language refinement, quality and integration | Not started |
+| G3.1b | Reference independence (Guide References rebuild without their recording) | Pending (deferred) |
+| G4 | Guide Studio | **Deferred indefinitely** (decision D-S1) |
 
 M01/M02 can use a minimal neutral harness; do not lock final UI/UX before M03. Scope each milestone narrowly and use one prompt at a time. Do not start implementing several milestones simultaneously. Technical reports must specify exact test inputs, results, unsupported cases and visual acceptance status; update docs after each approved change.
+
+## Strategic direction and workstreams (2026-12-08, decision D-S1)
+All current recordings, references, demos and guides are **development test assets**, not the production reference
+library. The priority is a reliable, intelligent, efficient and portable **Factory Engine** that installs cleanly without
+any recordings, references or outputs. The production library is built later, across several Informatica products, once
+the Engine is stable. Improve reusable intelligence rather than correcting individual outputs; prefer natural-language
+refinement to manual Studio editing. Guide Studio (G4) is deferred indefinitely; the existing Demo Studio is kept but not
+prioritized. No workstream starts without the user's go-ahead.
+
+### W1 Development & Validation Efficiency (proposed next priority)
+- **Objective:** shorter, cheaper development iterations with the same confidence at milestone acceptance.
+- **Rationale:** in C2.3 about 10 of the 12 minutes of each validation round re-ran template regression on content-only
+  changes, and AI regeneration cost about 100–140k tokens per reference. Baseline: docs/VALIDATION-BASELINE.md (actual
+  measurements, estimates and unavailable metrics kept apart, with the recommendations).
+- **Scope:** tiered validation by change scope (content / template-runtime / milestone); targeted and incremental testing;
+  one combined browser pass (functional + semantic panel; today scratchpad scripts, to become a documented project tool);
+  evidence and render cache reuse (skip unchanged screens in `check.js`); safe reuse of validated reference stamps (the
+  composed build re-validates pinned references in full); parallel execution where independent; targeted AI briefs and
+  context optimization; time and token monitoring per run.
+- **Dependencies:** none; touches build-guide, build-composed, check.js and the test scripts.
+- **Known limitations:** no timing or token telemetry exists yet; session totals were unavailable in the baseline.
+
+### W2 Remaining Guide milestones
+- **C3** contextualization and personalization; **C4** lifecycle, natural-language refinement, quality and integration;
+  **G3.1b** reference independence (pending); **G4** Guide Studio (deferred).
+- **Deferred C2.3 observations (not blockers):**
+  - *Screen state fidelity:* in the Domain guide the alias values appear only after the stakeholder assignment, not right
+    after the alias-entry action; the alias chips are therefore not detected as entered. Root cause not verified
+    (recording state, content-map scoping or evidence).
+  - *Scope-aware educational writing:* don't overstate outcomes ("Your governance foundation is in place" after a few
+    governance tasks). Needs a standard and possibly a check.
+  - *Validation gaps* from the C2.3 reports: table-column controls are matched against the row's first cell; controls with
+    a dynamic label (calendar month heading) have no pattern; native options and roles in summaries are flagged as sample
+    content while plain words ("data standard") are not caught; the prerequisite check matches keywords; refinements
+    cannot persist Knowledge Engine findings to `product-docs.md`; the product-name rule and check disagree for chapters
+    whose object is the product; completion-title case is unspecified; restated titles are not listed when a reference
+    already uses the role-based name; the private-data check does not scan `example`; the learning-content word target
+    does not scale for short tasks; no rule for documentation that conflicts with the observed state (Draft vs Published);
+    neighbouring groups may repeat context.
+  - *Technical limitations:* hero preview hidden at ≤ 960 px; the hero cursor only when the next target is on the shown
+    screen; `cdgc-create-business-term` has an isolated legacy pin (source changed); other references keep pre-C2.3
+    content until regenerated; `outputs/guides/general/glossary-domain-and-policy` needs a re-pin approval to rebuild.
+
+### W3 Factory Architecture & Capability Catalog
+- **Objective:** a coherent, documented Engine before the production library.
+- **Scope:** an actual As-Is architecture inventory first, then a To-Be proposal; a catalog of every intelligence and
+  technical capability (purpose, responsibilities, inputs, outputs, dependencies, consumers, implementation files,
+  status, validation criteria); a clean intelligence folder structure; consolidate genuinely reusable capabilities
+  without unnecessary abstraction; share technical mechanisms (rendering, evidence, anchors, reach, packing), not
+  path-specific decision logic; keep the Presales Demo and Interactive Guide business intelligence independent.
+- **Dependencies:** informs W4–W6; no refactoring before the inventory is reviewed.
+
+### W4 Presales Demo Lifecycle Reassessment
+- **Objective:** high-quality generated Demo References without manual Studio editing.
+- **Scope:** a clean reset of the old demo test recordings, references, customer outputs, catalog entries, fingerprints
+  and related state, protecting the Engine, the Knowledge Engine, shared dependencies and Guide assets. **No deletion
+  before a dependency and cleanup audit is reviewed.** Three fresh test recordings prepared by the user are ingested as
+  new recordings. Assess which Guide lessons apply to demos (evidence interpretation, anchor intelligence, comfortable
+  scrolling, instruction versus example, summaries); improve demo reference intelligence, storytelling, semantic
+  targeting, grouping, composition, content, workflow, template and UX.
+- **Dependencies:** W3 inventory recommended first; the user's recordings.
+
+### W5 Knowledge Engine
+- Keep the knowledge-first, not knowledge-only approach (factory/intel/PRODUCT-DOCS.md).
+- **Observed utilization (C2.3):** every guide regeneration subagent queried the Knowledge Engine and recorded chunk
+  references in step `refs`; findings made during a refinement could not be persisted to `product-docs.md` (work-copy
+  scope). Utilization in the Presales Demo path is not verified.
+- **Future:** retrieval traceability, source validation, knowledge reuse across references, retrieval performance and
+  persistence of refinement findings; verify the demo path during W4.
+
+### W6 Storage, Reference Independence & Portability
+- A measured storage and duplication audit (2026-12-08: `archive/` 4.3 GB, `.cache/guide-screens` 33.5 GB derived).
+- Keep compressed original sources; archive processed recordings after reference approval where safe; make approved Demo
+  and Guide References independently usable without raw recordings (G3.1b); assess compressed reference bundles, shared
+  asset storage and lightweight catalog search.
+- Separate Engine, Knowledge, Recordings, References, Outputs and Archives; support a clean installation, selected
+  reference bundles and full authoring workspace migration.
+- Compact standalone HTML outputs, ideally about 20 MB where practical (today 14–17 MB for the C2.3 guides).
+- Validate portability and clean installation before the production reference library.
+
+### Preserved backlog
+Advanced learning paths, interactive knowledge assessment, Demo-to-Guide integration, shared customer context, branding
+and multi-product testing (below and in the M08 backlog), plus M07.2.
 
 ## Enhancement backlog: Interactive Product Guides (approved future enhancements, not scheduled)
 These enhancements were approved by the user on 2026-12-07 as **requirements only**. None is implemented, and none is part of the current G1–G5 scope (docs/GUIDE-ARCHITECTURE-PROPOSAL.md). Each needs its own design and approval before any work starts.

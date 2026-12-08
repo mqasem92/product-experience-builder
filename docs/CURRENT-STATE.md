@@ -3,6 +3,25 @@
 One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SOLUTION-GUIDE.md](SOLUTION-GUIDE.md)
 (architecture and capabilities). History: docs/ROADMAP.md. Migration: docs/MIGRATION.md. Updated 2026-12-08.
 
+## Session handover (2026-12-08)
+- **Where we are:** Guide Composition C1–C2.3 accepted (C2.3 educational intelligence closed this session). No
+  milestone is in progress. Latest commit: see `git log -1` on `main` (C2.3 acceptance commit, pushed to
+  https://github.com/mqasem92/infa-demo-factory).
+- **Strategic direction (DECISIONS.md D-S1):** every recording, reference, demo and guide in this workspace is a
+  development test asset. Build a reliable, intelligent, efficient, portable Factory Engine first (clean installation
+  without recordings, references or outputs); the production library comes later, across several products. Improve
+  reusable intelligence instead of correcting outputs; natural-language refinement over Studio editing. Guide Studio
+  deferred indefinitely; Demo Studio kept, not prioritized.
+- **Proposed next priority:** W1 Development & Validation Efficiency (docs/ROADMAP.md "Strategic direction and
+  workstreams"; baseline docs/VALIDATION-BASELINE.md). Then, by the user's choice: W2 guides (C3, C4, G3.1b), W3
+  architecture inventory and capability catalog, W4 Presales Demo reassessment (fresh recordings from the user; no
+  deletion before a reviewed dependency audit), W5 Knowledge Engine, W6 storage and portability.
+- **Deferred observations and gaps:** ROADMAP W2 (alias screen-state fidelity, scope-aware outcomes, validation gaps,
+  technical limitations). None blocks the accepted milestones.
+- **Start a new session by reading:** this file, then docs/ROADMAP.md (workstreams), docs/DECISIONS.md (D-S1, D-G4,
+  D-G2), docs/SOLUTION-GUIDE.md and docs/USER-GUIDE.md as needed; guide standards in `factory/intel/GUIDING.md`,
+  `WRITING.md`, `SAMPLE-CONTENT.md` and `factory/guides/COMPOSITION.md`.
+
 ## Checkpoint
 - **Accepted:** M01–M06 (capture, player, design, Studio, reference intelligence and refinement, customer demos),
   the M07.1 integrated workflow and **M08 Performance & Optimization** (2026-12-06).
@@ -93,8 +112,15 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
     (`factory/themes/coach/`; runtime unchanged; docs/DECISIONS.md D-G2). Rebuilt with it:
     `references/guides/cdgc-create-policy/guide.html` and `outputs/guides/general/glossary-domain-and-governance-policy/guide.html`.
     Other guides adopt it when rebuilt (`guide build <id>`, `guide compose build <folder>`). The design playground was removed.
-  - **Not started:** C3 Contextualization, Personalization & Educational Enrichment, C4 quality and integration, and G4.
-    G3.1b stays deferred.
+  - **C2.3 (Educational Intelligence): accepted 2026-12-08** (DECISIONS.md D-G4). Instruction versus example
+    (`example`, build-derived `step.ui` rendered by the Coach), evidence-filtered learner input and example relevance
+    (GUIDING.md 0, 4a), capability-oriented summaries and guide titles (WRITING.md "Summaries", "Guide titles"),
+    `guide refine --apply --check`. Test outputs: `references/guides/cdgc-sign-in-open-cdgc` (7cd24f521775),
+    `cdgc-create-domain` (fc81375ee754), `cdgc-create-policy` (6dfe56afd8f2) and
+    `outputs/guides/general/glossary-domain-and-governance-policy/guide.html` ("Structure and Govern Business Data").
+    The other references keep pre-C2.3 content (they validate; warnings show what a regeneration would improve).
+  - **Not started:** C3 contextualization and personalization, C4 lifecycle, refinement, quality and integration.
+    G3.1b pending; G4 Guide Studio deferred indefinitely (D-S1).
   - Guides are an independent path: no dependency on the customer demo workflow.
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and

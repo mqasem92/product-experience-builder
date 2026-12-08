@@ -77,7 +77,7 @@ async function prepare(dir, args = {}, log = console.log) {
     task: { product: T0.product || '', goal: T0.goal || '', minutes: T0.minutes || 0, prerequisites: T0.prerequisites || [], outcome: T0.outcome || '', achieved: T0.achieved || [], next: T0.next || [] },
     appearance: guide.appearance || {},
     groups: groups.map(g => ({ title: g.title, learn: g.learn || '' })),
-    steps: v.learner.map(x => ({ i: x.i, kind: x.role, group: v.groupOf.has(x.s.id) ? v.groupOf.get(x.s.id) : null, learn: x.g.learn || '', click: x.click, anchor: C.bare(x.s.explain), focus: x.focus })),
+    steps: v.learner.map(x => ({ i: x.i, kind: x.role, group: v.groupOf.has(x.s.id) ? v.groupOf.get(x.s.id) : null, learn: x.g.learn || '', click: x.click, anchor: C.bare(x.s.explain), focus: x.focus, ui: x.ui })),
   };
   const nAct = v.learner.filter(x => x.role === 'action').length, nRev = v.learner.filter(x => x.role === 'review').length;
   log('Guide: ' + v.info.length + ' faithful steps → ' + v.learner.length + ' learner steps (' + nAct + ' actions, ' + nRev + ' reviews), ' + groups.length + ' group(s), ' + (v.info.length - v.learner.length) + ' transition(s) skipped; ' + story.chapters.length + ' chapters' +

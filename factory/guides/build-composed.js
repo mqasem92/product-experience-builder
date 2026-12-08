@@ -38,15 +38,16 @@ function checkComposition(c, seq) {
   if (!Array.isArray(tk) || tk.length !== seq.length || tk.some((x, k) => String(x.reference || '').replace(/\/$/, '') !== seq[k])) E.push('tasks: one per task, in guide order, with "reference": ' + JSON.stringify(seq) + ', "title" and "chapters"');
   for (const [k, x] of [c.intro && c.intro.lead, c.done && c.done.lead, ...(c.transitions || []).map(x => x.text)].entries()) if (x && WR.sentenceCase(x) === 'starts with a lowercase letter') E.push('text ' + (k + 1) + ': sentence case: start with a capital letter');
   const lead = c.intro && c.intro.lead;
-  if (words(lead) < 15 || words(lead) > 90) E.push('intro.lead: 15–90 words (what the learner will do across the tasks and why it matters)');
+  if (words(lead) < 8 || words(lead) > 45 || WR.sentenceCount(lead) > 2) E.push('intro.lead: one or two short sentences, 8–45 words, on the learning value (WRITING.md "Summaries"; no task list)');
   const pre = (c.intro && c.intro.prerequisites) || [];
   if (!Array.isArray(pre) || !pre.length || pre.length > 6 || pre.some(p => !String(p).trim())) E.push('intro.prerequisites: 1–6 consolidated items (the prerequisites the guide itself does not teach)');
   const tr = c.transitions || [], want = seq.slice(1);
   if (!Array.isArray(tr) || tr.length !== want.length || tr.some((x, k) => String(x.to || '').replace(/\/$/, '') !== want[k])) E.push('transitions: one per task after the first, in guide order, with "to": ' + JSON.stringify(want));
-  else tr.forEach((x, k) => { if (words(x.text) < 10 || words(x.text) > 70) E.push('transitions[' + k + '].text: 10–70 words (how the next task builds on the previous one)'); });
+  else tr.forEach((x, k) => { if (words(x.text) < 6 || words(x.text) > 40 || WR.sentenceCount(x.text) > 2) E.push('transitions[' + k + '].text: one or two short sentences, 6–40 words (what the next task adds and why)'); });
   const d = c.done || {};
-  if (!String(d.title || '').trim() || String(d.title).length > 80) E.push('done.title: required, at most 80 characters');
-  if (words(d.lead) < 10 || words(d.lead) > 70) E.push('done.lead: 10–70 words (what the learner can now do as a whole)');
+  if (!String(d.title || '').trim() || String(d.title).length > 60 || words(d.title) > 7) E.push('done.title: required, short (at most about 6 words)');
+  if (words(d.lead) < 6 || words(d.lead) > 40 || WR.sentenceCount(d.lead) > 2) E.push('done.lead: one or two short sentences, 6–40 words (the capabilities acquired, not the steps)');
+  for (const [k, x] of [c.intro && c.intro.lead, d.title, d.lead, ...(c.transitions || []).map(x => x.text), ...((c.intro && c.intro.prerequisites) || []), ...(d.next || [])].entries()) if (x && WR.MAKING.test(x)) E.push('text "' + String(x).slice(0, 60) + '…": do not narrate how the guide was made (recordings, references, examples kept apart, composition)');
   if (!Array.isArray(d.next) || !d.next.length || d.next.length > 5 || d.next.some(x => !String(x).trim())) E.push('done.next: 1–5 next steps');
   return E;
 }
@@ -84,24 +85,32 @@ function checkComposition(c, seq) {
     segs.push({ ref: p.reference, ...r });
   }
 
-  // 2b. titles the composition sets: Title Case, the reference's own words, one per chapter (WRITING.md)
-  const tE = [], tW = [], prodOf = s => (s.guide.task && s.guide.task.product) || '';
+  // 2b. titles the composition sets: Title Case, concise, one per chapter (WRITING.md). Intelligent rephrasing is allowed
+  // (C2.3): a restated title is listed for the reviewer, who judges that the meaning and scope are kept.
+  const tE = [], tW = [], tN = [], prodOf = s => (s.guide.task && s.guide.task.product) || '';
   segs.forEach((s, t) => {
     const x = comp.tasks[t], chs = s.inp.chapters, w = 'tasks[' + t + '] (' + s.ref + ')';
     const title = (orig, mine, what) => {
       if (!String(mine || '').trim()) { tE.push(w + ': ' + what + ' is required'); return; }
       const b = WR.titleCase(mine); if (b.length) tE.push(w + ': ' + what + ' "' + mine + '" must be Title Case: ' + b.join(', '));
-      const nw = WR.newWords(mine, orig); if (nw.length) tE.push(w + ': ' + what + ' "' + mine + '" adds words the reference does not use (' + nw.join(', ') + '); restate "' + orig + '" with its own words');
+      if (WR.newWords(mine, orig).length) tN.push('task ' + (t + 1) + ' ' + what + ': "' + orig + '" → "' + mine + '"');
+      if (String(mine).split(/s+/).length > 7) tW.push(w + ': ' + what + ' "' + mine + '" is long (at most about 6 words)');
       if (WR.repeatsProduct(mine, prodOf(s))) tW.push(w + ': ' + what + ' "' + mine + '" repeats the product name');
     };
     title(s.story.title, x.title, 'title');
     if (!Array.isArray(x.chapters) || x.chapters.length !== chs.length) tE.push(w + ': chapters: ' + chs.length + ' titles, one per reference chapter: ' + JSON.stringify(chs.map(c => c.title)));
     else chs.forEach((c, j) => title(c.title, x.chapters[j], 'chapter ' + (j + 1)));
   });
-  // educational checks (warnings): the introduction names every task; a listed prerequisite is not something the guide teaches
+  // C2.3: the guide teaches capabilities, not the scenarios: no sample values in its own text, and a guide title that
+  // names the collective learning objective rather than stringing task titles together
+  const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || ''), samples = segs.flatMap(s => ((s.guide && s.guide.content_choices) || []).flatMap(c => [String(c.recorded || ''), kept(c) ? String(c.recorded) : String(c.chosen)]));
+  for (const [w, x] of [['title', comp.title], ['intro.lead', comp.intro.lead], ...comp.intro.prerequisites.map(p => ['intro.prerequisites', p]), ...(comp.transitions || []).map((x, k) => ['transitions[' + k + ']', x.text]), ['done.title', comp.done.title], ['done.lead', comp.done.lead], ...comp.done.next.map(x => ['done.next', x])]) {
+    const h = WR.sampleHits(x, samples); if (h.length) tE.push(w + ' names sample content (' + h.map(v => '"' + v + '"').join(', ') + '): describe the capability; examples stay in the tasks');
+  }
+  if (segs.length > 1 && WR.concatenates(comp.title, segs.map((s, t) => comp.tasks[t].title))) tW.push('title "' + comp.title + '" strings task titles together: name the collective learning objective (WRITING.md "Guide titles")');
+  if (words(comp.title) > 6) tW.push('title "' + comp.title + '" is long (at most about 6 words)');
+  // a listed prerequisite is not something the guide teaches (warning)
   const own = s => new Set(WR.stems(prodOf(s))), key = (s, title) => WR.stems(title).filter(w => !own(s).has(w));
-  const lead = new Set(WR.stems(comp.intro.lead));
-  segs.forEach((s, t) => { const k = key(s, comp.tasks[t].title); if (k.length && !k.some(w => lead.has(w))) tW.push('intro.lead does not seem to mention task ' + (t + 1) + ' "' + comp.tasks[t].title + '"'); });
   for (const p of comp.intro.prerequisites) {
     if (/\b(permission|privilege|role|access|licen[cs]e|account)/i.test(p)) continue;   // access the learner must have: never taught here
     const have = new Set(WR.stems(p));
@@ -145,6 +154,7 @@ function checkComposition(c, seq) {
   console.log('Composed: ' + tasks.length + ' tasks · ' + chapters.length + ' chapters · ' + nLearn + ' learner steps (all kept) · ' + flowSteps.length + ' faithful steps · ' + Object.keys(captures).length + ' screens · ≈' + GD.task.minutes + ' min' +
     '\nTasks: ' + tasks.map((t, k) => (k + 1) + '. ' + t.title + ' (' + (t.chapters[1] - t.chapters[0] + 1) + ' chapters)').join(' → ') +
     (v.recs.length > 1 ? '\nRecordings: ' + v.recs.join(', ') + ' (joined by transition cards; no captured navigation between them is claimed)' : ''));
+  if (tN.length) console.log('Restated titles (check that each keeps its meaning and scope):\n- ' + tN.join('\n- '));
   if (tW.length) console.log('Warnings:\n- ' + tW.join('\n- '));
   if (check) { console.log('Check passed (nothing written).'); return; }
 
