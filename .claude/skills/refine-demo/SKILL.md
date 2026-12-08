@@ -1,0 +1,34 @@
+---
+name: refine-demo
+description: AI refinement of an existing demo after Studio editing. Use when the user asks to write or improve narration, titles, explanations, chapter names or highlights of steps in a reference or customer demo ("write the new steps in stc", "improve chapter 2", "fix the explanation of step 12").
+---
+
+# Refine a demo (or a Guide Reference)
+
+**Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):
+`node factory/factory.js guide refine <id> --request "<the user's words>"` → one fresh subagent on the Opus model: "Follow
+factory/intel/GUIDING.md, section Refinement. Edit only the files in references/guides/<id>/_internal/refine/work/." →
+`guide refine <id> --apply` (validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
+a failure changes nothing, fix the work files and apply again; `--discard` drops it). Then refresh the library metadata
+(`factory.js library meta`, below) and apply the improvement workflow (docs/LESSONS-LEARNED.md) to the user's feedback.
+
+**Demo:**
+
+1. `node factory/factory.js inbox`. This first installs any Studio edits the user exported (inbox or ~/Downloads).
+   Then `node factory/factory.js status` and find the demo. A unique part of its folder name is enough, e.g. `stc`.
+   If the demo shows `needs rebuild` or the user says they edited in the Studio without saving to the file,
+   explain the limitation in one sentence. Studio edits kept only in the browser are not visible here. In the
+   Studio, use **Save** (choose the demo's `edits` folder once), or **Export edits**, then ask again.
+2. Brief, with the scope from the request:
+   `node factory/factory.js refine <demo> [--missing | --steps 3,4 | --chapter 2] [--targets] [--request "<user's words>"]`
+   - `--missing` (default): new steps without text.
+   - `--targets`: only when the user explicitly asks for different highlights or beacons.
+3. Follow `factory/intel/REFINING.md`. Read the brief and write `refinement.json` where the brief says. Product
+   knowledge (local documentation via `informatica-docs`, web sources, reasoning) where the request benefits:
+   factory/intel/PRODUCT-DOCS.md.
+4. `node factory/factory.js refine <demo> --apply`. This validates, saves a new edits revision (the previous one stays
+   in `edits/history/`) and rebuilds. On rejection, fix and re-apply.
+5. Tell the user what changed (steps and titles) and to reload `studio.html`/`demo.html`. Library metadata of the reference is now stale
+   until refreshed: `factory.js library meta` lists it; one Opus subagent rewrites its `_internal/library.json` (see demo-library skill).
+
+Only what was asked changes. Manual edits elsewhere are preserved, and the apply step enforces this.

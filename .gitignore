@@ -1,0 +1,34 @@
+# INFA Demo Factory: Git holds the Factory (code, docs, skills, configuration, Knowledge Engine source).
+# The workspace data is private and large; it moves between computers as a verified data bundle (docs/MIGRATION.md).
+
+# workspace data (recordings, deliverables, rollbacks, customer research)
+/recordings/
+/references/
+/outputs/
+/archive/
+/review/
+/customers/
+/.cache/
+
+# waiting items: only the folder guides are versioned
+/inbox/**
+!/inbox/README.md
+!/inbox/demos/
+!/inbox/guides/
+!/inbox/demos/README.md
+!/inbox/guides/README.md
+/knowledge-updates/*
+!/knowledge-updates/README.md
+
+# Knowledge Engine: index and model come with the data bundle or a knowledge package; .venv is rebuilt by uv sync
+/tools/informatica-kb/.venv/
+/tools/informatica-kb/index/
+/tools/informatica-kb/models/
+__pycache__/
+
+# dependencies and local files
+node_modules/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,114 @@
+# Agreed decisions log
+
+Records explicit product and technical decisions made during development. Each entry notes what was decided, the reason, and what it rules out going forward.
+
+---
+
+## M00 decisions — 2026-12-04
+
+### D1: Asset storage format
+**Decision:** Binary asset files in `_internal/assets/<sha256>.<ext>` (not base64 in JSON).
+**Why:** Inspectable, diff-able, avoids inflating JSON files; assets can be opened directly for debugging.
+**Rules out:** Embedding raw asset bytes in the captures manifest or capture JSON files.
+
+### D2: Target browser for renderer
+**Decision:** Modern Chrome/Edge (≥ 90) as primary target. Declarative Shadow DOM (`shadowrootmode="open"`) may be used without a programmatic fallback for M01/M02.
+**Why:** Demo presentation is on modern enterprise laptops; confirmed Chrome/Edge are standard; declarative shadow DOM is the cleanest approach and V4 proved it works.
+**Rules out:** Mandatory Firefox ≤ 122 or Safari ≤ 16.3 compatibility in the renderer for M01/M02. If broader support becomes a requirement, revisit with programmatic `attachShadow()` fallback.
+
+### D3: Schema approval process
+**Decision:** Draft a minimal concrete JSON Schema before writing importer code; get explicit approval before implementation. Schemas reside in `factory/schema/`. Any schema change that affects the canonical format requires approval before the importer is updated.
+**Why:** Prevents schema churn across milestones; ensures importer/renderer/editor share one validated contract.
+**Rules out:** Implicitly evolving the schema through implementation without review.
+
+### D4: HAR sanitization boundary
+**Decision:** Retain from HAR: snapshot JSON (`c.navattic.com/api/nk_*`), captures inventory, `projectFlowsWithDocuments` flow/steps, `themeOrDefault` — with user/account fields removed from JSON responses. Retain static assets (`nv_static/*`, `image-resize`). Discard entirely: `auth/session`, all `app.navattic.com/api/auth/*`, app JS bundles, ingest/analytics, workspace/CRM properties, scheduler fields in steps (Calendly, HubSpot, Marketo, Pardot, `enhancedForm*`, `videoAvatar`, `voiceover`, `transcript`).
+**Why:** These discarded fields carry no capture or flow data. Scheduler/CRM fields are vendor-specific live-service integrations irrelevant to our offline demo. Retaining them would be noise and a potential data hygiene risk.
+**Rules out:** Mapping scheduler/CRM step fields to our canonical model; re-using vendor auth responses in any form.
+
+---
+
+## Verified fixture facts — 2026-12-04
+
+| File | Contents | Verified |
+|---|---|---|
+| `fixtures/first poc demo file.har` | 12 unique nodekeys, 13 captures, 15 steps, 1920×945 | ✓ |
+| `fixtures/adnaced poc demo har file.zip` | `_preview_app.navattic.com.har` (113,402,468 B) + `_editor_app.navattic.com.har` (39,629,119 B) | ✓ |
+| `fixtures/app.navattic.com.har` | Single Relationships capture (earliest POC) | **absent** — not a blocker for M01 |
+
+HAR data model confirmed: snapshot responses at `c.navattic.com/api/nk_*`, flow/captures via `app.navattic.com/api` GraphQL, selector fields (`nv_id`, `cssSelector`, `dimensions`), beacon actions, `multilingualTipTapContent`. PII (personal email, user ID) present in auth/session and workspace GraphQL responses; will be stripped by importer.
+
+## Approved M01 schema — 2026-12-04
+
+Four JSON Schema (Draft 7) files in `factory/schema/`:
+- `captures-manifest.v1.schema.json` — top-level index of captures + asset registry
+- `capture.v1.schema.json` — per-capture normalized snapshot envelope + DOM tree
+- `flow.v1.schema.json` — ordered steps, selectors, beacons, settings; PII-stripped
+- `import-report.v1.schema.json` — diagnostics, counts, unresolved assets, sanitization totals
+
+Format version identifier: `schema_version: "1"`, `schema_name: "<type>"`.
+Old POC format identifier (`infa-capture-studio-v3`) is a different incompatible format; importer/validator must reject it.
+
+## V4 technical approach confirmed as M02 blueprint — 2026-12-04
+
+The V4 prototype established the correct renderer pattern:
+- Each capture stored as gzip+base64 HTML string; decoded on demand via `DecompressionStream`
+- Rendered as `iframe.srcdoc` with restrictive CSP (`default-src 'none'`, assets as `data:` URIs) and `sandbox="allow-same-origin"`
+- Shadow DOM via declarative `shadowrootmode="open"`; elements located by `data-capture-id` traversing shadow roots
+- Double-buffering: hidden buffer iframe prepared and swapped atomically; same-capture reuse skips reload
+- Font/image readiness awaited (`doc.fonts.ready` + `img.decode()`) before swap
+
+This is the reference implementation pattern; the new renderer must be written cleanly, not copied from V4.
+
+---
+
+## Interactive Guide presentation design — 2026-12-07
+
+### D-G1: Approved guide presentation (design exploration closed)
+**Decision:**
+- **Layout:** Coach is the guide layout. The captured screen sits beside a dedicated learning panel, with horizontal chapter tabs that adapt automatically: full names, then compact, then horizontal scroll.
+- **Guidance:** a continuous Comet-arrow cursor. It holds its position during screen transitions, waits for a resolved and visible target, then glides with a fading trail, presses once, and pulses gently while waiting. Micro tooltips are off by default.
+- **Appearance:** Light, Dark or System, with preset or custom accent colours and automatic contrast. This styles the presentation shell only.
+- **Viewport:** the panel is resizable, with an optional compact panel, focus mode and focus zoom. The captured aspect ratio is always preserved.
+- **Learning panel:** only the instruction title, the instruction with its example values, the learning content, and Back and Next.
+
+The full specification and the reusable findings are in `review/guide-poc/playground/DESIGN.md`; that playground is the design reference.
+**Why:** The user reviewed three layout concepts, seven guidance styles and six cursor designs in the playground, and approved this combination.
+**Rules out:**
+- Storyline or Keynote as the guide layout.
+- Floating tooltip boxes as the primary guidance.
+- A chapter switcher menu.
+- Progress checklists or summary cards in the learning panel.
+- Restyling the captured product UI.
+This decision sets the design only. The production Guide architecture, step grouping and player integration still need their own assessment and approval.
+
+### D-G2: Guide architecture approved (2026-12-07)
+**Decision:**
+- Guides are a third deliverable type, built on the shared player. The architecture is in docs/GUIDE-ARCHITECTURE-PROPOSAL.md, with the refinements in its section 0a.
+- **Two content layers:**
+  - a faithful `story.json`, validated by the unchanged reference generator;
+  - a learner layer `guide.json`, validated on its own.
+- **Coach** is a dedicated Guide Template (template family "guide"). Guide behaviour runs only through opt-in player extension points, and the runtime improvements are not applied to demo templates without separate approval.
+- **Transitional and loading screens** are skipped by default.
+- **Recordings:** ~~one shared `recordings/` directory with purpose labels~~ (superseded by D-G3: separate demo and guide recordings). Guides read screens from their recording; nothing is copied.
+- **Delivery:** phases G1–G5, each accepted before the next.
+
+**Why:** The user reviewed the proposal and approved it with these refinements.
+**Rules out:**
+- a separate guide engine;
+- screen copies per guide;
+- silent rebuilds against a changed source;
+- grouping by identical screens alone.
+
+### D-G3: Guide References and lifecycle folders (G1.5, 2026-12-07)
+**Decision:**
+- **Guide References:** build once, validate once, reuse many times. A Guide Reference (`references/guides/<id>/`) holds the approved workflow, learning steps, educational content, anchors and sample configuration. Its `guide.html` plays directly, so general product guides have no duplicate output. Personalized guides, Presales Deep Dive and Learning Paths will reuse Guide References without repeating evidence analysis or AI authoring.
+- **Task catalogs** are discovery material, kept within their source guide recording (`_internal/catalog/`), and are distinct from validated Guide References.
+- **Folders by lifecycle:** `inbox/`, `recordings/`, `references/` and `outputs/`, each with `demos/` and `guides/`. Demo and guide recordings differ in purpose and content: there is no shared recordings folder. Customer demos stay organized by customer (`outputs/demos/<customer>/<demo>/`); customer-personalized guides will use `outputs/guides/<customer>/<guide>/`.
+- **One layout definition:** `factory/paths.js`. No compatibility layer for the old paths; the one-time migration rewrote the stored paths.
+- **Kind on import:** from the inbox subfolder; a recording outside the inbox needs an explicit `--demo` or `--guide`, and the user is asked when it is unclear. Ids are unique across both kinds.
+- **Existing deliverables are not rebuilt** for the migration. Informational old paths inside their HTML stay until their next rebuild; nothing reads them.
+- `outputs/demo-with-guides/` and `outputs/learning-paths/` are future considerations only.
+
+**Why:** The user approved the assessment (docs/GUIDE-REFERENCES-AND-LAYOUT-PLAN.md) and its decisions.
+**Rules out:** a shared recordings folder; copies of general guides in `outputs/`; task catalogs as playable or selectable guides; reading the old layout.

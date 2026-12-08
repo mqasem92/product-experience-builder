@@ -1,0 +1,72 @@
+---
+name: new-recording
+description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents, or capture an authorized Navattic demo from its URL first (Capture Assistant). Use when the user says a new recording/HAR/ZIP is in the inbox, gives a Navattic demo or flow URL to capture, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
+---
+
+# New recording → Reference Demo
+
+All commands run from the project root. `factory.js` is `node factory/factory.js`.
+
+**From a Navattic URL (optional Capture Assistant).** When the user gives a Navattic editor URL of a flow
+(`https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>`) instead of a HAR:
+- Confirm the user is authorized to use the demo, then choose the id as in step 2.
+- `node factory/factory.js capture "<url>" --id <id>` captures, validates and places `inbox/demos/<id>.har`. With
+  `--reference` it then also imports it and prepares the reference (steps 2 and 3): continue with step 4.
+- "no Navattic session" or "session expired": run `node factory/factory.js capture login` in the background and ask the
+  user to log in in that window, open the demo once and quit the browser (macOS: Cmd+Q; Windows: close all of its
+  windows). Never ask for credentials, and never log in in an automated window. "The login browser is still open":
+  ask the user to quit it the same way. The session profile is never copied between computers.
+- A failed capture places nothing; report its message. Only a view or editor URL of a demo the user may use is
+  captured. Report steps, screens, missing assets and the trial import line.
+
+**Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
+Reference Demo) or `inbox/guides/` (a task-focused guide recording; import only, no reference. Then find its tasks:
+`factory.js guide discover <id> --private-check`, write the catalog by `factory/intel/TASKS.md`, `guide discover <id> --apply`;
+Guide References are created from a catalog task with `factory.js guide new --task "<words>"`).
+**Automatic generation for a newly imported guide recording (not for existing ones):** after the catalog is applied run
+`factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
+apply natural-language feedback (merge, split, add, redefine, skip) to catalog.json/decisions.json and `--apply` again, then
+`guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation write the recording world
+(factory/intel/SAMPLE-CONTENT.md, Opus) and continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
+"candidate" by factory/intel/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
+something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one fresh subagent on the Opus
+model per guide (factory/intel/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
+is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
+in one Opus subagent (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
+a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import: ask the user when it is unclear,
+never guess. A capture goes to `inbox/demos/` unless `--guide` is given. Ids are unique across demos and guides.
+
+1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
+   in ~/Downloads are installed automatically; report that in one line.
+   **Supporting documents are optional.** They sit in a `context/` folder next to the HAR files and move with the recording;
+   the inbox line says when a recording has them. A folder with documents only belongs to an existing recording:
+   `node factory/factory.js context <recording-id> "<folder>"`, then continue with step 3 to enrich its reference.
+2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
+   not the file name. Ask only if the purpose is genuinely unclear. Then:
+   `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
+   This creates `recordings/demos/<id>/` (or `recordings/guides/<id>/`; a guide recording stops here). The original moves to `recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
+   Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
+3. `node factory/factory.js reference <id>`. This extracts the screen evidence and, when documents exist, their text
+   (`<intel>/context/context.md`). Use `--blind` only when asked (it ignores supporting context).
+4. **AI authoring in a fresh context.** Start one subagent on the Opus model (CLAUDE.md, model selection) with this prompt: "Follow
+   factory/intel/AUTHORING.md and factory/intel/NARRATION.md exactly. Evidence: <intel>/evidence.md. Write
+   story.json and knowledge.json in <intel>. Read nothing else." When step 3 reported supporting context, add: "Also use the
+   supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
+   add: "For product knowledge, combine the informatica-docs tools (when available), reliable web sources and your
+   reasoning as factory/intel/PRODUCT-DOCS.md describes, and record what you used in <intel>/product-docs.md." `<intel>` is the
+   folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.
+5. `node factory/factory.js reference <id> --generate`. This validates and builds. On rejection, give the subagent the
+   listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
+   using `--force`.
+5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one subagent on the Opus model
+   writes `references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
+6. Present `references/demos/<id>/demo.html` (presentation) and `studio.html` (editing). Summarise the title, steps, chapters
+   and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
+   appears in the customer library.
+
+**Enriching an existing reference with documents** (no new recording): add them with `factory.js context`, run step 3,
+then either regenerate (steps 4 and 5; ask before `--force` when the reference has Studio edits) or, to keep the edits,
+refine chosen steps with the refine-demo skill, which uses the same context.
+
+Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose capture
+authorization is unclear before importing them.

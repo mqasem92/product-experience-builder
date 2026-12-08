@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node factory/factory.js:*)",
+      "mcp__informatica-docs__search_docs",
+      "mcp__informatica-docs__read_chunk",
+      "mcp__informatica-docs__list_documents"
+    ]
+  },
+  "enabledMcpjsonServers": ["informatica-docs"]
+}

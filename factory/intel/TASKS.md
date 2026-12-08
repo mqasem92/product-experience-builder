@@ -1,0 +1,84 @@
+# Task discovery standard (G3, AI step of a task catalog)
+
+A guide recording is one long walkthrough of several tasks. You find them **once** and write the catalog; guides are
+then created from it (`factory.js guide new`) without rediscovery. Deterministic code prints the outline and the
+boundary signals, and validates what you write. Your job is meaning: where one user goal starts and ends, what it
+needs, and which sequences repeat inside several tasks.
+
+## Inputs (read only these)
+- `node factory/intel/tasks.js --recording <id>` (via `factory.js guide discover <id>`): one line per recorded step, the
+  generic boundary signals (returns to the start screen, URL family changes, dialogs opening and closing, tab changes on
+  one object, persistent markers) and candidate segments. Start here.
+- `... --steps a-b`: the evidence of those steps only (recorded interaction, items on screen). Read it **only** where a
+  boundary, an action or a completion state is uncertain. Never read the whole recording's evidence.
+- The recording's `catalog/product-docs.md` and `factory/intel/PRODUCT-DOCS.md` (prerequisites, states, permissions).
+- `factory/intel/NARRATION.md` rules apply (no invention, no unsupported claims).
+- **Never open `catalog/evidence/evidence.{json,md}` or the recording's screens directly: they hold the recorded
+  people and organizations.** Everything the tool prints has `catalog/private-map.json` applied. Before the first
+  look run `--private-check` (and `--fix` when it reports uncovered person values). It checks every screen: person columns (user name, owner, steward, created/modified by), the header user menu, avatar initials, e-mail addresses and any mapped value still visible after the map; product labels (Log Out, Settings, tabs, headers, ALL-CAPS, repeated control labels) are never mapped as people.
+- Do not read earlier analyses or other guides' source: the catalog stands on this recording's evidence.
+
+## Method
+1. From the outline, mark the candidate boundaries. A task starts where the user begins a new goal (usually a return
+   to the start screen or a new route) and ends on a screen that **shows its result** (the object opened, a state
+   reached). A persistent marker (for example "has unsaved changes") that disappears points at a save or completion.
+2. A task may end on the screen that starts a follow-up task (a review of what was just created). Such a screen belongs
+   to both tasks: declare it with `overlaps` on one of them; the validator rejects undeclared overlaps.
+3. A **subtask** is the same short goal repeated inside several tasks (a dialog flow, a picker). List each occurrence
+   with its task and steps. An occurrence runs from the click that opens it (or the first screen of the dialog when
+   that click was not recorded) to the screen after it closes.
+4. Steps that belong to no task go to `unassigned` with a reason. Every step must be in a task or unassigned.
+5. Titles and goals name the user's goal in the product's words ("Create a glossary domain"), never people or
+   organizations. The completion `shows` texts must be visible on the completion screen (labels as the tool prints them).
+   Custom configuration of the recorded environment (custom roles, attributes, workflows) is not standard product
+   functionality: say "in this environment" or use the generic concept in goals and prerequisites (GUIDING.md 5a).
+6. **Granularity: one task = one learning objective** a learner would look for. Continuous work on the same object
+   inside one candidate segment stays one task, its parts (tabs, sections, assignments) become its chapters. Split a
+   part off only when it is a self-contained goal that is also done on its own, on existing objects; declare it as a
+   subtask so it stays reusable. Tab changes alone are review candidates, not boundaries.
+7. **Orientation is a task too.** Signing in, opening a service or app and finding your way around are meaningful
+   when the recording shows them in full: propose them as an orientation task rather than unassigned navigation.
+   Never teach credentials (the learner signs in with their own account); private data stays mapped.
+
+## catalog.json (`recordings/guides/<id>/_internal/catalog/`)
+```json
+{
+  "schema_name": "task-catalog", "schema_version": "1", "recording": "<id>",
+  "tasks": [{
+    "id": "T1", "title": "…", "goal": "one sentence: what the learner can do afterwards",
+    "steps": [1, 13],                                   // 1-based recorded steps, ordered; the last one is the result screen
+    "requires": ["T0"], "prerequisites": ["permissions, data or state the task needs (from product-docs.md)"],
+    "completion": { "step": 13, "state": "what the screen shows when the task is done", "shows": ["text", "on", "screen"] },
+    "overlaps": ["T2"]                                  // tasks that share a step with this one (declare once)
+  }],
+  "subtasks": [{ "id": "kebab-id", "title": "…", "goal": "…", "occurrences": [{ "task": "T1", "steps": [8, 12] }] }],
+  "unassigned": [{ "steps": [76, 77], "reason": "…" }]
+}
+```
+Then `factory.js guide discover <id> --apply`: it validates (bounds and order, completion on the last step and visible,
+no active progress marker on it, subtasks inside their tasks, declared overlaps only, every step covered, no private
+data), stamps the source fingerprint and a revision, and writes `catalog.md`. Fix what it reports and run it again.
+
+## From catalog to Guide References (G3.1c)
+After `--apply`, `factory.js guide plan <id>` shows each task as covered, decided, candidate or ready.
+- **Meaningful:** a user goal with a visible result that someone would be taught or shown, including orientation (rule 7).
+  A one-screen look or a repeat of another task's last screen is usually not: record
+  `guide decide <id> <task> --skip --note "<why>"` (durable; nothing is created).
+- **Candidates are not duplicates.** Compare the task with the listed Guide Reference (goal, result, steps). Distinct goal
+  (a subdomain is not a domain): `--keep-both`. The same goal and result: it is a duplicate. An overlap with a guide made
+  from an earlier version of **this** recording is an *earlier version*, not a duplicate: recommend `--replace`.
+- `--replace <guide-id>` creates a new Guide Reference and marks the old one as superseded; it removes nothing.
+
+### Task Discovery Review (mandatory, one human checkpoint)
+1. `guide discover <id> --apply`, then `guide plan <id>`: judge every candidate (above) and record a recommendation.
+2. Show the user **one consolidated plan** (`catalog/plan.md`): per task the learning objective, steps, prerequisites,
+   proposed chapters and reused subtasks; duplicate or earlier-version candidates with the recommended action
+   (generate / skip / keep both / replace); the unassigned steps with their reasons. No per-reference questions.
+3. The user answers in natural language (merge, split, add, redefine, skip). Edit `catalog.json` and `decisions.json`,
+   run `--apply` again and show the updated plan. A correction with a reusable cause goes into this standard and
+   docs/LESSONS-LEARNED.md, not only into this catalog.
+4. When the user confirms, run `guide plan <id> --confirm`: it stamps `confirmed: { revision, by, on }` in
+   `decisions.json`. `guide new` refuses until the current catalog revision is confirmed; any later catalog change
+   needs a new confirmation.
+5. After confirmation everything continues automatically: the recording world (SAMPLE-CONTENT.md), then `guide new`
+   for every task to generate, with no further approvals. Existing recordings are not generated retroactively.

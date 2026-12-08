@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reference-knowledge v1 — reusable knowledge about a Reference Demo (AI semantics + deterministic facts added by generate.js)",
+  "type": "object",
+  "required": ["schema_name", "schema_version", "evidence_fingerprint", "products", "scenario", "capabilities", "screens"],
+  "properties": {
+    "schema_name": { "const": "reference-knowledge" },
+    "schema_version": { "const": "1" },
+    "evidence_fingerprint": { "type": "string" },
+    "products": { "type": "array", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "role_in_journey": { "type": "string" }, "evidence": { "type": "array", "items": { "type": "string" } } } } },
+    "scenario": { "type": "object", "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "business_problem": { "type": "string" }, "personas": { "type": "array", "items": { "type": "string" } }, "outcome": { "type": "string" } } },
+    "capabilities": { "type": "array", "items": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "what": { "type": "string" }, "why_it_matters": { "type": "string" }, "value": { "type": "string" }, "screens": { "type": "array", "items": { "type": "string" } }, "steps": { "type": "array", "items": { "type": "string" } } } } },
+    "business_value": { "type": "array", "items": { "type": "string" } },
+    "screens": { "type": "array", "items": { "type": "object", "required": ["node_key"], "properties": { "node_key": { "type": "string" }, "purpose": { "type": "string" }, "key_content": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "meaning": { "type": "string" } } } } } } },
+    "personalization_opportunities": { "type": "array", "items": { "type": "object", "properties": { "kind": { "type": "string" }, "label": { "type": "string" }, "where": { "type": "array", "items": { "type": "object", "properties": { "node_key": { "type": "string" }, "id": { "type": "string" } } } }, "note": { "type": "string" } } } },
+    "open_questions": { "type": "array", "items": { "type": "string" } },
+    "transitions": { "type": "array", "description": "added by generate.js: chosen navigation target per recorded screen change, with evidence and confidence, or Next fallback" },
+    "recorded_sequence": { "type": "array", "description": "added by generate.js" },
+    "chapters": { "type": "array", "description": "added by generate.js" }
+  }
+}

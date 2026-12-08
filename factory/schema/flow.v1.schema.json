@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "infa-demo-factory/flow.v1",
+  "title": "Flow",
+  "description": "Ordered sequence of steps referencing captures. PII-stripped and scheduler/CRM fields discarded from source. Preserves all step types, settings, selectors and beacons. patches[] is reserved for M04 content overrides and must be empty in M01.",
+  "type": "object",
+  "required": ["schema_version", "schema_name", "id", "title", "source_fingerprint", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version":    { "type": "string", "const": "1" },
+    "schema_name":       { "type": "string", "const": "flow" },
+    "id":                { "type": "string" },
+    "title":             { "type": "string" },
+    "source_fingerprint":{ "type": "string" },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "has_nav_btns":  { "type": "boolean", "default": true },
+        "keyboard_nav":  { "type": "boolean", "default": true },
+        "has_progress":  { "type": "boolean", "default": true },
+        "allow_skip":    { "type": "boolean", "default": false },
+        "has_step_count":{ "type": "boolean", "default": false }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "#/definitions/step" }
+    }
+  },
+  "definitions": {
+    "step": {
+      "type": "object",
+      "required": ["id", "order", "capture_id", "appearance"],
+      "additionalProperties": false,
+      "properties": {
+        "id":         { "type": "string", "description": "Stable step ID from source (commonId or id)" },
+        "order":      { "type": "integer", "minimum": 0 },
+        "capture_id": { "type": "string", "description": "Local capture ID (matches captures-manifest captures[].id)" },
+        "node_key":   { "type": "string", "description": "Retained for diagnostics; not used at playback" },
+        "title":      { "type": ["string", "null"] },
+        "appearance": { "type": "string", "enum": ["TOOLTIP", "MODAL", "INVISIBLE"] },
+        "narration": {
+          "type": "array",
+          "description": "Multilingual narration from multilingualTipTapContent[]",
+          "items": {
+            "type": "object",
+            "required": ["language", "content"],
+            "additionalProperties": false,
+            "properties": {
+              "language": { "type": "string", "description": "BCP 47 tag, e.g. en" },
+              "content":  { "type": "object", "description": "TipTap document JSON (safe serialized rich text; no executable markup)" }
+            }
+          }
+        },
+        "selector":  { "$ref": "#/definitions/selector" },
+        "beacons": {
+          "type": "array",
+          "description": "Interactive beacon elements for this step",
+          "items": { "$ref": "#/definitions/beacon" }
+        },
+        "settings":  { "$ref": "#/definitions/step_settings" },
+        "patches": {
+          "type": "array",
+          "description": "Reserved for content overrides (M04). Must be empty in M01.",
+          "maxItems": 0,
+          "items": {}
+        }
+      }
+    },
+    "selector": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "nv_id":             { "type": ["integer", "null"], "description": "Source capture-scoped node ID (matches dom node id)" },
+        "css_selector":      { "type": ["string", "null"] },
+        "dimensions":        { "$ref": "#/definitions/rect" },
+        "screenshot_width":  { "type": ["integer", "null"] },
+        "screenshot_height": { "type": ["integer", "null"] }
+      }
+    },
+    "beacon": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id":             { "type": "string" },
+        "selector":       { "$ref": "#/definitions/selector" },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/action" }
+        },
+        "show_highlight": { "type": "boolean", "default": true },
+        "hide_beacon":    { "type": "boolean", "default": false },
+        "position":       { "$ref": "#/definitions/rect" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type":           { "type": "string", "enum": ["next", "previous", "go-to-step", "finish"] },
+        "target_step_id": { "type": ["string", "null"], "description": "Required for go-to-step; stable step ID" }
+      }
+    },
+    "rect": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "left":   { "type": "number" },
+        "top":    { "type": "number" },
+        "width":  { "type": "number" },
+        "height": { "type": "number" }
+      }
+    },
+    "step_settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backdrop":          { "type": "boolean", "default": false },
+        "reset_scroll":      { "type": "boolean", "default": false },
+        "disable_autoscroll":{ "type": "boolean", "default": false },
+        "lock_horizontal":   { "type": "boolean", "default": false },
+        "lock_vertical":     { "type": "boolean", "default": false },
+        "hide_nav":          { "type": "boolean", "default": false },
+        "mark_completed":    { "type": "boolean", "default": false },
+        "auto":              { "type": "boolean", "default": false },
+        "delay_ms":          { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

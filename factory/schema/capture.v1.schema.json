@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "infa-demo-factory/capture.v1",
+  "title": "Normalized Capture",
+  "description": "One normalized snapshot: metadata envelope + full recursive DOM tree with assets resolved to data-capture-id attributes and hash references. The DOM tree is a faithful transformation of the source snapshot; scripts and event handlers are stripped; asset URLs are replaced with hash references resolved at render time.",
+  "type": "object",
+  "required": ["schema_version", "schema_name", "id", "node_key", "viewport", "snapshot_version", "dom"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version":    { "type": "string", "const": "1" },
+    "schema_name":       { "type": "string", "const": "capture" },
+    "id":                { "type": "string" },
+    "node_key":          { "type": "string" },
+    "source_name":       { "type": ["string", "null"] },
+    "viewport": {
+      "type": "object",
+      "required": ["width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "width":  { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "dpr":    { "type": "number",  "minimum": 0.5, "default": 1 }
+      }
+    },
+    "snapshot_version":  { "type": "integer", "description": "snapshotVersion from source" },
+    "xmlns_map": {
+      "type": "object",
+      "description": "Namespace prefix → URI map from source (e.g. svg, xlink). Required for correct serialization of SVG and MathML nodes.",
+      "additionalProperties": { "type": "string" }
+    },
+    "injected_fonts": {
+      "type": "array",
+      "description": "Font face declarations injected by capture tool. Each item is a CSS @font-face string or object; exact shape from source preserved.",
+      "items": {}
+    },
+    "dom": {
+      "type": "object",
+      "description": "Root document node (type 0). Children contain the full normalized node tree. Nodes carry data-capture-id on element nodes for stable identity. See node definitions below.",
+      "required": ["id", "type", "children"],
+      "$ref": "#/definitions/node"
+    },
+    "asset_hashes": {
+      "type": "array",
+      "description": "SHA-256 hashes of all assets referenced anywhere in this capture's DOM. Subset of captures-manifest assets[].",
+      "items": { "type": "string" }
+    }
+  },
+  "definitions": {
+    "node": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id":           { "type": "integer", "description": "Capture-scoped stable integer ID (source nv_id, unique within this capture)" },
+        "type":         { "type": "integer", "enum": [0, 1, 2, 3, 5], "description": "0=document, 1=doctype, 2=element, 3=text, 5=comment/CDATA (Lit template markers — render as HTML comments)" },
+        "tag":          { "type": "string",  "description": "Lowercase tag name for type 2 nodes" },
+        "attrs": {
+          "type": "object",
+          "description": "Attribute map for type 2 nodes. data-capture-id is added by importer for all element nodes. Asset URLs replaced with asset:<hash> references.",
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "children":     { "type": "array", "items": { "$ref": "#/definitions/node" } },
+        "text":         { "type": ["string", "null"], "description": "Text content for type 3 nodes" },
+        "is_shadow_host":{ "type": "boolean", "default": false },
+        "is_shadow":    { "type": "boolean",  "default": false, "description": "True for nodes inside a shadow root" },
+        "is_style":     { "type": "boolean",  "default": false, "description": "True for <style> content nodes; CSS is decoded as UTF-8 and asset URLs replaced" },
+        "xmlns":        { "type": ["string", "null"], "description": "Namespace URI override for this element (from xmlnsMap lookup)" },
+        "public_id":    { "type": ["string", "null"], "description": "DOCTYPE public identifier (type 1 only)" },
+        "system_id":    { "type": ["string", "null"], "description": "DOCTYPE system identifier (type 1 only)" }
+      }
+    }
+  }
+}

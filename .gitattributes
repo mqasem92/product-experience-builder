@@ -1,0 +1,3 @@
+# Byte-exact files on every platform: no line-ending conversion. Recordings, evidence, edits and pins are
+# identified by SHA-256 fingerprints of their bytes, and a CRLF conversion on Windows would break those pins.
+* -text

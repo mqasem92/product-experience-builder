@@ -1,0 +1,811 @@
+# Solution Architecture & Capabilities Guide
+
+A living document. It describes the Demo Factory **as implemented today** (checkpoint: M01–M06, M07.1 and M08 accepted;
+see [CURRENT-STATE.md](CURRENT-STATE.md)). Ideas that are not built are listed only in section 12, "Deferred".
+How to *use* the Factory is in the [User Guide & Prompt Playbook](USER-GUIDE.md).
+
+---
+
+## 1. Purpose and value
+
+**What it is.** A local, offline "demo factory" for Informatica IDMC presales. You record a product journey once in
+Navattic. The Factory turns that recording into a faithful, editable **Reference Demo**, and from the reference into any
+number of **customer demos**. Each customer demo is personalized for one customer, audience and story. Every demo is
+a single `demo.html` file that runs in a browser with no network, no login and no live system.
+
+**Why it matters.**
+- **Real product, not a mock-up.** Demos show the captured product UI: the original page structure, styles, icons and
+  fonts. Nothing is redrawn or replaced by screenshots.
+- **Capture once, reuse many times.** One recording supports many customer demos. The analysis of a recording is done
+  once and reused.
+- **Personalized in minutes, not days.** Customer research, a story for the audience, and coherent illustrative data
+  (datasets, terms, people, values) are produced by AI. Deterministic code checks and builds them.
+- **Safe to present anywhere.** Offline, no tracking, no calls to the recorded service, no customer data. All
+  personalized content is fictional and labelled as illustrative.
+- **You stay in control.** Every result opens in the Studio, where you can change steps, highlights, text and the look.
+  AI refinement changes only what you ask for.
+
+**Two kinds of demo.**
+
+| | Reference Demo | Customer demo |
+|---|---|---|
+| Purpose | The full, faithful story of a recorded journey | One customer's story, audience and duration |
+| Content | Original captured sample data | Personalized, illustrative data |
+| Scope | Every recorded screen visit, in order | Whole beats may be omitted; nothing is reordered or invented |
+| Lives in | `references/demos/<id>/` | `outputs/demos/<customer>/<demo>/` |
+| Independence | Changing it never changes existing customer demos | Pinned to the reference revision it was built from |
+
+Both kinds use one player and one Studio. Interactive product guides follow the same lifecycle with their own
+**Guide References** (`references/guides/<id>/`, 5.9), made from separate guide recordings.
+
+---
+
+## 2. The big picture
+
+```
+  YOU (natural language, in Claude Code)
+     │
+     ▼
+ ┌──────────────────────────────── Claude Code (AI) ───────────────────────────────┐
+ │  skills: new-recording · customer-demo · refine-demo · demo-library               │
+ │  AI work: story & narration · knowledge · customer research · personalization      │
+ │           · reference selection · composition plans · refinement                   │
+ └───────▲───────────────────────▲──────────────┬───────────────────────────────────┘
+         │ MCP (optional, local)  │              │
+ ┌───────┴──────────────────┐     │              │
+ │ Informatica Knowledge    │     │              │
+ │ Engine (tools/           │     │              │
+ │ informatica-kb/): search │     │              │
+ │ official product docs    │     │              │
+ └──────────────────────────┘     │              │
+                 │ compact briefs / packs        │ JSON decisions (story, content map, refinement)
+                 │ (never raw HAR bodies)        ▼
+ ┌──────────────────────────── Deterministic Factory (Node.js) ─────────────────────┐
+ │  factory.js  ── one command over all tools                                         │
+ │  import · evidence · validate & generate · personalize · build · check · cache     │
+ └───────────────┬──────────────────────────────────────────────────────────────────┘
+                 ▼
+   demo.html (present)  +  studio.html (edit)        one folder per demo, offline
+```
+
+**The key idea: AI for meaning, code for bulk and safety.** The AI never reads raw recordings. Deterministic code
+turns recordings into compact, structured evidence ("what is on each screen, with stable ids"). The AI makes the
+judgement calls: the story, what each step explains, the customer world. It writes them as small JSON files. Code then
+validates every decision against the evidence, refuses anything that would invent screens or break navigation, and
+builds the demo. This keeps the output faithful, repeatable and cheap, because large data never passes through the
+model.
+
+---
+
+## 3. The journey of a demo (pipeline)
+
+```
+ Navattic recording (HAR / ZIP / folder of HARs)  [+ optional context/ documents]
+   or: Navattic editor URL ─► ⓪ CAPTURE ASSISTANT (optional, capture-assistant/) ─► validated HAR
+        │  inbox/demos/
+        ▼
+ ① CAPTURE / IMPORT        import-har.js            → recordings/demos/<id>/          (captures, assets, original flow)
+        ▼
+ ② EVIDENCE                intel/extract.js         → screen evidence (visible components, ids, transitions)
+        ▼
+ ③ REFERENCE AUTHORING     AI (fresh context)        → story.json + knowledge.json
+        ▼
+ ④ VALIDATE & GENERATE     intel/generate.js        → references/demos/<id>/demo.html + studio.html
+        │
+        ├──► ⑤ STUDIO editing (studio.html)  ──►  edits/<id>.edits.json  ──► rebuild
+        ├──► ⑥ AI REFINEMENT (brief → refinement.json → apply = new edits revision)
+        ▼
+ ⑦ CUSTOMER DEMO
+     discovery → research → reference selection (→ composition plan, if approved)
+     → pack (customize.js) → AI: customer-story.json + content-map.json
+     → build: validate · personalize captures · check content · demo.html + studio.html + report.md
+        ▼
+ ⑧ VALIDATE                build --check · build report · factory.js check · your visual review
+```
+
+---
+
+## 4. Components and how they work together
+
+| Layer | Component (`factory/`) | What it does, in plain terms |
+|---|---|---|
+| Entry point | `factory.js`, `paths.js` | One command for everything (status, inbox, import, reference, context, refine, customer, look, rebuild, check, knowledge, tidy, guide, capture). `paths.js` is the only place that defines the workspace layout (section 9); every tool uses it. Finds demos by any unique part of their name and finds the local Chromium. |
+| Capture Assistant (optional) | `capture-assistant/navattic.js`, `factory.js capture` | Turns an authorized Navattic flow URL into one validated HAR in `inbox/demos/` (or `inbox/guides/`) (5.0). Independent of the importer, the Knowledge Engine, authoring and the player. |
+| Capture | `import-har.js`, `recover-assets.js`, `asset-library/`, `capture/nesting.js` | Reads the Navattic HAR. Rebuilds every captured screen as a self-contained page with its own images, fonts and icons. Removes live links and scripts. Fixes text-encoding damage. Fills icons missing from the recording from a shared library. |
+| Rendering and packaging | `capture/render.js`, `capture/reach.js`, `capture/pack.js` | Opens captured screens in an offline browser to measure what is visible. Results are cached by content (`.cache/render/`), so unchanged screens are never measured twice. `reach.js` is the one visibility and reach model shared by the player, the Studio and evidence extraction (5.4a). `pack.js` stores the stylesheets and assets that screens share once per deliverable (section 7). |
+| Reference intelligence | `intel/extract.js`, `intel/generate.js`, `intel/context.js`, `intel/common.js` | Evidence extraction; validation and generation of references; optional document text extraction; shared narration warnings. |
+| AI instructions | `intel/AUTHORING.md`, `intel/NARRATION.md`, `intel/REFINING.md`, `customer/CUSTOMER-DEMO.md`, `customer/PERSONALIZATION.md` | The standards the AI follows: how to write a reference, a narration, a refinement, a customer story and a content map. |
+| Customer intelligence | `customer/customize.js`, `customer/text.js`, `customer/discover.js` | Reference library, pack for the AI, validation of the customer story, scoped personalization of captured text and images, content checks. |
+| Player | `build-demo.js`, `player/`, `themes/` (keynote, gallery, storyline) | The presentation runtime inside every `demo.html`: tooltips, modals, highlights, beacons, chapters, keyboard shortcuts, focus zoom, dimming, automatic target scrolling. |
+| Studio | `build-studio.js`, `studio/` | The editor inside every `studio.html`. It uses the same player for the canvas and Preview, and saves edits as a separate file. |
+| Validation | `check.js` + rules inside generate/customize | Technical checks of stories, navigation, personalization and the built demo. |
+| Product documentation (optional) | `tools/informatica-kb/` (independent project), `intel/PRODUCT-DOCS.md` | Official Informatica documentation over a local MCP server, plus the product knowledge standard (local docs, web, reasoning; 5.3a–5.3b). |
+| Schemas | `schema/` | JSON Schemas of the captures, flow, story and knowledge files. |
+
+**Separation that keeps things safe.**
+- **Captures are never modified.** Personalization writes new copies inside the customer demo.
+- **Edits are a separate layer.** Studio changes live in `edits/<id>.edits.json` and are applied over the original
+  flow at build time. Every replaced revision is kept in `edits/history/`.
+- **Each demo folder is self-contained.** A customer demo copies the screens it needs and records which reference
+  revision it was built from (`pin.json`). Rebuilding a reference never changes a customer demo.
+
+---
+
+## 5. Capabilities
+
+### 5.0 Capture Assistant (optional): from a Navattic URL to the inbox
+- **Three ways in:**
+  1. A HAR you exported yourself goes into `inbox/demos/` (a guide recording into `inbox/guides/`).
+  2. `factory.js capture "<editor URL>" --id <name>` captures a demo into `inbox/demos/<name>.har` (`--guide`: `inbox/guides/`).
+  3. Adding `--reference` then imports it and prepares the reference. The rest of the reference workflow is unchanged.
+- **Method:**
+  - It opens the flow's editor page once, read-only, and reads the two responses the editor loads (the flow and the
+    captures inventory). No clicks, edits, saves or publishes.
+  - Screen snapshots and every referenced asset (fonts, sprites, images, also those referenced only by stylesheets)
+    come from Navattic's public CDN without cookies, paced, with retries. No asset is left out because of its size:
+    deliverables share assets (section 7).
+  - It writes the HAR itself from fully read responses. DevTools and Playwright's HAR recorder drop bodies.
+- **Authentication:**
+  - You log in yourself in a normal, non-automated browser window (`capture login`), so Google sign-in works.
+  - The Factory never sees or stores credentials. An expired session stops the run, and the automated window never
+    shows a login page.
+  - The session lives in `~/.demo-factory/navattic-profile` (Windows: `%USERPROFILE%\.demo-factory\navattic-profile`),
+    outside every project (mode 700 on macOS). Its cookies are encrypted like a normal Chrome profile: with the macOS
+    Keychain, or on Windows with DPAPI for your Windows account. Playwright's mock keychain, which would use a fixed key,
+    is switched off. The profile is never copied between computers; log in again on each one.
+  - Recommended: sign out of Google in that profile after logging in to Navattic.
+- **Sanitized and validated before the inbox.** The HAR is checked in a private temporary folder:
+  - it holds only Navattic flow, screen and asset entries, with no cookies, headers or credential fields, and no
+    e-mail addresses in API data;
+  - the flow has steps, and every screen snapshot is present;
+  - a trial import with the Factory importer succeeds.
+
+  Only then is the HAR placed in the inbox (written beside the target, then renamed). On any failure nothing is placed,
+  and an existing inbox file or recording is never overwritten.
+- **Provenance:** the HAR's `log.comment` records the tool version, the time, the steps, the screens and any missing
+  assets.
+
+### 5.1 Capture (import)
+- **Source:** Navattic HAR exports (one HAR, a ZIP, or a folder of HARs such as view + edit exports). Navattic is a capture
+  source only. No Navattic player code is used.
+- **Each screen:** the original DOM, styles, fonts, images and SVG icons, embedded in the screen. Shadow DOM and complex
+  SVG are kept. Links, forms and scripts are neutralised, and a strict content-security policy blocks every network
+  request.
+- **Repairs:**
+  - text-encoding damage in icon fonts;
+  - icons referenced from sprites that are not in the recording (taken from the shared asset library, which grows
+    with each import);
+  - elements the HTML parser would mis-nest.
+- **Missing assets:** assets the browser had cached and therefore never recorded are reported. A cache-disabled
+  supplementary HAR can supply them (`recover-assets.js harvest --har`).
+- **Kind:** the inbox subfolder decides: `inbox/demos/` → `recordings/demos/<id>/`, `inbox/guides/` → `recordings/guides/<id>/`. A file outside the inbox needs `--demo` or `--guide` (Claude asks when unclear). Ids are unique across both kinds. Only demo recordings get a Reference Demo (`factory.js reference` refuses a guide recording).
+- **Safety:** the original file moves to `recordings/<kind>/<id>/original/` only after the import is verified.
+- **Original storage:** HARs there are stored losslessly compressed (`<name>.har.gz`, gzip level 9, about 7× smaller).
+  The plain HAR is removed only after the archive decompresses to identical bytes; permissions and dates are kept.
+  The importer and `recover-assets.js harvest` read `.har.gz` transparently, with the name and fingerprint of the
+  uncompressed HAR, so a re-import matches the first import. Importing from another recording's `original/` copies
+  the file. ZIP recordings are already compressed and stay as they are. Older uncompressed originals, and plain HARs set aside in `archive/`: `tidy --apply`
+  (or `tidy --apply --originals`). Measured 2026-12-07: 8 original HARs 663 → 96 MB.
+
+### 5.2 Reference generation
+- **Evidence** (`extract.js`): every screen is rendered offline at its recorded size. Evidence lists what a viewer
+  actually sees: sections, headings, tables, charts, tabs, buttons, values. Each item has a stable capture id. For
+  every recorded screen change, it also lists the candidate elements the presenter clicked.
+  - Controls that are off-screen in the captured state but reachable by scrolling a panel or the page are listed as
+    `(scroll area)`, up to 60 per screen; they can be click targets (the player scrolls them into view). An inner
+    label of a control already listed is left out.
+  - `hidden` means genuinely not reachable on that screen: not rendered, clipped by a container without scrolling,
+    outside every scroll range, or in a panel covered by a dialog.
+  - Evidence from extractor version 2 onwards includes this. Existing references keep the evidence they were
+    authored from; new evidence is produced only when a reference is extracted again (`factory.js reference <id>`).
+- **AI authoring:** a *fresh* AI context, which has not seen other demos, reads only the evidence plus AUTHORING.md and
+  NARRATION.md. It writes `story.json` (chapters, steps, titles, narration, what each step explains, where to click
+  next) and `knowledge.json` (products, scenario, capabilities, value, screen purposes).
+- **Validation** (`generate.js`): rejects a story that drops, reorders or invents screen visits, explains something not
+  on the screen, or places a click target without evidence. Accepted stories become `references/demos/<id>/` with
+  `demo.html` and `studio.html`.
+- **Narration standard:** "Show the product, explain the capability, communicate the value. Don't narrate the screen."
+  It gives warnings only, plus a duration estimate per step.
+
+### 5.3 Knowledge enrichment (optional supporting context)
+Documents such as a demo script, readiness guide or product documentation (PDF, Word, RTF, HTML, text, Markdown) can be
+added in a `context/` folder next to the HARs, or later with `factory.js context`.
+- Their text is extracted once and cached, with the first available local tool (`factory/intel/context.js`):
+  - PDF: pdftotext, then PyMuPDF, then pypdfium2 from the Knowledge Engine's environment (the Windows default);
+  - DOCX, ODT, HTML: macOS `textutil`, else a built-in reader (the document XML through the system tar);
+  - DOC, RTF, RTFD, webarchive: macOS `textutil` only (on Windows, save them as DOCX or PDF).
+- The AI uses them for terminology, messaging and value. The recorded screens remain the source of truth.
+- Where a document and the screens disagree, the screens win, and the difference is noted in `context-notes.md`.
+
+### 5.3a Product knowledge: how the AI combines its sources
+The AI combines several sources to understand and explain the product. The standard is
+`factory/intel/PRODUCT-DOCS.md`. It works by judgement, not by quota: there is no search per step or chapter.
+
+| Source | Role in the Factory |
+|---|---|
+| **Recorded evidence** (screens, elements, navigation) | **Source of truth** for what the demo shows and where the presenter clicks. Never overridden |
+| Supporting context of a recording (`context/`) | the intended story, messaging and terminology of that journey |
+| **Local Knowledge Engine** (section 5.3b) | **preferred** for official product facts: what a feature is and does, names, how it works, options. Offline, fast, versioned |
+| **Web research** | fully available for product *and* customer intelligence: newer releases, release notes, product pages, industry use cases, regulations, customer facts |
+| AI reasoning | connects capabilities to business value, chooses what matters for the audience, structures the story |
+
+**Rules:**
+- Prefer authoritative sources, i.e. official Informatica sources for product facts.
+- Consider product versions, and prefer the release closest to the recording.
+- Make no unsupported claims.
+- Sources explain what the screens show. They never add screens, steps, elements, navigation, figures or integrations.
+- Narration carries no citations.
+- **What it gives:** business audiences get capabilities explained precisely in plain words, and technical audiences
+  get how they work.
+- **Reuse:** findings and their sources (`file p.N` and chunk id, or URL and date) are kept in `product-docs.md`, in a
+  reference's `_internal/intelligence/` or a customer demo's `_internal/customer/`. Later work reads them before
+  looking anything up again. Customer facts stay in `customers/<slug>/customer.json`.
+
+### 5.3b The Knowledge Engine: two independent projects
+The official documentation is prepared by a **separate Knowledge Base (KB) project**. The Demo Factory only
+**consumes** the result: it never handles PDFs, never indexes, and never edits the index.
+
+```
+ KNOWLEDGE BASE PROJECT (separate folder, its own Claude Code)          DEMO FACTORY (this project)
+ ─────────────────────────────────────────────────────────────          ─────────────────────────────────────────────
+ documents/<collection>/*.pdf     official Informatica guides
+        │  rag index            incremental sync: extract, chunk, embed
+        ▼
+ index/docrag.sqlite            search index (text + vectors)
+        │  rag export [--index-only] --archive
+        ▼
+ dist/informatica-kb.tar.gz           runtime bundle (first install,     ──copy──►  knowledge-updates/
+ dist/index-update-g<N>-<ts>.tar.gz   engine or model change)                         │  factory.js knowledge
+                                      index update (each refresh)                     │  (verify → install/apply → verify
+                                                                                       │   → archive the package)
+                                                                                       ▼
+                                                                    tools/informatica-kb/   engine + model + index
+                                                                       │  rag-mcp (local stdio server, offline)
+                                                                       ▼
+                                                                    MCP server "informatica-docs"
+                                                                       │  search_docs · read_chunk · list_documents
+                                                                       ▼
+                                                                    Claude Code session + authoring subagents
+                                                                       │  PRODUCT-DOCS.md: judgement, reuse, no citations
+                                                                       ▼
+                                                                    product-docs.md (findings) → story, narration,
+                                                                    knowledge, customer demos, composition plans
+```
+
+| Responsibility | KB project | Demo Factory |
+|---|---|---|
+| Choosing and storing documents (PDFs) | ✔ | — |
+| Indexing, chunking, embedding, retrieval quality (evaluation) | ✔ | — |
+| Exporting packages (runtime bundle, index updates) | ✔ | — |
+| Receiving packages (`knowledge-updates/`) | — | ✔ |
+| Installing and updating, with verification and rollback | the engine's own commands (`rag verify`, `apply-update`, `rollback`) | runs them through `factory.js knowledge` |
+| Serving knowledge (MCP server) | engine code from the bundle | registered in `.mcp.json` |
+| Using knowledge in demos | — | AI workflows, per PRODUCT-DOCS.md |
+
+**Package types**
+
+| Package | When the KB project ships it | Size | What the Factory does |
+|---|---|---|---|
+| **Runtime bundle** `informatica-kb.tar.gz` | first install; engine code, embedding model or index schema changed | ≈37 MB (67 MB unpacked) | installs into `tools/informatica-kb/` and keeps the previous runtime in `archive/`; then `uv sync --frozen` and `rag verify` |
+| **Index update** `index-update-g<N>-<ts>[.tar.gz]` | documents added, updated or removed (the normal case) | ≈33 MB | `rag apply-update` → `rag verify` |
+
+**Safety of updates.**
+- **Checks before installing:** the engine refuses a package whose checksum or size doesn't match its manifest, whose
+  index schema or embedding model doesn't match the installed engine, whose database fails integrity checks, or which
+  is older than the installed index.
+- **Atomic swap:** the new index replaces the old one in one step. The previous index is kept for `rag rollback`.
+- **Running sessions:** MCP servers pick up the new index on their next query, with no restart.
+- **On rejection:** the package stays in `knowledge-updates/` and the installed knowledge is unchanged.
+- **Existing demos:** they never change because the knowledge changed.
+
+**Setup requirements**
+- `uv` (installed here: 0.13).
+- Internet **once**, for the first `uv sync`. It downloads Python 3.12 and four packages: onnxruntime, tokenizers,
+  numpy and pypdfium2.
+- Approving the `informatica-docs` MCP server once per user in Claude Code.
+- About 210 MB in `tools/informatica-kb/`, including its Python environment.
+- After that, everything runs offline. The engine has been tested on macOS arm64. Its `uv.lock` contains the Windows
+  (`win_amd64`) wheels; a Windows install is part of the migration acceptance tests (docs/MIGRATION.md).
+- On Windows, quit Claude Code before installing a runtime bundle: its MCP server keeps the engine's files open.
+
+**Installed now:** engine 0.2.0, index generation 2 (2026-12-06), 57 guides, 7,824 pages, 9,474 passages:
+- MDM: Customer, Product, Supplier and Reference 360, Multidomain;
+- Data Governance and Catalog (11 guides);
+- Data Marketplace (8);
+- Data Integration and Ingestion (22);
+- Common Services (11, including the IDMC glossary).
+
+Retrieval measured at export: hit@5 0.92. A search takes about 1 s, including the model load, and costs about 1.5–2.5k
+tokens. The tool definitions cost about 0.5k tokens per session.
+
+### 5.4 Studio (visual editor)
+`studio.html` opens any reference or customer demo. You can:
+- add, duplicate, delete, reorder and drag steps and chapters;
+- change a step's screen with a thumbnail picker;
+- choose the explained element and the click targets (beacons, outlines, beacon position);
+- edit titles and narration;
+- set dimming, type (tooltip, modal, invisible) and the default look (theme, accent, light or dark mode).
+
+**Save** writes the edits file. **Build demo** writes `demo.html` with the same code the command line uses. Appearance
+files carry a look from one demo to another.
+
+### 5.4a Automatic target scrolling (player and Studio)
+When a step starts, the player brings its targets into view, much as a viewer would scroll to them:
+- **Order:** the main target first (the explained element, or the click target of a step without one), then the click
+  targets. A click target is not revealed if that would push the main target out of view, so scroll movements never
+  compete.
+- **Which container moves:** the scrollable panels around the target, innermost first (lists, dropdowns, tables,
+  panels, dialogs), vertically and horizontally, each only as far as needed with a small margin. The page itself
+  moves only when the panels cannot show the target. Sticky or fixed product bars are kept clear of the target.
+- **Never unnecessary:** a target already in view causes no movement. Re-rendering the same step (Studio edits, a
+  theme change) doesn't scroll again, so a presenter's manual scrolling is kept. Scrolling or pressing during the
+  movement stops it.
+- **Smooth, then placed:** the movement is animated (about 0.3–0.55 s; instant with the system's "reduce motion"
+  setting). The highlight and beacon follow it, and the tooltip appears once it has settled. Focus zoom moves to the
+  target after the scroll.
+- **Correct visibility:** what is "in view" follows the browser's real clipping rules, e.g. a dropdown positioned
+  outside a clipped toolbar is visible although the toolbar clips its other content.
+- **Fallback:** the direction pill (↑/↓ step number) appears only when a target cannot be revealed. Clicking it tries
+  again.
+- **Only what a viewer could scroll:** containers with `overflow: hidden` are masks (carousels, collapsed content) and
+  are never scrolled, and the captured HTML is never changed.
+- **Studio:** the canvas and Preview use the same player, so selecting a step reveals its targets the same way, and
+  "Show on screen" on a target card reveals that element. The Studio's own panels never move.
+
+### 5.5 AI refinement
+After Studio edits, the AI writes or rewrites the titles, narration, chapter names and (only when asked) highlights of
+the steps in scope.
+- **Brief:** the code prepares a brief with the whole storyline, the steps in scope, the selected elements and pointers
+  to the full screen evidence.
+- **Apply:** the AI's `refinement.json` is applied as a new edits revision. Changes outside the scope are refused, and
+  manual edits are preserved.
+
+### 5.6 Customer personalization
+1. **Discovery:** only the missing inputs (audience, duration, style, persona) are asked, in one question set.
+2. **Research:** reliable public sources, with facts kept apart from illustrative assumptions. The research is saved in
+   `customers/<slug>/customer.json` and reused by that customer's demos.
+3. **Pack:** the code gives the AI everything it needs in one file. It holds the reference storyline, the knowledge,
+   every visible text and where it recurs, content below the fold, entered values, data images and hidden names.
+4. **Authoring:** the AI writes `customer-story.json` (chapters and steps for the audience, an intro and a summary, a
+   persona if chosen) and `content-map.json`, the scoped replacements. Data changes; product UI stays. Menus, field
+   labels, the configured model and Informatica names are kept.
+5. **Build:**
+   - validates the story and navigation;
+   - personalizes the captured text, entered values, e-mail addresses and optional data images;
+   - re-measures the personalized screens;
+   - checks that every mapped name was found and no reference name remains in narration or on screens;
+   - writes `demo.html`, `studio.html` and `report.md`.
+
+Audience controls depth (executive, business or steward, technical, mixed). Duration is reached by choosing steps, not
+by shortening text. With an unknown audience and duration, every reference step is kept.
+
+### 5.6a Reference Library (G3.1a)
+Two concepts, kept apart: the **Task Catalog** is the recording-level discovery of available tasks
+(`recordings/guides/<id>/_internal/catalog/`; discovery material, never playable), and the **Reference Library** is the
+unified, searchable collection of validated Demo References and Guide References. A task enters the library only through
+a validated Guide Reference (the library keeps the task as provenance).
+- `factory.js library [--brief] [--demos|--guides] ["<words>"]` (`factory/library.js`): derived on every call from the
+  reference folders, never stored, so it cannot drift after a refinement, rebuild or re-import. Per entry: kind, title,
+  steps (the current storyline), products and capabilities (from the reference knowledge), revision, state, provenance and
+  who depends on it.
+- State: **validated** (built, and current), **needs build** (files changed since the last validated build), **not built**,
+  **no knowledge**. A Guide Reference's content revision (story, guide, knowledge, maps, evidence) is stamped in its
+  `source.json` `validated` field by every successful `guide build` (not `--check`). Demo References use their edits revision.
+- Upstream changes (a changed Task Catalog, a missing recording) are shown as information on the entry.
+- Today a Guide Reference still needs its recording to rebuild, so the recording is an active dependency
+  (`dependents()` reports it); self-contained guides and dependency protection are G3.1b.
+- **Library metadata (AI, G3.1c):** `_internal/library.json` per reference (revision, summary, canonical product names,
+  capabilities, `also_known_as` synonyms and acronyms), written once by an Opus subagent without touching the reference's own
+  files, and valid while its `basis` (a hash of the reference's title, scenario, products and capabilities) is unchanged, so a rebuild,
+  a text refinement or a new revision reuses it with no AI call; a semantic change makes it stale (the entry falls back to the knowledge, and the
+  build, generation or refinement prints the hint). The AI writes the file without `basis`; `library meta --apply` validates and stamps it.
+  Superseded guides are hidden from the default listing (`--superseded` shows them) and stay in place with their dependents. Discovery by meaning is the AI reading `library --brief` / `--json`; the keyword search stays simple (every word
+  must occur; no search engine, database or model router). `library meta [--check]`, `library uses <path>`.
+- **Sample Content Intelligence (`factory/intel/SAMPLE-CONTENT.md`):** "Preserve the product. Improve the content." Four dimensions
+  (clean, consistent, contextual, enriched) over all visible business content, four classes (native labels, technical identifiers,
+  configuration semantics, business sample values), decided by the AI in context. A recording-level world (`catalog/content-map.json`,
+  existing content-map format) is copied into each reference. Demos may carry a baseline `_internal/content-map.json`, applied by the
+  same engine before customer personalization (existing demos unchanged). Shared customer context across references: future, not implemented.
+- **Guide runtime checks:** `node factory/check.js references/guides/<id>` runs a subset of the planned `check --guide`: no script error or network request, no product entrance animation replaying on a new screen, no scroll reset on a panel of the same page, nothing but the cursor over the product on the completion step. Product-UI completion markers do not exist; the panel checkmarks do.
+- **Guide recordings build no playback on import** (the guide pipeline never uses it); `rebuild <recording>` builds it on demand.
+- **Automatic Guide References (new recordings only):** after `guide discover --apply`, `guide plan <recording>` classifies each
+  task: covered, decided, candidate (possible duplicate) or ready (`factory/intel/auto.js`). `plan` also writes `catalog/plan.md`: one consolidated plan
+  (objective, steps, prerequisites, reused subtasks, candidates or earlier versions with a recommended action, unassigned steps)
+  that the user reviews at the **mandatory Task Discovery Review**. After feedback and `guide plan <rec> --confirm` (stamps the
+  catalog revision in `decisions.json`), `guide new` runs and generation continues without per-reference approvals; a changed
+  catalog needs a new confirmation. The AI judges candidates (TASKS.md); `guide decide <rec> <task> --skip|--keep-both|--replace <id>` records the
+  decision durably in the Task Catalog (`catalog/decisions.json`, also for "no reference created"). `guide new` refuses a covered
+  task and an undecided candidate. The AI may record `--keep-both`; skipping or replacing a possible duplicate is refused unless `--by user` (the user decided).
+  `--replace` creates a new reference and marks the old one superseded; nothing is removed.
+- **Safe refinement:** `guide refine <id> --request "…"` → AI edits work copies → `--apply` builds and validates a temporary
+  copy, then archives the previous revision in `_internal/history/` and promotes; on failure nothing changes
+  (`factory/guide-refine.js`). Lightweight protection: there is no removal command; regenerating an existing Demo Reference stops while customer
+  demos pin it (`--accept-dependents`), `import` and `guide new` never overwrite.
+- `customer library` stays the detailed comparison view for reference selection (5.7); its approval workflow is unchanged.
+
+### 5.7 Reference selection and approval (mandatory)
+The library is read in two views, from the existing reference metadata (no new analysis):
+- `customer library --brief`: a shortlist of every eligible reference: title, length, products and capabilities with
+  their depth (storyline steps; one or two steps are a glimpse, not a journey). About a third of the full view.
+- `customer library --only <id>,<id>`: the full entries of the candidates: scenario, personas, chapters,
+  personalizable content, edits revision, versions of the same recording.
+
+The AI compares the suitable references concisely: storyline and journey, capability coverage and depth, unique versus
+overlapping content, audience and duration fit, and limitations. It then recommends one reference, or a composition
+(5.8), with the reason, and asks you once. You can choose another reference or ask for a composition. It asks even
+when only one reference fits or you named one; it says plainly when no recording covers the request.
+
+Your answer is recorded in `request.json` as `selection` (approved references in order, each with its edits revision).
+**Enforcement:** `customer pack` refuses without an approved selection, with references other than the approved ones
+(or in another order), or when a reference has a newer edits revision than the approved one; then the AI shows what
+changed and asks again. `customer build` checks the pinned references and revisions against the selection. Demos made
+before this rule have no selection; they still build, but packing them again needs an approval.
+
+### 5.8 Cross-reference composition
+When no single reference covers a request, the AI recommends a composition with a **composition plan** (approving it
+is also the reference selection: one question):
+- the references and why each one;
+- the capabilities included and excluded;
+- the storyline and bridges;
+- the limitations.
+
+Nothing is built until **you approve it**. After approval:
+- One sequential segment comes from each reference, and only the relevant beats are selected.
+- A new modal "bridge" opens every product switch. Bridges tell the business story and never claim an integration
+  or a click the screens don't show.
+- One persona, terminology and content map run across all screens.
+- All screens of the chosen references are copied, so the Studio keeps full flexibility. The references stay unchanged.
+
+The build warns about orphaned lead-ins (a kept step whose click led into an omitted beat) and about repeated
+explanations.
+
+### 5.9 Interactive product guides (G1 runtime, G1.5 Guide References and layout, G2 guide intelligence: accepted 2026-12-07; G3 task discovery and catalog: accepted 2026-12-07)
+A guide teaches one task on recorded screens; the learner clicks the highlighted control to continue. Architecture:
+[GUIDE-ARCHITECTURE-PROPOSAL.md](GUIDE-ARCHITECTURE-PROPOSAL.md) (approved) and
+[GUIDE-REFERENCES-AND-LAYOUT-PLAN.md](GUIDE-REFERENCES-AND-LAYOUT-PLAN.md) (approved). G1 delivers the runtime and the build path.
+- **Guide Reference: build once, validate once, reuse many times.**
+  - A Guide Reference (`references/guides/<id>/`) is a validated guide: the approved workflow, learning steps,
+    educational content, anchors and sample configuration (its content map).
+  - Its `guide.html` plays directly, so general product guides need no separate output copy.
+  - It is made from a guide recording (`recordings/guides/<id>/`). Its `source.json` pins the recording's step range
+    and the evidence fingerprint, so its evidence and AI authoring are not repeated.
+  - Today: two Guide References. `cdgc-create-business-term` was regenerated by the G2 guide intelligence (the accepted G1
+    version is kept in `archive/2026-12-07/g2-before/`). `cdgc-create-domain` was created from the task catalog (G3, accepted).
+  - A guide made from a catalog task also pins `catalog: { recording, revision, task, steps }` (see *Task discovery and
+    catalog* below). Guides without a pin (the first one) are unaffected.
+  - Planned, not available: personalized guides in `outputs/guides/<customer>/<guide>/` pinned to a Guide Reference
+    the way customer demos pin references.
+- **Task discovery and catalog (G3)**: one catalog per guide recording, in `recordings/guides/<id>/_internal/catalog/`
+  (discovery material: never playable, never selectable as a guide). Discovery runs once per recording; any number of
+  guides then select a task, so nobody writes a step range by hand.
+  - `factory/intel/tasks.js` (deterministic, evidence only: no rendering, no product-specific strings):
+    - Reads the recording's whole-recording evidence (`catalog/evidence/`, extractor v2, blind). It is reused through the
+      extractor's own fingerprint check, so repeated runs render nothing.
+    - Prints a one-line-per-step **outline** and the generic **boundary signals**: returns to the start screen, URL-family
+      changes, dialogs opening and closing, tab changes on one object, and persistent header text that appears and then
+      disappears.
+    - `--steps a-b` prints the evidence of those steps only. The AI reads it only where a boundary, action or
+      completion state is uncertain.
+  - `factory/intel/TASKS.md` is the AI standard. The AI writes `catalog.json` (id, title, goal, steps, requires,
+    prerequisites, completion state and the texts it shows, declared overlaps, shared subtasks with their occurrences, and
+    `unassigned` ranges with a reason).
+  - `guide discover <recording> --apply` validates the catalog:
+    - ranges are in bounds and ordered;
+    - the completion step is the task's last step, and the screen shows the stated texts;
+    - no progress marker that appeared during the task is still active on it;
+    - subtasks lie inside their tasks;
+    - overlaps are declared;
+    - every step is in a task or `unassigned`;
+    - no private data appears in the catalog text.
+
+    It then stamps the recording fingerprint and a content **revision**, and writes the readable `catalog.md`.
+  - **Private data is replaced before the AI sees it.**
+    - Everything `tasks.js` prints has the recording's `catalog/private-map.json` applied (e-mails are masked).
+    - `guide discover <recording> --private-check` checks every screen (person columns such as owner, steward and created/modified by, the header user menu,
+      avatar initials, e-mail addresses, and mapped values still visible after the map). It reports uncovered values
+      **masked** and otherwise only counts and locations. Product labels such as Log Out, tabs or headers are never mapped as people.
+    - `--fix` adds synthetic replacements without printing them. Nothing else is printed until the map covers them.
+    - `guide new` copies the map into the guide, so the guide's screens, evidence and brief are sanitized as in G2.
+  - **Selection in natural language.** `guide tasks ["<words>"]` ranks the tasks and shared subtasks of every catalog by
+    words. `guide new --task "<words or id>" [--id x] [--from <recording>]` resolves the task. If several tasks fit, it
+    lists them and writes nothing.
+  - `guide new` writes `source.json` (recording, the catalog's step range, maps, and the **catalog pin**), the private map,
+    an empty `content-map.json` and the catalog's `product-docs.md`. It writes **no sample values**: the author refines
+    them by `GUIDING.md` 5, as in G2.
+  - **Stale-source protection.** Every `guide brief` and `guide build` of a pinned guide checks the pin and stops, with
+    the difference, when:
+    - the catalog is stale against its recording;
+    - the task is gone;
+    - the task's steps moved.
+
+    Only `--update-source` accepts a moved task (the story and guide must then match the new range), and a stale
+    catalog is never accepted: run `guide discover` again. A new catalog revision with the same task is a notice only.
+    Nothing is rebuilt silently, and `references/guides/cdgc-create-business-term` (no pin) is never touched.
+  - `status` lists the task catalogs (fresh or stale) and the guides made from each task.
+  - Not part of G3: removal and re-import protection of recordings used by guides, and a guide spanning several tasks (G5).
+- **Two content layers:**
+  - `story.json` is the faithful sequence: one step per recorded visit, validated by the unchanged reference generator.
+  - `guide.json` (schema 2) is the learner layer. Per step it gives a role (intro, action, review, transition, done), the click target (default: the suggested meaningful control), a focus region, learning text and the internal reasons (`incidental`, `inferred`, `why`, `refs`); `content_choices` record each sample value (recorded → chosen, kind text/option/setting, step, dependencies). It also holds the groups (one learning objective, several consecutive actions, each on its own recorded state) and the task (goal, duration, prerequisites, outcome, next steps).
+- **Guide intelligence (G2)**: deterministic code finds the facts, the AI writes the meaning, deterministic code validates.
+  - `factory/intel/anchors.js` (generic, reusable; demos may adopt it later with approval) measures on a rendered
+    screen what a recorded interaction element really is: its meaningful control (the list item rather than its inner
+    text, the visible check box rather than its hidden input), the field row (label + control), the open list and its
+    options, the enclosing components, the selected elements and the titled sections (review regions).
+  - `factory/intel/guide.js` slices the task's screens in two stages: **source** (private maps only: the pinned
+    evidence the AI reads, with the recorded values) and **learner** (all maps, also the sample values). It derives
+    per-visit **signals** (recorded interaction, suggested target and region, entered values, dialogs and navigation,
+    loading states, selections without a recorded click, group candidates) and writes the **authoring brief**
+    (`factory.js guide brief <id>` → `_internal/authoring/brief.md`, `signals.json`).
+  - `factory/intel/GUIDING.md` is the AI standard: learner steps by objective, transitions, inferred actions, groups
+    across screen states, targets and regions, guide voice, learning content, sample content and supported option
+    choices (KB, web and reasoning; NARRATION.md and PRODUCT-DOCS.md apply).
+  - Signals also flag **preselected choices**: an option shown selected before a confirming click (Create, Select,
+    OK). The default is not assumed to be right, and GUIDING.md asks for an explicit learner selection. The build
+    warns when none is made, and also when learning content names terms that the step's screen does not show.
+  - Validation (in the build): every recorded interaction maps to exactly one learner action (or is incidental with a
+    reason; the last screen's interaction leads out of the task and is optional); every entered value appears in an
+    instruction; inferred actions need a visible target and a visible effect; no redundant steps; groups are
+    consecutive, one chapter, ≤ 6 actions, with an objective; content choices agree with the instruction, the open
+    list (an option must be offered there and be the click target), dependent fields and the result screen, and the
+    recorded value no longer shows; targets are visible, reachable and precise (≤ 25% of the screen); learner text
+    limits, no internal references or private data. The report `_internal/report.md` lists the coverage, inferred
+    actions, choices and learner steps.
+  - **Instructor voice and configuration (GUIDING.md 5a):** guides teach the product and its business concepts, and never mention
+    the recording or the authoring process (the build rejects such learner text). The author distinguishes native or standard
+    items (documented, or the product's fixed UI), organization-defined (custom) items and sample data. Business terms such as
+    data owner and data steward stay in titles and summaries. The instruction names the on-screen label, and an
+    organization-defined item is explained once, naturally, where the learner meets it. No permissions or behaviour are
+    invented, and an uncertain item is not classified. The build warns when a bold label that looks custom (`cus`, `custom`)
+    has no explanation in its step or group.
+- **Build** (`factory/build-guide.js`, `factory.js guide build <id>`):
+  1. Slices the task's step range of the recording in temporary folders (source and learner screens).
+  2. Applies the guide's maps through the customer personalization engine: private data (also in hidden `data-*` attributes), then the sample values.
+  3. Reuses the pinned evidence (source screens) when the extractor's fingerprint still matches. A changed recording or private map **stops** the build until `--update-source`. A sample-value change needs no new evidence or authoring.
+  4. Validates both layers (above). The targets are measured on the learner screens with the shared offline renderer.
+  5. Writes one offline `guide.html` containing only the task's screens, and the report.
+  - Derived screens are cached in `.cache/guide-screens/`, and the anchor measurements in the shared render cache, so a rebuild takes about 10 s (about 2 minutes uncached).
+- **Shared player, no second engine:**
+  - The guide uses the same player, packing, frames and keyboard handling as demos.
+  - Guides plug in through opt-in extension points (`DemoPlayer.host()`): their own overlay, product clicks, a prepared screen change with crossfade, the preload moment, and a kept zoom view. Demo templates never call them.
+- **Coach Guide Template:**
+  - `factory/themes/coach/` is a template of the *guide* family (`theme.json`). Demos don't embed it, and guides embed only it.
+  - The guide runtime `factory/player/guide-runtime.js` provides the approved behaviour (docs/DECISIONS.md D-G1):
+    - one continuous smart cursor (holds, waits for the target, glides on an arc with a trail, presses, pulses; reduced motion respected);
+    - rest points that never cover the label;
+    - scrolling through the shared reach model (`capture/reach.js`, inlined into guides as `GUIDE_REACH`). It covers
+      nested scroll containers and layout-only regions (no box of their own). The step's region (the target with its
+      context) is placed in a **comfortable zone**: no scrolling while it sits at least about 18% of the container
+      height (40–160 px) from the edges and sticky bars; otherwise its centre moves to the container's centre, as far
+      as the scroll limits allow (opt-in `reveal(el, touched, m, { comfort: true })`; demos keep the least-distance
+      default). The click target is then made visible if needed, the target's visibility is verified after scrolling, and the cursor rests only on the target's visible
+      part. When the target is not visible, the cursor steps away instead of being clamped to the edge;
+    - prepared, crossfaded screen changes, and smooth same-screen scrolling;
+    - transitions skipped;
+    - grouped actions with numbered states;
+    - click-to-advance, with a wrong click re-guiding;
+    - adaptive chapter tabs;
+    - Light, Dark or System appearance with automatic accent contrast (`?mode=`, `?accent=`, default from `guide.json`);
+    - panel resize, compact panel, focus mode and focus zoom (keys ← → Enter, Z, C, F);
+    - the learning panel has two stable areas: the action area (title, instruction, grouped actions) and the
+      **Learning insights** card below it, at the same place on every step and scrolling on its own. A group's
+      context (`groups[].learn`) stays across its actions. Learner markdown supports `### Heading` sections, `- `
+      lists, bold and one Tip;
+    - the completion screen shows a short lead, "What you achieved" (`task.achieved`) and actionable next steps,
+      over a subtle veil like the introduction. The review steps before it stay unveiled.
+
+---
+
+## 6. Intelligence layers
+
+| Layer | Produced by | Reused by |
+|---|---|---|
+| Screen evidence (what is visible, ids, transitions) | code, once per recording (fingerprinted) | reference authoring, refinement, customer packs |
+| Reference knowledge (products, scenario, capabilities, value, screen purposes) | AI, at reference generation | library and selection, customer packs, refinement briefs |
+| Supporting context (document text, notes) | code + AI | reference authoring and refinement |
+| Product knowledge (local Knowledge Engine via MCP, web research, reasoning) | the independent KB project, web sources and the AI; findings retained per demo in `product-docs.md` | reference authoring, refinement, customer demos, composition plans, presales questions |
+| Customer research (facts and assumptions) | AI, per customer (refresh after about 90 days) | every demo for that customer |
+| Customer story and content map | AI, per customer demo | that demo's builds, Studio and refinement |
+| Standards (narration, personalization, authoring, refining) | documents in `factory/` | every AI step, for consistency |
+
+---
+
+## 7. Knowledge reuse, performance and caching
+
+- **Analyse once.** Evidence is fingerprinted. Unchanged recordings are not re-analysed, and a story written for other
+  evidence is refused.
+- **Shared rendering with a cache.** Each captured screen is opened once for all measurements. Results are stored under
+  a key made of the content, the measurement code and the browser, so they never go stale. `.cache/` holds derived
+  data only and can always be cleared (`tidy --clear-cache`).
+- **Shared assets in deliverables** (`capture/pack.js`).
+  - **The problem:** each captured screen embeds its stylesheets, fonts, icons and images. Screens of one product
+    repeat them, so `demo.html` and `studio.html` carried them once per screen. In Unity Retail, 224 MB of style
+    blocks held only 5.7 MB of distinct content, and 155 MB of embedded assets only 2 MB.
+  - **The fix:** each embedded asset (512 characters or more), also inside stylesheets, and then each repeated
+    `<style>` block is stored once per file. The player and the Studio put them back when a screen loads.
+  - **Fidelity is unchanged.** Every rebuilt screen is byte-identical to the captured one. The build verifies this
+    for every screen, and the captures on disk are never changed.
+  - **Still single files.** Deliverables stay standalone and fully offline, and no asset is left out because of its
+    size.
+  - **Cache.** Packed screens are cached by content in `.cache/pack/`, so a rebuild with unchanged screens takes
+    under a second.
+  - **Results (2026-12-07):**
+
+    | | Before | After |
+    |---|---|---|
+    | Unity Retail `demo.html` | 183.4 MB | 26.5 MB |
+    | Unity Retail captured with every asset (Capture Assistant, incl. a 9.6 MB stylesheet image) | would be over 190 MB | 36.1 MB |
+    | All 13 demos, `demo.html` | 461 MB | 94 MB |
+    | All 13 demos, `studio.html` | 581 MB | 119 MB |
+    | Rebuild of all demos | | 21 s first time, about 7 s when unchanged |
+    | Unity build | 0.6 s, 2.0 GB memory | 3–8 s first time (0.4 s unchanged), at most 1.3 GB |
+    | Unity playback, first screen | 0.8 s | 0.26 s |
+    | Unity screen change (median / worst) | 216 ms / 10 s (a preload race, now fixed) | 91 ms / 0.15 s |
+- **Fast checks.** `customer build --check` validates a story and content map in about 0.3 s without rendering.
+- **Compact AI inputs.**
+  - Refinement briefs copy the full screen evidence only when highlights may change; otherwise they point to it.
+  - Customer packs drop labels already listed through their parts.
+  - The AI can still read the full evidence whenever it needs to.
+- **Measured** (composed Al Rajhi demo, 52 screens, 78 steps):
+
+  | Run | Before M08 | Now |
+  |---|---|---|
+  | Customer build | 221 s | 61 s first time, about 9 s when unchanged or story-only |
+  | Customer pack | 67 s | 31 s first time, about 2 s again |
+  | Refinement brief (24 steps) | 217 KB | 58 KB |
+
+---
+
+## 8. Validation (what is checked, and what isn't)
+
+| When | Check | What it catches |
+|---|---|---|
+| Import | import report | missing or unresolved assets, live URLs blanked |
+| Reference generation | `generate.js` rejections and warnings | dropped, reordered or invented screens; targets not on screen; click targets without evidence; narration guideline warnings |
+| Customer pack | reference selection (`request.json` `selection`) | generation without your approval; references or edits revisions other than the approved ones |
+| Customer authoring | `customer build --check` (under 1 s) | story, navigation, composition and content-map rules; orphan and repetition warnings |
+| Customer build | `report.md` | names not found, reference names that remain, industry terms kept, images, entered values, product controls touched |
+| Refinement apply | scope enforcement | changes outside the requested steps |
+| Knowledge update | `factory.js knowledge` (`rag verify` / `apply-update`) | checksums, schema and model compatibility, database integrity; a rejected package changes nothing |
+| Any built demo | `factory.js check <demo>` (read-only) | screens that don't load, script errors, network requests, tooltips outside the window, highlights covered by sticky bars or clipped; after automatic scrolling: targets still out of view (direction pill), click targets not in view, a pill shown although the target is visible (visibility-model error), scrolling that does not settle |
+| Always | **your visual review** | story quality, visual quality, acceptance. Automated checks never replace it |
+
+**Principle "fix once, detect next time":** when a reusable technical issue is fixed, the existing checks are extended
+to detect it in future demos where practical (PRINCIPLES.md 7).
+
+---
+
+## 9. Project structure
+
+Lifecycle folders, each split into `demos/` and `guides/` (demo and guide recordings differ in purpose and content and
+are never shared). The layout is defined once in `factory/paths.js`.
+```
+inbox/demos/                       waiting demo recordings and exported Studio files (files directly in inbox/ are not processed)
+inbox/guides/                      waiting guide recordings
+recordings/demos/<id>/             imported demo recording: original/ (the HAR as .har.gz, or the ZIP), playback demo.html + studio.html, _internal/
+recordings/guides/<id>/            imported guide recording, same shape (its task catalog: _internal/catalog/, discovery material)
+references/demos/<id>/             Reference Demo (the customer library): demo.html, studio.html, edits/, _internal/intelligence/
+references/guides/<id>/            Guide Reference: guide.html (playable), _internal/ (source.json pins the recording range and
+                                   evidence; story, guide, knowledge, maps, cached evidence, generated flow); no screen copies
+outputs/demos/<customer>/<demo>/   customer demo: demo.html, studio.html, edits/, _internal/customer/ (request, pin, pack,
+                                   customer-story, content-map, report)
+outputs/guides/                    customer-personalized guides (not available yet)
+customers/<slug>/                  public research per customer (customer.json), shared by demos and guides
+knowledge-updates/           incoming Knowledge Engine packages (runtime bundle, index updates); archived once installed
+tools/informatica-kb/        the installed Knowledge Engine (independent project: engine, model, index); never edited by hand
+archive/<date>/              anything set aside; never deleted automatically
+factory/                     the engine (section 4) and the AI standards
+docs/                        this guide, the User Guide, CURRENT-STATE and the design documents
+.claude/skills/              the four natural-language workflows
+.mcp.json                    registers the optional informatica-docs MCP server
+.cache/                      derived render results and guide screens (safe to delete)
+package.json                 the only Node dependency: Playwright, pinned (npm ci); node_modules/ is local
+.gitignore, .gitattributes   Git holds the Factory only; workspace data stays out; files stay byte-exact (no CRLF)
+```
+`factory/platform.js` holds the few macOS and Windows differences (system tar, Chromium location, browser quit hint);
+everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
+`_internal/` folders hold technical content. You don't need to open them, except for a customer demo's `report.md`.
+
+---
+
+## 10. Design principles (summary of [PRINCIPLES.md](PRINCIPLES.md))
+1. **Original UI fidelity.** Captured DOM, never redrawn screens or screenshots.
+2. **Capture once, reuse many times.** References and customer demos are independent.
+3. **The user owns the story.** Every automatic choice can be inspected and overridden.
+4. **Local-first and offline.** No live service calls; private data stays private.
+5. **Deterministic code for bulk, AI for meaning.** The simplest working implementation.
+6. **Test incrementally.** Visual acceptance by the user is the final gate.
+7. **Fix once, detect next time.**
+
+---
+
+## 11. Current limitations (implemented system)
+- **Knowledge Engine:**
+  - Coverage is limited to the installed guides. Some topics are thin or absent, e.g. no dedicated Cloud Data Quality
+    or business glossary guide. The AI then uses web sources and the screens.
+  - The index is English only. Page numbers are physical PDF pages.
+  - Index updates are about 33 MB each, and archived packages accumulate in `archive/`.
+  - Each Claude Code session starts its own server process.
+  - The engine is tested on macOS arm64 only; Windows is prepared but not yet accepted. A fully air-gapped first
+    install would need a pre-filled uv cache.
+  - The index-update path is implemented, but no update package has been applied yet.
+  - Existing references and demos were not enriched with it. That happens only when you ask for a specific one.
+- **Recording sources:** only Navattic HAR recordings. English only (Arabic and RTL are out of scope).
+- **Capture Assistant:**
+  - Playwright's Chromium on macOS (accepted) or Windows (prepared, not yet tested). It captures one flow per run
+    (the URL's `flow_id`).
+  - It depends on Navattic's current editor responses and CDN layout, so a Navattic change can stop it. It then says
+    so, and manual HAR export still works.
+  - It needs your own login, again when the session expires.
+- **Missing assets:** assets the browser cached during recording can be missing (blank icons). They need a cache-disabled
+  supplementary HAR. Two early recordings (ref-poc, ref-advanced) were not re-imported with the later asset fixes.
+- **Studio:**
+  - It does not edit captured product text, values or images; personalization does that through the content map.
+  - Direct file saving works in Chrome and Edge. Safari and Firefox use Export.
+  - Edits kept only in a browser are invisible to the Factory.
+- **AI steps run in the Claude Code conversation:** guided by skills, but not one-click.
+- **Personalization limits:**
+  - Charts and pictures that are images keep their captured content, unless a data image is switched to the product's
+    empty state.
+  - Product UI, field labels and the configured model stay as recorded, by design.
+  - Industry-specific leftovers are reported, not forced.
+- **Composition:** one sequential segment per reference (no interleaving). It needs your approval every time.
+- **Reference approval:** the code verifies the recorded `selection` (references, order, edits revisions), not the
+  conversation itself; the AI must record it only after your answer. Demos made before the rule have no selection:
+  they build, but packing them again needs an approval. `executive-trusted-financing-data` needs a re-pack (its
+  reference's captures changed after pinning) before `customer build` runs again.
+- **Original recordings:** ZIP recordings stay as captured (already compressed). Other tools need a decompressed copy
+  of a `.har.gz` (`gunzip -k`). Compression keeps one archive copy; backups remain your choice.
+- **Duplicate recordings:** the Factory does not detect them. Re-importing under a new id creates a second reference.
+- **Player fixes:** demos built before a player fix adopt it only when they are rebuilt.
+- **Legacy paths inside built files (G1.5):** deliverables built before the layout change keep informational old
+  folder names inside their HTML (a customer demo's embedded reference path; the Studio's "save into …/edits/" hint)
+  until their next rebuild. Nothing reads them: pins, edits and Studio browser storage use the stored files, ids and
+  fingerprints. When the Studio asks for the edits folder, choose the demo's folder at its new place.
+- **Automatic scrolling:**
+  - When the explained element and a click target are too far apart to fit in one panel, the explained element wins
+    and the click target stays out of view. The check reports it, and the Studio can adjust the targets.
+  - Containers with `overflow: hidden`, virtualised lists (rows created only when scrolled) and content inside
+    nested iframes are not scrolled.
+  - Evidence treats a control as reachable by geometry. A control that a fixed bar would still cover at the end of
+    the page counts as reachable, and the check reports it when a step uses it.
+- **Checks:** automated checks are technical. Story and visual quality need your review. Chromium auto-detection covers
+  Playwright's macOS and Windows installs; elsewhere set `CHROME`. `factory.js check` resolves demos only; check a
+  Guide Reference with `node factory/check.js references/guides/<id>`.
+- **Platforms:** macOS is the accepted platform. Native Windows support is implemented (`factory/platform.js`,
+  docs/MIGRATION.md) and is accepted only after the migration acceptance tests and your visual review on Windows.
+  On Windows, DOC, RTF, RTFD and webarchive supporting documents are not read (save them as DOCX or PDF).
+
+---
+
+## 12. Deferred (not implemented; each needs approval)
+- **Next milestone:** M07.2 (real-world workflow testing).
+- **M08 backlog:**
+  - parallel rendering;
+  - a two-stage composition pack;
+  - reusing a customer's personalized world across demos;
+  - personalization caching;
+  - branding and advanced guide features.
+- **Studio backlog** ([DEMO-STUDIO.md](DEMO-STUDIO.md)):
+  - editing captured content;
+  - pacing and autoplay, intro screen;
+  - advanced step and flow settings;
+  - multi-select;
+  - copying steps between demos.
+- **Composition:** interleaved segments across references.
+- **Interactive guides, G3–G5** ([GUIDE-ARCHITECTURE-PROPOSAL.md](GUIDE-ARCHITECTURE-PROPOSAL.md)):
+  - Known limitations accepted with G2, carried to G5 (ROADMAP.md): a Guide Reference's step range is written into
+    `source.json` by hand; option choices cannot be verified offline against fields the product would show; the
+    browser walk with real clicks is not yet a `factory.js` check; long grouped action lists scroll in the action area.
+  - Anchor Intelligence and Comfortable Scroll Positioning are used by guides only. Evaluating them for demos is a
+    separate decision (ROADMAP.md, "Reusable improvements");
+  - G3: task discovery and task catalogs (in the guide recording's `_internal/catalog/`);
+  - G4: Studio guide mode (guides have no `studio.html` yet);
+  - G5: the guide checks, refine and remove, and the `product-guide` skill.
+  - Customer-personalized guides (`outputs/guides/<customer>/<guide>/`, pinned to a Guide Reference).
+  - Future considerations only (no folders, no code): combined demos with guides, learning paths.
+  - Guide enhancement backlog (Presales Deep Dive, Learning Paths, Knowledge Assessment): [ROADMAP.md](ROADMAP.md).
+- **Planned recording:** a real Product 360 banking recording.
+
+---
+
+*Maintenance: update this guide whenever a capability, the architecture, a workflow or a command changes (CLAUDE.md).*

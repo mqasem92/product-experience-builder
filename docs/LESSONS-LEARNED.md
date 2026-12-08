@@ -1,0 +1,63 @@
+# Lessons and evidence log
+
+## Continuous Intelligence Improvement (permanent workflow, demos and guides)
+User feedback is an input to the reusable layer, not only to one output. For each piece of feedback:
+1. **Fix the output** the user pointed at (safely: guide refine / demo refine; never overwrite the last validated version).
+2. **Classify the cause:** one-off content · gap in a standard (AUTHORING, NARRATION, GUIDING, TASKS, REFINING, PRODUCT-DOCS) ·
+   missing or weak deterministic check · knowledge gap (product-docs, knowledge).
+3. **Fix a reusable cause once.** Generalize or replace an existing rule before adding one; no scenario-, customer- or
+   product-specific rules in standards (those belong in `product-docs.md` or the reference knowledge); extend an existing
+   check instead of adding a script. Keep each standard short.
+4. **Check the other references** only by running the existing checks; do not regenerate validated references unless asked.
+5. **Log it** below in one line: date · feedback · cause class · what changed (file). A one-off needs no line.
+
+### Improvement log
+- 2026-12-07 · guides taught custom roles as product features · standard gap · GUIDING.md 5a (native / custom / illustrative).
+- 2026-12-07 · library search matched any single word; `--brief` swallowed the search words · missing check · library.js find requires every word; factory.js flag list.
+- 2026-12-07 · cursor did not move on overview screens (`#` prefix on `explain` anchors) · build normalization + missing check · guide reads strip `#`, `explain` is validated, runtime falls back to the focus; GUIDING.md 2 says ids are bare.
+- 2026-12-07 · one continuous workflow split into several guides; sign-in and service navigation left unassigned · standard gap · TASKS.md rules 6 (granularity) and 7 (orientation).
+- 2026-12-07 · junk and inconsistent sample values kept on pre-existing assets, options and parents · standard gap · new SAMPLE-CONTENT.md (four dimensions, four classes, recording world); GUIDING.md 5 rewritten.
+- 2026-12-07 · false-positive warnings (preselected rows chosen on an earlier visit, labels in sibling cells, "describes clicks" on guide steps, inferred-action proof) · weak check · guide.js / common.js checks made precise.
+- 2026-12-07 · guide import built the recording's demo/studio needlessly (out of memory on a long recording) · avoidable work · factory.js import skips the playback for guide recordings; `rebuild <recording>` builds it on demand.
+- 2026-12-07 · guides generated without the user seeing the task plan · missing checkpoint · TASKS.md Task Discovery Review; `guide plan --confirm` gates `guide new`.
+
+## Prior implementations (historical, not active architecture)
+The early SingleFile/GuideFlow and later rrweb engines established the product vision but exposed recurring visual and playback problems. Continuous replay required settling timestamps, ghost cleanup, graph transform restoration, external assets, skip bridges, passive classification and reverse navigation. An empty graph marker list accidentally disabled ghost removal; validator pressure led to five of 70 clicks being dropped from a reference; a 350 ms passive chain rushed important DQ content; Back re-triggered auto-forward; a transparent catch layer and rrweb disableInteract blocked scrolling/hover; later links navigated away. Fixes were repeatedly reported green while user experience regressed. Do not port those patches into the new engine. Never hide failures by deleting recorded actions, broad allowlists or silently substituting assets. The old folder structure scattered deliverables/edits; retain lowercase user-facing layout and independent demo content. A knowledge template pointed to an old generated file; formal schema/self-contained instructions are mandatory. Old reports are not current state.
+
+## New POC evidence (conversation + actual artifacts)
+| Artifact | What it demonstrated | Acceptance and limits |
+|---|---|---|
+| navattic-relationships-poc.html | Single original DOM screen, graph/SVG/shadow styling, offline reconstruction | User visually called it perfect; not a full interaction test |
+| navattic-interactive-demo.html | 12 captures / 15 steps from earlier flow, independent HTML navigation | User liked result; initial browser test incomplete |
+| al-rajhi-capture-demo-studio.html | Customer-specific sample content, right-side step layers, pick elements/text, add/reorder/export | User praised result; prior browser test reported pass; synthetic data only |
+| infa-advanced-demo-studio.html / v2 | 25 captures/34 steps, multiple elements, expanded editor, dim controls | User found icon, viewport and transition regressions |
+| V3 | Corrected CSS encoding, compatible asset resolution, font readiness and full-page experience | User confirmed icons appeared; not all icon assets guaranteed |
+| V4 | Same-capture reuse, preloading/double buffering, no blank reload between prepared states | User explicitly called transitions perfect; browser interaction checks reported, no frame-by-frame proof across all cases |
+
+Actual V4 file parsed for this package: 25 screen objects, 34 step objects, self-contained runtime and compressed HTML screen data. Advanced HAR inspected separately: 25 preview snapshots, 24 editor snapshots; all preview snapshot sizes 1728×929; 32 capture inventory records; 34 flow steps. Earlier POC test counts and restoration counts are conversation-reported, not rerun now. No production-grade security or universal renderer proof. The POC does not determine vendor licensing rights. Do not redistribute captured product data without permission.
+
+## Rules learned
+- Rendering, flow, presentation and editor should not regress each other. Preserve CSS charset and SVG sprite references; wait for font readiness before display. Exact icon asset first, compatible fallback verified and recorded; no arbitrary replacement. Asset gap report persists.
+- Same capture can serve several steps. Stable identity and direct capture state navigation beat reconstructing a timeline for this guided use case. Use explicit action mapping and no unsupported guessed navigation.
+- Manual reference coverage, user control over auto, backward navigation cancels automatic advancement, no forced click mechanics in customer narration. Separate full faithful source and audience adaptations.
+- Automated validation is necessary but not sufficient; exercise actual clicks/scroll/hover/export and compare original visuals. Do not claim zero issues when known mismatches remain.
+- Visibility must follow the browser's clipping rules, not "every ancestor with overflow clips": an absolutely positioned dropdown escapes a clipped toolbar that is not its containing block (Unity step 5 showed a false direction pill). One shared model (`capture/reach.js`) now drives playback, the Studio and evidence, so "reachable by scrolling" means the same thing for the AI author and the player. Only containers a viewer can scroll (auto/scroll) are scrolled; `overflow: hidden` is a mask.
+- Single-file deliverables grow with repetition, not with content: per-screen compression cannot share across screens. Store shared stylesheets and assets once and expand on load, verifying byte identity, instead of excluding large assets (Unity 183 → 26.5 MB, 2026-12-07). Share assets inside shared stylesheets too: one stylesheet can embed the same image twice.
+- Playwright on macOS stores browser cookies with a mock keychain (fixed key) by default. For a saved login, switch it off (`ignoreDefaultArgs`) so the session is Keychain-encrypted like a normal Chrome profile.
+- Keep scope small. Prefer reusable deterministic processing and semantic AI only where needed. No hardcoded customer names, no old-output dependencies, no speculative overengineering. New development starts clean, knowledge transfers.
+
+## Remaining uncertainties / deferred backlog
+Authorization and supported export, capture-only import sequencing, asset completeness across versions, complex lineage/DI/MDM states, animation/canvas/form simulation where relevant, customer technical audience and multi-scenario selection, dashboard metrics, independently reproducible edits, performance and token budgets, branding and separate guide mode (English only; Arabic/RTL out of scope). Sensitive data handling beyond basic safe local ingestion requires separate design; never ingest credentials or confidential data as a convenience. Final presentation/editor design not approved yet; V4 is not a UI template.
+- 2026-12-07 (Unity Retail CDGC): an edit HAR can record the flow request (`ProjectFlowsWithDocuments`, `GetCaptures`) without its response body, because Chrome drops bodies in long DevTools sessions (296 bodies missing here). The importer now names this cause and the re-export steps instead of only reporting "no flow". A view HAR alone carries every screen, so a short editor session is enough for the flow.
+- 2026-12-07 · E2E test, 138-step guide recording ran out of memory in demo/studio build · tool limit · factory.js `node()` gives child scripts a 12 GB heap (the avoidable cause is fixed: a guide import no longer builds demo/studio, see above).
+- 2026-12-07 · E2E test, task discovery rejected a header title that disappears under every dialog (marker) · missing check · tasks.js ignores a marker that returns each time a dialog closes.
+- 2026-12-07 · E2E test, `--private-check --fix` mapped product labels (column headers, breadcrumb "Top Level", an ALL-CAPS type) to people · missing check · tasks.js skips headers, breadcrumb/header labels and ALL-CAPS labels; a role shown in a cell can still need a manual removal from the map.
+- 2026-12-07 · retest discovery flagged a result term's breadcrumb as an active progress marker · missing check · tasks.js skips markers found in the completion screen's breadcrumb. (the earlier gap that `--private-check` covered picker labels only is closed on the next line).
+- 2026-12-07 · a product label ("Log Out", user menu) was mapped to a person in the private map; the person-shape test accepted any two-word Title Case label and the label protection covered only table headers/breadcrumbs, while people outside picker tables were added by hand · missing check · tasks.js `--private-check` now covers every screen (person columns, header user menu, avatar initials, e-mail, mapped values still visible after the map), protects UI verbs, ALL-CAPS, tabs, headings, column headers and repeated control labels from ever being mapped as people, and reports product labels already in the map.
+- 2026-12-07 · Parent field still showed a recorded value; 66 per-element replacements · missing coverage + weak check · text.js element entries also replace field values, tooltips, option labels; guide.js scans what the learner sees (text, field values, selected options, tooltips) and errors when a replaced recorded value is still shown; a header heading is native only unless the world or a content choice names it (tabs and navigation stay protected). Data set guide: 66 element entries became one entity.
+- 2026-12-07 · screen flashing on data-element selection · runtime · every new screen replayed the product's 400 ms entrance animation; guide-runtime.js `still()` finishes one-off animations (spinners keep running). Regression: factory/check.js guide runtime checks.
+- 2026-12-07 · abrupt scroll jumps in pickers · runtime · captures load at scroll 0, so a scrolled panel snapped back on the next screen of the same page; the panel keeps its position (matched by capture id, else tag/class/position) and any further scroll eases in. Dashboard scrolling verified unchanged. Not nested scrolling.
+- 2026-12-07 · green completion markers over the product UI · design · removed with their CSS; the learning-panel checkmarks stay.
+- 2026-12-07 · customer pack listed raw names when a baseline map exists · missing coverage · customize.js maps evidence labels through the baseline.
+- 2026-12-07 · validation gaps (inferred effects, lone-option menus, "Selected" and avatar rows, date formats, leftover or half-typed entered values, capped brief inventory, hidden control names) · weak checks · guide.js made precise without weakening rules; brief inventory ranks and summarises instead of dropping.
+- Resolved 2026-12-07 (calibration): inferred-action proof, the preselected-row check, the "describes clicks" warning on guide steps, bare focus ids and sample data that exists before the task (recording world, SAMPLE-CONTENT.md). Still open: the "Users" label warning on cdgc-create-business-term and a "wfm" placeholder hint (dialog text nothing maps or keeps) remain; customer outputs are not rebuilt with the widened text.js attribute coverage.

@@ -1,0 +1,601 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * INFA Demo Factory — Customer demo intelligence (M06, deterministic part)
+ *
+ *   library                      summary of every Reference Demo in references/demos/ (knowledge, story, size) for selection
+ *   pack  --output <demo-dir>    pins the reference named in <demo-dir>/_internal/customer/request.json and writes
+ *                                the AI's personalization pack (pack.md): request, customer facts, reference
+ *                                knowledge, current storyline, transitions, visible content inventory
+ *   (AI)                         writes customer-story.json + content-map.json next to the pack
+ *                                (factory/customer/CUSTOMER-DEMO.md)
+ *   build --output <demo-dir>    validates story and content map against the pinned reference, writes the
+ *                                independent customer demo (own personalized captures, flow, chapters, evidence,
+ *                                knowledge, report) and builds demo.html + studio.html
+ *
+ * Cross-reference composition (only after the user approved the composition plan): request.json lists
+ * "references": [ … ] (two or more, in story order) and "composition_approved": true. Each reference is pinned;
+ * the story uses one sequential segment per reference, joined by a new MODAL bridge step at every product switch.
+ * All screens of the selected references are copied. A single "reference" works exactly as before.
+ *
+ * The customer demo never reads the reference after build: rebuilding it (build-demo.js / Studio) uses only its
+ * own folder. `build` again (after changing the story or map) re-reads the pinned reference revision and stops
+ * if the reference changed since it was pinned.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+const B = require('../build-demo.js');
+const E = require('../studio/edits.js');
+const C = require('../intel/common.js');
+const T = require('./text.js');
+const D = require('./discover.js');
+const RENDER = require('../capture/render.js');
+const X = require('../intel/extract.js');
+const PATHS = require('../paths.js');
+
+const ROOT = PATHS.ROOT;
+const [cmd, ...rest] = process.argv.slice(2);
+const args = {};
+for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (['--no-build', '--force', '--check', '--brief'].includes(a)) args[a.slice(2)] = true; else if (a.startsWith('--')) args[a.slice(2)] = rest[++i]; }
+const die = m => { console.error('ERROR:', m); process.exit(1); };
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const rel = p => path.relative(process.cwd(), p) || '.';
+const readJSON = (f, what) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { die('cannot read ' + (what || rel(f)) + ': ' + e.message); } };
+const words = paras => C.wordCount(paras);
+// Presenter time per step (NARRATION.md): concise narration, the presenter talks around it
+const seconds = (type, beacons) => C.stepSeconds(type, beacons);
+
+
+// ---------------------------------------------------------------------------------------------------
+// The reference as it is now (or at its pinned revision): flow + edits, evidence, knowledge
+function loadReference(refDir, pin) {
+  const { flow, chapters, captureNames } = B.loadInputs(refDir);
+  const ef = B.editsFileOf(refDir);
+  let edits = fs.existsSync(ef) ? readJSON(ef) : null;
+  if (pin) {
+    if ((flow.source_fingerprint || null) !== pin.source_fingerprint || flow.id !== pin.flow_id) die('the reference ' + rel(refDir) + ' was regenerated since this customer demo was pinned (flow ' + pin.flow_id + '); create a new customer demo from it instead');
+    if ((edits?.revision || 0) !== pin.edits_revision) {
+      const h = path.join(refDir, 'edits', 'history', path.basename(refDir) + '.edits.r' + pin.edits_revision + '.json');
+      if (pin.edits_revision && !fs.existsSync(h)) die('pinned reference edits revision ' + pin.edits_revision + ' is no longer available (' + rel(h) + ')');
+      edits = pin.edits_revision ? readJSON(h) : null;
+    }
+    if (edits && sha(JSON.stringify(edits)) !== pin.edits_sha) die('the pinned reference edits revision ' + pin.edits_revision + ' differs from the one used before');
+  }
+  const eff = E.apply(flow, chapters, edits);
+  const intel = path.join(refDir, '_internal', 'intelligence');
+  if (!fs.existsSync(path.join(intel, 'evidence.json'))) {
+    console.log('Reference has no screen evidence yet: extracting it once (offline) …');
+    execFileSync(process.execPath, [path.join(ROOT, 'factory', 'intel', 'extract.js'), '--input', refDir, '--output', intel], { stdio: ['ignore', 'inherit', 'inherit'] });
+  }
+  const evidence = readJSON(path.join(intel, 'evidence.json'));
+  const kf = path.join(intel, 'reference-knowledge.json');
+  const knowledge = fs.existsSync(kf) ? readJSON(kf) : null;
+  return { dir: refDir, flow, eff, edits, evidence, knowledge, captureNames, screens: new Map(evidence.screens.map(s => [s.node_key, s])) };
+}
+// Several references → one combined view (steps in reference order, merged screens and transitions); one → itself
+function combine(parts) {
+  if (parts.length === 1) return Object.assign(parts[0], { parts, partOf: new Map(parts[0].eff.flow.steps.map(s => [s.id, 0])), nodePart: new Map([...parts[0].screens.keys()].map(n => [n, 0])) });
+  const partOf = new Map(), nodePart = new Map();
+  parts.forEach((p, i) => {
+    for (const s of p.eff.flow.steps) { if (partOf.has(s.id)) die('step id ' + s.id + ' occurs in two references: they cannot be composed'); partOf.set(s.id, i); }
+    for (const c of readJSON(path.join(p.dir, '_internal', 'captures-manifest.json')).captures) { if (nodePart.has(c.node_key)) die('screen ' + c.node_key + ' occurs in ' + rel(parts[nodePart.get(c.node_key)].dir) + ' and ' + rel(p.dir) + ' (same recording?): they cannot be composed'); nodePart.set(c.node_key, i); }
+  });
+  return {
+    multi: true, parts, partOf, nodePart, dir: parts[0].dir, flow: parts[0].flow, edits: null, knowledge: null,
+    eff: { flow: { steps: parts.flatMap(p => p.eff.flow.steps) }, structure: { chapters: parts.flatMap(p => p.eff.structure.chapters) } },
+    evidence: { transitions: parts.flatMap(p => p.evidence.transitions), screens: parts.flatMap(p => p.evidence.screens) },
+    captureNames: Object.assign({}, ...parts.map(p => p.captureNames)), screens: new Map(parts.flatMap(p => [...p.screens])),
+  };
+}
+const pinOf = R => ({ reference: PATHS.store(R.dir), flow_id: R.flow.id, source_fingerprint: R.flow.source_fingerprint || null, edits_revision: R.edits?.revision || 0, edits_sha: R.edits ? sha(JSON.stringify(R.edits)) : null, previews: previewsHash(R.dir), evidence_fingerprint: R.evidence.evidence_fingerprint, pinned_at: new Date().toISOString() });
+const previewsHash = dir => { const d = path.join(dir, '_internal', 'previews'); const h = crypto.createHash('sha256'); for (const f of fs.readdirSync(d).sort()) h.update(f + ':' + fs.statSync(path.join(d, f)).size + ';'); return h.digest('hex').slice(0, 24); };
+
+// ---------------------------------------------------------------------------------------------------
+// library [--brief] [--only a,b]: --brief gives a shortlist view (no scenario, chapters or content), --only the full
+// entries of the named references (for the comparison). Both reuse the stored reference knowledge; nothing is analysed.
+function library() {
+  const base = PATHS.references('demos');
+  const only = args.only ? new Set(String(args.only).split(',').map(s => s.trim().replace(/^references\/(demos\/)?/, ''))) : null;
+  const md = ['# Reference library (' + rel(base) + ')' + (args.brief ? ' · shortlist view (full entries: library --only <id>,<id>)' : ''), ''];
+  for (const id of fs.readdirSync(base).sort()) {
+    const dir = path.join(base, id);
+    if (!fs.existsSync(path.join(dir, '_internal', 'flow.json'))) continue;
+    if (only && !only.has(id)) continue;
+    const { flow, chapters } = B.loadInputs(dir);
+    const ef = B.editsFileOf(dir), edits = fs.existsSync(ef) ? readJSON(ef) : null;
+    const eff = E.apply(flow, chapters, edits);
+    const kf = path.join(dir, '_internal', 'intelligence', 'reference-knowledge.json');
+    const k = fs.existsSync(kf) ? readJSON(kf) : null;
+    const mins = Math.round(eff.flow.steps.reduce((a, s) => a + seconds(s.appearance, (s.beacons || []).length), 0) / 60);
+    md.push('## `' + PATHS.store(dir) + '`' + (k ? '' : ' — no reference knowledge (original capture; generate an AI reference with M05.1 first)'),
+      '- ' + (eff.flow.title || '') + ' · ' + eff.flow.steps.length + ' steps · ' + new Set(eff.flow.steps.map(s => s.node_key)).size + ' screens · ' + eff.structure.chapters.length + ' chapters · ≈' + mins + ' min in full' + (edits ? ' · edits revision ' + edits.revision : ''));
+    if (k) {
+      const ids = new Set(eff.flow.steps.map(s => s.id)), src = flow.generated?.source_flow_id;
+      const caps = '- Capabilities (steps in the current storyline): ' + (k.capabilities || []).map(c => c.name + (src ? ' (' + (c.steps || []).filter(x => ids.has('gs-' + sha(src + ':' + x).slice(0, 20))).length + ')' : '')).join('; ');
+      md.push('- Products: ' + (k.products || []).map(p => p.name).join('; '));
+      if (args.brief) md.push(caps);
+      else md.push('- Scenario: ' + (k.scenario?.title || '') + ' — ' + (k.scenario?.summary || ''),
+        '- Personas in the scenario: ' + (k.scenario?.personas || []).join('; '), caps,
+        '- Chapters: ' + eff.structure.chapters.map(c => c.title).join(' → '),
+        '- Personalizable content: ' + (k.personalization_opportunities || []).map(p => p.kind + ' "' + p.label + '"').join(', '));
+    }
+    const same = fs.readdirSync(base).filter(o => o !== id && (fs.existsSync(path.join(base, o, '_internal', 'flow.json')) ? readJSON(path.join(base, o, '_internal', 'flow.json')) : null)?.generated?.source_flow_id === flow.generated?.source_flow_id && flow.generated?.source_flow_id);
+    if (same.length) md.push('- Same recording as: ' + same.map(o => '`' + PATHS.store(path.join(base, o)) + '`').join(', ') + ' (alternative versions of one journey; never composed together)');
+    md.push('');
+  }
+  console.log(md.join('\n'));
+}
+
+// ---------------------------------------------------------------------------------------------------
+function demoPaths() {
+  if (!args.output) die('--output <demo-dir> is required (e.g. outputs/demos/<customer>/<demo>)');
+  const out = path.resolve(args.output);
+  const cdir = path.join(out, '_internal', 'customer');
+  const request = readJSON(path.join(cdir, 'request.json'), 'the demo request (' + rel(path.join(cdir, 'request.json')) + ', written during discovery)');
+  if (request.reference && request.references) die('request.json: use "reference" (one) or "references" (composition), not both');
+  const list = request.references || [request.reference || die('request.json: "reference" missing')];
+  if (request.references && (!Array.isArray(list) || list.length < 2)) die('request.json: "references" needs two or more references (use "reference" for one)');
+  if (request.references && request.composition_approved !== true) die('request.json: composing several references needs the user\'s explicit approval of the composition plan ("composition_approved": true)');
+  const refDirs = list.map(r => path.resolve(ROOT, r));
+  if (new Set(refDirs).size !== refDirs.length) die('request.json: a reference is listed twice');
+  for (const refDir of refDirs) if (out.startsWith(refDir + path.sep) || out === refDir) die('the customer demo must be outside its reference');
+  const refDir = refDirs[0];
+  const custFile = request.customer ? path.resolve(ROOT, request.customer, 'customer.json') : null;
+  const customer = custFile && fs.existsSync(custFile) ? readJSON(custFile) : null;
+  return { out, cdir, request, refDir, refDirs, customer };
+}
+// The user's approval of the reference selection (CUSTOMER-DEMO.md 3), recorded in request.json "selection":
+// { "approved": true, "approved_on": "YYYY-MM-DD", "references": [...], "revisions": { "<reference>": <edits revision> }, ... }.
+// Generation (pack) needs it and must use exactly the approved references, in that order, at the approved revisions.
+// Demos created before this rule have no "selection"; their builds keep working (they are never packed again).
+function checkSelection(request, refDirs, revisionOf, when) {
+  const s = request.selection;
+  if (!s) { if (when === 'pack') die('request.json: the reference selection has not been approved. Present the comparison and recommendation (CUSTOMER-DEMO.md 3), ask the user, then record "selection": { "approved": true, … }'); return; }
+  if (s.approved !== true) die('request.json: "selection.approved" must be true (the user\'s explicit approval)');
+  const approved = (s.references || []).map(r => path.resolve(ROOT, r));
+  if (approved.length !== refDirs.length || approved.some((d, i) => d !== refDirs[i])) die('request.json: the reference(s) to use (' + refDirs.map(rel).join(', ') + ') differ from the approved selection (' + (s.references || []).join(', ') + '); ask the user again');
+  for (const d of refDirs) {
+    const key = Object.keys(s.revisions || {}).find(k => path.resolve(ROOT, k) === d);
+    if (key === undefined) die('request.json: "selection.revisions" has no approved revision for ' + rel(d));
+    const now = revisionOf(d);
+    if (now !== s.revisions[key]) die('the reference ' + rel(d) + (when === 'pack' ? ' is at' : ' was pinned at') + ' edits revision ' + now + ', but revision ' + s.revisions[key] + ' was approved; show the user what changed and ask again');
+  }
+}
+// screen file and viewport across the references of a demo
+const previewOf = (R, n) => path.join(R.parts[R.nodePart.get(n) ?? 0].dir, '_internal', 'previews', n + '.html');
+
+async function pack() {
+  const { out, cdir, request, refDirs, customer } = demoPaths();
+  const R = combine(refDirs.map(d => loadReference(d, null)));
+  checkSelection(request, refDirs, d => R.parts.find(P => P.dir === d)?.edits?.revision || 0, 'pack');
+  const pins = R.parts.map(pinOf), pin = pins[0];
+  const steps = R.eff.flow.steps;
+  const scr = [...new Set(steps.map(s => s.node_key))];
+  const sname = n => R.screens.get(n)?.name || R.captureNames[n] || n;
+  const label = (n, id) => { const it = C.itemOn(R.screens.get(n), id); return it ? it.kind + ' "' + it.label + '"' : '(element not in the evidence)'; };
+  const md = ['# Customer personalization pack', '',
+    'Follow factory/customer/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/customer/customize.js build --output ' + rel(out) + '`.', '',
+    '## Request', '', '```json', JSON.stringify(request, null, 1), '```', ''];
+  md.push('## Customer context', '');
+  if (customer) {
+    md.push('- ' + customer.name + ' · ' + (customer.industry || '') + ' · ' + (customer.region || '') + ' · researched ' + (customer.researched_at || '?'));
+    for (const f of customer.facts || []) md.push('- Fact: ' + f.fact + ' (' + (f.source || 'no source') + ')');
+    for (const a of customer.assumptions || []) md.push('- Assumption: ' + a);
+    if (customer.notes) md.push('- Notes: ' + customer.notes);
+  } else md.push('- No researched customer context (customer.json missing): use only the request.');
+  if (R.multi) md.push('', '## Composition (approved by the user)', '',
+    '- References in story order: ' + pins.map((p, i) => (i + 1) + ' `' + p.reference + '`').join(' · ') + '. Screens S1… are numbered across all of them.',
+    '- One sequential segment per reference, in this order. Select the journeys and capabilities that serve the request; omit whole beats only.',
+    '- Every product switch starts with a new MODAL bridge step (screen of a neighbouring step). Narration may connect the stories, but never claims a click, integration or data flow between the products that the screens do not show.',
+    '- One persona, one set of personalized names and one terminology across all segments (one content map for all screens).');
+  R.parts.forEach((P, pi) => {
+    const k = P.knowledge, p = pins[pi];
+    md.push('', '## Reference `' + p.reference + '` (pinned: flow ' + p.flow_id + ', edits revision ' + p.edits_revision + ')', '');
+    if (k) {
+      md.push('- Scenario: ' + k.scenario?.title + ' — ' + k.scenario?.summary, '- Business problem: ' + (k.scenario?.business_problem || ''), '- Outcome: ' + (k.scenario?.outcome || ''),
+        '- Products: ' + (k.products || []).map(p => p.name + ' (' + p.role_in_journey + ')').join('; '), '- Business value: ' + (k.business_value || []).join(' · '), '', '### Capabilities');
+      // depth: the capability's steps still in the current storyline (generated references: gs-<hash of source flow + story step id>)
+      const src = P.flow.generated?.source_flow_id, ids = new Set(P.eff.flow.steps.map(s => s.id));
+      for (const c of k.capabilities || []) {
+        const st = src ? (c.steps || []).map(x => 'gs-' + sha(src + ':' + x).slice(0, 20)).filter(x => ids.has(x)) : [];
+        const depth = R.multi && st.length ? ' (' + st.length + ' steps, ≈' + Math.max(1, Math.round(P.eff.flow.steps.filter(s => st.includes(s.id)).reduce((a, s) => a + seconds(s.appearance, (s.beacons || []).length), 0) / 60)) + ' min)' : '';
+        md.push('- **' + c.name + '**' + depth + ': ' + c.what + ' Why: ' + c.why_it_matters + ' Value: ' + c.value);
+      }
+      md.push('', '### Personalization opportunities (from the reference analysis)');
+      for (const p of k.personalization_opportunities || []) md.push('- ' + p.kind + ' "' + p.label + '": ' + (p.note || '') + ' — at ' + (p.where || []).map(w => (scr.includes(w.node_key) ? 'S' + (scr.indexOf(w.node_key) + 1) : 'a screen outside the storyline') + ' #' + w.id).join(', '));
+    } else md.push('- No reference knowledge: rely on the storyline and screens.');
+  });
+  const kOf = n => R.parts[R.nodePart.get(n) ?? 0].knowledge;
+  md.push('', '## Screens', '', ...scr.map((n, i) => '- S' + (i + 1) + ' `' + n + '` ' + sname(n) + (kOf(n)?.screens?.find(x => x.node_key === n)?.purpose ? ' — ' + kOf(n).screens.find(x => x.node_key === n).purpose : '')));
+  md.push('', '## Reference storyline (current; use these step ids in `from`)', '');
+  for (const c of R.eff.structure.chapters) {
+    if (R.multi && c === R.parts.find(P => P.eff.structure.chapters[0] === c)?.eff.structure.chapters[0]) md.push('', '### — Reference `' + pins[R.parts.findIndex(P => P.eff.structure.chapters[0] === c)].reference + '` —');
+    md.push('### ' + c.title);
+    for (const id of c.step_ids) {
+      const i = steps.findIndex(s => s.id === id), s = steps[i], nx = R.partOf.get(steps[i + 1]?.id) === R.partOf.get(id) ? steps[i + 1] : null;
+      const b = (s.beacons || []).map(x => '#' + x.selector?.nv_id + ' ' + label(s.node_key, x.selector?.nv_id)).join(', ');
+      md.push('- ' + (i + 1) + ' `' + id + '` ' + s.appearance + ' S' + (scr.indexOf(s.node_key) + 1) + ' "' + s.title + '"' + (s.selector?.nv_id ? ' · explains #' + s.selector.nv_id + ' ' + label(s.node_key, s.selector.nv_id) : '') +
+        (b ? ' · beacon ' + b : '') + (nx && nx.node_key !== s.node_key ? ' · → S' + (scr.indexOf(nx.node_key) + 1) : '') + ' — ' + C.stepParas(s).join(' '));
+    }
+  }
+  md.push('', '## Screen changes with navigation candidates (for `navigate`)', '');
+  // only moves between storyline screens can be used by `navigate`; recorded moves via screens no step uses are left out
+  for (const t of R.evidence.transitions.filter(t => scr.includes(t.from) && scr.includes(t.to))) md.push('- S' + (scr.indexOf(t.from) + 1) + ' → S' + (scr.indexOf(t.to) + 1) + ': ' + (t.candidates.map(c => '#' + c.id + ' ' + c.kind + ' "' + c.label + '" (' + c.confidence + ')').join('; ') || 'none'));
+  // Visible content inventory: what a viewer can read, with how often it occurs in the captured DOM
+  console.log('Scanning captured content …');
+  const dom = new Map();
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html)) { const e = dom.get(s.text) || { count: 0, screens: [] }; e.count += s.count; e.screens.push(scr.indexOf(n) + 1); dom.set(s.text, e); } }
+  const vis = new Map();
+  R.evidence.screens.forEach(sc => sc.items.forEach(it => {
+    if (!/^(heading|text|value|link|table|section|chart|element|button|tab|nav)$/.test(it.kind)) return;
+    // the evidence labels are raw: show them as the baseline (cleaned) screens do, so the pack lists the names the customer map must target
+    const bm = T.baselineMap(R.parts[R.nodePart.get(sc.node_key) ?? 0].dir);
+    const lab = bm ? T.personalizeText(it.label || '', { entities: (bm.entities || []).filter(e => !e.screens || e.screens.includes(sc.node_key)).map(e => ({ ...e, screens: undefined })) }) : (it.label || '');
+    const t = lab.replace(/\s+/g, ' ').trim(); if (t.length < 2 || !/\p{L}/u.test(t)) return;
+    // screens are numbered by the storyline; captured screens no step uses (kept for the Studio) are counted apart
+    const e = vis.get(t) || { kinds: new Set(), screens: new Set(), outside: new Set() }; e.kinds.add(it.kind);
+    if (scr.includes(sc.node_key)) e.screens.add(scr.indexOf(sc.node_key) + 1); else e.outside.add(sc.node_key); vis.set(t, e);
+  }));
+  md.push('', '## Visible content inventory', '', 'Visible label · kinds · screens where visible (S = storyline screen; "outside the storyline" = captured screens no step uses, available in the Studio) · occurrences in the captured DOM (all screens). Controls (button/tab/nav) are product UI unless they name customer content. Labels made of several texts that are all listed on their own (e.g. a table header row, a facet name with its count) are not repeated.', '');
+  // A composite label (no single text node) is redundant when it splits into texts that are all listed here
+  // on the same screens; its parts carry the exact spellings and the build matches words inside any text.
+  const partsListed = (t, e) => {
+    const w = t.replace(/\u200b/g, '').split(' '), ok = [true];
+    for (let j = 1; j <= w.length; j++) { ok[j] = false; for (let i = 0; i < j && !ok[j]; i++) { const p = w.slice(i, j).join(' '); ok[j] = ok[i] && (!/\p{L}/u.test(p) || (p !== t && dom.has(p) && vis.has(p) && [...e.screens].every(n => vis.get(p).screens.has(n)))); } }
+    return ok[w.length];
+  };
+  let composite = 0;
+  for (const [t, e] of [...vis].sort((a, b) => b[1].screens.size - a[1].screens.size || a[0].localeCompare(b[0]))) {
+    const d = dom.get(t);
+    if (!d && partsListed(t, e)) { composite++; continue; }
+    md.push('- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + [...e.kinds].join('/') + ' · ' + [...(e.screens.size ? ['S' + [...e.screens].sort((a, b) => a - b).join(',S')] : []), ...(e.outside.size ? [e.outside.size + ' screen(s) outside the storyline'] : [])].join(' + ') + ' · ' + (d ? d.count + '×' : 'not a single text node'));
+  }
+  if (composite) console.log('Inventory: ' + composite + ' composite label(s) left out (every part is listed on its own)');
+  // Entered and selected values (search queries, filters, form fields): not in the visible inventory, but shown on screen
+  const ent = new Map();
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const e of T.entered(T.readBaseline(f).html)) { const v = /@/.test(e.value) ? '[e-mail address: replaced automatically]' : e.value; const k = e.kind + '\u0000' + v + '\u0000' + e.field; const x = ent.get(k) || { ...e, value: v, screens: new Set() }; x.screens.add(scr.indexOf(n) + 1); ent.set(k, x); } }
+  md.push('', '## Entered and selected values (search queries, filters, form fields)', '', 'Values typed or selected in the captured state. A search query or filter must match the personalized results it produced: map it (usually `exact`, in the case typed) together with the content. Product settings (search type, zoom, page number) stay.', '',
+    ...([...ent.values()].map(e => '- ' + e.kind + ' "' + e.value + '"' + (e.field ? ' in "' + e.field + '"' : '') + ' · S' + [...e.screens].sort((a, b) => a - b).join(',S')) || []), ...(ent.size ? [] : ['- none']));
+  // Text present in the DOM of most screens but never visible in the captured state (account menus, org names): easy to miss
+  const hidden = [...dom].filter(([t, e]) => !vis.has(t) && e.screens.length >= Math.max(2, Math.ceil(scr.length / 2))).sort((a, b) => b[1].screens.length - a[1].screens.length).slice(0, 80);
+  // Hidden text shaped like a person or organization name (e.g. the capturing account, owners in collapsed panels)
+  const NAME = /^\p{Lu}[\p{Ll}'-]+( \p{Lu}[\p{Ll}'-]+){1,2}$/u;
+  const names = [...dom].filter(([t, e]) => !vis.has(t) && e.screens.length >= 2 && NAME.test(t)).slice(0, 120);
+  // Complete discovery: content reachable by scrolling (below the fold, scrollable panels) and data images
+  console.log('Discovering content below the fold …');
+  const vpOf = new Map(R.parts.flatMap(P => readJSON(path.join(P.dir, '_internal', 'captures-manifest.json')).captures.map(c => [c.node_key, c.viewport])));
+  const found = await D.discover(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })), f => T.readBaseline(f).html);
+  md.push('', '## Content below the fold or in scrollable areas', '', 'Reachable by scrolling, so part of the demo, but not in the visible inventory. Personalize it like visible content (PERSONALIZATION.md).', '');
+  for (const [n, r] of found) {
+    const seen = new Set(), list = r.texts.filter(x => x.state === 'scroll' && !vis.has(x.text) && !seen.has(x.text) && seen.add(x.text));
+    if (list.length) md.push('- S' + (scr.indexOf(n) + 1) + ': ' + list.slice(0, 150).map(x => '"' + (x.text.length > 120 ? x.text.slice(0, 120) + '…' : x.text) + '"').join(' · ') + (list.length > 150 ? ' · … ' + (list.length - 150) + ' more' : ''));
+  }
+  const imgs = new Map();
+  for (const [n, r] of found) for (const im of r.images) { const k = im.alt || '(no alt) #' + im.id; const e = imgs.get(k) || { screens: new Set(), size: im.w + 'x' + im.h, state: im.state }; e.screens.add(scr.indexOf(n) + 1); imgs.set(k, e); }
+  md.push('', '## Data images (photos and pictures in the captured data)', '', 'Icons and badges are product UI and are not listed. An image that does not fit the scenario can switch to the product\'s empty image state (content-map `images`).', '',
+    ...(imgs.size ? [...imgs].map(([k, e]) => '- "' + k + '" · ' + e.size + ' · S' + [...e.screens].join(',S')) : ['- none']));
+  md.push('', '## Hidden text that may name people or organizations', '', 'Not visible in the captured state but present in the DOM (menus, collapsed panels, tooltips). Map every real-looking person or organization name to a fictional one; ignore product labels.', '', names.map(([t, e]) => '"' + t + '" (' + e.screens.length + ' screens)').join(' · '));
+  const named = new Set(names.map(([t]) => t));
+  md.push('', '## Recurring hidden text (in the DOM of most screens, not visible in the captured state)', '', 'Mostly product menus; check for names, organizations or e-mail addresses and map them too. Names listed in the previous section are not repeated.', '', ...hidden.filter(([t]) => !named.has(t)).map(([t, e]) => '- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + e.screens.length + ' screens · ' + e.count + '×'));
+  fs.mkdirSync(cdir, { recursive: true });
+  fs.writeFileSync(path.join(cdir, 'pack.md'), md.join('\n') + '\n');
+  fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
+  console.log('Pack: ' + rel(path.join(cdir, 'pack.md')) + ' (' + Math.round(Buffer.byteLength(md.join('\n')) / 1024) + ' KB) · ' + pins.map(p => 'reference ' + p.reference + ' pinned at edits revision ' + p.edits_revision).join(' · '));
+  console.log('Next: write customer-story.json and content-map.json there (factory/customer/CUSTOMER-DEMO.md), then: node factory/customer/customize.js build --output ' + rel(out));
+}
+
+// ---------------------------------------------------------------------------------------------------
+async function build() {
+  const t0 = Date.now(), laps = [], lap = name => laps.push(name + ' ' + Math.round((Date.now() - (laps.t || t0)) / 1000) + 's') && (laps.t = Date.now());
+  const { out, cdir, request, refDirs, customer } = demoPaths();
+  const pinFile = readJSON(path.join(cdir, 'pin.json'), 'pin.json (run pack first)');
+  const pins = Array.isArray(pinFile) ? pinFile : [pinFile], pin = pins[0];
+  if (pins.length !== refDirs.length || pins.some((p, i) => path.resolve(ROOT, p.reference) !== refDirs[i])) die('request.json references differ from the pinned ones (run pack again)');
+  checkSelection(request, refDirs, d => pins.find(p => path.resolve(ROOT, p.reference) === d).edits_revision, 'build');
+  const R = combine(refDirs.map((d, i) => loadReference(d, pins[i])));
+  R.parts.forEach((P, i) => { if (previewsHash(P.dir) !== pins[i].previews) die('the reference captures of ' + pins[i].reference + ' changed since this customer demo was pinned'); });
+  const story = readJSON(path.join(cdir, 'customer-story.json'));
+  const map = readJSON(path.join(cdir, 'content-map.json'));
+  for (const e of map.entities || []) e.except = (e.except || []).map(x => String(x).replace(/^#/, ''));
+  const ref = R.eff.flow.steps, refIdx = new Map(ref.map((s, i) => [s.id, i]));
+  const errors = [], warnings = [], err = m => errors.push(m), warn = m => warnings.push(m);
+  const audience = request.audience || 'unknown';
+  if (story.schema_name !== 'customer-story') err('customer-story.json: schema_name must be customer-story');
+  if (!['capability', 'persona'].includes(story.style)) err('story.style must be "capability" or "persona"');
+  if (!story.scenario?.summary) warn('story.scenario missing: the customer knowledge falls back to the reference scenario');
+  if (story.style === 'persona') { const p = story.persona || {}; for (const f of ['name', 'role', 'objective', 'challenge', 'outcome']) if (!p[f]) err('persona.' + f + ' missing'); }
+
+  // ---- steps ----
+  const flat = [];
+  (story.chapters || []).forEach((c, ci) => { if (!c.title) err('chapter ' + (ci + 1) + ' has no title'); if (!(c.steps || []).length) err('chapter "' + c.title + '" has no steps'); (c.steps || []).forEach(s => flat.push({ ...s, chapter: ci })); });
+  if (!flat.length) die('story has no steps');
+  const ids = new Set(); let last = -1;
+  flat.forEach((s, k) => {
+    const where = 'step ' + (k + 1) + ' (' + s.id + ')';
+    if (!s.id || ids.has(s.id)) err(where + ': id missing or duplicated'); ids.add(s.id);
+    if (s.from) {
+      if (!refIdx.has(s.from)) { err(where + ': from "' + s.from + '" is not a step of the reference'); return; }
+      const i = refIdx.get(s.from);
+      if (i <= last) err(where + ': reference steps must keep their order (' + s.from + ' comes before an earlier step)');
+      last = Math.max(last, i);
+      s.node = ref[i].node_key; s.base = ref[i];
+    } else {
+      if (!s.screen) { err(where + ': a new step needs "screen" (node_key of an adjacent step\'s screen)'); return; }
+      s.node = s.screen;
+    }
+    if (!R.screens.has(s.node)) err(where + ': screen ' + s.node + ' has no evidence');
+    s.type = s.type || s.base?.appearance || 'TOOLTIP';
+    if (!['MODAL', 'TOOLTIP', 'INVISIBLE'].includes(s.type)) err(where + ': type must be MODAL, TOOLTIP or INVISIBLE');
+    if (!s.title) err(where + ': title missing'); else if (s.title.length > 70) warn(where + ': title longer than 70 characters');
+    const w = words(s.narration);
+    if (s.type !== 'INVISIBLE' && !w) err(where + ': narration missing');
+    for (const n of C.narrationNotes({ type: s.type, title: s.title, paras: s.narration })) warn(where + ': ' + n);   // NARRATION.md guidelines
+    if (C.EMAIL.test((s.narration || []).join(' ') + s.title)) err(where + ': contains an e-mail address');
+  });
+  // new steps only on the screen of a neighbour (no invented routes)
+  flat.forEach((s, k) => { if (!s.from && s.node && ![flat[k - 1]?.node, flat[k + 1]?.node].includes(s.node)) err('step ' + (k + 1) + ' (' + s.id + '): a new step must use the screen of the step before or after it'); });
+  const kept = new Set(flat.filter(s => s.from).map(s => s.from));
+  const omitted = ref.filter(s => !kept.has(s.id));
+  if (R.multi) {
+    // one sequential segment per reference (order enforced above), each used, each switch opened by a new MODAL bridge
+    R.parts.forEach((P, i) => { if (!flat.some(s => s.from && R.partOf.get(s.from) === i)) err('reference ' + pins[i].reference + ' contributes no step: remove it from "references"'); });
+    let prev = null;
+    flat.forEach((s, k) => {
+      if (!s.from) return;
+      const part = R.partOf.get(s.from);
+      if (prev && part !== prev.part && !flat.slice(prev.k + 1, k).some(x => !x.from && x.type === 'MODAL')) err('step ' + (k + 1) + ' (' + s.id + '): the switch from ' + pins[prev.part].reference + ' to ' + pins[part].reference + ' needs a new MODAL bridge step before it');
+      prev = { part, k };
+    });
+  }
+  if (audience === 'unknown' && !request.duration_minutes && omitted.length) err('audience and duration are unknown: keep every reference step (' + omitted.length + ' omitted). Unknown means no automatic simplification.');
+  if (errors.length) return reject(errors, warnings);
+
+  // ---- targets and navigation ----
+  const trans = R.evidence.transitions;
+  const flowId = 'cust-' + sha(path.relative(ROOT, out)).slice(0, 16);
+  const sid = s => 'cs-' + sha(flowId + ':' + s.id).slice(0, 20);
+  const manifests = R.parts.map(P => readJSON(path.join(P.dir, '_internal', 'captures-manifest.json')));
+  const caps = R.multi ? { ...manifests[0], source_fingerprint: sha(manifests.map(m => m.source_fingerprint).join()), source_files: manifests.flatMap(m => m.source_files || []), composed_from: pins.map(p => p.reference), captures: manifests.flatMap(m => m.captures) } : manifests[0];
+  const capId = new Map(caps.captures.map(c => [c.node_key, c.id]));
+  const nav = { kept: 0, dropped: [], added: 0 };
+  const steps = flat.map((s, k) => {
+    const where = 'step ' + (k + 1) + ' (' + s.id + ')', sc = R.screens.get(s.node), next = flat[k + 1];
+    const base = s.base ? E.clone(s.base) : { capture_id: capId.get(s.node) || 'cap-' + s.node, node_key: s.node, selector: null, beacons: [], settings: { backdrop: false }, patches: [] };
+    let selector = base.selector;
+    if ('explain' in s) { const ex = C.bare(s.explain); if (ex === null) selector = null; else { const it = C.itemOn(sc, ex); if (!it) err(where + ': explanation target #' + ex + ' is not on screen ' + s.node); else selector = C.selectorFor(sc, it); } }
+    if (s.type === 'MODAL') selector = null;
+    if (s.type === 'TOOLTIP' && !selector) warn(where + ': tooltip without explanation target (card at the bottom)');
+    let beacons = [];
+    if ('navigate' in s) {
+      const nv = C.bare(s.navigate);
+      if (nv !== null) {
+        const t = next && trans.find(x => x.from === s.node && x.to === next.node);
+        const it = C.itemOn(sc, nv);
+        if (!next || next.node === s.node) err(where + ': navigate only where the next step shows another screen');
+        else if (!t) err(where + ': the reference never moves from ' + s.node + ' to ' + next.node + ' (no recorded route)');
+        else if (!it || !t.candidates.some(c => c.id === nv)) err(where + ': #' + nv + ' is not a navigation candidate for that screen change');
+        else { beacons = [{ id: 'cb-' + sha(flowId + ':' + s.id).slice(0, 16), selector: C.selectorFor(sc, it), actions: [{ type: 'next' }], show_highlight: false, hide_beacon: false, ...(C.beaconPosition(sc, it) !== 'center' ? { beacon_position: C.beaconPosition(sc, it) } : {}) }]; nav.added++; }
+      }
+    } else if (s.base) {
+      // a recorded beacon stays only where it still leads to the screen it led to in the reference
+      const i = refIdx.get(s.from), dest = R.partOf.get(ref[i + 1]?.id) === R.partOf.get(s.from) ? ref[i + 1]?.node_key : null;   // never across references
+      for (const b of s.base.beacons || []) {
+        const okAction = (b.actions || [{ type: 'next' }]).every(a => a.type === 'next');
+        if (okAction && next && next.node === dest) { beacons.push({ ...E.clone(b), id: 'cb-' + sha(flowId + ':' + s.id + ':' + b.id).slice(0, 16) }); nav.kept++; }
+        else nav.dropped.push('step ' + (k + 1) + ' "' + s.title + '": #' + b.selector?.nv_id + (okAction ? ' led to ' + (R.screens.get(dest)?.name || dest) + ', the demo continues on ' + (next ? R.screens.get(next.node)?.name : 'the end') : ' (action ' + b.actions?.[0]?.type + ')') + ' → Next');
+      }
+      // a lead-in whose recorded click went into an omitted beat has lost its purpose (orphaned step)
+      const nx = ref[i + 1];
+      if ((s.base.beacons || []).length && !beacons.length && nx && R.partOf.get(nx.id) === R.partOf.get(s.from) && !kept.has(nx.id)) warn(where + ': its recorded click led into the omitted step "' + nx.title + '" — omit this lead-in too, or make sure it stands on its own (no reference to where it led)');
+    }
+    if (s.type === 'INVISIBLE' && !beacons.length) err(where + ': INVISIBLE needs a navigation beacon');
+    return { id: sid(s), order: k, capture_id: base.capture_id, node_key: s.node, title: s.title, appearance: s.type,
+      narration: [{ language: 'en', content: JSON.stringify(C.tiptapDoc(s.narration)) }], selector, beacons,
+      settings: { ...(base.settings || {}), backdrop: 'spotlight' in s ? !!s.spotlight && !!selector : !!base.settings?.backdrop && !!selector }, patches: [] };
+  });
+
+  // two consecutive steps on the same element must each make their own point (keep what distinguished them, or merge)
+  steps.forEach((x, k) => { const p = steps[k - 1]; if (p && x.selector && p.selector && x.node_key === p.node_key && x.selector.nv_id === p.selector.nv_id) warn('steps ' + k + ' and ' + (k + 1) + ' explain the same element: give each its own point (as in the reference) or merge them'); });
+
+  // ---- content map against the reference captures ----
+  const ents = map.entities || [];
+  ents.forEach((e, i) => { if (!e.from || typeof e.to !== 'string' || !e.to) err('content-map entity ' + (i + 1) + ': from and to are required'); if (e.from === e.to) warn('entity "' + e.from + '" maps to itself'); });
+  for (const e of ents) for (const o of ents) if (e !== o && o.match !== 'exact' && e.to.includes(o.from) && !e.from.includes(o.from)) warn('entity "' + e.from + '" → "' + e.to + '" contains "' + o.from + '" (only one pass is made: it stays as written)');
+  // narration and titles must use the customer's names, not the replaced reference names
+  for (const [k, s] of flat.entries()) for (const e of ents) {
+    if (e.screens || e.match === 'exact' || e.keep_in_narration) continue;
+    const re = new RegExp('(?<![\\p{L}\\p{N}_])' + e.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
+    if (re.test(s.title + ' ' + (s.narration || []).join(' '))) err('step ' + (k + 1) + ' (' + s.id + '): narration or title still says "' + e.from + '" (the screen now shows "' + e.to + '")');
+  }
+  if (story.style === 'persona' && story.persona?.name) {
+    for (const n of C.personaNotes(flat.map(s => ({ type: s.type, title: s.title, paras: s.narration })), story.persona.name)) warn(n);
+  }
+  if (!/illustrative|sample|synthetic|fictional/i.test((flat[0].narration || []).join(' '))) warn('the first step does not say that the data is illustrative');
+  if (errors.length) return reject(errors, warnings);
+  if (args.check) {
+    // fast check: story, navigation, composition and content-map rules only; nothing is rendered or written
+    console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' +
+      (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none') +
+      '\nNot checked here (needs the full build): content found on the screens, remaining names, images, entered values.');
+    return;
+  }
+  lap('validation');
+
+  // ---- write the independent customer demo ----
+  const oi = path.join(out, '_internal');
+  fs.mkdirSync(path.join(oi, 'previews'), { recursive: true });
+  fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
+  console.log('Personalizing captured content …');
+  const files = R.parts.flatMap(P => fs.readdirSync(path.join(P.dir, '_internal', 'previews')).map(f => ({ f, dir: path.join(P.dir, '_internal', 'previews') })));
+  const hits = [], problems = [], emptied = [], clearedImages = [];
+  const imageRules = (map.images || []).filter(r => r && r.state === 'empty' && (r.alt || r.id));
+  if ((map.images || []).length !== imageRules.length) warn('content-map images: each entry needs "state": "empty" and "alt" or "id" (others ignored)');
+  // an empty state that slides content under sticky or fixed product UI (positions frozen in the capture) is
+  // not used on that screen: its pictures are cleared in place instead (same boxes, unchanged layout)
+  const viewportOf = n => caps.captures.find(c => c.node_key === n)?.viewport;
+  const pending = [];
+  if (imageRules.length) for (const { f, dir: pdir } of files) {
+    const node = f.replace(/\.html$/, ''), before = T.readBaseline(path.join(pdir, f)).html;
+    const im = T.emptyImages(before, imageRules.filter(r => !r.screens || r.screens.includes(node)));
+    if (im.emptied.length) pending.push({ node, before, after: im.html, viewport: viewportOf(node) });
+  }
+  if (pending.length) console.log('Checking empty image states against sticky product UI …');
+  const inPlaceOnly = await D.layoutGuard(pending);
+  lap('image guard');
+  for (const { f, dir: pdir } of files) {
+    const node = f.replace(/\.html$/, '');
+    const { page, html: original } = T.readBaseline(path.join(pdir, f));
+    const rules = imageRules.filter(r => !r.screens || r.screens.includes(node));
+    const im = T.emptyImages(original, rules, inPlaceOnly.has(node) ? { inPlace: true, reason: 'the empty state would move content under sticky product UI on this screen' } : {});
+    im.emptied.forEach(x => emptied.push({ ...x, node })); im.cleared.forEach(x => clearedImages.push({ ...x, node }));
+    const r = T.personalize(im.html, T.compile(map, node), node);
+    r.hits.forEach(h => hits.push({ ...h, node }));
+    problems.push(...r.problems);
+    T.writeCapture(path.join(oi, 'previews', f), page, r.html);
+  }
+  imageRules.forEach(r => { if (![...emptied, ...clearedImages].some(x => (r.alt && x.alt === r.alt) || (r.id && x.id === String(r.id).replace(/^#/, '')))) problems.push('image "' + (r.alt || '#' + r.id) + '" was not found (only <img> pictures can be emptied or cleared)'); });
+  (map.elements || []).forEach(e => { if (!hits.some(h => h.element === String(e.id).replace(/^#/, '') && h.node === e.node_key)) problems.push('element #' + e.id + ' on ' + e.node_key + ' was not changed'); });
+  if (problems.length) warn(...problems.map(p => 'content: ' + p));
+  lap('personalization');
+  // product controls changed? (a hit whose element is a button/tab/nav item with exactly that label)
+  const controlHits = hits.filter(h => { const it = h.id && C.itemOn(R.screens.get(h.node), h.id); return it && /^(button|tab|nav|input)$/.test(it.kind) && it.label.trim() === h.before; });
+  const controlCount = new Set(controlHits.map(h => h.node + h.id)).size;
+  // entered values (search queries, filters, form fields) before → after; unchanged ones that echo replaced content are inconsistent
+  const enteredRows = new Map();
+  for (const { f, dir: pdir } of files) {
+    const before = T.entered(T.readBaseline(path.join(pdir, f)).html), after = T.entered(T.readCapture(path.join(oi, 'previews', f)).html);
+    before.forEach((e, i) => { const a = after[i]?.value ?? e.value; const k = e.kind + '|' + e.field + '|' + e.value + '|' + a; const r = enteredRows.get(k) || { ...e, after: a, files: new Set() }; r.files.add(f); r.screens = r.files.size; enteredRows.set(k, r); });
+  }
+  const wordsOf = v => v.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
+  for (const r of enteredRows.values()) {
+    if (r.after !== r.value || /@/.test(r.value)) continue;
+    const echo = ents.find(e => e.from !== e.to && wordsOf(r.value).some(w => wordsOf(e.from).includes(w)));
+    if (echo) warn(r.kind + ' "' + r.value + '"' + (r.field ? ' in "' + r.field + '"' : '') + ' on ' + r.screens + ' screen(s) is unchanged, but the content it matches was personalized ("' + echo.from + '" → "' + echo.to + '"): map it so the query fits the results');
+  }
+  if (R.multi) fs.writeFileSync(path.join(oi, 'captures-manifest.json'), JSON.stringify(caps, null, 1));
+  else fs.copyFileSync(path.join(R.dir, '_internal', 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
+  const storyHash = sha(JSON.stringify(story) + JSON.stringify(map)).slice(0, 16);
+  const flow = {
+    schema_version: R.flow.schema_version, schema_name: R.flow.schema_name, id: flowId, title: story.title || R.flow.title,
+    source_fingerprint: sha(flowId + (R.multi ? JSON.stringify(pins.map(p => ({ ...p, pinned_at: undefined }))) : JSON.stringify({ ...pin, pinned_at: undefined })) + steps.map(x => x.id).join()).slice(0, 32),   // the structure Studio edits rely on: content fixes keep saved edits valid settings: R.flow.settings,
+    generated: { by: 'factory/customer/customize.js', kind: 'customer', customer: customer?.name || request.customer_name || null, ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style },
+    steps,
+  };
+  fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
+  const chapterStarts = []; let n = 0;
+  (story.chapters || []).forEach(c => { chapterStarts.push({ title: c.title, from_step: n + 1 }); n += c.steps.length; });
+  fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from _internal/customer/customer-story.json. from_step is 1-based.', chapters: chapterStarts }, null, 2));
+
+  // evidence of the personalized screens (for the Studio's AI refinement and the consistency check)
+  // one render per personalized screen for both the evidence and the content check (cached by content)
+  const demoNodes = [...new Set(steps.map(s => s.node_key))];
+  const shared = {};
+  await RENDER.render(demoNodes.map(n => ({ html: T.readCapture(path.join(oi, 'previews', n + '.html')).html, viewport: caps.captures.find(c => c.node_key === n)?.viewport,
+    scans: { inventory: [X.inventory, X.recordedIds(flow, n)], scan: [D.scan] } })), { progress: true, stats: shared });
+  console.log('Rendered ' + shared.rendered / 2 + ' screen(s), ' + shared.cached / 2 + ' unchanged (cached)');
+  lap('rendering');
+  console.log('Extracting evidence of the personalized screens …');
+  execFileSync(process.execPath, [path.join(ROOT, 'factory', 'intel', 'extract.js'), '--input', out, '--output', path.join(oi, 'intelligence'), '--force'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  // complete check of the demo's screens: every text a viewer can see or reach by scrolling
+  lap('evidence');
+  console.log('Checking all reachable content of the demo screens …');
+  const reach = await D.discover(demoNodes.map(n => ({ node: n, file: path.join(oi, 'previews', n + '.html'), viewport: caps.captures.find(c => c.node_key === n)?.viewport })), f => T.readBaseline(f).html);
+  lap('content check');
+  const S = n => 'S' + (demoNodes.indexOf(n) + 1) + ' ' + (R.screens.get(n)?.name || n).split('|').slice(-1)[0].trim();
+  const wordRe = w => new RegExp('(?<![\\p{L}\\p{N}_])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'iu');
+  const remaining = [], sourceLeft = new Map(), terms = (map.source_terms || []).filter(Boolean).map(t => [t, wordRe(t)]);
+  for (const [n, r] of reach) for (const x of r.texts) {
+    for (const e of ents) {
+      const own = e.to && e.to.includes(e.from) ? x.text.split(e.to).join('') : x.text;   // the replacement itself may contain the original name
+      const hit = e.match === 'exact' ? x.text === e.from : new RegExp(wordRe(e.from).source, 'u').test(own);
+      if (hit && !(e.except || []).includes(x.id)) remaining.push({ node: n, id: x.id, state: x.state, label: x.text.slice(0, 80), entity: e.from, scope: !e.screens || e.screens.includes(n) ? 'in scope' : 'outside the entity\'s screens' });
+    }
+    const t = terms.filter(([, re]) => re.test(x.text)).map(([w]) => w);
+    if (t.length) { const k = n + '\u0000' + x.text; if (!sourceLeft.has(k)) sourceLeft.set(k, { node: n, text: x.text.slice(0, 100), state: x.state, terms: t }); }
+  }
+  const shownImages = [];
+  for (const [n, r] of reach) for (const im of r.images) shownImages.push({ node: n, ...im });   // cleared images are hidden, so not listed here
+
+  // reusable customer knowledge (same shape as reference knowledge, personalized consistently)
+  const pk = v => (typeof v === 'string' ? T.personalizeText(v, map) : Array.isArray(v) ? v.map(pk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, pk(b)])) : v);
+  const rks = R.parts.map(P => P.knowledge || {}), rk = rks[0];
+  const stepOf = new Map(flat.map(s => [s.from, sid(s)]));
+  const knowledge = {
+    schema_name: 'customer-knowledge', schema_version: '1', demo_id: flowId,
+    customer: customer ? { name: customer.name, industry: customer.industry, region: customer.region, website: customer.website, researched_at: customer.researched_at, facts: customer.facts, assumptions: customer.assumptions } : { name: request.customer_name || null },
+    request, style: story.style, persona: story.persona || null, ...(R.multi ? { references: pins } : { reference: pin }),
+    scenario: story.scenario || pk(rk.scenario) || null, products: rks.flatMap(k => k.products || []), business_value: story.business_value || pk(rk.business_value) || [],
+    capabilities: [],
+    screens: pk(rks.flatMap(k => k.screens || [])),
+    synthetic_content: { note: 'Illustrative sample content created for this demo; not the customer\'s actual data.', entities: ents.map(e => ({ from: e.from, to: e.to, kind: e.kind || null, screens: e.screens || 'all' })), elements: map.elements || [] },
+    omitted_reference_steps: omitted.map(s => ({ id: s.id, title: s.title })),
+    personalization_opportunities: pk(rks.flatMap(k => k.personalization_opportunities || [])),
+  };
+  // capability ↔ customer steps: generated references derive step ids from their story step ids (generate.js)
+  R.parts.forEach((P, pi) => {
+    const srcFlow = P.flow.generated?.source_flow_id;
+    for (const c0 of rks[pi].capabilities || []) { const c = pk(c0); c.customer_steps = srcFlow ? (c0.steps || []).map(x => stepOf.get('gs-' + sha(srcFlow + ':' + x).slice(0, 20))).filter(Boolean) : []; delete c.steps; knowledge.capabilities.push(c); }
+  });
+  fs.writeFileSync(path.join(oi, 'intelligence', 'customer-knowledge.json'), JSON.stringify(knowledge, null, 1));
+
+  // ---- report ----
+  const per = new Map();
+  for (const h of hits) { if (h.email) continue; const k = h.entity ? 'entity "' + h.entity + '" → "' + ents.find(e => e.from === h.entity).to + '"' : 'element #' + h.element + ' (' + h.node + ')'; const v = per.get(k) || { n: 0, screens: new Set() }; v.n++; v.screens.add(h.node); per.set(k, v); }
+  const notFound = ents.filter(e => !hits.some(h => h.entity === e.from));
+  const secs = steps.reduce((a, s) => a + seconds(s.appearance, s.beacons.length), 0);
+  const visits = s => s.reduce((a, x, i) => (i && x.node_key === s[i - 1].node_key ? a : a.concat(x.node_key)), []);
+  const refVisits = visits(ref), custVisits = visits(steps);
+  const report = [
+    '# Customer demo report — ' + (customer?.name || request.customer_name || path.basename(out)), '',
+    '- Demo: `' + flowId + '` · ' + rel(out) + ' · ' + steps.length + ' steps · ' + chapterStarts.length + ' chapters · ≈' + Math.round(secs / 60) + ' min (requested: ' + (request.duration_minutes ? request.duration_minutes + ' min' : 'not specified') + ')',
+    '- Audience: ' + audience + ' · style: ' + story.style + (story.persona ? ' · persona: ' + story.persona.name + ', ' + story.persona.role : ''),
+    ...pins.map(p => '- Reference: `' + p.reference + '` (flow ' + p.flow_id + ', edits revision ' + p.edits_revision + ', pinned ' + p.pinned_at + '); captures copied and personalized; the reference is not used again'),
+    '- Reference steps kept ' + kept.size + ' of ' + ref.length + ' · new steps ' + flat.filter(s => !s.from).length + ' · screen visits ' + custVisits.length + ' of ' + refVisits.length,
+    '- Navigation beacons: ' + nav.kept + ' recorded kept, ' + nav.added + ' set by the story, ' + nav.dropped.length + ' replaced by Next',
+    '- Content: ' + hits.length + ' replacements · ' + ents.length + ' entities · ' + (map.elements || []).length + ' element texts · ' + notFound.length + ' entities not found · ' + remaining.length + ' reference names remain · ' + controlCount + ' controls renamed (review: content names in trees/links are expected)',
+    '- Discovery: ' + [...reach.values()].reduce((a, r) => a + r.texts.length, 0) + ' reachable texts checked on ' + reach.size + ' screens (' + [...reach.values()].reduce((a, r) => a + r.texts.filter(x => x.state === 'scroll').length, 0) + ' below the fold or in scrollable areas) · ' + (terms.length ? sourceLeft.size + ' with industry-specific terms kept' : 'no source_terms') + ' · images: ' + emptied.length + ' set to the empty state, ' + clearedImages.length + ' cleared in place, ' + shownImages.length + ' data images shown',
+    ...(R.multi ? ['', '## Composition (one segment per reference)', '', ...R.parts.map((P, i) => { const own = P.eff.flow.steps, k2 = own.filter(s => kept.has(s.id)).length, first = flat.findIndex(s => s.from && R.partOf.get(s.from) === i); return '- ' + (i + 1) + ' `' + pins[i].reference + '`: ' + k2 + ' of ' + own.length + ' steps kept · starts at demo step ' + (first + 1) + (i ? ' (after the bridge "' + [...flat.slice(0, first)].reverse().find(x => !x.from && x.type === 'MODAL')?.title + '")' : ''); })] : []),
+    '', '## Omitted reference steps', '', ...(omitted.length ? omitted.map(s => '- ' + (refIdx.get(s.id) + 1) + ' "' + s.title + '"') : ['- none']),
+    '', '## Navigation replaced by Next', '', ...(nav.dropped.length ? nav.dropped.map(d => '- ' + d) : ['- none']),
+    '', '## Content personalization', '', ...[...per].map(([k, v]) => '- ' + k + ': ' + v.n + ' × on ' + v.screens.size + ' screen(s)'),
+    ...(notFound.length ? ['', 'Not found in the captures:', ...notFound.map(e => '- "' + e.from + '"')] : []),
+    '', '## Entered and selected values (search queries, filters, form fields)', '', ...(enteredRows.size ? [...enteredRows.values()].map(r => '- ' + r.kind + (r.field ? ' "' + r.field + '"' : '') + ': "' + (/@/.test(r.value) ? '[e-mail address]' : r.value) + '"' + (r.after !== r.value ? ' → "' + r.after + '"' : ' (unchanged)') + ' · ' + r.screens + ' screen(s)') : ['- none']),
+    ...(hits.some(h => h.email) ? ['', 'E-mail addresses replaced with "' + (map.email || 'demo.user@example.com') + '": ' + hits.filter(h => h.email).length] : []),
+    '', '## Reference names that remain on the demo screens (visible or reachable by scrolling)', '', ...(remaining.length ? remaining.map(r => '- ' + S(r.node) + ' #' + r.id + ' (' + r.state + ', ' + r.scope + ') "' + r.label + '" (' + r.entity + ')') : ['- none']),
+    '', '## Remaining industry-specific content (kept as captured; content-map `source_terms`)', '', ...(!terms.length ? ['- not checked (no source_terms in the content map)'] : sourceLeft.size ? [...sourceLeft.values()].map(v => '- ' + S(v.node) + ' (' + v.state + ') "' + v.text + '" [' + v.terms.join(', ') + ']') : ['- none']),
+    '', '## Data images', '', ...emptied.map(x => '- ' + S(x.node) + ' "' + x.alt + '": product empty image state (container ' + x.container + ' removed, as the product shows a record without an image)'),
+    ...clearedImages.map(x => '- ' + S(x.node) + ' "' + x.alt + '": picture cleared in place, layout kept (' + x.reason + ')'),
+    ...shownImages.map(x => '- ' + S(x.node) + ' "' + (x.alt || '(no alt)') + '" ' + x.w + 'x' + x.h + ' (' + x.state + '): shown as captured'),
+    ...(!emptied.length && !clearedImages.length && !shownImages.length ? ['- none'] : []),
+    '', '## Product controls touched (review)', '', ...(controlHits.length ? [...new Map(controlHits.map(h => [h.node + h.id, h]))].map(([, h]) => '- ' + (R.screens.get(h.node)?.name || h.node) + ' #' + h.id + ' "' + h.before + '" → "' + h.after + '"') : ['- none']),
+    '', '## Warnings', '', ...(warnings.length ? warnings.map(w => '- ' + w) : ['- none']),
+    '', '## Limitations', '', '- Text drawn inside images or canvas charts is not changed; captured layout is kept (very different text lengths may truncate or wrap).', '- All customer-specific content is illustrative sample data (see customer-knowledge.json → synthetic_content).', '',
+  ];
+  fs.writeFileSync(path.join(cdir, 'report.md'), report.join('\n'));
+  fs.writeFileSync(path.join(cdir, 'replacements.json'), JSON.stringify(hits, null, 0));
+  console.log(report.slice(2, 8 + pins.length).join('\n'));
+  if (warnings.length) console.log('Warnings: ' + warnings.length + ' (see ' + rel(path.join(cdir, 'report.md')) + ')');
+  if (fs.existsSync(B.editsFileOf(out))) console.log('Note: this demo has Studio edits (revision ' + readJSON(B.editsFileOf(out)).revision + '); they are applied on top (stable step ids).');
+  if (!args['no-build']) {
+    const run = s => execFileSync(process.execPath, [path.join(ROOT, 'factory', s), '--input', out], { stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').filter(l => /written|Size/i.test(l)).join(' · ');
+    console.log(run('build-demo.js'));
+    console.log(run('build-studio.js'));
+    lap('demo + studio');
+  }
+  console.log('Timing: ' + laps.join(' · ') + ' · total ' + Math.round((Date.now() - t0) / 1000) + 's');
+}
+
+function reject(errors, warnings) {
+  console.error('Customer story rejected (' + errors.length + '):\n  - ' + errors.join('\n  - ') + (warnings.length ? '\nWarnings:\n  - ' + warnings.join('\n  - ') : ''));
+  process.exit(1);
+}
+
+const fail = e => die(e && e.message || String(e));
+if (cmd === 'library') library();
+else if (cmd === 'pack') pack().catch(fail);
+else if (cmd === 'build') build().catch(fail);
+else die('usage: customize.js library | pack --output <demo-dir> | build --output <demo-dir> [--no-build]');

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reference-story v1 — AI-authored story of a Reference Demo (validated by factory/intel/generate.js)",
+  "type": "object",
+  "required": ["schema_name", "schema_version", "evidence_fingerprint", "title", "chapters"],
+  "properties": {
+    "schema_name": { "const": "reference-story" },
+    "schema_version": { "const": "1" },
+    "evidence_fingerprint": { "type": "string", "description": "evidence the story was written from; regeneration is required when it changes" },
+    "title": { "type": "string", "maxLength": 70 },
+    "chapters": { "type": "array", "minItems": 1, "items": {
+      "type": "object", "required": ["id", "title", "steps"],
+      "properties": {
+        "id": { "type": "string" }, "title": { "type": "string" },
+        "steps": { "type": "array", "minItems": 1, "items": {
+          "type": "object", "required": ["id", "visit", "type", "title"],
+          "properties": {
+            "id": { "type": "string", "description": "stable step key; generated step ids derive from it" },
+            "visit": { "type": "integer", "minimum": 0, "description": "recorded screen visit (evidence.recorded_sequence)" },
+            "type": { "enum": ["MODAL", "TOOLTIP", "INVISIBLE"] },
+            "title": { "type": "string" },
+            "narration": { "type": "array", "items": { "type": "string" }, "description": "paragraphs; **bold** allowed" },
+            "explain": { "type": ["string", "null"], "description": "explanation target: capture id on this visit's screen" },
+            "spotlight": { "type": "boolean" },
+            "navigate": { "type": ["string", "null"], "description": "navigation target: a candidate of this visit's transition; last step of the visit only" },
+            "beacon_position": { "enum": ["top", "bottom", "left", "right", "center"], "description": "optional override of the computed position" }
+          } } } } } }
+  }
+}

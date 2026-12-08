@@ -1,0 +1,92 @@
+# Narration standard (reference generation, customer demos, refinement)
+
+**Show the product, explain the capability, communicate the value. Don't narrate the screen.**
+
+The audience can see the screen. Narration adds what the screen cannot say on its own: what the
+capability enables and why it matters. The numbers below are guidelines, not rules. Clarity,
+meaningful capabilities, business value and accurate claims come first. The builds only warn.
+
+## Steps
+- **Tooltip:** usually 15–30 words in one short paragraph. Go up to about 40 when a point really needs
+  it. Shape: what the capability enables, then why it matters for this audience. Mention at most one
+  visible detail, and only when it anchors the point (a named business term, one score).
+- **Modal:**
+  - A chapter opening or transition is usually 20–40 words. It states the question the chapter answers
+    and how it follows from the previous one.
+  - An introduction or summary may run to about 60 words, in one or two paragraphs.
+- **Click-only (INVISIBLE):** a few words, or none.
+
+## Titles
+Name the actual capability or feature in plain words, usually 2–6 words: "End-to-end data lineage",
+"Business term aliases", "Automated approval and fulfilment". Avoid slogans ("Proof that it is relied
+on"), questions and persona names. Modal titles may frame the moment ("Understanding what the numbers mean").
+
+## Do not narrate the screen
+- Do not list fields, tabs, categories, values, rows or lineage hops that the audience can read.
+- Do not describe the layout ("on the left you can see…").
+- Do not narrate clicks. The beacon shows where to click.
+
+## Language
+- Simple, natural, professional English, with short sentences and common words.
+- Vary the wording. "Trusted", "governed" and "seamless" are not needed in every step.
+- Do not repeat a point an earlier step already made. Each step adds one new idea.
+
+## Claims and figures
+- Claim only what the screens show or what follows directly from the visible capability. Product knowledge from
+  authoritative sources (local documentation, the web; `factory/intel/PRODUCT-DOCS.md`) may make the explanation
+  precise and current. It never adds what the screens don't show, and narration carries no citations.
+- Use a figure only when the number is the point, and use one, not a list.
+- No superlatives or marketing exaggeration ("revolutionary", "instantly").
+- No absolute capability claims ("every", "no step is hidden", "always", "eliminates"). Say what the
+  capability supports or makes possible ("helps", "can", "so teams can").
+- No guaranteed business outcomes. Present value as what the capability enables, not as a promise
+  ("supports faster decisions", not "decisions are made faster").
+- No time-saving promises ("in minutes", "days to minutes", "instantly"), cost or percentage gains, or
+  adoption that the screens do not show. This applies to demo and chapter titles too.
+- No personal data: never e-mail addresses, or the names and initials of real people seen on screen.
+
+## Storyline
+- Keep one coherent thread. Each chapter opens with the question it answers and links to the previous
+  chapter's outcome.
+- When the journey moves to another product, one bridge sentence says why ("With the meaning settled,
+  the next question is where the data comes from").
+- The summary recalls the capabilities shown and their value, without new claims.
+
+## Customer context and personas (customer demos)
+- Customer research informs the use case, the persona and the personalized content. It is not
+  presentation material: no company introductions, corporate descriptions or customer facts for their
+  own sake.
+- Mention a customer fact only where it directly changes the meaning of a capability (e.g. a regulator
+  for audit or lineage). Real facts come only from the researched facts list.
+- The demo opens with the business objective or the persona's scenario: who needs what, and why. It
+  does not open with a description of the company.
+- A persona carries the story at its key moments: the introduction, chapter openings, decision moments
+  (e.g. ordering the data) and the summary. That is typically a handful of steps.
+- Tooltips explain the capability in neutral terms ("teams", "analysts", "the bank"). No persona names
+  in tooltip titles.
+
+## Audience depth
+- **Executive:** the capability in one clause, then the business value. Fewer, richer steps.
+- **Business users and stewards:** what the capability does in their daily work.
+- **Technical:** how it works (rules, relationships, configuration, fields that matter), still without
+  listing the screen.
+- **Mixed or unknown:** business framing, plus one technical clause where it helps.
+
+## Examples
+| Avoid (narrates the screen) | Prefer (capability and value) |
+|---|---|
+| "Headline figures show 11 categories, 53 data orders and 72 consumer access grants…" | **Marketplace usage insights:** "Usage figures show how often data products are ordered and accessed, so leaders see real reuse of shared data instead of assuming it." |
+| "Attributes add the parent, reference ID BT-183, aliases such as…, the business logic, the Number format and the flag…" | **Business term aliases:** "Aliases such as 'Financing volume' resolve to the same governed term, so every team's wording leads to one definition, one owner and one set of business rules." |
+| "What often takes days of e-mails and tickets happens in minutes." | **Automated approval and fulfilment:** "Approval and fulfilment run automatically under the data owner's rules, and every stage is recorded, so access arrives quickly with a complete audit trail." |
+
+## Warnings the builds give (guidelines only)
+- A tooltip over about 40 words, or a modal over about 60.
+- A title over 7 words.
+- More than 2 figures in one step.
+- List-like tooltip narration (many commas).
+- Click narration.
+- A persona in more than about a quarter of the steps, or in tooltip titles.
+
+Presenter time is estimated per step: about 25 s per tooltip, 40 s per modal and 8 s per click-only
+step, plus a little per click cue. The presenter talks around concise narration, so never pad the
+text to reach a duration.

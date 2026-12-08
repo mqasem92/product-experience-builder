@@ -1,0 +1,12 @@
+{
+  "name": "infa-demo-factory",
+  "private": true,
+  "description": "INFA Demo Factory: local, offline demo and guide factory (node factory/factory.js). Playwright is used only for offline rendering, checks and the optional Capture Assistant.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
