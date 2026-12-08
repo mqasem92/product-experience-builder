@@ -593,6 +593,50 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
     - the completion screen shows a short lead, "What you achieved" (`task.achieved`) and actionable next steps,
       over a subtle veil like the introduction. The review steps before it stay unveiled.
 
+### 5.9a Guide composition (C1 request, selection and coverage: accepted 2026-12-08)
+Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
+- **What it is:** a standalone interactive guide made from one or several existing Guide References, generic or for a
+  customer.
+- **Independence:** this is the interactive-guide generation path, independent of the Presales Demo business logic.
+  - It shares only generic infrastructure: `paths.js`, the Reference Library (`library.js`), and later rendering, the
+    player core and packing.
+  - Its own code: `factory/guides/compose.js` and the AI standard `factory/guides/COMPOSITION.md`. It reuses the guide
+    code (`intel/tasks.js` catalogs, `intel/guide.js` sources and evidence).
+  - It neither calls nor extends `factory/customer/`.
+- **Discovery is task-oriented:** the tasks or a learning objective are required, a customer and instructions are
+  optional, and there are no audience or duration questions.
+- **`guide compose list`** is the composition view of every Guide Reference:
+  - its task goal, chapters and learner steps, learner prerequisites and outcome;
+  - its catalog task. An unpinned guide is matched by its step range;
+  - the catalog relations between tasks (`requires`, "(Tn)" prerequisites), resolved to Guide References when one
+    exists;
+  - the catalog tasks that have no Guide Reference.
+- **The plan:** `<output>/_internal/compose/request.json` (`guide-request` v1), written by the AI.
+  - It holds the user's words, the objective, the optional customer and instructions, and each requested task with its
+    coverage (`covered`, `partial`, `missing`, with notes).
+  - It also holds the prerequisites (offered Guide References with `include`, and learner prerequisites), the
+    sequence, an optional shared context, and the approval.
+- **`guide compose check`** validates the plan and writes nothing:
+  - the folder: `outputs/guides/general/<guide>/` or `outputs/guides/<customer>/<guide>/`;
+  - the references are validated and not superseded;
+  - the coverage notes, and that the sequence holds exactly the requested and included references;
+  - catalog order and unoffered prerequisites (warnings), and recordings joined without captured navigation (note);
+  - one unchanged reference means direct use;
+  - an approval matches the sequence and the current revisions.
+
+  It prints the plan for the single approval.
+- **`guide compose pack`** handles an approved plan:
+  - It verifies each reference: validated revision, and its sources reproduce the pinned evidence on this computer
+    (`intel/guide.js` screens and evidence, read-only). A reference that fails is refused, and nothing is pinned.
+  - It writes `pins.json` (reference, revision, evidence and recording fingerprints, steps, task) and `pack.md`.
+  - `pack.md` holds the request, the coverage, and per task the goal, outcome, prerequisites, chapters and learner steps,
+    content choices, sample world and knowledge sources. It also lists what crosses tasks: the recordings, values already
+    shared, and the rule that no relationship is claimed unless the screens hold it.
+- **Dependencies:** `library uses` lists guide outputs whose `pins.json` pins a reference. The existing replace guard
+  therefore protects pinned Guide References too.
+- **Unchanged single references are used directly** (D-G3). Outputs will copy what they need (C2), so G3.1b stays
+  deferred and the outputs stay compatible with future Reference Bundles.
+
 ---
 
 ## 6. Intelligence layers
@@ -806,7 +850,10 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
   - G3: task discovery and task catalogs (in the guide recording's `_internal/catalog/`);
   - G4: Studio guide mode (guides have no `studio.html` yet);
   - G5: the guide checks, refine and remove, and the `product-guide` skill.
-  - Customer-personalized guides (`outputs/guides/<customer>/<guide>/`, pinned to a Guide Reference).
+  - Guide composition C2–C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)): the composed guide build, the
+    contextualization, personalization and educational enrichment, and the checks, refinement and status listing.
+    C1 (plan and pins) is built (5.9a).
+  - G3.1b Reference Independence (self-contained Guide References, distributable Reference Bundles).
   - Future considerations only (no folders, no code): combined demos with guides, learning paths.
   - Guide enhancement backlog (Presales Deep Dive, Learning Paths, Knowledge Assessment): [ROADMAP.md](ROADMAP.md).
 - **Planned recording:** a real Product 360 banking recording.

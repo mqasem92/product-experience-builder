@@ -108,6 +108,11 @@ function dependents(stored) {
     const r = readJSON(path.join(outs, c, d, '_internal', 'customer', 'request.json'));
     if (r && [r.reference, ...(r.references || [])].some(is)) found.push(PATHS.store(path.join(outs, c, d)));
   }
+  const gouts = PATHS.outputs('guides');   // composed guides (factory/guides/compose.js) that pin a Guide Reference
+  for (const c of subdirs(gouts)) for (const d of subdirs(path.join(gouts, c))) {
+    const p = readJSON(path.join(gouts, c, d, '_internal', 'compose', 'pins.json'));
+    if (p && (p.pins || []).some(x => is(x.reference))) found.push(PATHS.store(path.join(gouts, c, d)));
+  }
   return found;
 }
 

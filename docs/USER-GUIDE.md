@@ -539,9 +539,33 @@ Claude asks when it is unclear.
 - **Not available yet** (planned phases G4–G5):
   - editing guides in the Studio;
   - refining or removing guides, and protection of recordings used by guides;
-  - customer-personalized guides, and a guide skill.
+  - composed and customer guides beyond the plan: see 11b.
 
   A guide's content is written by the AI from the brief, following `factory/intel/GUIDING.md`.
+
+## 11b. Plan an interactive guide from existing Guide References (composition C1)
+Ask for a guide in your own words. Name the tasks or a learning objective, and optionally a customer or instructions:
+- "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a
+  Data Governance Policy."
+- "Build an interactive guide that teaches how to set up a glossary domain and then document a data governance policy."
+- "I need to learn how to catalog our data warehouse in CDGC so business users understand its data, including data quality rules."
+
+What happens (skill `/interactive-guide`):
+- Claude doesn't ask about audience, experience or duration, or about anything you already said.
+- It maps each task to an existing Guide Reference: covered, partial (it says what differs) or **missing** (said
+  plainly; nothing is invented or created).
+- It chooses the order (prerequisites first, for example a domain before a term, a term before a policy) and offers
+  prerequisite guides such as signing in.
+- You see **one plan** and approve it once, or say what to change. A single unchanged reference needs no plan: you get
+  its `guide.html`.
+- After your approval, the plan's references are verified and pinned. A reference whose sources can't be verified is
+  refused and reported, never changed.
+- The plan lives in `outputs/guides/general/<guide>/` (generic) or `outputs/guides/<customer>/<guide>/` (customer),
+  under `_internal/compose/`. Guide References, recordings and demos are not changed.
+- `library uses references/guides/<id>` lists the guide plans that pin a reference.
+
+**Not available yet** (next phases, each after your approval): building the composed guide (C2); its shared business
+context, personalization and educational enrichment (C3); its checks, refinement and status listing (C4).
 
 ---
 
@@ -574,9 +598,12 @@ guide tasks ["<words>"] [--from <recording>]   list the catalog's tasks and shar
 guide new --task "<words or id>" [--id <guide>] [--from <recording>]   create a Guide Reference from a catalog task
 guide brief <id> [--update-source]       G2 authoring brief of a Guide Reference (_internal/authoring/brief.md)
 guide build <id> [--check] [--update-source]   validate and build references/guides/<id>/guide.html (Coach; report.md)
+guide compose list [--json]              composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
+guide compose check <outputs/guides/…/g> validate a guide plan (request.json) and print it for approval; writes nothing
+guide compose pack <outputs/guides/…/g>  approved plan: verify and pin its references, write the authoring pack
 ```
 Knowledge Engine (its own commands): `uv run --frozen --directory tools/informatica-kb rag verify | rollback | search "<query>"`.
-Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`.
+Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
 
 ---
 
@@ -586,13 +613,13 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`.
 - Interleaving several references in one composed demo (today: one segment per reference).
 - Recordings from tools other than Navattic. Languages other than English.
 - The M08 backlog (smaller files, parallel rendering, reuse of a customer world, personalization caching, branding).
-- Guide workflows beyond discovery, authoring and building (G4–G5): customer-personalized guides (`outputs/guides/`),
-  Studio guide editing, guide refinement and removal, protection of recordings used by guides, a guide skill.
+- Composed and customer guides beyond the plan (C2–C4, docs/GUIDE-COMPOSITION-PLAN.md): building the guide, its shared
+  context and personalization, its checks and refinement. Also Studio guide editing (G4), guide removal and protection of
+  recordings used by guides (G5).
 - Combined outputs such as demos with guides or learning paths (future considerations only; no folders exist).
 - Guide enhancements (approved for later, see ROADMAP.md): Presales Deep Dive (Demo-to-Guide), Intelligent Learning
   Paths, Interactive Knowledge Assessment.
-- **Windows as an accepted platform.** Native Windows support is prepared (MIGRATION.md) but not yet accepted. It is
-  accepted only after the migration tests and your visual review on Windows. On Windows, `.doc`, RTF and webarchive
-  supporting documents aren't read (save them as DOCX or PDF).
+- On Windows (the primary workspace since the accepted migration, MIGRATION.md): `.doc`, RTF and webarchive supporting
+  documents aren't read; save them as DOCX or PDF.
 
 *Maintenance: update this guide whenever a workflow, command or prompt pattern changes (CLAUDE.md).*

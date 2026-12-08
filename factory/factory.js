@@ -597,6 +597,10 @@ function guide() {
   }
   if (sub === 'tasks') { try { node('intel/tasks.js', ['--list', pos.slice(1).join(' ') || '', ...(opt.from ? ['--recording', opt.from] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'new') return guideNew();
+  if (sub === 'compose') {   // guide composition C1 (factory/guides/COMPOSITION.md): list | check <dir> | pack <dir>
+    if (!['list', 'check', 'pack'].includes(pos[1]) || (pos[1] !== 'list' && !pos[2])) die('usage: factory.js guide compose list [--json] | check <guide folder> | pack <guide folder>   (folders: outputs/guides/general/<guide> or outputs/guides/<customer>/<guide>)');
+    try { node('guides/compose.js', [pos[1], ...(pos[2] ? [pos[2]] : []), ...(opt.json ? ['--json'] : [])]); } catch { process.exit(1); } return;
+  }
   if (sub === 'plan') { if (!pos[1]) die('usage: factory.js guide plan <guide recording> [--json | --confirm [--by user]]'); try { node('intel/auto.js', ['plan', pos[1], ...(opt.json ? ['--json'] : []), ...(opt.confirm ? ['--confirm'] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'decide') { if (!pos[2]) die('usage: factory.js guide decide <recording> <task id> --skip | --keep-both | --replace <guide id> [--note "…"] [--by user]'); try { node('intel/auto.js', ['decide', pos[1], pos[2], ...(opt.skip ? ['--skip'] : opt['keep-both'] ? ['--keep-both'] : opt.replace ? ['--replace', opt.replace] : []), ...(opt.note ? ['--note', opt.note] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'refine') {

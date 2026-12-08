@@ -63,28 +63,23 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 - **Reference Selection & Approval** (2026-12-07): complete and accepted (2026-12-07). Every customer demo needs
   the user's approval of its references (CUSTOMER-DEMO.md 3), recorded in `request.json` `selection`; `customer pack`
   and `build` enforce the approved references and edits revisions.
-- **Migration to Windows + private GitHub** (a separate initiative, not a milestone; docs/MIGRATION.md):
-  - Plan approved on 2026-12-08.
-  - **Steps 1–2 (baseline, portability changes): done, awaiting your review.**
-    - `factory/platform.js` handles the system tar, Chromium location and quit hint.
-    - Playwright 1.65.1 is pinned in `package.json`.
-    - The cross-platform document fallbacks (pypdfium2, DOCX/ODT/HTML) are in place.
-    - `.gitignore` and `.gitattributes` (`* -text`) are added.
-    - The macOS regression showed no change: `status` and `library` are identical, the pin checks pass, `check` is clean, and no data file was touched.
-  - **Step 3 accepted:** private repository https://github.com/mqasem/infa-demo-factory (branch `main`, code and docs only).
-  - **Step 4 (data bundle): created and verified on 2026-12-08, awaiting your review.**
-    - `~/claude/demo-factory-migration/demo-factory-data.tar.gz` (8.95 GB; 7,730 files, 16.0 GB; SHA-256 manifest and archive checksum).
-    - The extraction check found every file byte-identical. It was not uploaded, and nothing was deleted or regenerated.
-    - `tools/migration/manifest.js create|verify` (cross-platform) and the restore steps are in docs/MIGRATION.md.
-  - **Steps 5–6 (Windows install and acceptance), 2026-12-08:** primary workspace `C:\dev\demo-factory-next`. The bundle was
-    restored and verified (7,730 of 7,730 identical, also after the tests), the dependencies and MCP are installed, and the memory is restored.
-    - Tests 1–9 pass, and the customer pins pass, with the Al Rajhi stop as known.
-    - **Cross-platform evidence fingerprint fixed** (`intel/extract.js`): canonical gzip OS byte plus a stored
-      `content_fingerprint`. Existing pins are unchanged, and 6 of 7 guide pins now pass on Windows.
-    - **Isolated legacy pin:** `cdgc-create-business-term`, unchanged and not bypassed. Resolve it on the Mac or re-pin it
-      after your review.
-    - Preferred CLI tools installed with winget.
-    - **Test 10 (your visual review) is open.** Details: docs/MIGRATION.md "Windows results".
+- **Migration to Windows + private GitHub: accepted (2026-12-08, including your visual acceptance)** (docs/MIGRATION.md).
+  - **Primary workspace:** `C:\dev\demo-factory-next` (Windows). Private repository https://github.com/mqasem92/infa-demo-factory (branch `main`).
+  - **Cross-platform evidence fingerprint** (`intel/extract.js`): a canonical gzip OS byte plus a stored `content_fingerprint`.
+    Existing pins are unchanged.
+  - **Isolated legacy pin:** `cdgc-create-business-term`, left untouched by your decision. A build or composition pack
+    refuses it until it is resolved.
+- **Guide Reference creation and validation:** completed (your confirmation, 2026-12-08).
+- **Guide Composition & Personalization** (docs/GUIDE-COMPOSITION-PLAN.md; plan C1–C4 approved 2026-12-08 with your refinements):
+  - **C1 (request, selection, coverage): accepted 2026-12-08.**
+    - Skill `/interactive-guide`, standard `factory/guides/COMPOSITION.md`, commands `guide compose list | check | pack`.
+    - Example plans (approval pending; review artifacts):
+      - `outputs/guides/riyadh-municipality/glossary-and-policy-foundations`;
+      - `outputs/guides/general/glossary-domain-and-policy`;
+      - `outputs/guides/general/catalog-a-data-warehouse`.
+  - **Not started:** C2 composed build, C3 Contextualization, Personalization & Educational Enrichment, C4 quality and
+    integration, and G4. G3.1b stays deferred.
+  - Guides are an independent path: no dependency on the customer demo workflow.
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
   advanced guide features.
@@ -117,6 +112,7 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 | Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…"` / `--apply` · `library meta [--check]` · `library uses <path>` |
 | Guide tasks (G3) | `guide discover <recording> [--private-check [--fix] | --steps a-b | --apply]` → AI (`intel/TASKS.md`) · `guide tasks ["<words>"]` · `guide new --task "<words>" [--id x]` |
 | Guide Reference | `guide brief <id>` → AI (`intel/GUIDING.md`) → `guide build <id> [--check] [--update-source]` → `references/guides/<id>/guide.html` |
+| Guide composition (C1) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` |
 | Capture (optional) | `capture login` · `capture "<url>" --id x [--guide] [--reference]` → `inbox/demos/` (or `inbox/guides/`) |
 | Housekeeping | `tidy [--apply] [--clear-cache] [--originals]` (`--originals`: compress original HARs in `recordings/` and `archive/` only) |
 

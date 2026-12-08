@@ -7,7 +7,8 @@
  *   references/demos/<id>/                 Reference Demos (the customer library)
  *   references/guides/<id>/                Guide References (validated, directly playable guide.html)
  *   outputs/demos/<customer>/<demo>/       customer demos
- *   outputs/guides/<customer>/<guide>/     customer-personalized guides (not available yet)
+ *   outputs/guides/<customer>/<guide>/     customer guides; outputs/guides/general/<guide>/ generic composed guides
+ *                                          (plans and pins since C1; the guide build is C2, not available yet)
  *   customers/<slug>/                      customer research, shared by demos and guides
  *
  * Stored references between items are repo-relative paths (pins) or ids (recording ids, demo ids).

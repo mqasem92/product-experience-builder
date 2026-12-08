@@ -4,10 +4,10 @@ This is a separate initiative from product development. No milestone work happen
 **Status (2026-12-08):**
 - Steps 1–2 (baseline, portability changes) and Step 3 (Git, private GitHub repository) are accepted.
 - Step 4 (data bundle) is created and verified on the Mac, awaiting your review (section "Data bundle" below).
-- Steps 5–6 (Windows install, acceptance) were run on 2026-12-08. Tests 1–9 pass.
-  - The cross-platform fingerprint fix is implemented. 6 of 7 guide pins pass on Windows.
-  - `cdgc-create-business-term` is an isolated legacy pin, documented below.
-  - Test 10 (your visual review) is open. See "Windows results" below.
+- Steps 5–6 (Windows install, acceptance) were run on 2026-12-08: tests 1–9 pass, and the user approved the migration and
+  the visual acceptance (test 10) on 2026-12-08. Windows is the primary workspace.
+  - The cross-platform fingerprint fix is implemented, and 6 of 7 guide pins pass on Windows.
+  - `cdgc-create-business-term` is an isolated legacy pin, left untouched by the user's decision (below).
 
 ## Git and GitHub (Step 3, 2026-12-08)
 - Private repository: https://github.com/mqasem92/infa-demo-factory, branch `main`; initial commit `62fbb88`, 128 files.
@@ -186,7 +186,7 @@ Chromium revision 1255 · uv 0.13.13 · engine Python 3.12.16 (`uv sync --frozen
 | 7 | PDF, DOCX | **Pass:** PDF through `pdftotext` and through the pypdfium2 fallback. DOCX through `tar` + XML. |
 | 8 | Studio export → `inbox` | **Pass:** a headless Studio "Export edits" worked. A copy with an older revision in `%USERPROFILE%\Downloads` was found and correctly left unapplied. Nothing changed. The install-and-rebuild path was not exercised. |
 | 9 | `/demo-library` | **Pass:** the request is answered from `status`. |
-| 10 | Visual review | **Open (yours).** |
+| 10 | Visual review | **Approved by the user (2026-12-08).** |
 
 **Cross-platform evidence fingerprint (root cause and fix, 2026-12-08)**
 - **Root cause:** `factory/intel/extract.js` fingerprinted the screen previews by their gzip-compressed bytes.
