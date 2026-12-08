@@ -1,7 +1,7 @@
 # Guide Composition & Personalization plan (C1–C4)
 
-Approved 2026-12-08, with the user's refinements. Each phase is accepted before the next starts. **C1 is built and awaiting
-review. C2–C4 and G4 have not started.**
+Approved 2026-12-08, with the user's refinements. Each phase is accepted before the next starts. **C1, C2 and C2.1 accepted 2026-12-08. C2.2 (Coach template redesign) in design review: a
+playground first, production only after approval. C3, C4 and G4 have not started.**
 
 ## Goal
 Users request a standalone interactive guide in natural language, built from one or several existing Guide References.
@@ -45,6 +45,7 @@ Term and a Data Governance Policy." No new recordings or Guide References are ma
 |---|---|---|
 | **C1 Request, selection and coverage** | Guide discovery standard and skill. `guide compose list` gives the composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide). The AI drafts `request.json` (requested tasks → references, coverage, sequence, prerequisites). `guide compose check` validates it and prints the plan for the single approval. `guide compose pack` verifies and pins the approved references and writes the authoring pack. | Natural-language requests give correct plans, coverage and pins; missing coverage is named; nothing else changes |
 | C2 Composed guide build | Copies each segment's learner screens into the output. Each reference's chapters and learner steps are reused unchanged. AI-written introduction, transitions between tasks and completion. Per-segment validation. Coach support for several tasks. | Domain + Policy (two recordings) play as one coherent guide; references unchanged |
+| C2.1 Guide intelligence refinement | Foundational and supporting tasks in the learning journey, evidence-based: catalog relations, entry tasks from the recorded page titles, "mentioned" prerequisites as hints. They are included by default, or left out with a reason (covered, unnecessary, excluded), and `check` enforces this. Writing standard `factory/intel/WRITING.md` (Title Case for guide, task and chapter titles; sentence case for steps and text; official names kept), checked by `intel/writing.js`: warnings for Guide References, errors for composed titles. Composition schema 2 (task and chapter titles restated with the reference's own words). Educational checks: the introduction names every task, and no prerequisite is something the guide teaches. The Coach is not changed. | Representative requests give complete, ordered journeys; titles and text follow the standard; references unchanged |
 | C3 Contextualization, Personalization & Educational Enrichment | One shared business context with stable `asset` identities across all tasks (generic or customer). Personalized examples, data, terminology and explanations, beyond replacement. Knowledge Engine enrichment. Re-validation on the personalized screens. | A customer guide (e.g. Riyadh Municipality) is consistent, faithful and reports its limits |
 | C4 Quality and integration | Read-only checks for composed guides, library and status integration, independent refinement, Solution and User Guides, skill. | Checks pass; refinement never changes references |
 

@@ -1,4 +1,4 @@
-# Guide composition standard: request, selection and coverage (C1)
+# Guide composition standard: request, selection, coverage (C1), composed build (C2) and guide intelligence (C2.1)
 
 A user asks for an interactive guide in their own words. You turn the request into **one guide plan** built from existing
 Guide References, the user approves it once, and the Factory pins it. The plan is docs/GUIDE-COMPOSITION-PLAN.md.
@@ -14,10 +14,16 @@ This is the guide path. It does not use the customer demo workflow (`factory/cus
 - Don't ask for anything the request already says. Ask only when a choice is genuinely the user's and changes the plan,
   and then fold it into the single approval question (section 4).
 
-## 2. Select references
-Run `node factory/factory.js guide compose list` once. It is the composition view of every Guide Reference: task goal,
-chapters, learner steps, prerequisites, the catalog relations between tasks, and the catalog tasks that have no Guide
-Reference. Judge by meaning (synonyms, acronyms, `also_known_as`), not by matching words.
+## 2. Select references: plan the learning journey
+Run `node factory/factory.js guide compose list` once. It is the composition view of every Guide Reference:
+- task goal, chapters, learner steps, prerequisites and outcome;
+- where the task starts and ends (the application, from the recorded page titles);
+- its relations to other references;
+- the catalog tasks that have no Guide Reference.
+
+Judge by meaning (synonyms, acronyms, `also_known_as`), not by matching words. First understand the overall learning
+objective behind the request. Then choose the requested tasks, their order, and the foundational and supporting tasks a
+learner needs to complete the journey.
 - Map **each requested task** to the reference that teaches it:
   - `covered`: the reference teaches that task.
   - `partial`: it teaches part of it, or a close variant. Say what differs (e.g. a glossary domain, where the user asked
@@ -29,14 +35,32 @@ Reference. Judge by meaning (synonyms, acronyms, `also_known_as`), not by matchi
 - Use only references whose state is `validated` and that are not superseded.
 - One unchanged reference (no customer, no instructions) needs no generated guide: recommend its `guide.html` directly.
 
-## 3. Sequence and prerequisites
-- **Order** the tasks so each one's prerequisites come first: the catalog `requires` and "(Tn)" prerequisites, then the
-  product's logic, for example a domain before the terms beneath it, or a term before a policy that regulates it.
-  Otherwise keep the user's order.
-- **Prerequisites:**
-  - A prerequisite that another Guide Reference teaches (for example signing in) is offered, with `include` true or false
-    and the reason. Include it only when the learner probably needs it, or the user asked for it.
-  - Permissions and existing assets are learner prerequisites, listed with their task. They are never invented.
+## 3. Foundational tasks, sequence and prerequisites
+- **Foundational references are included by default.** `guide compose list` names them from evidence, never from
+  product rules:
+  - **catalog relation:** the recording's task catalog says a task requires another, or lists it as a "(Tn)"
+    prerequisite;
+  - **entry task:** a reference that starts in one application and ends in the one where a selected task starts (for
+    example signing in and opening the service). Whether such a task exists, and for which tasks, depends only on the
+    recordings.
+
+  Include every foundational reference of the selected tasks unless one of these holds. Then list it in `prerequisites`
+  with `include: false`, a `reason` and `why`:
+  - `covered`: the plan already teaches it, for example another selected task includes the same steps;
+  - `unnecessary`: the selected tasks don't depend on it, for example the request starts the learner at a later point;
+  - `excluded`: the user said to leave it out.
+
+  `guide compose check` stops on a foundational reference that is neither in the sequence nor listed with a reason.
+- **Possible prerequisites** ("mentioned": a learner prerequisite names what another reference teaches) are hints.
+  Judge them by meaning. Include one when the selected tasks need it and the user's request implies it. Otherwise it
+  stays a learner prerequisite; record it in `prerequisites` when you leave out a reference the learner might expect.
+- **Supporting tasks:** add a reference that is not foundational only when the learning objective needs it, and say why.
+  Don't add tasks the request doesn't call for just because they exist.
+- **Order:** foundational tasks first, then each task after the tasks it depends on (catalog relations, and the product's
+  logic, for example a domain before the terms beneath it, a term before a policy that regulates it). Otherwise keep the
+  user's order. `check` warns when a related reference comes later.
+- **Learner prerequisites:** permissions, licenses, roles and existing assets that no selected task creates. List them
+  with their task; they are never invented.
 - **Cross-task relationships:** each reference was recorded on its own. Plan no navigation or link between tasks that
   their screens don't show. The shared business context (C3) may give assets consistent names only where the recorded
   screens allow it.
@@ -53,18 +77,21 @@ Write `<output>/_internal/compose/request.json`:
   "instructions": "",
   "requested": [ { "ask": "<one requested task, in the user's words>", "coverage": "covered | partial | missing",
                    "reference": "references/guides/<id> | null", "note": "<what differs or why missing>" } ],
-  "prerequisites": [ { "need": "", "reference": "references/guides/<id> | null", "include": false, "why": "" } ],
+  "prerequisites": [ { "need": "", "reference": "references/guides/<id> | null", "include": true,
+                       "reason": "covered | unnecessary | excluded (only when a reference is left out)", "why": "" } ],
   "sequence": [ { "reference": "references/guides/<id>", "why": "<why here>" } ],
   "context": "<optional: the shared business context you propose, one sentence>",
   "approval": null }
 ```
 - `customer`: `{ "name": "Riyadh Municipality", "slug": "riyadh-municipality" }` when the user names one.
 - `sequence` is the guide's order. It holds every covered or partial reference and every included prerequisite, once each.
+- An included foundational reference is listed in `prerequisites` with `include: true` and in `sequence`, with why it
+  belongs to the journey.
 
 Then run `node factory/factory.js guide compose check <output>`. It validates the plan and prints it in readable form. Fix
 every error. Present the printed plan and ask **once** with `AskUserQuestion`:
 - your plan first, marked Recommended;
-- a real alternative only when one exists, such as including or leaving out a prerequisite, or a partial match.
+- a real alternative only when one exists, such as leaving out an included foundational task, or a partial match.
 
 After the user's answer, set `approval` to
 `{ "approved": true, "on": "YYYY-MM-DD", "references": [<sequence references, in order>], "revisions": { "<reference>": "<revision>" }, "note": "<the user's words>" }`.
@@ -79,4 +106,51 @@ Report the plan as approved:
 - missing coverage;
 - what the next phases will do.
 
-Building the guide (C2) and its contextualization (C3) are not available yet: say so.
+Then continue with section 6. Contextualization (C3) is not available yet: say so.
+
+## 6. Composed guide build (C2): titles and connecting text
+The build reuses every task unchanged: its chapters, learner steps, recorded interactions, learning content and sample
+values. The AI writes only the titles the guide shows and the text that joins the tasks, in
+`<output>/_internal/compose/composition.json`. Use a fresh subagent on the Opus model. Its input is `pack.md`, each
+reference's `_internal/guide.json` `task` and `_internal/story.json` titles, and `factory/intel/WRITING.md`.
+```json
+{ "schema_name": "guide-composition", "schema_version": "2",
+  "title": "<guide title in Title Case, at most 80 characters>",
+  "tasks": [ { "reference": "references/guides/<id>", "title": "<task title in Title Case>",
+               "chapters": ["<one Title Case title per reference chapter, in order>"] } ],
+  "intro": { "lead": "<15–90 words: what the learner does across the tasks and why it matters>",
+             "prerequisites": ["<1–6 consolidated prerequisites the guide does not teach>"] },
+  "transitions": [ { "to": "references/guides/<id of task 2>", "text": "<10–70 words>" } ],
+  "done": { "title": "<at most 80 characters>", "lead": "<10–70 words>", "next": ["<1–5 next steps>"] } }
+```
+`tasks` has one entry per task in guide order, and `transitions` one entry per task after the first. An optional
+`"product"` (at most 60 characters) names the product when the references spell it differently; otherwise the header
+omits it.
+- **Titles (WRITING.md):** the guide, task and chapter titles are in Title Case.
+  - Restate each reference's task and chapter titles with their own words: fix the case, make them concise, and drop a
+    repeated product name ("Create a governance policy in Data Governance and Catalog" becomes "Create a Governance Policy").
+  - Keep one title per chapter, with the same meaning. The build refuses a title with words the reference doesn't use.
+  - The guide title names the journey in Title Case ("Create a Glossary Domain and a Governance Policy").
+- **Introduction:** describe the complete learning journey, every task in order, including foundational tasks, and its
+  outcome. The task list, durations and step count are shown automatically. The build warns when a task seems missing.
+- **Prerequisites:** only what the learner must already have: access, permissions, roles, licenses and existing
+  assets that no task of this guide creates.
+  - Never list what the guide teaches: with a sign-in task included, signing in is not a prerequisite.
+  - Merge the references' learner prerequisites, without duplicates. The build warns when a prerequisite looks like a
+    task of the guide.
+- **Transitions:** explain why the next task is relevant: what it adds to the learning journey, or what it depends on.
+  The card already shows what was achieved and the next task's own opening text, so don't repeat them.
+  - Claim a relationship between the tasks' sample assets only if both tasks' screens show it.
+  - Tasks from different recordings use different sample worlds. Say that the next task continues with its own example,
+    never that it opens the asset just created.
+- **Completion:** what the learner can now do as a whole, true to the selected tasks and their outcomes (each task's
+  achievements are listed automatically). Next steps must not repeat tasks this guide already teaches.
+- **Sentence case** for the introduction, transitions, completion and next steps (WRITING.md). Keep official names.
+- **Wording:** use product names and terms as the references do (Knowledge Engine for facts,
+  `factory/intel/PRODUCT-DOCS.md`). No marketing language and no unsupported claims. Customer wording belongs to C3,
+  not C2.
+
+Run `node factory/factory.js guide compose build <output> --check` until it passes, then run it without `--check`.
+- It validates each pinned reference as that reference's own build does, then writes `<output>/guide.html`.
+- If a reference has changed since pinning, or fails validation, nothing is built. Report it, and never re-pin without
+  the user's approval.

@@ -593,7 +593,7 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
     - the completion screen shows a short lead, "What you achieved" (`task.achieved`) and actionable next steps,
       over a subtle veil like the introduction. The review steps before it stay unveiled.
 
-### 5.9a Guide composition (C1 request, selection and coverage: accepted 2026-12-08)
+### 5.9a Guide composition (C1 request, selection and coverage: accepted 2026-12-08; C2 composed build and C2.1 guide intelligence: accepted 2026-12-08)
 Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
 - **What it is:** a standalone interactive guide made from one or several existing Guide References, generic or for a
   customer.
@@ -632,10 +632,50 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   - `pack.md` holds the request, the coverage, and per task the goal, outcome, prerequisites, chapters and learner steps,
     content choices, sample world and knowledge sources. It also lists what crosses tasks: the recordings, values already
     shared, and the rule that no relationship is claimed unless the screens hold it.
+- **C2.1 learning-journey selection (evidence-based, product-neutral):** `guide compose list` adds each reference's
+  start and end application (the first part of the recorded page title of its first and last screen) and three
+  kinds of relation:
+  - catalog `requires` and "(Tn)" prerequisites;
+  - **entry**: a reference that starts in one application and ends in the one another task starts in;
+  - **mentioned**: a learner prerequisite that names another reference's title words, product name aside.
+
+  `check` makes a catalog or entry reference that is neither in the sequence nor listed with
+  `include: false`, a `reason` (`covered`, `unnecessary`, `excluded`) and `why` an error. It warns when such a reference
+  comes later. A mentioned relation is a note for the AI to judge.
+- **C2.1 writing standard:** `factory/intel/WRITING.md`, used by GUIDING.md and COMPOSITION.md.
+  - `factory/intel/writing.js` checks it: Title Case, sentence case, product repetition, and new words in a restated title.
+  - Guide References: `intel/guide.js` validate adds warnings for task, chapter, step and group titles. Existing
+    references keep validating, and their revisions don't change.
+  - Composed guides: composition schema 2 adds `tasks` (title and one title per chapter). The build refuses a title
+    that isn't Title Case or adds words the reference doesn't use. It warns when the introduction leaves out a task or
+    a non-access prerequisite matches a task of the guide.
+  - The Coach shows these titles. The template is not changed.
 - **Dependencies:** `library uses` lists guide outputs whose `pins.json` pins a reference. The existing replace guard
   therefore protects pinned Guide References too.
-- **Unchanged single references are used directly** (D-G3). Outputs will copy what they need (C2), so G3.1b stays
-  deferred and the outputs stay compatible with future Reference Bundles.
+- **Unchanged single references are used directly** (D-G3). A composed `guide.html` embeds the screens it needs, so it
+  is standalone. G3.1b stays deferred, and the outputs stay compatible with future Reference Bundles.
+- **C2 composed build:** `guide compose build <dir> [--check]` (`factory/guides/build-composed.js`).
+  - **Inputs:** the approved plan, `pins.json`, and the AI's connecting text `composition.json` (COMPOSITION.md 6: title,
+    optional product, introduction lead and consolidated prerequisites, one transition per later task, completion title,
+    lead and next steps). Word and count limits are checked.
+  - **References are unchanged:** each must still have its pinned revision. Each is then validated by `prepare()` from
+    `build-guide.js`, the same code as its own build: pinned evidence, the faithful story, and the learner layer
+    (coverage, targets, content choices). This runs read-only. Any failure stops the build, and nothing is written.
+  - **Merge (deterministic):** the flows and chapters are joined end to end. Every reference's learner steps, groups,
+    recorded interactions, learning content and sample values are kept unchanged, and only the screens the tasks use are
+    embedded. Each reference's own opening and completion are replaced:
+    - the guide introduction stands on task 1's opening screen;
+    - a task card stands on each later task's opening screen;
+    - one completion summary stands on the last task's final screen.
+  - **Coach (multi-task):** active only when `GUIDE.tasks` is present; single guides build identical guide data.
+    - The header shows the tasks on the cards and the current task's chapters during its steps.
+    - The task card shows the previous task's achievements, the transition, and the next task's own opening text.
+    - The completion lists every task's achievements.
+    - The runtime treats the task card (kind `task`) like the introduction and completion.
+  - **Output:** `<dir>/guide.html` (shared player, Coach, guide runtime; offline) and `_internal/compose/build.json`
+    (references, revisions, evidence, counts).
+  - **Independence:** it uses only guide code and shared infrastructure (pack, reach, player assembly). Nothing in the
+    Presales Demo workflow is called or changed.
 
 ---
 
@@ -850,9 +890,9 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
   - G3: task discovery and task catalogs (in the guide recording's `_internal/catalog/`);
   - G4: Studio guide mode (guides have no `studio.html` yet);
   - G5: the guide checks, refine and remove, and the `product-guide` skill.
-  - Guide composition C2–C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)): the composed guide build, the
+  - Guide composition C3–C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)):
     contextualization, personalization and educational enrichment, and the checks, refinement and status listing.
-    C1 (plan and pins) is built (5.9a).
+    C1 (plan and pins) is accepted, and C2 (composed build) is built (5.9a).
   - G3.1b Reference Independence (self-contained Guide References, distributable Reference Bundles).
   - Future considerations only (no folders, no code): combined demos with guides, learning paths.
   - Guide enhancement backlog (Presales Deep Dive, Learning Paths, Knowledge Assessment): [ROADMAP.md](ROADMAP.md).

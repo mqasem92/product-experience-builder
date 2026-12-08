@@ -15,8 +15,8 @@ html[data-mode="dark"] #stage { box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 
 @keyframes co-late { to { opacity: 1; } }
 #gx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 #gveil { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 4; }
-html:is([data-kind="intro"],[data-kind="done"]) #gveil { opacity: 1; background: linear-gradient(180deg, rgba(241, 239, 234, 0) 30%, rgba(241, 239, 234, .55)), rgba(255, 255, 255, .28); backdrop-filter: blur(2px) grayscale(.2); }
-html[data-mode="dark"]:is([data-kind="intro"],[data-kind="done"]) #gveil { background: linear-gradient(180deg, rgba(15, 17, 21, 0) 30%, rgba(15, 17, 21, .6)), rgba(15, 17, 21, .35); }
+html:is([data-kind="intro"],[data-kind="done"],[data-kind="task"]) #gveil { opacity: 1; background: linear-gradient(180deg, rgba(241, 239, 234, 0) 30%, rgba(241, 239, 234, .55)), rgba(255, 255, 255, .28); backdrop-filter: blur(2px) grayscale(.2); }
+html[data-mode="dark"]:is([data-kind="intro"],[data-kind="done"],[data-kind="task"]) #gveil { background: linear-gradient(180deg, rgba(15, 17, 21, 0) 30%, rgba(15, 17, 21, .6)), rgba(15, 17, 21, .35); }
 #app kbd { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); background: var(--soft); color: var(--ink-2); }
 .enter { opacity: 0; transform: translateY(6px); }
 #panel > *, .p-a, .p-lb { transition: opacity .24s ease, transform .28s cubic-bezier(.2, .7, .2, 1); }
@@ -132,6 +132,18 @@ html[data-mode="dark"] .h-ic.ok { background: #183626; color: #5ad38c; }
 .h-check circle, .h-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .6s cubic-bezier(.6, 0, .3, 1) forwards; }
 .h-check path { animation-delay: .35s; animation-duration: .4s; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+/* composed guides: task list, task card, per-task summary */
+.h-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
+.h-tasks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; line-height: 1.45; }
+.h-tasks b { color: var(--ink); font-weight: 620; }
+.h-tm { margin-left: 8px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.h-tn { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: var(--accent-text, var(--accent)); }
+.h-was { padding: 12px 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); margin-bottom: 20px; }
+.h-was .h-k { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); }
+.h-was .h-list { font-size: 12.5px; gap: 5px; }
+.hero-card.task .h-goal { font-size: 14.5px; }
+.h-task { margin-bottom: 12px; }
+.h-tt { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; font-size: 13.5px; font-weight: 650; color: var(--ink); }
 
 /* toolbar, resize handle, compact panel, focus mode */
 .tb { margin: -2px -8px 0 0; flex: none; display: inline-flex; gap: 2px; text-transform: none; letter-spacing: 0; }
@@ -157,7 +169,7 @@ html.resizing #frame-a, html.resizing #frame-b { pointer-events: none; }
 #app[data-compact] .p-n .nb { height: 40px; }
 #fstrip { display: none; }
 #app[data-focus] #panel { display: none; }
-html[data-focus]:not([data-kind="intro"]):not([data-kind="done"]) #fstrip { display: flex; position: absolute; z-index: 4; left: 12px; right: 12px; top: 10px; height: 46px; align-items: center; gap: 12px; padding: 0 6px 0 8px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 20px -14px rgba(20, 22, 28, .4); }
+html[data-focus]:not([data-kind="intro"]):not([data-kind="done"]):not([data-kind="task"]) #fstrip { display: flex; position: absolute; z-index: 4; left: 12px; right: 12px; top: 10px; height: 46px; align-items: center; gap: 12px; padding: 0 6px 0 8px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 20px -14px rgba(20, 22, 28, .4); }
 .fs-n { flex: none; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .fs-i { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fs-i .val.long { display: inline-flex; margin: 0; padding: 1px 4px 1px 8px; font-weight: 600; }

@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * INFA Demo Factory — Guide composition, C2: composed guide build (deterministic part).
+ * The interactive-guide path, independent of the customer demo workflow (docs/GUIDE-COMPOSITION-PLAN.md).
+ *
+ *   node factory/guides/build-composed.js <outputs/guides/<owner>/<guide>> [--check]
+ *
+ * Needs an approved plan (request.json) with its pins (pins.json, guide compose pack) and the AI's composition text
+ * (_internal/compose/composition.json, factory/guides/COMPOSITION.md 6). Each pinned Guide Reference is validated by the
+ * same code as its own build (build-guide.js prepare, read-only: pinned evidence, story, learner layer). Its chapters,
+ * learner steps, recorded interactions, learning content and sample values are reused unchanged. Each reference's own
+ * opening and completion are replaced by the guide's introduction, a transition card before every later task and one
+ * completion summary. Guide, task and chapter titles follow factory/intel/WRITING.md (Title Case); the composition may
+ * restate a task or chapter title only with the reference's own words (casing, concision, no repeated product name). Writes <guide>/guide.html (standalone, offline) and _internal/compose/build.json. With --check:
+ * validation only, nothing written. Guide References and recordings are never written.
+ */
+const fs = require('fs'), path = require('path');
+const PATHS = require('../paths.js'), L = require('../library.js'), COMPOSE = require('./compose.js'), WR = require('../intel/writing.js');
+const { prepare } = require('../build-guide.js');
+const PACK = require('../capture/pack.js'), REACH = require('../capture/reach.js'), B = require('../build-demo.js'), { assembleDemo } = require('../player/assemble.js');
+
+const die = m => { console.error('ERROR: ' + m); process.exit(1); };
+const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const plain = s => String(s || '').replace(/\*\*/g, '');
+
+// ---- composition.json: the AI's connecting text (introduction, transitions, completion); everything else is reused ----
+function checkComposition(c, seq) {
+  const E = [];
+  if (!c) return ['no readable _internal/compose/composition.json (write it: factory/guides/COMPOSITION.md 6)'];
+  if (c.schema_name !== 'guide-composition' || c.schema_version !== '2') E.push('schema_name must be "guide-composition", schema_version "2" (COMPOSITION.md 6)');
+  const t = String(c.title || '').trim();
+  if (c.product != null && (typeof c.product !== 'string' || c.product.length > 60)) E.push('product: optional, the product name as the guide shows it (at most 60 characters)');
+  if (!t || t.length > 80) E.push('title: required, at most 80 characters');
+  else if (WR.titleCase(t).length) E.push('title "' + t + '": Title Case (WRITING.md): ' + WR.titleCase(t).join(', '));
+  const tk = c.tasks || [];
+  if (!Array.isArray(tk) || tk.length !== seq.length || tk.some((x, k) => String(x.reference || '').replace(/\/$/, '') !== seq[k])) E.push('tasks: one per task, in guide order, with "reference": ' + JSON.stringify(seq) + ', "title" and "chapters"');
+  for (const [k, x] of [c.intro && c.intro.lead, c.done && c.done.lead, ...(c.transitions || []).map(x => x.text)].entries()) if (x && WR.sentenceCase(x) === 'starts with a lowercase letter') E.push('text ' + (k + 1) + ': sentence case: start with a capital letter');
+  const lead = c.intro && c.intro.lead;
+  if (words(lead) < 15 || words(lead) > 90) E.push('intro.lead: 15–90 words (what the learner will do across the tasks and why it matters)');
+  const pre = (c.intro && c.intro.prerequisites) || [];
+  if (!Array.isArray(pre) || !pre.length || pre.length > 6 || pre.some(p => !String(p).trim())) E.push('intro.prerequisites: 1–6 consolidated items (the prerequisites the guide itself does not teach)');
+  const tr = c.transitions || [], want = seq.slice(1);
+  if (!Array.isArray(tr) || tr.length !== want.length || tr.some((x, k) => String(x.to || '').replace(/\/$/, '') !== want[k])) E.push('transitions: one per task after the first, in guide order, with "to": ' + JSON.stringify(want));
+  else tr.forEach((x, k) => { if (words(x.text) < 10 || words(x.text) > 70) E.push('transitions[' + k + '].text: 10–70 words (how the next task builds on the previous one)'); });
+  const d = c.done || {};
+  if (!String(d.title || '').trim() || String(d.title).length > 80) E.push('done.title: required, at most 80 characters');
+  if (words(d.lead) < 10 || words(d.lead) > 70) E.push('done.lead: 10–70 words (what the learner can now do as a whole)');
+  if (!Array.isArray(d.next) || !d.next.length || d.next.length > 5 || d.next.some(x => !String(x).trim())) E.push('done.next: 1–5 next steps');
+  return E;
+}
+
+(async () => {
+  const a = process.argv.slice(2), check = a.includes('--check'), arg = a.find(x => !x.startsWith('--'));
+  if (!arg) die('usage: build-composed.js <outputs/guides/<owner>/<guide>> [--check]');
+  const dir = path.resolve(arg), C = path.join(dir, '_internal', 'compose');
+
+  // 1. approved plan, its pins, and references unchanged since pinning
+  const v = COMPOSE.validate(dir);
+  if (v.E.length) die('the plan is not valid:\n- ' + v.E.join('\n- ') + '\n(factory.js guide compose check ' + PATHS.store(dir) + ')');
+  if (!v.approved) die('the plan is not approved (COMPOSITION.md 4)');
+  if (v.single) die('one unchanged reference: use ' + v.seq[0].x.path + '/guide.html directly; nothing to build');
+  const seq = v.seq.map(s => s.x.path);
+  const pins = readJSON(path.join(C, 'pins.json'));
+  if (!pins || JSON.stringify((pins.pins || []).map(p => p.reference)) !== JSON.stringify(seq)) die('pins.json is missing or does not match the approved sequence: run factory.js guide compose pack ' + PATHS.store(dir));
+  for (const p of pins.pins) {
+    const now = L.guideRevision(PATHS.resolveStored(p.reference));
+    if (now !== p.revision) die(p.reference + ' changed since it was pinned (revision ' + now + ' ≠ ' + p.revision + '). Nothing was built: review the change, ask the user to approve again, then guide compose pack.');
+  }
+  const comp = readJSON(path.join(C, 'composition.json')), cE = checkComposition(comp, seq);
+  if (cE.length) die('composition.json:\n- ' + cE.join('\n- '));
+
+  // 2. every reference validated as in its own build (read-only)
+  const segs = [];
+  for (const p of pins.pins) {
+    process.stdout.write('Validating ' + p.reference + ' … ');
+    let r;
+    try { r = await prepare(PATHS.resolveStored(p.reference), { check: true }, () => {}); }
+    catch (e) { console.log('refused'); die(p.reference + ': ' + (e.plain ? e.message : e.stack || e.message) + '\nNothing was built; the reference is unchanged.'); }
+    if (r.ctx.src.evidence_fingerprint !== p.evidence_fingerprint) { console.log('refused'); die(p.reference + ': its evidence ' + r.ctx.src.evidence_fingerprint + ' differs from the pinned ' + p.evidence_fingerprint + '. Nothing was built.'); }
+    const n = r.GD.steps.length;
+    console.log('valid · ' + n + ' learner steps · ' + r.inp.chapters.length + ' chapters');
+    segs.push({ ref: p.reference, ...r });
+  }
+
+  // 2b. titles the composition sets: Title Case, the reference's own words, one per chapter (WRITING.md)
+  const tE = [], tW = [], prodOf = s => (s.guide.task && s.guide.task.product) || '';
+  segs.forEach((s, t) => {
+    const x = comp.tasks[t], chs = s.inp.chapters, w = 'tasks[' + t + '] (' + s.ref + ')';
+    const title = (orig, mine, what) => {
+      if (!String(mine || '').trim()) { tE.push(w + ': ' + what + ' is required'); return; }
+      const b = WR.titleCase(mine); if (b.length) tE.push(w + ': ' + what + ' "' + mine + '" must be Title Case: ' + b.join(', '));
+      const nw = WR.newWords(mine, orig); if (nw.length) tE.push(w + ': ' + what + ' "' + mine + '" adds words the reference does not use (' + nw.join(', ') + '); restate "' + orig + '" with its own words');
+      if (WR.repeatsProduct(mine, prodOf(s))) tW.push(w + ': ' + what + ' "' + mine + '" repeats the product name');
+    };
+    title(s.story.title, x.title, 'title');
+    if (!Array.isArray(x.chapters) || x.chapters.length !== chs.length) tE.push(w + ': chapters: ' + chs.length + ' titles, one per reference chapter: ' + JSON.stringify(chs.map(c => c.title)));
+    else chs.forEach((c, j) => title(c.title, x.chapters[j], 'chapter ' + (j + 1)));
+  });
+  // educational checks (warnings): the introduction names every task; a listed prerequisite is not something the guide teaches
+  const own = s => new Set(WR.stems(prodOf(s))), key = (s, title) => WR.stems(title).filter(w => !own(s).has(w));
+  const lead = new Set(WR.stems(comp.intro.lead));
+  segs.forEach((s, t) => { const k = key(s, comp.tasks[t].title); if (k.length && !k.some(w => lead.has(w))) tW.push('intro.lead does not seem to mention task ' + (t + 1) + ' "' + comp.tasks[t].title + '"'); });
+  for (const p of comp.intro.prerequisites) {
+    if (/\b(permission|privilege|role|access|licen[cs]e|account)/i.test(p)) continue;   // access the learner must have: never taught here
+    const have = new Set(WR.stems(p));
+    segs.forEach((s, t) => { const k = key(s, comp.tasks[t].title), hit = k.filter(w => have.has(w)).length; if (k.length && hit >= Math.min(2, k.length) && hit / k.length >= 2 / 3) tW.push('intro.prerequisites "' + p + '" may be what task ' + (t + 1) + ' "' + comp.tasks[t].title + '" teaches: list only what the learner must already have'); });
+  }
+  if (tE.length) die('composition.json:\n- ' + tE.join('\n- ') + (tW.length ? '\nWarnings:\n- ' + tW.join('\n- ') : ''));
+
+  // 3. merge: flows and chapters end to end; learner steps, groups and screens per task, unchanged
+  const flowSteps = [], chapters = [], groups = [], steps = [], tasks = [], captures = {}, viewports = {}, ids = new Set();
+  segs.forEach((s, t) => {
+    const off = flowSteps.length, gOff = groups.length, ch0 = chapters.length, T0 = s.guide.task || {};
+    for (const st of s.inp.flow.steps) {
+      const c = { ...st, order: flowSteps.length };
+      if (ids.has(c.id)) c.id = c.id + '-t' + (t + 1);
+      ids.add(c.id); flowSteps.push(c);
+    }
+    s.inp.chapters.forEach((c, j) => chapters.push({ title: comp.tasks[t].chapters[j], start: c.start + off }));
+    s.GD.groups.forEach(g => groups.push(g));
+    for (const k of s.ctx.nodes) if (s.inp.captureData[k]) { captures[k] = s.inp.captureData[k]; viewports[k] = s.inp.captureViewports[k]; }
+    const own = s.GD.steps, intro = own.find(x => x.kind === 'intro'), done = own.filter(x => x.kind === 'done').pop();
+    if (!intro || !done) die(s.ref + ': its learner steps need an opening and a completion step');
+    const introStory = s.v.learner.find(x => x.role === 'intro');
+    tasks.push({
+      title: comp.tasks[t].title, product: T0.product || '', goal: T0.goal || '', minutes: T0.minutes || 0, outcome: T0.outcome || '', achieved: T0.achieved || [],
+      lead: introStory ? [].concat(introStory.s.narration || []).join(' ') : '', transition: t ? comp.transitions[t - 1].text : '',
+      chapters: [ch0, chapters.length - 1], reference: s.ref,
+    });
+    // the guide's introduction (task 1) or this task's transition card stands on the reference's opening screen
+    steps.push({ i: intro.i + off, kind: t ? 'task' : 'intro', task: t, group: null, learn: '', click: null, anchor: null, focus: null });
+    for (const x of own) if (x !== intro && x !== done) steps.push({ ...x, i: x.i + off, group: x.group == null ? null : x.group + gOff, task: t });
+    if (t === segs.length - 1) steps.push({ i: done.i + off, kind: 'done', task: t, group: null, learn: '', click: null, anchor: null, focus: null });
+  });
+  const flow = { ...segs[0].inp.flow, id: 'composed-' + v.at.slug, title: comp.title, steps: flowSteps };
+  const products = [...new Set(tasks.map(t => t.product).filter(Boolean))];
+  const GD = {
+    task: { product: String(comp.product || '').trim() || (products.length === 1 ? products[0] : ''), goal: '', minutes: tasks.reduce((n, t) => n + (t.minutes || 0), 0), prerequisites: comp.intro.prerequisites, outcome: '', achieved: [], next: comp.done.next },
+    appearance: segs[0].GD.appearance || {}, groups, steps, tasks: tasks.map(({ reference, ...t }) => t),
+    intro: { lead: comp.intro.lead }, done: { title: comp.done.title, lead: comp.done.lead },
+  };
+  const nLearn = steps.filter(x => !/intro|done|task/.test(x.kind)).length;
+  console.log('Composed: ' + tasks.length + ' tasks · ' + chapters.length + ' chapters · ' + nLearn + ' learner steps (all kept) · ' + flowSteps.length + ' faithful steps · ' + Object.keys(captures).length + ' screens · ≈' + GD.task.minutes + ' min' +
+    '\nTasks: ' + tasks.map((t, k) => (k + 1) + '. ' + t.title + ' (' + (t.chapters[1] - t.chapters[0] + 1) + ' chapters)').join(' → ') +
+    (v.recs.length > 1 ? '\nRecordings: ' + v.recs.join(', ') + ' (joined by transition cards; no captured navigation between them is claimed)' : ''));
+  if (tW.length) console.log('Warnings:\n- ' + tW.join('\n- '));
+  if (check) { console.log('Check passed (nothing written).'); return; }
+
+  // 4. guide.html: the shared player, the Coach and the guide runtime, as for a Guide Reference
+  const packed = PACK.pack(captures);
+  const extraJs = '// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
+    '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'player', 'guide-runtime.js'), 'utf8');
+  const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };
+  const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
+  const file = path.join(dir, 'guide.html');
+  fs.writeFileSync(file, built.html);
+  fs.writeFileSync(path.join(C, 'build.json'), JSON.stringify({ schema_name: 'guide-composed-build', schema_version: '1', built_at: new Date().toISOString(),
+    references: pins.pins.map(p => ({ reference: p.reference, revision: p.revision, evidence_fingerprint: p.evidence_fingerprint })),
+    tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens }, null, 2) + '\n');
+  console.log('Guide written: ' + PATHS.store(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB)');
+})().catch(e => die(e.stack || e.message));

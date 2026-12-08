@@ -12,7 +12,7 @@ window.GuideRuntime = function (P, G, ui) {
   const L = G.steps;
   // one number per learner step; the actions of a group share their group's number
   const num = []; let n = 0;
-  L.forEach((s, k) => { num[k] = /intro|done/.test(s.kind) ? 0 : s.group != null && k > 0 && L[k - 1].group === s.group ? num[k - 1] : ++n; });
+  L.forEach((s, k) => { num[k] = /intro|done|task/.test(s.kind) ? 0 : s.group != null && k > 0 && L[k - 1].group === s.group ? num[k - 1] : ++n; });
   const S = { k: 0, zoom: false };
   const step = () => L[S.k];
   const cur = step;
@@ -131,7 +131,7 @@ window.GuideRuntime = function (P, G, ui) {
   function zoomTo() {
     const vp = P.viewport || { width: 1920, height: 945 }, f = rawRect(cur().focus);
     let g = { z: 1, cx: vc.cx || vp.width / 2, cy: vc.cy || vp.height / 2 };
-    if (S.zoom && f && !/intro|done/.test(cur().kind)) g = { z: Math.max(1.12, Math.min(1.6, vp.width / (f.w + 460), vp.height / (f.h + 320))), cx: f.x + f.w / 2 - Math.min(140, f.x * 0.25), cy: f.y + f.h / 2 };
+    if (S.zoom && f && !/intro|done|task/.test(cur().kind)) g = { z: Math.max(1.12, Math.min(1.6, vp.width / (f.w + 460), vp.height / (f.h + 320))), cx: f.x + f.w / 2 - Math.min(140, f.x * 0.25), cy: f.y + f.h / 2 };
     const same = Math.abs(g.z - vc.z) < .01 && Math.hypot(g.cx - vc.cx, g.cy - vc.cy) < 2;
     vc = g;
     return same ? Promise.resolve() : P.view(g.z, g.cx, g.cy, !RM);
@@ -227,7 +227,7 @@ window.GuideRuntime = function (P, G, ui) {
   function guidance() {
     const c = cur();
     // intro and completion: the cursor rests out of the way (the panel shows what was achieved)
-    if (/intro|done/.test(c.kind)) { if (cursorEl) { holdCursor(); cursorEl.classList.add('away'); } idle(250); return; }
+    if (/intro|done|task/.test(c.kind)) { if (cursorEl) { holdCursor(); cursorEl.classList.add('away'); } idle(250); return; }
     if (!cursorEl) { cursorEl = el('div', 'g g-keep g-cursor c-arrow', '<i class="pl"></i><i class="rp"></i><i class="rp rp2"></i><div class="cv">' + ARROW + '</div>'); ov.appendChild(cursorEl); if (CUR.x != null) setCursor(CUR.x, CUR.y); }
     cursorEl.classList.remove('away');
     CUR.hold = true;
@@ -235,9 +235,9 @@ window.GuideRuntime = function (P, G, ui) {
     moveCursor(!!c.click && c.kind !== 'review');
   }
   function place() {
-    if (cursorEl && !CUR.hold && !CUR.moving && !/intro|done/.test(cur().kind)) { const t = cursorTarget(); if (t) { setCursor(t.x, t.y); cursorEl.classList.remove('away'); } else cursorEl.classList.add('away'); }   // follows scrolling, zoom and resizing at rest
+    if (cursorEl && !CUR.hold && !CUR.moving && !/intro|done|task/.test(cur().kind)) { const t = cursorTarget(); if (t) { setCursor(t.x, t.y); cursorEl.classList.remove('away'); } else cursorEl.classList.add('away'); }   // follows scrolling, zoom and resizing at rest
   }
-  function nudge() { if (cursorEl && !CUR.moving && !/intro|done/.test(cur().kind)) { setCursor(CUR.x + 70, CUR.y + 50); moveCursor(!!cur().click); } }
+  function nudge() { if (cursorEl && !CUR.moving && !/intro|done|task/.test(cur().kind)) { setCursor(CUR.x + 70, CUR.y + 50); moveCursor(!!cur().click); } }
 
   // ---- preloading: the next learner screen (transitions skipped) loads only once the cursor has settled, so the
   // page parse never interrupts a glide or a crossfade ----
@@ -301,7 +301,7 @@ window.GuideRuntime = function (P, G, ui) {
 
   return {
     G, L, S, num, TOTAL: n, step, cur, group, chapterOf, go, next, prev, place,
-    firstOfChapter: c => L.findIndex((s, k) => chapterOf(k) === c && s.kind !== 'intro'),
+    firstOfChapter: c => L.findIndex((s, k) => chapterOf(k) === c && !/intro|task/.test(s.kind)),   // a composed guide's task card (kind 'task') is not a chapter's first step
     async toggleZoom() { S.zoom = !S.zoom; ui.chrome(); await zoomTo(); guidance(); },
     async relayout() { ui.chrome(); ui.layout(); await zoomTo(); guidance(); },
     start() { document.addEventListener('demo:ready', () => go(0), { once: true }); },

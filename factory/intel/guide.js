@@ -611,6 +611,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const process = [...texts, ...(T0.achieved || []), T0.outcome].filter(Boolean).map(String).filter(t => PROCESS.test(t));
   for (const t of process) E('learner text mentions the recording or the authoring process ("' + t.match(PROCESS)[0] + '"): teach the product instead (GUIDING.md 5a)');
   for (const p of privates) if (all.includes(p)) E('learner text contains private data replaced on the screens: "' + p + '"');
+  for (const w of require('./writing.js').referenceWarnings(story, guide)) W(w);   // naming standard (WRITING.md): warnings
   return { errs, warns, info, learner, groupOf, coverage, inferred, choices, learnWords };
 }
 

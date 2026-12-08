@@ -1,6 +1,9 @@
 // Coach (Guide Template). Presentation of an interactive guide: chapter tabs in the header, the captured screen on
 // the left, the learning panel on the right; appearance (Light, Dark, System; accent with automatic contrast);
 // panel resize, compact panel, focus mode and focus zoom. Behaviour comes from factory/player/guide-runtime.js.
+// A composed guide (GUIDE.tasks, factory/guides/build-composed.js) has several tasks: the header shows the current
+// task's chapters (the tasks on the introduction, task cards and completion), a task card opens every later task and
+// the completion summarizes all tasks. Without GUIDE.tasks nothing changes.
 (() => {
   const P = window.DemoPlayer, G = typeof GUIDE === 'object' ? GUIDE : null;
   if (!G || !window.GuideRuntime) return;
@@ -57,7 +60,7 @@
   const V = { pw: 0, compact: false, focus: false, shell: null, ins: null, grp: undefined };
   function layout() {
     const m = $('#main'), slot = $('#stage-slot'); if (!m || !slot) return;
-    const vp = P.viewport || { width: 1920, height: 945 }, pad = 12, hero = /intro|done/.test(R.cur().kind);
+    const vp = P.viewport || { width: 1920, height: 945 }, pad = 12, hero = /intro|done|task/.test(R.cur().kind);
     const strip = V.focus && !hero ? $('#fstrip').offsetHeight + 10 : 0;
     const aw = m.clientWidth - 2 * pad, ah = m.clientHeight - strip - 2 * pad, s = Math.max(0.01, Math.min(aw / vp.width, ah / vp.height));
     const w = vp.width * s, h = vp.height * s;
@@ -82,10 +85,19 @@
   const kind = () => R.cur().kind, last = () => R.L.length - 1;
   const nowCh = () => kind() === 'done' ? P.chapters.length : R.chapterOf(R.S.k);
   const chState = c => c < nowCh() ? 'done' : c === nowCh() && kind() !== 'intro' ? 'now' : kind() === 'intro' && c === 0 ? 'now' : 'next';
-  const counter = () => kind() === 'intro' ? R.TOTAL + ' steps' : kind() === 'done' ? 'Complete' : R.num[R.S.k] + ' / ' + R.TOTAL;
+  const counter = () => kind() === 'intro' ? R.TOTAL + ' steps' : kind() === 'done' ? 'Complete' : kind() === 'task' ? 'Task ' + (taskOf(R.S.k) + 1) + ' of ' + TK.length : R.num[R.S.k] + ' / ' + R.TOTAL;
+  const progress = () => kind() === 'done' ? 1 : kind() === 'intro' ? 0 : kind() === 'task' ? ((R.num[R.S.k + 1] || 1) - 1) / R.TOTAL : R.num[R.S.k] / R.TOTAL;
   function ring(p) { const r = 15, C = 2 * Math.PI * r; return '<svg class="ring" viewBox="0 0 36 36" width="34" height="34"><circle cx="18" cy="18" r="' + r + '" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="3"/><circle cx="18" cy="18" r="' + r + '" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - p)) + '" transform="rotate(-90 18 18)"/></svg>'; }
-  const brand = () => '<div class="brand"><span class="brand-m"></span><div><div class="brand-e">Interactive guide</div><div class="brand-t">' + esc(P.title) + '</div></div></div>';
-  const tabs = () => '<div class="tabs-w" data-fit="full"><nav class="tabs">' + P.chapters.map((x, k) => '<button class="tab ' + chState(k) + '" data-ch="' + k + '" title="' + esc(x.title) + '"><span class="tab-n">' + (chState(k) === 'done' ? CHECK : k + 1) + '</span><span class="tab-l">' + esc(x.title) + '</span></button>').join('<span class="tab-sep"></span>') + '</nav></div>';
+  const brand = () => TK && !hero()
+    ? '<div class="brand"><span class="brand-m"></span><div><div class="brand-e">Task ' + (taskOf(R.S.k) + 1) + ' of ' + TK.length + '</div><div class="brand-t">' + esc(TK[taskOf(R.S.k)].title) + '</div></div></div>'
+    : '<div class="brand"><span class="brand-m"></span><div><div class="brand-e">Interactive guide</div><div class="brand-t">' + esc(P.title) + '</div></div></div>';
+  const TK = Array.isArray(G.tasks) && G.tasks.length ? G.tasks : null;
+  const taskOf = k => R.L[k].task | 0, hero = () => /intro|done|task/.test(kind());
+  const taskState = t => kind() === 'done' || t < taskOf(R.S.k) ? 'done' : t === taskOf(R.S.k) ? 'now' : 'next';
+  const firstOfTask = t => R.L.findIndex(s => (s.task | 0) === t && (t ? true : s.kind !== 'intro'));
+  const taskTabs = () => '<div class="tabs-w" data-fit="full"><nav class="tabs">' + TK.map((x, t) => '<button class="tab ' + taskState(t) + '" data-task="' + t + '" title="' + esc(x.title) + '"><span class="tab-n">' + (taskState(t) === 'done' ? CHECK : t + 1) + '</span><span class="tab-l">' + esc(x.title) + '</span></button>').join('<span class="tab-sep"></span>') + '</nav></div>';
+  const chapterTabs = () => { const [a, b] = TK[taskOf(R.S.k)].chapters; return '<div class="tabs-w" data-fit="full"><nav class="tabs">' + P.chapters.slice(a, b + 1).map((x, j) => { const k = a + j; return '<button class="tab ' + chState(k) + '" data-ch="' + k + '" title="' + esc(x.title) + '"><span class="tab-n">' + (chState(k) === 'done' ? CHECK : j + 1) + '</span><span class="tab-l">' + esc(x.title) + '</span></button>'; }).join('<span class="tab-sep"></span>') + '</nav></div>'; };
+  const tabs = () => TK ? (hero() ? taskTabs() : chapterTabs()) : '<div class="tabs-w" data-fit="full"><nav class="tabs">' + P.chapters.map((x, k) => '<button class="tab ' + chState(k) + '" data-ch="' + k + '" title="' + esc(x.title) + '"><span class="tab-n">' + (chState(k) === 'done' ? CHECK : k + 1) + '</span><span class="tab-l">' + esc(x.title) + '</span></button>').join('<span class="tab-sep"></span>') + '</nav></div>';
   // all labels when they fit; otherwise only the current chapter keeps its label; if still too wide, scroll
   function fitTabs() {
     const w = $('.tabs-w'); if (!w) return;
@@ -102,6 +114,11 @@
   }
   const T = G.task || {};
   function heroIntro() {
+    if (TK) return '<div class="hero-card intro"><div class="h-e">Interactive guide · ' + TK.length + ' tasks' + (T.product ? ' · ' + esc(T.product) : '') + '</div><h1>' + esc(P.title) + '</h1><p class="h-lead">' + inline(G.intro.lead) + '</p>' +
+      (T.minutes ? '<div class="h-meta"><span>about ' + T.minutes + ' min</span><span>' + R.TOTAL + ' steps</span></div>' : '') +
+      '<div class="h-sec"><div class="h-k">In this guide</div><ol class="h-tasks">' + TK.map((x, t) => '<li><span class="h-tn">' + (t + 1) + '</span><span><b>' + esc(x.title) + '</b>' + (x.minutes ? '<span class="h-tm">about ' + x.minutes + ' min</span>' : '') + '</span></li>').join('') + '</ol></div>' +
+      ((T.prerequisites || []).length ? '<div class="h-pre"><div class="h-k">Before you start</div><ul>' + T.prerequisites.map(t => '<li>' + inline(t) + '</li>').join('') + '</ul></div>' : '') +
+      '<div class="h-cta"><button class="btn primary" data-a="next">Start the guide' + ARROW_R + '</button><span class="h-hint">or press Enter</span></div></div>';
     return '<div class="hero-card intro"><div class="h-e">Interactive guide' + (T.product ? ' · ' + esc(T.product) : '') + '</div><h1>' + esc(P.title) + '</h1><p class="h-lead">' + text(R.cur().i) + '</p>' +
       (T.minutes ? '<div class="h-meta"><span>about ' + T.minutes + ' min</span></div>' : '') +
       ((T.prerequisites || []).length ? '<div class="h-pre"><div class="h-k">Before you start</div><ul>' + T.prerequisites.map(t => '<li>' + inline(t) + '</li>').join('') + '</ul></div>' : '') +
@@ -109,8 +126,23 @@
   }
   const ICHK = '<span class="h-ic ok">' + '<svg viewBox="0 0 16 16" width="11" height="11"><path d="M3.5 8.4 6.6 11.3 12.5 4.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + '</span>';
   const INEXT = '<span class="h-ic go"><svg viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  // a composed guide's task card: what the previous task achieved, how the next one builds on it, and its goal
+  function heroTask() {
+    const t = taskOf(R.S.k), x = TK[t], p = TK[t - 1], got = (p && p.achieved) || [];
+    return '<div class="hero-card task">' + (p ? '<div class="h-sec h-was"><div class="h-k">' + ICHK + '<span>Task ' + t + ' complete · ' + esc(p.title) + '</span></div>' +
+      (got.length ? '<ul class="h-list">' + got.map(a => '<li>' + ICHK + '<span>' + inline(a) + '</span></li>').join('') + '</ul>' : '') + '</div>' : '') +
+      '<div class="h-e">Task ' + (t + 1) + ' of ' + TK.length + (x.minutes ? ' · about ' + x.minutes + ' min' : '') + '</div><h1>' + esc(x.title) + '</h1>' +
+      (x.transition ? '<p class="h-lead">' + inline(x.transition) + '</p>' : '') + (x.lead ? '<p class="h-lead h-goal">' + inline(x.lead) + '</p>' : '') +
+      '<div class="h-cta"><button class="btn ghost" data-a="prev">' + ARROW_L + 'Back</button><button class="btn primary" data-a="next">Start task ' + (t + 1) + ARROW_R + '</button></div></div>';
+  }
   function heroDone() {
     const i = R.cur().i, got = T.achieved || [];
+    if (TK) return '<div class="hero-card done"><svg class="h-check" viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="23" fill="none" stroke="var(--accent)" stroke-width="2.5" pathLength="1"/><path d="M15.5 27 22.6 33.8 36.8 19" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>' +
+      '<div class="h-e">Guide complete · ' + TK.length + ' tasks</div><h1>' + esc(G.done.title) + '</h1><p class="h-lead">' + inline(G.done.lead) + '</p>' +
+      '<div class="h-sec"><div class="h-k">What you achieved</div>' + TK.map((x, t) => '<div class="h-task"><div class="h-tt"><span class="h-tn">' + (t + 1) + '</span>' + esc(x.title) + '</div>' +
+        ((x.achieved || []).length ? '<ul class="h-list">' + x.achieved.map(a => '<li>' + ICHK + '<span>' + inline(a) + '</span></li>').join('') + '</ul>' : x.outcome ? md(x.outcome) : '') + '</div>').join('') + '</div>' +
+      ((T.next || []).length ? '<div class="h-sec"><div class="h-k">Next steps</div><ul class="h-list next">' + T.next.map(t => '<li>' + INEXT + '<span>' + inline(t) + '</span></li>').join('') + '</ul></div>' : '') +
+      '<div class="h-cta"><button class="btn ghost" data-a="prev">' + ARROW_L + 'Back</button><button class="btn primary" data-a="restart">Restart the guide</button></div></div>';
     return '<div class="hero-card done"><svg class="h-check" viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="23" fill="none" stroke="var(--accent)" stroke-width="2.5" pathLength="1"/><path d="M15.5 27 22.6 33.8 36.8 19" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>' +
       '<div class="h-e">Guide complete</div><h1>' + esc(P.steps[i].title) + '</h1><p class="h-lead">' + text(i) + '</p>' +
       (got.length ? '<div class="h-sec"><div class="h-k">What you achieved</div><ul class="h-list">' + got.map(t => '<li>' + ICHK + '<span>' + inline(t) + '</span></li>').join('') + '</ul></div>'
@@ -125,12 +157,12 @@
     return parts.length ? parts.join('') : '<p class="p-none">' + (c.kind === 'review' ? 'Check this section against what you entered.' : 'No extra notes for this step. Click the highlighted control, or press Enter, to continue.') + '</p>';
   }
   function chrome() {
-    const c = R.cur(), hero = /intro|done/.test(c.kind), bar = $('#bar'), panel = $('#panel'), fs = $('#fstrip');
+    const c = R.cur(), hero = /intro|done|task/.test(c.kind), bar = $('#bar'), panel = $('#panel'), fs = $('#fstrip');
     root.dataset.kind = c.kind;
-    bar.innerHTML = brand() + tabs() + '<div class="bar-r">' + ring(c.kind === 'done' ? 1 : c.kind === 'intro' ? 0 : R.num[R.S.k] / R.TOTAL) + '<span class="count">' + counter() + '</span></div>';
+    bar.innerHTML = brand() + tabs() + '<div class="bar-r">' + ring(progress()) + '<span class="count">' + counter() + '</span></div>';
     fitTabs();
     const anim = e => { if (!e) return; e.classList.add('enter'); raf2(() => e.classList.remove('enter')); };
-    if (hero) { panel.innerHTML = '<div class="p-s">' + (c.kind === 'intro' ? heroIntro() : heroDone()) + '</div>'; anim(panel.firstChild); V.shell = null; }
+    if (hero) { panel.innerHTML = '<div class="p-s">' + (c.kind === 'intro' ? heroIntro() : c.kind === 'task' ? heroTask() : heroDone()) + '</div>'; anim(panel.firstChild); V.shell = null; }
     else {
       // two stable areas: the action (title, instruction, grouped actions) and the learning insights below it;
       // the shell stays between steps, so the insights keep their place; only changed content is replaced
@@ -160,9 +192,10 @@
   const toggleFocus = () => { V.focus = !V.focus; panelState(); R.relayout(); };
   const toggleCompact = () => { V.compact = !V.compact; panelState(); R.relayout(); };
   P.scope.on(document, 'click', e => {
-    const t = e.target.closest('[data-a],[data-ch],.val-c');
+    const t = e.target.closest('[data-a],[data-ch],[data-task],.val-c');
     if (!t) return;
     if (t.classList.contains('val-c')) { const v = t.parentElement.textContent; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(() => {}); t.classList.add('ok'); setTimeout(() => t.classList.remove('ok'), 900); return; }
+    if (t.dataset.task) { const k = firstOfTask(+t.dataset.task); if (k >= 0) R.go(k); return; }
     if (t.dataset.ch) { const k = R.firstOfChapter(+t.dataset.ch); if (k >= 0) R.go(k); return; }
     const a = t.dataset.a;
     if (a === 'next') R.next(); else if (a === 'prev') R.prev(); else if (a === 'restart') R.go(0);
@@ -171,8 +204,8 @@
   P.scope.key(e => {
     const k = e.key.toLowerCase();
     if (k === 'z') { R.toggleZoom(); return true; }
-    if (k === 'c' && !/intro|done/.test(kind())) { toggleCompact(); return true; }
-    if (k === 'f' && !/intro|done/.test(kind())) { toggleFocus(); return true; }
+    if (k === 'c' && !/intro|done|task/.test(kind())) { toggleCompact(); return true; }
+    if (k === 'f' && !/intro|done|task/.test(kind())) { toggleFocus(); return true; }
     return false;
   });
   // drag the panel edge: the captured screen refits continuously; frames ignore the pointer while dragging

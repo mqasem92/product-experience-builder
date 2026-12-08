@@ -6,7 +6,9 @@
  * shared infrastructure (paths, the Reference Library) and guide code (task catalogs, guide sources and evidence).
  *
  *   list [--json]   the composition view of every Guide Reference: task, chapters and learner steps, prerequisites,
- *                   catalog relations between tasks (requires / "(Tn)" prerequisites) and catalog tasks without a guide
+ *                   where it starts and ends (application, from the recorded page titles), its relations to other
+ *                   references (catalog requires / "(Tn)" prerequisites; entry tasks that end where it starts; learner
+ *                   prerequisites that name what another reference teaches) and catalog tasks without a guide
  *   check <dir>     validates <dir>/_internal/compose/request.json (the AI's plan, factory/guides/COMPOSITION.md) and
  *                   prints the plan for the user's single approval; writes nothing
  *   pack <dir>      approved plan only: verifies each reference (validated revision, sources unchanged, pinned evidence
@@ -16,7 +18,8 @@
  * Output folders: outputs/guides/general/<guide>/ (generic) and outputs/guides/<customer>/<guide>/ (customer).
  */
 const fs = require('fs'), path = require('path'), os = require('os');
-const PATHS = require('../paths.js'), L = require('../library.js'), TK = require('../intel/tasks.js');
+const PATHS = require('../paths.js'), L = require('../library.js'), TK = require('../intel/tasks.js'), WR = require('../intel/writing.js');
+const REASONS = ['covered', 'unnecessary', 'excluded'];   // why a foundational reference is left out (COMPOSITION.md 3)
 
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -31,6 +34,13 @@ function catalogTask(src) {
   const task = c.catalog.tasks.find(t => id ? t.id === id : t.steps[0] === a && t.steps[1] === b) || null;   // unpinned guides: same step range
   return { task, catalog: c };
 }
+// the application a task starts and ends in: the first part of the recorded page title of its first and last screen
+function where2(I, rec) {
+  const flow = readJSON(path.join(I, 'flow.json')), man = readJSON(PATHS.recordings('guides', rec || '', '_internal', 'captures-manifest.json'));
+  if (!flow || !man || !flow.steps.length) return { starts: null, ends: null };
+  const app = k => String((man.captures.find(c => c.node_key === k) || {}).source_name || '').split(' | ')[0].trim() || null;
+  return { starts: app(flow.steps[0].node_key), ends: app(flow.steps[flow.steps.length - 1].node_key) };
+}
 function info(e) {
   const dir = PATHS.resolveStored(e.path), I = path.join(dir, '_internal');
   const src = readJSON(path.join(I, 'source.json')) || {}, g = readJSON(path.join(I, 'guide.json')) || {}, story = readJSON(path.join(I, 'story.json')) || {};
@@ -44,12 +54,15 @@ function info(e) {
     outcome: g.task?.outcome || '', achieved: g.task?.achieved || [], next: g.task?.next || [],
     chapters, learner_steps: learner.length, actions: learner.filter(s => s.role === 'action').length, groups: (g.groups || []).map(x => x.title),
     choices: (g.content_choices || []).map(c => ({ field: c.field, recorded: c.recorded, chosen: c.chosen, kind: c.kind })),
-    recording: src.recording, steps: src.steps, evidence_fingerprint: src.evidence_fingerprint || null,
+    recording: src.recording, steps: src.steps, evidence_fingerprint: src.evidence_fingerprint || null, ...where2(I, src.recording),
     task: task ? { id: task.id, title: task.title, requires: task.requires || [], prerequisites: task.prerequisites || [], catalog_revision: catalog.catalog.revision, pinned: !!src.catalog } : null };
 }
 function guides() { return L.entries('guides').map(info); }
 
-// the catalog's relations between tasks, resolved to Guide References made from the same recording task
+// relations between references (COMPOSITION.md 3), product-neutral:
+//   requires / prerequisite  the catalog of the same recording (requires, "(Tn)" in a prerequisite)
+//   entry                    a reference that starts in one application and ends in the one this task starts in
+//   mentioned                a learner prerequisite names what another reference teaches (title words, product name aside)
 function relations(all) {
   const byTask = (rec, tid) => all.find(x => x.recording === rec && x.task?.id === tid) || null;
   for (const x of all) {
@@ -57,6 +70,13 @@ function relations(all) {
     if (x.task) {
       for (const t of x.task.requires) rel.push({ task: t, how: 'requires', by: byTask(x.recording, t) });
       for (const p of x.task.prerequisites) for (const m of p.matchAll(/\(\s*(T\d+)\s*\)/g)) if (!rel.some(r => r.task === m[1])) rel.push({ task: m[1], how: 'prerequisite', text: p, by: byTask(x.recording, m[1]) });
+    }
+    for (const z of all) if (z !== x && z.starts && z.ends && z.starts !== z.ends && z.ends === x.starts && !rel.some(r => r.by === z))
+      rel.push({ task: z.task ? z.task.id : null, how: 'entry', text: 'starts in "' + z.starts + '" and ends in "' + z.ends + '", where this task starts', by: z });
+    for (const p of x.prerequisites) for (const z of all) {
+      if (z === x || rel.some(r => r.by === z)) continue;
+      const prod = new Set(WR.stems(z.product)), t = WR.stems(z.title).filter(w => !prod.has(w)), have = new Set(WR.stems(p)), hit = t.filter(w => have.has(w)).length;
+      if (hit >= 2 && hit / t.length >= 2 / 3) rel.push({ task: z.task ? z.task.id : null, how: 'mentioned', text: p, by: z });
     }
     x.relations = rel.map(r => ({ task: r.task, how: r.how, text: r.text || null, reference: r.by ? r.by.path : null, title: r.by ? r.by.title : (TK.loadCatalog(x.recording)?.catalog.tasks.find(t => t.id === r.task)?.title || r.task) }));
   }
@@ -84,8 +104,10 @@ function list() {
     o.push('- Chapters: ' + x.chapters.map(c => c.title).join(' → '));
     if (x.prerequisites.length) o.push('- Learner prerequisites: ' + x.prerequisites.join('; '));
     if (x.outcome) o.push('- Outcome: ' + x.outcome);
+    if (x.starts) o.push('- Starts in: ' + x.starts + ' · ends in: ' + x.ends + (x.starts !== x.ends ? ' (entry task)' : ''));
     o.push('- Source: recording `' + x.recording + '` steps ' + (x.steps || []).join('–') + (x.task ? ', catalog task ' + x.task.id + ' "' + x.task.title + '"' : ', no catalog task'));
-    for (const r of x.relations) o.push('- Catalog relation (' + r.how + '): ' + r.task + ' ' + r.title + ' → ' + (r.reference ? '`' + r.reference + '`' : 'no Guide Reference'));
+    for (const r of x.relations) o.push(/requires|prerequisite/.test(r.how) ? '- Catalog relation (' + r.how + '): ' + r.task + ' ' + r.title + ' → ' + (r.reference ? '`' + r.reference + '`' : 'no Guide Reference')
+      : r.how === 'entry' ? '- Foundational (entry): `' + r.reference + '` ' + r.text : '- Possible prerequisite (mentioned): "' + r.text + '" → `' + r.reference + '` (judge by meaning)');
     o.push('');
   }
   o.push('## Catalog tasks without a Guide Reference (' + gp.length + '; not composable, candidates for `guide new`)');
@@ -130,7 +152,9 @@ function validate(dir) {
     else if (r.coverage) { ref(r.reference, w); if (r.coverage === 'partial' && !String(r.note || '').trim()) E.push(w + ': say what differs (note)'); }
   }
   const pre = Array.isArray(q.prerequisites) ? q.prerequisites : [];
-  for (const [k, p] of pre.entries()) { const w = 'prerequisites[' + k + '] "' + (p.need || '') + '"'; if (!String(p.need || '').trim()) E.push(w + ': need is required'); if (p.reference) ref(p.reference, w); if (p.include && !p.reference) E.push(w + ': only a Guide Reference can be included'); }
+  for (const [k, p] of pre.entries()) { const w = 'prerequisites[' + k + '] "' + (p.need || '') + '"'; if (!String(p.need || '').trim()) E.push(w + ': need is required'); if (p.reference) ref(p.reference, w); if (p.include && !p.reference) E.push(w + ': only a Guide Reference can be included');
+    if (p.reference && !p.include && !REASONS.includes(p.reason)) E.push(w + ': a Guide Reference left out needs "reason": covered, unnecessary or excluded (the user said so), and "why"');
+    if (p.reference && !p.include && !String(p.why || '').trim()) E.push(w + ': say why it is left out (why)'); }
   const seq = (Array.isArray(q.sequence) ? q.sequence : []).map((s, k) => ({ ...s, x: ref(s.reference, 'sequence[' + (k + 1) + ']') }));
   const sp = seq.map(s => s.x?.path).filter(Boolean);
   if (new Set(sp).size !== sp.length) E.push('sequence: a reference appears twice');
@@ -138,12 +162,18 @@ function validate(dir) {
   for (const p of new Set(must)) if (!sp.includes(p)) E.push('sequence: ' + p + ' is requested or an included prerequisite but not in the sequence');
   for (const p of sp) if (!must.includes(p)) E.push('sequence: ' + p + ' is neither a requested task nor an included prerequisite');
   if (!req.some(r => r.coverage !== 'missing')) W.push('no requested task is covered: there is nothing to compose yet');
-  // order: a task the catalog says comes first should come first; offered prerequisites the plan does not mention
+  // foundational references (catalog prerequisites, entry tasks): included by default, or left out with a reason;
+  // prerequisites come first; a "mentioned" relation is a hint to judge by meaning
+  const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/$/, ''), asked = new Set();
   for (const [k, s] of seq.entries()) for (const r of s.x?.relations || []) {
-    if (!r.reference) { I.push(s.x.path + ': catalog ' + r.how + ' ' + r.task + ' "' + r.title + '" has no Guide Reference (learner prerequisite)'); continue; }
+    const what = r.how === 'entry' ? 'entry task' : r.how === 'mentioned' ? 'learner prerequisite "' + r.text + '"' : 'catalog ' + r.how + ' ' + r.task;
+    if (!r.reference) { I.push(s.x.path + ': ' + what + ' "' + r.title + '" has no Guide Reference (learner prerequisite)'); continue; }
     const j = sp.indexOf(r.reference);
-    if (j > k) W.push('order: ' + s.x.path + ' has catalog ' + r.how + ' ' + r.reference + ', which comes later');
-    if (j < 0 && !pre.some(p => p.reference === r.reference)) W.push('prerequisites: ' + s.x.path + ' has catalog ' + r.how + ' ' + r.reference + ' ("' + r.title + '"): offer it (include true or false, with the reason)');
+    if (j > k && r.how !== 'mentioned') W.push('order: ' + s.x.path + ' has ' + what + ' ' + r.reference + ', which comes later');
+    if (j >= 0 || pre.some(p => norm(p.reference) === r.reference) || asked.has(r.reference)) continue;
+    asked.add(r.reference);
+    if (r.how === 'mentioned') I.push('possible prerequisite: ' + s.x.path + ' needs ' + what + ', which ' + r.reference + ' may teach: decide by meaning');
+    else E.push('foundational: ' + s.x.path + ' has ' + what + ' ' + r.reference + ' ("' + r.title + '"): include it (the default), or list it in prerequisites with include false, a reason (covered, unnecessary, excluded) and why');
   }
   const recs = [...new Set(seq.map(s => s.x?.recording).filter(Boolean))];
   if (recs.length > 1) I.push('the tasks come from ' + recs.length + ' recordings (' + recs.join(', ') + '): no captured navigation joins them, so the guide joins them with explanatory transitions only');
@@ -228,7 +258,7 @@ function pack(dir) {
   const C = path.join(dir, '_internal', 'compose');
   fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
   fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
-  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nNext phases (not available yet): C2 composed guide build, C3 contextualization (docs/GUIDE-COMPOSITION-PLAN.md).');
+  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6), then factory.js guide compose build <this folder>. C3 contextualization is not available yet.');
 }
 function packText(v) {
   const { q, cust, seq } = v, o = ['# Guide authoring pack', '', 'Input for the composed guide (C2) and its contextualization (C3). Plan: `request.json`; pins: `pins.json`. Reference files are read, never changed.', ''];
@@ -267,8 +297,11 @@ function packText(v) {
   return o.join('\n') + '\n';
 }
 
-const [cmd, arg] = process.argv.slice(2);
-if (cmd === 'list') list();
-else if (cmd === 'check' && arg) check(path.resolve(arg));
-else if (cmd === 'pack' && arg) pack(path.resolve(arg));
-else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder>');
+module.exports = { where, validate, report };   // used by the composed guide build (build-composed.js)
+if (require.main === module) {
+  const [cmd, arg] = process.argv.slice(2);
+  if (cmd === 'list') list();
+  else if (cmd === 'check' && arg) check(path.resolve(arg));
+  else if (cmd === 'pack' && arg) pack(path.resolve(arg));
+  else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder>');
+}

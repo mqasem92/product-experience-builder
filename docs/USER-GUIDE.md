@@ -539,11 +539,11 @@ Claude asks when it is unclear.
 - **Not available yet** (planned phases G4–G5):
   - editing guides in the Studio;
   - refining or removing guides, and protection of recordings used by guides;
-  - composed and customer guides beyond the plan: see 11b.
+  - customer personalization of composed guides: see 11b.
 
   A guide's content is written by the AI from the brief, following `factory/intel/GUIDING.md`.
 
-## 11b. Plan an interactive guide from existing Guide References (composition C1)
+## 11b. Create an interactive guide from existing Guide References (composition C1–C2.1)
 Ask for a guide in your own words. Name the tasks or a learning objective, and optionally a customer or instructions:
 - "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a
   Data Governance Policy."
@@ -554,8 +554,15 @@ What happens (skill `/interactive-guide`):
 - Claude doesn't ask about audience, experience or duration, or about anything you already said.
 - It maps each task to an existing Guide Reference: covered, partial (it says what differs) or **missing** (said
   plainly; nothing is invented or created).
-- It chooses the order (prerequisites first, for example a domain before a term, a term before a policy) and offers
-  prerequisite guides such as signing in.
+- It plans the whole learning journey, not only the tasks you named.
+  - **Foundational tasks** that the recordings show your tasks depend on are included by default. For example, signing
+    in and opening Data Governance and Catalog is included when the guides start there. A task is foundational when
+    the task catalog lists it as a prerequisite, or when it starts outside the application and ends where your tasks
+    start.
+  - A foundational task is left out only when your plan already covers it, when your tasks don't need it, or when you
+    say so ("our learners are already signed in"). The plan shows why.
+  - The order is foundational tasks first, then each task after the ones it depends on (a domain before a term, a term
+    before a policy).
 - You see **one plan** and approve it once, or say what to change. A single unchanged reference needs no plan: you get
   its `guide.html`.
 - After your approval, the plan's references are verified and pinned. A reference whose sources can't be verified is
@@ -563,9 +570,32 @@ What happens (skill `/interactive-guide`):
 - The plan lives in `outputs/guides/general/<guide>/` (generic) or `outputs/guides/<customer>/<guide>/` (customer),
   under `_internal/compose/`. Guide References, recordings and demos are not changed.
 - `library uses references/guides/<id>` lists the guide plans that pin a reference.
+- **Then the guide is built** as one standalone, offline `guide.html` in the same folder. Example (generic):
+  `outputs/guides/general/glossary-domain-and-governance-policy/guide.html` (Sign In and Open Data Governance and
+  Catalog → Create a Glossary Domain → Create a Governance Policy).
+  - Each task keeps its own chapters, learner steps, recorded clicks, learning insights and sample values, unchanged.
+  - The guide opens with an introduction: what you'll achieve, the task list with durations, and one consolidated
+    "Before you start".
+  - A task card opens every later task: what the previous task achieved and how the next one builds on it.
+  - One completion screen summarizes what you achieved in every task, with next steps.
+  - The header shows the tasks on these cards and the current task's chapters while you work. Click a task to jump to
+    it. The Coach design, cursor, panel, zoom, focus and appearance options are the same as in single guides.
+  - Claude writes only the guide, task and chapter titles and the connecting text (introduction, task cards,
+    completion) with a fresh AI context, and the build checks them.
+    - Titles follow the writing standard (`factory/intel/WRITING.md`): Title Case for the guide, task and chapter titles
+      ("Create a Governance Policy", "Assign a Data Owner"); sentence case for step titles, instructions and
+      explanations. Product names and native UI labels keep their own capitalization.
+    - A task or chapter title only restates the reference's own words, more concisely.
+    - "Before you start" lists only what you must already have, never what the guide teaches. Tasks from different recordings keep their own examples, and the guide never claims they are
+    linked on screen.
+- If a reference changed after your approval, or no longer validates, nothing is built and you are told why.
+- **Guide References** are checked against the same writing standard: `guide build <id> --check` lists title
+  deviations as warnings. Existing references are corrected only when you ask ("apply the writing standard to the
+  domain guide"), with `guide refine`.
 
-**Not available yet** (next phases, each after your approval): building the composed guide (C2); its shared business
-context, personalization and educational enrichment (C3); its checks, refinement and status listing (C4).
+**Not available yet** (next phases, each after your approval): one shared business context and customer
+personalization (C3; a customer plan today builds with the references' own sample values); checks, refinement and status
+listing for composed guides (C4).
 
 ---
 
@@ -601,6 +631,7 @@ guide build <id> [--check] [--update-source]   validate and build references/gui
 guide compose list [--json]              composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
 guide compose check <outputs/guides/…/g> validate a guide plan (request.json) and print it for approval; writes nothing
 guide compose pack <outputs/guides/…/g>  approved plan: verify and pin its references, write the authoring pack
+guide compose build <outputs/guides/…/g> [--check]   validate the pinned references and the connecting text, write the composed guide.html
 ```
 Knowledge Engine (its own commands): `uv run --frozen --directory tools/informatica-kb rag verify | rollback | search "<query>"`.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
@@ -613,7 +644,7 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 - Interleaving several references in one composed demo (today: one segment per reference).
 - Recordings from tools other than Navattic. Languages other than English.
 - The M08 backlog (smaller files, parallel rendering, reuse of a customer world, personalization caching, branding).
-- Composed and customer guides beyond the plan (C2–C4, docs/GUIDE-COMPOSITION-PLAN.md): building the guide, its shared
+- Composed and customer guides beyond the build (C3–C4, docs/GUIDE-COMPOSITION-PLAN.md): its shared
   context and personalization, its checks and refinement. Also Studio guide editing (G4), guide removal and protection of
   recordings used by guides (G5).
 - Combined outputs such as demos with guides or learning paths (future considerations only; no folders exist).

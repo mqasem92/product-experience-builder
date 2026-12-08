@@ -3,7 +3,7 @@ name: interactive-guide
 description: Plan a standalone interactive guide from existing Guide References (one or several tasks, generic or for a customer). Use when the user asks for an interactive guide, tutorial or training covering tasks or a learning objective, e.g. "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a Data Governance Policy". Not for new Guide References from recordings (demo-library / guide new) or customer demos (customer-demo).
 ---
 
-# Interactive guide (composition C1: request, selection, coverage)
+# Interactive guide (composition C1–C2: plan, coverage, composed build)
 
 The interactive-guide path is independent of customer demos. Follow `factory/guides/COMPOSITION.md` exactly. The plan is
 docs/GUIDE-COMPOSITION-PLAN.md.
@@ -13,7 +13,13 @@ docs/GUIDE-COMPOSITION-PLAN.md.
    nor an objective are given.
 2. **See what exists.** Run `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
    by meaning: `covered`, `partial` (say what differs) or `missing` (say so plainly; a catalog task without a guide is
-   only a candidate). Choose the order and offer prerequisites (COMPOSITION.md 3).
+   only a candidate). Plan the whole learning journey (COMPOSITION.md 2–3):
+   - include the foundational references that `list` names (catalog relations, entry tasks) by default;
+   - leave one out only with a reason: `covered`, `unnecessary` or `excluded` (the user said so);
+   - judge "mentioned" prerequisites by meaning;
+   - order foundational tasks first.
+
+   Names and text follow `factory/intel/WRITING.md`.
 3. **Write the plan** to `outputs/guides/general/<guide>/_internal/compose/request.json` (generic) or
    `outputs/guides/<customer-slug>/<guide>/_internal/compose/request.json` (customer), with `approval: null`.
 4. **Check it.** Run `node factory/factory.js guide compose check <folder>`, then fix every error.
@@ -22,11 +28,17 @@ docs/GUIDE-COMPOSITION-PLAN.md.
 6. **After the answer,** write `approval` with the revisions `check` printed. Then run
    `node factory/factory.js guide compose pack <folder>`. It verifies and pins each reference and writes `pack.md`. A
    refused reference (sources not reproducible) is reported to the user. Never re-pin a reference or work around a refusal.
-7. **Report** the approved plan:
+7. **Write the connecting text** (COMPOSITION.md 6). One fresh subagent on the Opus model writes
+   `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case (`factory/intel/WRITING.md`),
+   the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
+8. **Build** with `node factory/factory.js guide compose build <folder>`. It writes `<folder>/guide.html`.
+9. **Report:**
+   - the guide path;
    - the coverage of each requested task, and the order;
    - the prerequisites included and left out;
    - the missing coverage.
 
-   Then say that building the guide (C2) and contextualizing it (C3) are not available yet.
+   Then say that customer contextualization and personalization (C3) are not available yet: a customer plan builds with
+   the references' own sample values.
 
 Never change Guide References, recordings or demos. Never write `approval` without the user's answer.

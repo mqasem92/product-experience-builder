@@ -12,6 +12,7 @@ User feedback is an input to the reusable layer, not only to one output. For eac
 5. **Log it** below in one line: date · feedback · cause class · what changed (file). A one-off needs no line.
 
 ### Improvement log
+- 2026-12-08 · C2 review: the composed Domain + Policy guide left out the sign-in task, and the guide used inconsistent title casing and repeated product names · standard gap + missing check (selection matched requested tasks literally; no naming standard) · COMPOSITION.md 2–3: foundational references (catalog relations, entry tasks found from recorded page titles) are included by default or left out with a reason, and `guide compose check` enforces it. New WRITING.md, with checks in `intel/writing.js`: Guide References get warnings, composed titles get errors. Composition schema 2 restates titles with the reference's own words. No product-specific rule.
 - 2026-12-07 · guides taught custom roles as product features · standard gap · GUIDING.md 5a (native / custom / illustrative).
 - 2026-12-07 · library search matched any single word; `--brief` swallowed the search words · missing check · library.js find requires every word; factory.js flag list.
 - 2026-12-07 · cursor did not move on overview screens (`#` prefix on `explain` anchors) · build normalization + missing check · guide reads strip `#`, `explain` is validated, runtime falls back to the focus; GUIDING.md 2 says ids are bare.

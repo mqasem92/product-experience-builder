@@ -73,12 +73,25 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 - **Guide Composition & Personalization** (docs/GUIDE-COMPOSITION-PLAN.md; plan C1–C4 approved 2026-12-08 with your refinements):
   - **C1 (request, selection, coverage): accepted 2026-12-08.**
     - Skill `/interactive-guide`, standard `factory/guides/COMPOSITION.md`, commands `guide compose list | check | pack`.
-    - Example plans (approval pending; review artifacts):
-      - `outputs/guides/riyadh-municipality/glossary-and-policy-foundations`;
-      - `outputs/guides/general/glossary-domain-and-policy`;
-      - `outputs/guides/general/catalog-a-data-warehouse`.
-  - **Not started:** C2 composed build, C3 Contextualization, Personalization & Educational Enrichment, C4 quality and
-    integration, and G4. G3.1b stays deferred.
+    - Example plans (approval pending; review artifacts): `outputs/guides/riyadh-municipality/glossary-and-policy-foundations`
+      and `outputs/guides/general/catalog-a-data-warehouse`.
+  - **C2 (composed guide build): accepted 2026-12-08.**
+    - `guide compose build <dir> [--check]` (`factory/guides/build-composed.js`), composition text by COMPOSITION.md 6.
+    - Multi-task Coach support (task cards, per-task chapter tabs, overall completion); single guides unchanged.
+    - C2 review artifact: `outputs/guides/general/glossary-domain-and-policy/` (superseded by the C2.1 guide; its plan
+      predates the C2.1 rules; remove after approval).
+  - **C2.1 (guide intelligence refinement): accepted 2026-12-08.**
+    - Foundational tasks are found from evidence (catalog relations, entry tasks) and included by default or left out
+      with a reason. Writing standard `factory/intel/WRITING.md` with checks; composition schema 2; educational checks.
+    - **Review guide:** `outputs/guides/general/glossary-domain-and-governance-policy/guide.html` (Sign In and Open
+      Data Governance and Catalog → Create a Glossary Domain → Create a Governance Policy; 63 learner steps).
+    - Test plans (approval pending): `general/get-started-find-business-term`, `general/register-system-and-data-set`;
+      the Riyadh plan was revised (sign-in included).
+    - The 7 Guide References show Title Case warnings for their task and chapter titles. Correcting them (guide refine)
+      is your decision.
+  - **C2.2 (Coach template redesign): design playground in progress.** The production Coach is unchanged until you approve the design.
+  - **Not started:** C3 Contextualization, Personalization & Educational Enrichment, C4 quality and integration, and G4.
+    G3.1b stays deferred.
   - Guides are an independent path: no dependency on the customer demo workflow.
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
@@ -112,7 +125,7 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 | Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…"` / `--apply` · `library meta [--check]` · `library uses <path>` |
 | Guide tasks (G3) | `guide discover <recording> [--private-check [--fix] | --steps a-b | --apply]` → AI (`intel/TASKS.md`) · `guide tasks ["<words>"]` · `guide new --task "<words>" [--id x]` |
 | Guide Reference | `guide brief <id>` → AI (`intel/GUIDING.md`) → `guide build <id> [--check] [--update-source]` → `references/guides/<id>/guide.html` |
-| Guide composition (C1) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` |
+| Guide composition (C1–C2) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` → AI `composition.json` → `guide compose build <…> [--check]` → `<…>/guide.html` |
 | Capture (optional) | `capture login` · `capture "<url>" --id x [--guide] [--reference]` → `inbox/demos/` (or `inbox/guides/`) |
 | Housekeeping | `tidy [--apply] [--clear-cache] [--originals]` (`--originals`: compress original HARs in `recordings/` and `archive/` only) |
 

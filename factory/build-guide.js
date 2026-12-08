@@ -17,6 +17,9 @@
  *     --check          validate only (nothing written)
  *     --update-source  accept a changed recording or private map: re-pin the evidence (story and guide must match it)
  *
+ * prepare(dir, { check, updateSource }) is also used by the composed guide build (factory/guides/build-composed.js):
+ * it validates one Guide Reference and returns its learner data, flow and screens without writing anything when check.
+ *
  * Guide Reference folder (references/guides/<id>/): guide.html (directly playable) and _internal/: source.json,
  * story.json, guide.json, knowledge.json, product-docs.md, the content maps, evidence/ (pinned), authoring/ (brief),
  * report.md, flow.json and chapters.json (generated).
@@ -26,20 +29,20 @@ const { execFileSync } = require('child_process');
 const PACK = require('./capture/pack.js'), REACH = require('./capture/reach.js'), B = require('./build-demo.js'), { assembleDemo } = require('./player/assemble.js');
 const G = require('./intel/guide.js'), C = require('./intel/common.js');
 
-const args = {};
-for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a === '--check' || a === '--update-source') args[a.slice(2)] = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i]; }
-const die = m => { console.error('ERROR: ' + m); process.exit(1); };
-if (!args.guide) die('usage: build-guide.js --guide references/guides/<id> [--check] [--update-source]');
-const dir = path.resolve(args.guide), rel = p => path.relative(process.cwd(), p);
+const die = m => { const e = new Error(m); e.plain = true; throw e; };
+const rel = p => path.relative(process.cwd(), p);
 const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { die('cannot read ' + rel(f) + ': ' + e.message); } };
 const run = (script, a) => { try { return execFileSync(process.execPath, [path.join(__dirname, script), ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch (e) { throw new Error(((e.stdout || '') + (e.stderr || '')).toString().trim()); } };
 
-(async () => {
+// Validate one Guide Reference (steps 1–4). Returns its learner data (GD), flow, chapters and screens; prints its notices
+// unless quiet. Writes only when !check (pinned evidence after --update-source).
+async function prepare(dir, args = {}, log = console.log) {
   const ctx = G.loadSource(dir, { updateSource: args['update-source'], write: !args.check }), I = ctx.I;
-  if (ctx.notice) console.log(ctx.notice);
+  if (ctx.notice) log(ctx.notice);
   for (const f of ['story.json', 'guide.json', 'knowledge.json']) if (!fs.existsSync(path.join(I, f))) die('missing _internal/' + f + ' (author it from the brief: factory.js guide brief ' + path.basename(dir) + ', factory/intel/GUIDING.md)');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-'));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));   // also when the build stops with an error
+  try {
 
   // 1. Source screens and their pinned evidence
   const src = G.screens(ctx, path.join(tmp, 'src'), 'source');
@@ -47,12 +50,12 @@ const run = (script, a) => { try { return execFileSync(process.execPath, [path.j
   if (E.fresh || ctx.src.evidence_fingerprint !== evidence.evidence_fingerprint) {
     if (!args['update-source']) die('the guide\'s source changed (recording screens or private map): evidence ' + evidence.evidence_fingerprint + ' ≠ ' + (ctx.src.evidence_fingerprint || 'none') + '. Nothing was built. Review the change, then rebuild with --update-source and update the story and guide to the new evidence.');
     if (!args.check) G.pinEvidence(ctx, E);
-    console.log('Source updated: new evidence ' + evidence.evidence_fingerprint + ' (the story and guide must be written for it).');
+    log('Source updated: new evidence ' + evidence.evidence_fingerprint + ' (the story and guide must be written for it).');
   }
 
   // 2. Learner screens (all maps)
   const fin = G.screens(ctx, path.join(tmp, 'final'), 'final');
-  if (fin.problems.length) console.log('Content map problems:\n- ' + fin.problems.join('\n- '));
+  if (fin.problems.length) log('Content map problems:\n- ' + fin.problems.join('\n- '));
 
   // 3. Faithful layer: the unchanged reference generator validates story.json and builds the flow on the learner screens
   const intel = path.join(tmp, 'intel'), out = path.join(tmp, 'out');
@@ -77,16 +80,23 @@ const run = (script, a) => { try { return execFileSync(process.execPath, [path.j
     steps: v.learner.map(x => ({ i: x.i, kind: x.role, group: v.groupOf.has(x.s.id) ? v.groupOf.get(x.s.id) : null, learn: x.g.learn || '', click: x.click, anchor: C.bare(x.s.explain), focus: x.focus })),
   };
   const nAct = v.learner.filter(x => x.role === 'action').length, nRev = v.learner.filter(x => x.role === 'review').length;
-  console.log('Guide: ' + v.info.length + ' faithful steps → ' + v.learner.length + ' learner steps (' + nAct + ' actions, ' + nRev + ' reviews), ' + groups.length + ' group(s), ' + (v.info.length - v.learner.length) + ' transition(s) skipped; ' + story.chapters.length + ' chapters' +
+  log('Guide: ' + v.info.length + ' faithful steps → ' + v.learner.length + ' learner steps (' + nAct + ' actions, ' + nRev + ' reviews), ' + groups.length + ' group(s), ' + (v.info.length - v.learner.length) + ' transition(s) skipped; ' + story.chapters.length + ' chapters' +
     '\nCoverage: ' + v.coverage.length + ' recorded interactions covered, ' + v.inferred.length + ' inferred action(s), ' + v.choices.length + ' content choice(s) consistent, ' + v.learnWords + ' words of learning content' +
     (Object.keys(fin.hits).length ? '\nContent maps: ' + Object.entries(fin.hits).map(([k, n]) => k + ' ×' + n).join(', ') : '') + (v.warns.length ? '\nWarnings:\n- ' + v.warns.join('\n- ') : ''));
+  return { ctx, I, tmp, out, story, guide, flow, v, GD, reportText, inp: B.loadInputs(out) };
+  } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
+}
+
+async function main(args) {
+  if (!args.guide) die('usage: build-guide.js --guide references/guides/<id> [--check] [--update-source]');
+  const dir = path.resolve(args.guide);
+  const { ctx, I, tmp, out, story, guide, GD, reportText, inp } = await prepare(dir, args);
   if (args.check) { console.log('Check passed (nothing written).'); return; }
 
   // 5. guide.html: shared player + Coach (guide family only) + guide data and runtime; screens of this guide only
   fs.copyFileSync(path.join(out, '_internal', 'flow.json'), path.join(I, 'flow.json'));
   fs.copyFileSync(path.join(out, 'chapters.json'), path.join(I, 'chapters.json'));
   fs.writeFileSync(path.join(I, 'report.md'), reportText);
-  const inp = B.loadInputs(out);
   const packed = PACK.pack(Object.fromEntries(Object.entries(inp.captureData).filter(([k]) => ctx.nodes.includes(k))));
   const extraJs = '// ---- interactive guide (learner layer; internal notes and sources are not included) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, 'player', 'guide-runtime.js'), 'utf8');
@@ -102,4 +112,11 @@ const run = (script, a) => { try { return execFileSync(process.execPath, [path.j
     require('./library.js').note(path.relative(path.resolve(__dirname, '..'), dir).split(path.sep).join('/'));
   }
   console.log('Guide written: ' + rel(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB) · report: ' + rel(path.join(I, 'report.md')));
-})().catch(e => die(e.plain ? e.message : e.stack || e.message));
+}
+
+module.exports = { prepare };
+if (require.main === module) {
+  const args = {};
+  for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a === '--check' || a === '--update-source') args[a.slice(2)] = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i]; }
+  main(args).catch(e => { console.error('ERROR: ' + (e.plain ? e.message : e.stack || e.message)); process.exit(1); });
+}

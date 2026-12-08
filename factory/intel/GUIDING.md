@@ -14,7 +14,7 @@ grouping, the instructions, the explanations and a coherent, realistic sample co
 - `_internal/evidence/evidence.md`: every screen's items with capture ids (`#id`) and the click candidates of each
   transition. Read only the visits you need.
 - `factory/intel/NARRATION.md` (no invention, claims and figures; the guide voice below replaces its storytelling),
-  `factory/intel/PRODUCT-DOCS.md` (product knowledge), `factory/intel/SAMPLE-CONTENT.md` (sample content), and the
+  `factory/intel/PRODUCT-DOCS.md` (product knowledge), `factory/intel/WRITING.md` (naming and capitalization), `factory/intel/SAMPLE-CONTENT.md` (sample content), and the
   section "`content-map.json`" of `factory/customer/CUSTOMER-DEMO.md` (the map format).
 - The **recording world** (the recording's `_internal/catalog/content-map.json`, shown in the brief with the business
   content on this guide's screens): the shared sample values of every guide from this recording.
@@ -70,6 +70,13 @@ needs. The evidence stays the source of truth for screens, elements and interact
   page navigation or unrelated objectives. Most routine single actions stay ungrouped.
 
 ## 4. Writing (guide voice)
+- **Naming and capitalization follow `factory/intel/WRITING.md`:**
+  - the task title (`story.json` `title`) and chapter titles are in Title Case ("Create a Glossary Domain", "Assign a Data Owner");
+  - step and group titles, instructions and learning content are in sentence case;
+  - product names, acronyms and native UI labels keep their official capitalization;
+  - task and chapter titles don't repeat the product name.
+
+  `guide build --check` warns about deviations.
 - `title` (story.json) = the tooltip headline: imperative, ≤ 42 characters ("Choose the security level").
 - `narration` (story.json) = the **instruction**: one or two short sentences, what to do and where, the control in
   **bold** and the value in **bold** after type/enter/add/select ("In **Reference ID**, type **BT-HR-017**.").
