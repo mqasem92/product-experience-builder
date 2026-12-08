@@ -304,8 +304,8 @@ The official documentation is prepared by a **separate Knowledge Base (KB) proje
   numpy and pypdfium2.
 - Approving the `informatica-docs` MCP server once per user in Claude Code.
 - About 210 MB in `tools/informatica-kb/`, including its Python environment.
-- After that, everything runs offline. The engine has been tested on macOS arm64. Its `uv.lock` contains the Windows
-  (`win_amd64`) wheels; a Windows install is part of the migration acceptance tests (docs/MIGRATION.md).
+- After that, everything runs offline. The engine has been tested on macOS arm64 and on Windows x64 (2026-12-08,
+  `win_amd64` wheels from `uv.lock`, MCP verified in the main session and in a subagent; docs/MIGRATION.md).
 - On Windows, quit Claude Code before installing a runtime bundle: its MCP server keeps the engine's files open.
 
 **Installed now:** engine 0.2.0, index generation 2 (2026-12-06), 57 guides, 7,824 pages, 9,474 passages:
@@ -613,6 +613,11 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
 
 - **Analyse once.** Evidence is fingerprinted. Unchanged recordings are not re-analysed, and a story written for other
   evidence is refused.
+  - The fingerprint is the same on macOS and Windows: `evidence_fingerprint` reads the gzip header's
+    operating-system byte as 19 (macOS). That keeps every existing pin valid.
+  - New evidence also stores `content_fingerprint`, measured on the decompressed screens, so it doesn't depend on how a
+    screen was compressed (OS, zlib version, compression level).
+  - Evidence is reused when either fingerprint matches. Any change to a screen's content changes both fingerprints.
 - **Shared rendering with a cache.** Each captured screen is opened once for all measurements. Results are stored under
   a key made of the content, the measurement code and the browser, so they never go stale. `.cache/` holds derived
   data only and can always be cleared (`tidy --clear-cache`).

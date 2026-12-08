@@ -4,7 +4,10 @@ This is a separate initiative from product development. No milestone work happen
 **Status (2026-12-08):**
 - Steps 1–2 (baseline, portability changes) and Step 3 (Git, private GitHub repository) are accepted.
 - Step 4 (data bundle) is created and verified on the Mac, awaiting your review (section "Data bundle" below).
-- Steps 5–6 (Windows install, acceptance) have not started, and each needs your go-ahead.
+- Steps 5–6 (Windows install, acceptance) were run on 2026-12-08. Tests 1–9 pass.
+  - The cross-platform fingerprint fix is implemented. 6 of 7 guide pins pass on Windows.
+  - `cdgc-create-business-term` is an isolated legacy pin, documented below.
+  - Test 10 (your visual review) is open. See "Windows results" below.
 
 ## Git and GitHub (Step 3, 2026-12-08)
 - Private repository: https://github.com/mqasem92/infa-demo-factory, branch `main`; initial commit `62fbb88`, 128 files.
@@ -158,6 +161,74 @@ per original recording. Use a private medium (an encrypted external drive, or a 
 8. The Studio "Export edits", followed by `inbox`, is picked up from Downloads.
 9. Skills: `/demo-library` "what demos do we have".
 10. **Your visual review** of one Reference Demo, one customer demo and one guide, offline on Windows.
+
+## Windows results (Steps 5–6, 2026-12-08)
+**Setup:** Windows 11, `C:\dev\demo-factory-next` (clone at `5988aa2`). Installed: Node 24.23.0 · npm 11.21.3 · Playwright 1.65.1 with
+Chromium revision 1255 · uv 0.13.13 · engine Python 3.12.16 (`uv sync --frozen`) · Git 2.56.1 (`core.autocrlf false`,
+`core.longpaths true`) · Claude Code 2.1.334.
+- Archive SHA-256 matches. It was extracted with `System32\tar.exe`. The 9 memory files were copied into the project
+  memory folder and are byte-identical. `claude-memory/`, `migration-manifest.sha256` and `RESTORE-WINDOWS.txt` are kept;
+  delete them when you wish.
+- Optional tools: `rg` and `gh` were already present.
+  - Installed with winget: `fd` 10.5.2, `sd` 1.0.0, `ast-grep` 0.51.3, `jq` 1.8.2 and `bat` 0.26.1. They are on the user
+    PATH and available in new shells.
+  - Git Bash includes an xpdf `pdftotext` 4.06, which the PDF extraction finds first.
+- A second clone at the same commit, `C:\dev\infa-demo-factory` (with `node_modules`), was left untouched.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Manifest | **Pass:** 7,730 of 7,730 identical. Re-verified after all tests: unchanged. |
+| 2 | `status`, `library --brief` | **Pass:** identical to the baseline (8 recordings, 6 references, 7 customer demos, 7 guides, fresh catalogs, empty inbox). |
+| 3 | `knowledge`, MCP | **Pass:** generation 2, 57 documents, verified. `search_docs` works in the main session and in a subagent. |
+| 4 | Pins | Customer: **pass**. 6 pass, and Al Rajhi `executive-trusted-financing-data` stops on its known stale pin. Guides: 7 of 7 failed before the fix. After the fix, **6 of 7 pass**, and `cdgc-create-business-term` is a legacy pin (see below). `library meta --check`: current. |
+| 5 | `check` on 3 items | **Pass:** no issues for `mdm-c360-foundation`, `stc/executive-trusted-data` or the guide `cdgc-create-domain`. |
+| 6 | ZIP import (`tar.exe`) | **Pass:** `ref-advanced-34step` was imported into a temporary folder: 34 steps, `flow.json` identical to the existing import, and repeat runs identical. Some assets and capture hashes differ from the 2026-12-04 import, which was made by an earlier importer. |
+| 7 | PDF, DOCX | **Pass:** PDF through `pdftotext` and through the pypdfium2 fallback. DOCX through `tar` + XML. |
+| 8 | Studio export → `inbox` | **Pass:** a headless Studio "Export edits" worked. A copy with an older revision in `%USERPROFILE%\Downloads` was found and correctly left unapplied. Nothing changed. The install-and-rebuild path was not exercised. |
+| 9 | `/demo-library` | **Pass:** the request is answered from `status`. |
+| 10 | Visual review | **Open (yours).** |
+
+**Cross-platform evidence fingerprint (root cause and fix, 2026-12-08)**
+- **Root cause:** `factory/intel/extract.js` fingerprinted the screen previews by their gzip-compressed bytes.
+  - Node's gzip header stores the operating system (19 on macOS, 10 on Windows).
+  - Windows rebuilds the derived guide screens, because `.cache/guide-screens` is not migrated. So identical content got
+    a different fingerprint.
+  - More generally, compressed bytes are not reproducible across machines: Mac-made previews at the default gzip level
+    can't be reproduced byte-for-byte on Windows.
+- **Fix (`extract.js`):**
+  1. `evidence_fingerprint` hashes each preview with its gzip OS byte set to 19.
+     - All 1,249 existing previews already carry 19, so every existing fingerprint and pin is unchanged.
+  2. New evidence also stores `content_fingerprint`, measured on the decompressed screens.
+     - Evidence is reused when either fingerprint matches. Its stored `evidence_fingerprint` stays the value that pins refer to.
+     - Evidence without `content_fingerprint`, which is every existing pin, still requires the exact legacy match. No pin
+       is accepted silently.
+- **Tests:** 9 focused tests pass.
+  - The canonical form leaves all 1,249 previews unchanged.
+  - With the Windows OS byte, both fingerprints are identical.
+  - Recompressed at another level, the content fingerprint is the same and the evidence is reused.
+  - One changed character changes both fingerprints and triggers re-extraction.
+  - Legacy evidence is not reused for different compressed bytes.
+- **Regression:** 6 of 7 guide checks pass. The customer checks match the baseline, and the manifest still verifies.
+- **Rendering differences, reported:** a fresh Windows extraction differs from the macOS evidence by about 1 px in element
+  geometry (fonts), which also shifts some item order. The pinned evidence is reused whenever the fingerprint matches.
+
+**Isolated legacy issue: `cdgc-create-business-term`**
+- Its pin (`cb043ced…`, 2026-12-07 11:49, the oldest guide pin) can't be reproduced from the current code on Windows,
+  even with the canonical OS byte.
+- Facts:
+  - Its inputs (recording, private and content maps) are byte-identical, and its 30 learner screens derived now are
+    identical to the screens in the Mac-built `guide.html`.
+  - The step sequence and screen list match.
+  - Simple derivation variants (maps, `data-*` step) don't reproduce the pin.
+- Likely cause (not proven): the Mac check passed from cached screens compressed under earlier conditions. That fits the
+  compressed-bytes defect above.
+- The guide and its pins are unchanged, and validation is not bypassed. A safe migration would need proof that its source
+  screens are identical, and only the final screens are proven.
+- To resolve, either:
+  1. on the Mac: run `tidy --clear-cache`, then `guide build cdgc-create-business-term --check`. If it also fails there,
+     the pin was cache-dependent on both systems; or
+  2. re-pin it deliberately with `guide build cdgc-create-business-term --update-source` after your review. Its story and
+     guide then reference the new evidence.
 
 ## Continuity
 - The milestones and pending items stay exactly as in [CURRENT-STATE.md](CURRENT-STATE.md):

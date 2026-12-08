@@ -41,6 +41,16 @@ const die = m => { console.error('ERROR:', m); process.exit(1); };
 if (main && (!args.input || !args.output)) die('usage: extract.js --input <reference-dir> --output <dir> [--blind]');
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+// A capture preview embeds its screen as gzip (const DATA = "<base64>"). The gzip header records the operating system
+// that compressed it (macOS 19, Windows 10, Linux 3), so the same screen differs by one byte per platform. Fingerprints
+// read that byte as 19, the value in every pinned preview (macOS-made), so existing pins stay valid and the fingerprint is
+// the same on every OS. Every other byte, including all content, still counts. (16 base64 chars = the first 12 bytes.)
+const GZIP_OS = 19;
+const canonicalPreview = t => t.replace(/const DATA = "([A-Za-z0-9+/]{16})/, (m, h) => {
+  const b = Buffer.from(h, 'base64');
+  if (b[0] !== 0x1f || b[1] !== 0x8b || b[9] === GZIP_OS) return m;
+  b[9] = GZIP_OS; return 'const DATA = "' + b.toString('base64');
+});
 const maskPII = s => String(s).replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]');
 const urlKey = u => { try { const x = new URL(u); return x.pathname.replace(/\/+$/, '') + x.search; } catch { return null; } };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -219,7 +229,7 @@ function inventory(recordedIds) {
 
 // the page scan with the shared reach model inlined (its source is part of the render cache key)
 const inventoryScan = new Function('return (' + inventory.toString().replace('__REACH_KIT__', '(' + REACH.reachKit.toString() + ')()') + ')')();
-module.exports = { inventory: inventoryScan, recordedIds };
+module.exports = { inventory: inventoryScan, recordedIds, canonicalPreview };
 
 if (main) (async () => {
   const dir = path.resolve(args.input), out = path.resolve(args.output);
@@ -249,11 +259,19 @@ if (main) (async () => {
 
   const recorded = runs.map((r, k) => ({ run: k, node_key: r.node_key, recorded_steps: r.steps.length }));
   // Analyse once: unchanged captures, recorded sequence, mode and extractor → reuse the evidence
-  const fileHashes = screens.map(node => sha(fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8')));
-  const fingerprint = sha(JSON.stringify({ v: EXTRACTOR_VERSION, blind: !!args.blind, recorded, fileHashes, ctx: sourceContext })).slice(0, 32);
+  const pages = screens.map(node => fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8'));
+  const id = hashes => sha(JSON.stringify({ v: EXTRACTOR_VERSION, blind: !!args.blind, recorded, fileHashes: hashes, ctx: sourceContext })).slice(0, 32);
+  // evidence_fingerprint (kept as before; pins refer to it): the preview files with the gzip OS byte canonical
+  const fingerprint = id(pages.map(p => sha(canonicalPreview(p))));
+  // content_fingerprint: the same identity measured on each page with its screen decompressed, so it does not depend on
+  // how the screen was compressed (operating system, zlib version, level). Stored with new evidence and used when present.
+  const contentFingerprint = id(pages.map(p => sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(zlib.gunzipSync(Buffer.from(d, 'base64')).toString('utf8'))))));
   const prevFile = path.join(out, 'evidence.json');
   if (!args.force && fs.existsSync(prevFile)) {
-    try { if (JSON.parse(fs.readFileSync(prevFile, 'utf8')).evidence_fingerprint === fingerprint) { console.log('Evidence up to date (' + fingerprint + '); nothing to analyse. Use --force to re-extract.'); return; } } catch {}
+    try {
+      const prev = JSON.parse(fs.readFileSync(prevFile, 'utf8'));
+      if (prev.evidence_fingerprint === fingerprint || (prev.content_fingerprint && prev.content_fingerprint === contentFingerprint)) { console.log('Evidence up to date (' + prev.evidence_fingerprint + '); nothing to analyse. Use --force to re-extract.'); return; }
+    } catch {}
   }
   // one page load per screen, cached by content (factory/capture/render.js): unchanged screens are not rendered again
   const stats = {};
@@ -318,7 +336,7 @@ if (main) (async () => {
   const evidence = {
     schema_name: 'reference-evidence', schema_version: '1', extractor_version: EXTRACTOR_VERSION,
     reference: path.basename(dir), source_flow_id: flow.id, source_fingerprint: flow.source_fingerprint || null,
-    evidence_fingerprint: fingerprint, mode: args.blind ? 'blind' : 'with-source-context', created_at: new Date().toISOString(),
+    evidence_fingerprint: fingerprint, content_fingerprint: contentFingerprint, mode: args.blind ? 'blind' : 'with-source-context', created_at: new Date().toISOString(),
     recorded_sequence: recorded,
     screens: screens.map(n => ({ ...screenInfo[n], items: inv[n].items.map(i => ({ ...i, label: maskPII(i.label), detail: i.detail ? maskPII(i.detail) : undefined })) })),
     transitions, source_context: sourceContext,

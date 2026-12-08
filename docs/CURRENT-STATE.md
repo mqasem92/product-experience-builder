@@ -76,7 +76,15 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
     - `~/claude/demo-factory-migration/demo-factory-data.tar.gz` (8.95 GB; 7,730 files, 16.0 GB; SHA-256 manifest and archive checksum).
     - The extraction check found every file byte-identical. It was not uploaded, and nothing was deleted or regenerated.
     - `tools/migration/manifest.js create|verify` (cross-platform) and the restore steps are in docs/MIGRATION.md.
-  - Not started: the Windows install and the acceptance tests (each needs your go-ahead).
+  - **Steps 5–6 (Windows install and acceptance), 2026-12-08:** primary workspace `C:\dev\demo-factory-next`. The bundle was
+    restored and verified (7,730 of 7,730 identical, also after the tests), the dependencies and MCP are installed, and the memory is restored.
+    - Tests 1–9 pass, and the customer pins pass, with the Al Rajhi stop as known.
+    - **Cross-platform evidence fingerprint fixed** (`intel/extract.js`): canonical gzip OS byte plus a stored
+      `content_fingerprint`. Existing pins are unchanged, and 6 of 7 guide pins now pass on Windows.
+    - **Isolated legacy pin:** `cdgc-create-business-term`, unchanged and not bypassed. Resolve it on the Mac or re-pin it
+      after your review.
+    - Preferred CLI tools installed with winget.
+    - **Test 10 (your visual review) is open.** Details: docs/MIGRATION.md "Windows results".
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
   advanced guide features.
