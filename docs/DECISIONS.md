@@ -64,6 +64,19 @@ This is the reference implementation pattern; the new renderer must be written c
 
 ## Interactive Guide presentation design — 2026-12-07
 
+### D-G2: Coach template redesign (C2.2, accepted 2026-12-08)
+**Decision:** one unified Coach for single-task and composed guides, from the approved design playground (review only,
+removed after acceptance; the production template `factory/themes/coach/` is now the reference): full-page opening, task transitions and completion; a narrow learning panel on the left
+and the live screen on the right; a header with the current task, the active task's chapters and one compact progress;
+a Contents drawer for the whole hierarchy; a "Before you start" dialog; the learning panel of the user's reference
+screenshots (title, segmented action progress, one "Do this now" / "Check on the screen" card, "Also in this step", one
+Learning Insights flow with tips as a quiet callout); one highlight per instruction (the control), neutral chips for typed
+values; accents with computed contrast, Light/Dark/System; focus zoom, hide/show panel, fullscreen, keyboard, restart.
+**Supersedes in D-G1:** the layout (panel side and chapter tabs), the viewport controls (no resizable panel, compact panel
+or focus mode; hide/show panel instead), the learning panel and the copy-value buttons. The cursor and guidance of D-G1 stay.
+**Why:** the user reviewed the playground over several rounds and approved the final design; the learning panel follows
+the user's reference screenshots.
+
 ### D-G1: Approved guide presentation (design exploration closed)
 **Decision:**
 - **Layout:** Coach is the guide layout. The captured screen sits beside a dedicated learning panel, with horizontal chapter tabs that adapt automatically: full names, then compact, then horizontal scroll.

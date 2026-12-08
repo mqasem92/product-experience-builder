@@ -1,7 +1,8 @@
-<div id="app" class="coach">
-  <header id="bar"></header>
-  <div id="body">
-    <main id="main"><div id="fstrip"></div>{{STAGE}}</main>
-    <aside id="panel"></aside>
-  </div>
+<div id="app" class="coach" data-panel="on">
+  <header class="hd" id="hd"></header>
+  <main class="body" id="body">
+    <div class="sv" id="sv"><aside class="lp" aria-label="Learning panel"><div class="scroll" id="lp-scroll"></div><div class="nav" id="nav"></div></aside><section class="pv" id="pv" aria-label="Product screen"></section></div>
+    <div class="hero" id="hero" hidden></div>
+    {{STAGE}}
+  </main>
 </div>

@@ -89,7 +89,10 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
       the Riyadh plan was revised (sign-in included).
     - The 7 Guide References show Title Case warnings for their task and chapter titles. Correcting them (guide refine)
       is your decision.
-  - **C2.2 (Coach template redesign): design playground in progress.** The production Coach is unchanged until you approve the design.
+  - **C2.2 (Coach template redesign): accepted 2026-12-08.** The approved design is the production Coach
+    (`factory/themes/coach/`; runtime unchanged; docs/DECISIONS.md D-G2). Rebuilt with it:
+    `references/guides/cdgc-create-policy/guide.html` and `outputs/guides/general/glossary-domain-and-governance-policy/guide.html`.
+    Other guides adopt it when rebuilt (`guide build <id>`, `guide compose build <folder>`). The design playground was removed.
   - **Not started:** C3 Contextualization, Personalization & Educational Enrichment, C4 quality and integration, and G4.
     G3.1b stays deferred.
   - Guides are an independent path: no dependency on the customer demo workflow.

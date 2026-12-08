@@ -1,7 +1,7 @@
 # Guide Composition & Personalization plan (C1–C4)
 
-Approved 2026-12-08, with the user's refinements. Each phase is accepted before the next starts. **C1, C2 and C2.1 accepted 2026-12-08. C2.2 (Coach template redesign) in design review: a
-playground first, production only after approval. C3, C4 and G4 have not started.**
+Approved 2026-12-08, with the user's refinements. Each phase is accepted before the next starts. **C1, C2 and C2.1 accepted 2026-12-08. C2.2 (Coach template redesign) accepted
+2026-12-08. C3, C4 and G4 have not started.**
 
 ## Goal
 Users request a standalone interactive guide in natural language, built from one or several existing Guide References.

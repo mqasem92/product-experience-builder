@@ -581,17 +581,38 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
       part. When the target is not visible, the cursor steps away instead of being clamped to the edge;
     - prepared, crossfaded screen changes, and smooth same-screen scrolling;
     - transitions skipped;
-    - grouped actions with numbered states;
     - click-to-advance, with a wrong click re-guiding;
-    - adaptive chapter tabs;
-    - Light, Dark or System appearance with automatic accent contrast (`?mode=`, `?accent=`, default from `guide.json`);
-    - panel resize, compact panel, focus mode and focus zoom (keys ← → Enter, Z, C, F);
-    - the learning panel has two stable areas: the action area (title, instruction, grouped actions) and the
-      **Learning insights** card below it, at the same place on every step and scrolling on its own. A group's
-      context (`groups[].learn`) stays across its actions. Learner markdown supports `### Heading` sections, `- `
-      lists, bold and one Tip;
-    - the completion screen shows a short lead, "What you achieved" (`task.achieved`) and actionable next steps,
-      over a subtle veil like the introduction. The review steps before it stay unveiled.
+    - prepared screens and keys ← → Enter Space PageUp PageDown.
+  - The Coach template (`shell.html`, `theme.css`, `theme.js`; approved C2.2 design, docs/DECISIONS.md D-G2) is one unified
+    presentation for single-task Guide References and composed guides (a single-task guide is one task):
+    - **Header:** the current task (number and title; the guide title on full-page moments and in single-task guides),
+      the chapter navigation of the active task (full titles when they fit, otherwise numbers plus the current title),
+      one compact progress ring with the only step counter, and the controls: focus zoom, hide/show panel, fullscreen,
+      appearance, more (restart, keyboard shortcuts).
+    - **Step view:** a narrow learning panel on the left and the live captured screen on the right, in its captured
+      aspect ratio. Hiding the panel (H) enlarges the screen and shows a floating instruction bar with Back and Next.
+    - **Learning panel:** the step title; for grouped actions a segmented progress and "Action n of m"; one card with
+      "Do this now" (or a neutral "Check on the screen" for review steps), the action title and the instruction; a small
+      "or →" hint; "Also in this step" (completed and upcoming actions, neutral markers, no strikethrough); one
+      **Learning Insights** flow (paragraphs, bold subheadings such as Understanding options, Best practices and
+      Important considerations, bullet lists, options as term and description, tips as a quiet callout with an icon).
+      Instructions highlight only the control to click or check; typed example values are a neutral chip; other labels
+      are plain text. A group's context (`groups[].learn`) stays across its actions. Content is shown only when present.
+    - **Full-page moments:** the opening (title, lead, "About n min · n tasks · n steps", Start learning, a "Before you
+      start" dialog without layout shift, the learning path capped at 5 items with the rest in Contents, and the live
+      first screen in a tilted preview with a cursor gliding to the first target); a transition card before every later
+      task of a composed guide (task progress, what the previous task achieved, the next task's purpose and chapters);
+      the completion (what was achieved per task, tiles for more than 4 tasks, next steps, restart).
+    - **Contents drawer** (C or the header): tasks, chapters and the current chapter's steps, progress, expand all, a
+      filter from 6 tasks, restart; scalable to 20+ tasks.
+    - **Appearance:** Light, Dark or System; six preset accents or a custom colour, with computed contrast for text,
+      filled controls and indicators. Order: `guide.json` default, then the learner's last choice (remembered in the
+      browser), then the URL (`?mode=`, `?accent=`).
+    - **Keys:** ← → Enter (runtime), C contents, Z focus zoom, H panel, F fullscreen, R restart, ? shortcuts, Escape closes.
+    - Viewport-safe tooltips; no resizable panel, compact mode or copy buttons (removed by the C2.2 design).
+    - The player keeps the live stage in its own layer over `#stage-slot`, so popovers, the drawer, the dialog and the
+      floating bar live in a top layer (`#co-top`). On the opening and task cards the slot lies over the preview
+      placeholder and the stage is tilted with CSS; on narrow windows (≤ 960 px) the preview is hidden.
 
 ### 5.9a Guide composition (C1 request, selection and coverage: accepted 2026-12-08; C2 composed build and C2.1 guide intelligence: accepted 2026-12-08)
 Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).

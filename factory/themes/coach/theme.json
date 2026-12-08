@@ -1,1 +1,1 @@
-{ "family": "guide", "name": "Coach", "note": "Guide Template: the captured screen on the left, a learning panel on the right, chapter tabs in the header (docs/DECISIONS.md D-G1)." }
+{ "family": "guide", "name": "Coach", "note": "Guide Template: unified Coach for single-task and composed guides; learning panel on the left, the live captured screen on the right, full-page opening, transitions and completion (docs/DECISIONS.md D-G2)." }
