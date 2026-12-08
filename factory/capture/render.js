@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DIR = path.join(ROOT, '.cache', 'render');
 const RENDER_VERSION = '1';   // page preparation below (load, unnest, settle time)
 const SETTLE_MS = 250;
-const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const MEMO = require('../memo.js'), sha = MEMO.sha;
 
 function loadPlaywright() {
   // the project's pinned devDependency (package.json, npm ci), else an npx cache: ~/.npm/_npx (macOS), %LOCALAPPDATA%\npm-cache\_npx (Windows)
@@ -31,11 +31,20 @@ function loadPlaywright() {
 }
 
 const PREP = sha(RENDER_VERSION + SETTLE_MS + NESTING.unnest.toString() + (process.env.CHROME || 'playwright-default'));
-const keyOf = (html, vp, fn, arg) => sha(PREP + '|' + vp.width + 'x' + vp.height + '|' + sha(fn.toString()) + '|' + JSON.stringify(arg === undefined ? null : arg) + '|' + sha(html));
+const keyOf = (hh, vp, fn, arg) => sha(PREP + '|' + vp.width + 'x' + vp.height + '|' + sha(fn.toString()) + '|' + JSON.stringify(arg === undefined ? null : arg) + '|' + hh);
+// A job may name its content (id: e.g. the hash of a screen file) and give html as a function: the hash of the HTML is then
+// remembered per id (a pure function of the file), so a cache hit neither decompresses nor hashes the screen (W1 E3).
+const htmlOf = j => typeof j.html === 'function' ? (j.htmlNow = j.htmlNow || j.html()) : j.html;
+function contentHash(j) {
+  if (!j.id) return sha(htmlOf(j));
+  let h = MEMO.get('content-sha', j.id);
+  if (!h) { h = sha(htmlOf(j)); MEMO.put('content-sha', j.id, h); }
+  return h;
+}
 const read = k => { try { return JSON.parse(fs.readFileSync(path.join(DIR, k.slice(0, 2), k + '.json'), 'utf8')); } catch { return undefined; } };
 const write = (k, v) => { const d = path.join(DIR, k.slice(0, 2)); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, k + '.json'), JSON.stringify(v)); };
 
-// jobs: [{ html, viewport, scans: { name: [fn, arg?] } }] → [{ name: result }] (same order)
+// jobs: [{ html | html: () => string, id?, viewport, scans: { name: [fn, arg?] } }] → [{ name: result }] (same order)
 // opts.progress: write a dot per rendered page; opts.stats: { rendered, cached } counters (added to)
 async function render(jobs, opts = {}) {
   const stats = opts.stats || {};
@@ -43,12 +52,12 @@ async function render(jobs, opts = {}) {
   const out = jobs.map(() => ({}));
   const todo = [];
   jobs.forEach((j, i) => {
-    const vp = j.viewport || { width: 1728, height: 929 }, missing = [];
+    const vp = j.viewport || { width: 1728, height: 929 }, missing = [], hh = contentHash(j);
     for (const [name, [fn, arg]] of Object.entries(j.scans)) {
-      const k = keyOf(j.html, vp, fn, arg), v = read(k);
+      const k = keyOf(hh, vp, fn, arg), v = read(k);
       if (v !== undefined) { out[i][name] = v; stats.cached++; } else missing.push({ name, fn, arg, k });
     }
-    if (missing.length) todo.push({ i, html: j.html, vp, missing });
+    if (missing.length) todo.push({ i, html: htmlOf(j), vp, missing });
   });
   M.count('render.cached', out.reduce((s, o) => s + Object.keys(o).length, 0));
   if (!todo.length) return out;

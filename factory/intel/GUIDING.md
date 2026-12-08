@@ -235,6 +235,10 @@ transitions, inferred actions, content choices (recorded → chosen, why), open 
 until `guide refine <id> --apply` builds and validates a temporary copy (iterate first with `--apply --check`: it validates
 and shows the warnings without promoting anything); only then is the previous revision archived in
 `_internal/history/` and the new one promoted. A failure changes nothing: fix the work files and apply again.
+- Start with `_internal/refine/request.md`: it indexes every step and, when the request named steps (`--steps`), gives their
+  current story and guide entries, their warnings and the evidence command for their visits (`factory.js evidence <id>
+  --visits a-b`). Read only the evidence and the sections of this standard the change needs (typically 5a, the voice rules
+  and the section of the field you change); the full evidence.md and the other references are not needed for a local edit.
 - Change only what the request asks for. Keep ids, step order, groups and targets stable unless the request needs them to change.
 - Apply sections 5a and the voice rules to every changed text. A request that asks for something the evidence or the product
   does not support is answered, not forced into the guide.

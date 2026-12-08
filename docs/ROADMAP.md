@@ -230,18 +230,29 @@ the Engine is stable. Improve reusable intelligence rather than correcting indiv
 refinement to manual Studio editing. Guide Studio (G4) is deferred indefinitely; the existing Demo Studio is kept but not
 prioritized. No workstream starts without the user's go-ahead.
 
-### W1 Development & Validation Efficiency (plan E1–E4 approved 2026-12-08; Round 1 = E1 + E2 implemented, awaiting review)
-- **Round 1 (E1 + E2, implemented 2026-12-08):** telemetry (`factory.js metrics`), validation tiers, settle signals
+### W1 Development & Validation Efficiency (complete: Round 1 and Round 2 accepted 2026-12-08)
+- **Round 1 (E1 + E2, accepted 2026-12-08):** telemetry (`factory.js metrics`), validation tiers, settle signals
   (timeouts fail), one parallel browser suite in `factory.js check` (Coach checks in `factory/themes/coach/check.js`),
   data-level raw-bold check in the guide build, development standards (PRINCIPLES 8). Measurements:
   docs/VALIDATION-BASELINE.md "W1 Round 1 results".
-- **E3 (not started):** component fingerprints and trusted stamps (`check --auto` by change scope; composed build/pack
-  trust a reference whose revision and validator-engine fingerprint match; text-only `compose build --check`).
-  **New input from the Round 1 telemetry:** a cached `guide build --check` takes 1.7–51 s (not ≈ 3 s): the time is in
-  evidence, signals and validate (JavaScript work over the screens), not in rendering. Memoizing these per evidence
-  fingerprint and code version is the largest remaining development-time saving.
-- **E4 (not started):** targeted guide refinement brief, per-visit evidence, separate authoring and refinement reading
-  lists, one short standard subagent prompt; measured on the next real task with `metrics note`.
+- **E3 (accepted 2026-12-08):** content-addressed memo with the engine fingerprint (`factory/memo.js`), trusted
+  validation stamps (guide build, refinement, composed build), evidence/signals/screen memo, incremental browser
+  `check` (`--force`), `npm test`. Instead of a separate `check --auto`, unchanged targets are simply reused.
+- **E4 (accepted 2026-12-08):** `factory-author` agent, `factory.js evidence --visits/--find`, `guide refine --steps`
+  brief, refinement reading list in GUIDING.md, automatic subagent usage (SubagentStop hook). Token savings: measured on
+  the next real authoring task. Measurements: docs/VALIDATION-BASELINE.md "W1 Round 2 results".
+- **Pending verification:** actual AI token savings, from the SubagentStop hook data on the next real authoring task
+  (C3); no regeneration for benchmarking.
+- **Deferred (limitations and optimization opportunities; each needs the user's decision):**
+  - **Cache storage:** `.cache/` (render cache, memo) grows; old entries stay after a code change until `tidy
+    --clear-cache` (6.2 GB measured, mostly render results). Possible: age- or size-based pruning.
+  - **Demo Reference caching:** trusted stamps cover the guide path and the browser check; `reference --generate` and
+    customer builds are not stamped (customer builds keep their M08 caching).
+  - **Main-session token tracking:** only subagent usage is recorded; the main session's tokens are visible in Claude
+    Code's `/usage` and `/context` only.
+  - Cold runs after any Factory code change are as slow as before (the engine fingerprint invalidates everything by
+    design); a per-component fingerprint could keep unrelated results valid.
+  - Compose pack timing not measured after Round 2.
 - **Backlog (R9, not scheduled; each needs the user's decision):** deterministic prefill of the mechanical guide.json
   fields; shared product knowledge across references of a recording or product; parallel cold rendering.
 - **Objective:** shorter, cheaper development iterations with the same confidence at milestone acceptance.

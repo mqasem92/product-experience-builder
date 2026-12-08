@@ -7,5 +7,20 @@
       "mcp__informatica-docs__list_documents"
     ]
   },
-  "enabledMcpjsonServers": ["informatica-docs"]
+  "enabledMcpjsonServers": [
+    "informatica-docs"
+  ],
+  "hooks": {
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/factory/metrics.js\" hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
 }

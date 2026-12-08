@@ -427,6 +427,12 @@ composition text) needs only the build check, which uses no browser; a player, r
 representative guides and demos; milestone acceptance runs the full set and then asks for your visual review (Solution
 Guide 8a). Checks are never weakened to save time.
 
+**Repeated checks are fast (incremental validation).** Nothing that is unchanged is checked twice: `check` reports a demo
+or guide whose built page, browser and Factory code are unchanged since it passed as "result reused" in under a second
+(say "check it again from scratch", or add `--force`, to walk it anyway); a guide `--check`, build, refinement apply or
+composed build reuses the evidence and, when nothing changed, the whole validation ("Validation reused"). Any edit or
+Factory code change validates again automatically; failures are never reused (Solution Guide 7).
+
 **Review and next**
 - Fix the reported issues. Older demos and guides often only need a rebuild to adopt player fixes (an older build is
   checked with the earlier fixed waits, so it takes longer; the output says so).
@@ -639,16 +645,18 @@ refine <demo> --apply                    apply the AI's refinement as a new edit
 library [--brief] [--demos|--guides] ["words"]  Reference Library: validated Demo and Guide References, searchable (state, revision, products, capabilities)
 library meta [--apply|--check] · library uses <path> · library --superseded   library metadata (AI) · what depends on a recording or reference
 guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-both|--replace <id>   automatic guides: status of each task · durable decisions
-guide refine <id> --request "…" | --apply | --discard   safe guide refinement (history; a failed refinement changes nothing)
+guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe guide refinement (history; a failed refinement changes nothing; --steps: targeted brief)
 customer library [--brief | --only a,b]  references available for customer demos (shortlist / chosen entries)
 customer pack <outputs/demos/c/d>        pin the approved reference(s), prepare the AI pack (needs selection)
 customer build <outputs/demos/c/d> [--check]   validate, personalize, build (--check: rules only, < 1 s)
 look <appearance-file> <demo>            apply a look
 rebuild <name|all>                       rebuild from saved edits (no AI)
-check <name|path> … [--size WxH] [--focus] [--jobs N]   technical check of built demos (and Studio), Guide References
+check <name|path> … [--size WxH] [--focus] [--jobs N] [--force]   technical check of built demos (and Studio), Guide References
                                          and composed guides; one suite per target, targets in parallel (read-only)
 metrics [--since YYYY-MM-DD] [--last N]  run telemetry: time per command, repeated checks, cache reuse, AI usage
-metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a subagent's usage (done by Claude)
+metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a subagent's usage by hand (only without the automatic hook)
+evidence <guide id|reference> [--visits a-b] [--find "words"]   the evidence of some visits only (used by Claude's authoring agents)
+npm test                                 Factory engine tests (cache invalidation; < 1 s, no browser)
 capture login                            Capture Assistant: log in to Navattic in a normal browser window
 capture "<url>" --id <name> [--guide] [--reference]  authorized Navattic flow → validated inbox/demos/<name>.har (--guide: inbox/guides/) (+ import, evidence)
 knowledge                                install / update product documentation from knowledge-updates/; else status

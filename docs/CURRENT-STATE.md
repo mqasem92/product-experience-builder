@@ -4,18 +4,27 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 (architecture and capabilities). History: docs/ROADMAP.md. Migration: docs/MIGRATION.md. Updated 2026-12-08.
 
 ## Session handover (2026-12-08)
-- **Where we are:** Guide Composition C1–C2.3 accepted. **W1 Development & Validation Efficiency: plan E1–E4 approved
-  (2026-12-08); Round 1 (E1 + E2) implemented, awaiting your review** (results: docs/VALIDATION-BASELINE.md "W1 Round 1
-  results"). E3 (incremental validation, trusted stamps) and E4 (AI efficiency) are not started; R9 stays in the backlog. Latest commit: see `git log -1` on `main` (C2.3 acceptance commit, pushed to
+- **Where we are:** Guide Composition C1–C2.3 accepted. **W1 Development & Validation Efficiency complete (accepted
+  2026-12-08):** Round 1 (E1 + E2: telemetry, validation tiers, settle signals, one parallel browser suite) and Round 2
+  (E3 + E4: incremental validation with trusted stamps, selective evidence, targeted refinement briefs, the shared
+  `factory-author` agent, automatic subagent usage). Measured: a guide `--check` with nothing changed 64 → 5.7 s, a
+  content edit 65 → 8.9 s, a composed `--check` 77 → 4.6 s, an unchanged browser check 32–179 s → under 1 s, browser
+  validation of the C2.3 outputs 10.9 min → 2.7 min, author evidence for 4 visits 210 → 29 KB (docs/VALIDATION-BASELINE.md).
+  **Pending verification:** the actual AI token savings, measured from the SubagentStop hook data during the next real
+  authoring task (no regeneration for benchmarking). Latest commit: see `git log -1` on `main` (pushed to
   https://github.com/mqasem92/infa-demo-factory).
 - **Strategic direction (DECISIONS.md D-S1):** every recording, reference, demo and guide in this workspace is a
   development test asset. Build a reliable, intelligent, efficient, portable Factory Engine first (clean installation
   without recordings, references or outputs); the production library comes later, across several products. Improve
   reusable intelligence instead of correcting outputs; natural-language refinement over Studio editing. Guide Studio
   deferred indefinitely; Demo Studio kept, not prioritized.
-- **Next:** your review of W1 Round 1, then E3 and E4 (docs/ROADMAP.md W1). Then, by the user's choice: W2 guides (C3, C4, G3.1b), W3
+- **Next milestone: C3 — Guide Contextualization & Personalization** (docs/ROADMAP.md W2, docs/GUIDE-COMPOSITION-PLAN.md);
+  start with an assessment, no implementation before approval. Its first authoring task is the first real measurement
+  of W1's AI token savings (`factory.js metrics`). Later, by the user's choice: C4, G3.1b, W3
   architecture inventory and capability catalog, W4 Presales Demo reassessment (fresh recordings from the user; no
   deletion before a reviewed dependency audit), W5 Knowledge Engine, W6 storage and portability.
+- **W1 limitations and deferred optimizations:** ROADMAP W1 "Deferred" (cache storage growth, Demo Reference
+  stamps, main-session token tracking, R9).
 - **Deferred observations and gaps:** ROADMAP W2 (alias screen-state fidelity, scope-aware outcomes, validation gaps,
   technical limitations). None blocks the accepted milestones.
 - **Start a new session by reading:** this file, then docs/ROADMAP.md (workstreams), docs/DECISIONS.md (D-S1, D-G4,
@@ -122,13 +131,20 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
   - **Not started:** C3 contextualization and personalization, C4 lifecycle, refinement, quality and integration.
     G3.1b pending; G4 Guide Studio deferred indefinitely (D-S1).
   - Guides are an independent path: no dependency on the customer demo workflow.
-- **W1 Round 1, E1 + E2 (2026-12-08, awaiting your review):** run telemetry (`factory/metrics.js`, `factory.js metrics`,
+- **W1 Round 1, E1 + E2 (accepted 2026-12-08):** run telemetry (`factory/metrics.js`, `factory.js metrics`,
   `.metrics/runs.jsonl`), validation tiers (SOLUTION-GUIDE 8a, PRINCIPLES 8), settle signals in the player
   (`DemoPlayer.busy`) and guide runtime (`GuideRuntime.active.settled`; a timeout is a failure), one parallel browser suite
   `factory.js check <name|path> … [--jobs N]` (guides: runtime + Coach step/semantic checks + journey,
   `factory/themes/coach/check.js`; demos unchanged in scope), data-level raw-bold check in the guide build. The C2.3
   scratchpad scripts are replaced. Existing deliverables were not rebuilt: they are checked with the earlier fixed waits
   until their next rebuild.
+- **W1 Round 2, E3 + E4 (accepted 2026-12-08):** incremental validation (`factory/memo.js`,
+  `.cache/memo`: keys = content + engine fingerprint of all Factory code): trusted validation stamps in the guide build
+  (single, refinement, composed), evidence and signals reused while the screens are unchanged, screen identity in the
+  render cache, browser `check` reuses a passing unchanged page (`--force`), `npm test` (node:test invalidation tests).
+  AI efficiency: `.claude/agents/factory-author.md` (one Opus authoring agent used by all skills), `factory.js evidence
+  <id> --visits a-b | --find`, `guide refine … --steps` (targeted request.md), automatic subagent usage via the
+  `SubagentStop` hook (`factory/metrics.js hook`). Token savings are measured on the next real authoring task.
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
   advanced guide features.
@@ -145,6 +161,10 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 - Temporary review artifacts (test copies, screenshots) are removed once the user approves the results.
 - Fix once, detect next time: after fixing a reusable technical issue, extend the existing checks to catch it in
   future demos where practical (PRINCIPLES.md 7).
+- Validate by scope and reuse unchanged results; never weaken a check (PRINCIPLES.md 8). Prefer proven libraries,
+  built-in platform features and existing tools over custom infrastructure; evaluate them first (PRINCIPLES.md 9).
+- Authoring subagents: the `factory-author` agent (Opus) with a short task message; selective evidence
+  (`factory.js evidence`); usage is recorded automatically.
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |
@@ -155,11 +175,12 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 | Customer demo | `customer library --brief` (→ `--only a,b`) → your approval → `customer pack <dir>` → AI → `customer build <dir> [--check]` |
 | Refinement | `refine <demo> [--steps …|--chapter n|--missing] [--targets]` → AI → `refine <demo> --apply` |
 | Rebuild, look | `rebuild <name|all>` · `look <file> <demo>` |
-| Technical check (demos, guides) | `check <name|guide id|folder> … [--size WxH] [--focus] [--jobs N]`; validate by tier (SOLUTION-GUIDE 8a) |
-| Telemetry | `metrics [--since d] [--last n]` · after a subagent: `metrics note --agent x --purpose "…" --tokens n --seconds s` |
+| Technical check (demos, guides) | `check <name|guide id|folder> … [--size WxH] [--focus] [--jobs N] [--force]` (a passing unchanged page is reused); validate by tier (SOLUTION-GUIDE 8a) |
+| Telemetry | `metrics [--since d] [--last n]` (subagent usage recorded automatically; `metrics note …` only without the hook) |
+| Selective evidence, engine tests | `evidence <guide id|reference> [--visits a-b] [--find "words"]` · `npm test` (cache invalidation) |
 | Product documentation | `knowledge` (install or update from `knowledge-updates/`; status). Update workflow: USER-GUIDE 2a |
 | Reference Library (G3.1a) | `library [--brief] [--demos|--guides] ["<words>"]`: derived, validated Demo and Guide References (the Task Catalog is the recording-level task discovery: `guide tasks`) |
-| Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…"` / `--apply` · `library meta [--check]` · `library uses <path>` |
+| Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…" [--steps a..b]` / `--apply` · `library meta [--check]` · `library uses <path>` |
 | Guide tasks (G3) | `guide discover <recording> [--private-check [--fix] | --steps a-b | --apply]` → AI (`intel/TASKS.md`) · `guide tasks ["<words>"]` · `guide new --task "<words>" [--id x]` |
 | Guide Reference | `guide brief <id>` → AI (`intel/GUIDING.md`) → `guide build <id> [--check] [--update-source]` → `references/guides/<id>/guide.html` |
 | Guide composition (C1–C2) | `guide compose list` → AI plan (`guides/COMPOSITION.md`) → `guide compose check <outputs/guides/…/g>` → your approval → `guide compose pack <…>` → AI `composition.json` → `guide compose build <…> [--check]` → `<…>/guide.html` |

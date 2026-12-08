@@ -28,7 +28,7 @@ docs/GUIDE-COMPOSITION-PLAN.md.
 6. **After the answer,** write `approval` with the revisions `check` printed. Then run
    `node factory/factory.js guide compose pack <folder>`. It verifies and pins each reference and writes `pack.md`. A
    refused reference (sources not reproducible) is reported to the user. Never re-pin a reference or work around a refusal.
-7. **Write the connecting text** (COMPOSITION.md 6). One fresh subagent on the Opus model writes
+7. **Write the connecting text** (COMPOSITION.md 6). One `factory-author` subagent (Opus) writes
    `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case, concise and freely rephrased where clearer (`factory/intel/WRITING.md` "Intelligent rephrasing"; the build lists restated titles: include them in the report),
    the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
 8. **Build** with `node factory/factory.js guide compose build <folder>`. It writes `<folder>/guide.html`.
@@ -43,4 +43,4 @@ docs/GUIDE-COMPOSITION-PLAN.md.
 
 Never change Guide References, recordings or demos. Never write `approval` without the user's answer.
 
-Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. After each subagent, record its usage from the completion data: `node factory/factory.js metrics note --agent <label> --purpose "<task>" --tokens <total tokens> --seconds <duration>`.
+Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).

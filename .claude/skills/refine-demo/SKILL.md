@@ -6,8 +6,10 @@ description: AI refinement of an existing demo after Studio editing. Use when th
 # Refine a demo (or a Guide Reference)
 
 **Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):
-`node factory/factory.js guide refine <id> --request "<the user's words>"` → one fresh subagent on the Opus model: "Follow
-factory/intel/GUIDING.md, section Refinement. Edit only the files in references/guides/<id>/_internal/refine/work/." →
+`node factory/factory.js guide refine <id> --request "<the user's words>" [--steps first..last | a,b]` (name the steps the request
+touches: request.md then carries their current content, warnings and evidence command) → one `factory-author` subagent (Opus):
+"Follow factory/intel/GUIDING.md, section Refinement. Start with references/guides/<id>/_internal/refine/request.md. Edit only the
+files in references/guides/<id>/_internal/refine/work/." →
 `guide refine <id> --apply` (iterate with `--apply --check`, which validates and shows warnings without promoting; validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
 a failure changes nothing, fix the work files and apply again; `--discard` drops it). Then refresh the library metadata
 (`factory.js library meta`, below) and apply the improvement workflow (docs/LESSONS-LEARNED.md) to the user's feedback.
@@ -29,8 +31,8 @@ a failure changes nothing, fix the work files and apply again; `--discard` drops
 4. `node factory/factory.js refine <demo> --apply`. This validates, saves a new edits revision (the previous one stays
    in `edits/history/`) and rebuilds. On rejection, fix and re-apply.
 5. Tell the user what changed (steps and titles) and to reload `studio.html`/`demo.html`. Library metadata of the reference is now stale
-   until refreshed: `factory.js library meta` lists it; one Opus subagent rewrites its `_internal/library.json` (see demo-library skill).
+   until refreshed: `factory.js library meta` lists it; one `factory-author` subagent (Opus) rewrites its `_internal/library.json` (see demo-library skill).
 
 Only what was asked changes. Manual edits elsewhere are preserved, and the apply step enforces this.
 
-Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. After each subagent, record its usage from the completion data: `node factory/factory.js metrics note --agent <label> --purpose "<task>" --tokens <total tokens> --seconds <duration>`.
+Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).

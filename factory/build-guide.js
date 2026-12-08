@@ -27,7 +27,22 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const PACK = require('./capture/pack.js'), REACH = require('./capture/reach.js'), B = require('./build-demo.js'), { assembleDemo } = require('./player/assemble.js');
-const G = require('./intel/guide.js'), C = require('./intel/common.js'), M = require('./metrics.js');
+const G = require('./intel/guide.js'), C = require('./intel/common.js'), M = require('./metrics.js'), MEMO = require('./memo.js');
+
+// W1 E3 trusted validation stamp: everything prepare() reads (the guide's own files except its build outputs, the pinned
+// evidence, the recording's flow, manifest, catalog and the screens of this task) plus the engine fingerprint (every
+// Factory code file). An unchanged reference is not validated again; any change to an input or to the code re-validates.
+const OUTPUTS = new Set(['report.md', 'flow.json', 'chapters.json', 'library.json']);
+function validationKey(ctx) {
+  const files = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name).sort() : [];
+  const src = { ...ctx.src }; delete src.validated;   // the stamp written after a build is not an input
+  return MEMO.key('guide-validation', src,
+    files(ctx.I).filter(f => !OUTPUTS.has(f) && f !== 'source.json').map(f => [f, MEMO.fileHash(path.join(ctx.I, f))]),
+    files(path.join(ctx.I, 'evidence')).map(f => [f, MEMO.fileHash(path.join(ctx.I, 'evidence', f))]),
+    ['flow.json', 'captures-manifest.json'].map(f => MEMO.fileHash(path.join(ctx.recDir, f))),
+    files(path.join(ctx.recDir, 'catalog')).map(f => [f, MEMO.fileHash(path.join(ctx.recDir, 'catalog', f))]),
+    ctx.nodes.map(n => MEMO.fileHash(path.join(ctx.recDir, 'previews', n + '.html'))));
+}
 
 const die = m => { const e = new Error(m); e.plain = true; throw e; };
 const rel = p => path.relative(process.cwd(), p);
@@ -43,6 +58,18 @@ async function prepare(dir, args = {}, log = console.log) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-'));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));   // also when the build stops with an error
   try {
+
+  // 0. Trusted stamp: the same inputs and engine already passed this validation
+  const vkey = args['update-source'] ? null : validationKey(ctx), hit = vkey && MEMO.get('guide-validation', vkey);
+  if (hit) {
+    const fin = M.time('learner screens', () => G.screens(ctx, path.join(tmp, 'final'), 'final'));
+    if (fin.problems.length) log('Content map problems:\n- ' + fin.problems.join('\n- '));
+    fs.writeFileSync(path.join(fin.dir, '_internal', 'flow.json'), JSON.stringify(hit.flow, null, 1));
+    fs.writeFileSync(path.join(fin.dir, 'chapters.json'), JSON.stringify(hit.chapters, null, 2));
+    log(hit.log + '\nValidation reused: the inputs and the engine are unchanged since it passed on ' + hit.at + ' (W1 trusted stamp).');
+    const story = read(path.join(I, 'story.json')), guide = read(path.join(I, 'guide.json'));
+    return { ctx, I, tmp, out: fin.dir, story, guide, flow: hit.flow, v: hit.v, GD: hit.GD, reportText: hit.reportText, inp: B.loadInputs(fin.dir), reused: true };
+  }
 
   // 1. Source screens and their pinned evidence
   const src = M.time('source screens', () => G.screens(ctx, path.join(tmp, 'src'), 'source'));
@@ -80,9 +107,12 @@ async function prepare(dir, args = {}, log = console.log) {
     steps: v.learner.map(x => ({ i: x.i, kind: x.role, group: v.groupOf.has(x.s.id) ? v.groupOf.get(x.s.id) : null, learn: x.g.learn || '', click: x.click, anchor: C.bare(x.s.explain), focus: x.focus, ui: x.ui })),
   };
   const nAct = v.learner.filter(x => x.role === 'action').length, nRev = v.learner.filter(x => x.role === 'review').length;
-  log('Guide: ' + v.info.length + ' faithful steps → ' + v.learner.length + ' learner steps (' + nAct + ' actions, ' + nRev + ' reviews), ' + groups.length + ' group(s), ' + (v.info.length - v.learner.length) + ' transition(s) skipped; ' + story.chapters.length + ' chapters' +
+  const summary = ('Guide: ' + v.info.length + ' faithful steps → ' + v.learner.length + ' learner steps (' + nAct + ' actions, ' + nRev + ' reviews), ' + groups.length + ' group(s), ' + (v.info.length - v.learner.length) + ' transition(s) skipped; ' + story.chapters.length + ' chapters' +
     '\nCoverage: ' + v.coverage.length + ' recorded interactions covered, ' + v.inferred.length + ' inferred action(s), ' + v.choices.length + ' content choice(s) consistent, ' + v.learnWords + ' words of learning content' +
     (Object.keys(fin.hits).length ? '\nContent maps: ' + Object.entries(fin.hits).map(([k, n]) => k + ' ×' + n).join(', ') : '') + (v.warns.length ? '\nWarnings:\n- ' + v.warns.join('\n- ') : ''));
+  log(summary);
+  if (vkey) MEMO.put('guide-validation', vkey, { at: new Date().toISOString().slice(0, 16).replace('T', ' '), log: summary, flow, chapters: read(path.join(out, 'chapters.json')), GD, reportText,
+    v: { warns: v.warns, learner: v.learner.filter(x => x.role === 'intro').map(x => ({ role: x.role, s: { narration: x.s.narration } })) } });
   return { ctx, I, tmp, out, story, guide, flow, v, GD, reportText, inp: B.loadInputs(out) };
   } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
 }

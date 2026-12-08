@@ -27,6 +27,8 @@
  *   rebuild <name|all>             demo.html + studio.html from the saved edits (no AI, no regeneration)
  *   check <name|path> … [--size WxH] [--focus] [--jobs N]   technical browser check of built demos, Guide References
  *                                  and composed guides (read-only; one pass per target, targets in parallel)
+ *   evidence <guide id|reference|path> [--visits a-b] [--find "words"]   selective evidence for AI authors: the visits'
+ *                                  sequence, transitions and screen items only (factory/intel/excerpt.js; demos and guides)
  *   metrics [--since YYYY-MM-DD] [--last N] | metrics note --agent <label> --tokens N --seconds S [--purpose "…"]
  *                                  run telemetry (.metrics/runs.jsonl): time per command, repeated checks, AI usage
  *   knowledge                      optional product documentation (Knowledge Engine, MCP "informatica-docs"):
@@ -408,8 +410,8 @@ function tidy() {
   const cache = F('.cache');
   if (fs.existsSync(cache)) {
     let bytes = 0, files = 0; const du = p => { for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); if (e.isDirectory()) du(q); else { bytes += fs.statSync(q).size; files++; } } }; du(cache);
-    if (opt['clear-cache']) { fs.rmSync(cache, { recursive: true, force: true }); console.log('Cleared .cache/ (' + (bytes / 1048576).toFixed(1) + ' MB, ' + files + ' files of derived render results; rebuilt when needed).'); }
-    else console.log('.cache/: ' + (bytes / 1048576).toFixed(1) + ' MB in ' + files + ' files (derived render results; --clear-cache removes them safely, the next build renders again).');
+    if (opt['clear-cache']) { fs.rmSync(cache, { recursive: true, force: true }); console.log('Cleared .cache/ (' + (bytes / 1048576).toFixed(1) + ' MB, ' + files + ' files of derived render and validation results; rebuilt when needed).'); }
+    else console.log('.cache/: ' + (bytes / 1048576).toFixed(1) + ' MB in ' + files + ' files (derived render and validation results; --clear-cache removes them safely, the next build recomputes them).');
   }
   // original HAR recordings not yet stored compressed (recorded before 2026-12-07): compressed losslessly with --apply
   // archived recordings (set-aside HARs in archive/) are originals too: same lossless, verified compression
@@ -515,8 +517,16 @@ function checkTarget(name) {
 function check() {
   if (!pos.length) die('usage: factory.js check <name|path> … [--size WxH] [--focus] [--jobs N]');
   const dirs = pos.map(checkTarget);
-  try { node('check.js', [...dirs, ...(opt.size ? ['--size', opt.size] : []), ...(opt.jobs ? ['--jobs', opt.jobs] : []), ...(process.argv.includes('--focus') ? ['--focus'] : [])]); }
+  try { node('check.js', [...dirs, ...(opt.size ? ['--size', opt.size] : []), ...(opt.jobs ? ['--jobs', opt.jobs] : []), ...(process.argv.includes('--focus') ? ['--focus'] : []), ...(opt.force ? ['--force'] : [])]); }
   catch { process.exitCode = 1; }
+}
+// the evidence.md of a Guide Reference (id), a Demo Reference or demo (name), or a path (file or folder)
+function evidence() {
+  const t = pos[0] || die('usage: factory.js evidence <guide id|reference|path> [--visits a-b] [--find "words"]');
+  const tries = [path.resolve(ROOT, t), path.join(path.resolve(ROOT, t), '_internal', 'evidence', 'evidence.md'), path.join(path.resolve(ROOT, t), '_internal', 'intelligence', 'evidence.md'), PATHS.references('guides', t, '_internal', 'evidence', 'evidence.md')];
+  let f = tries.find(p => fs.existsSync(p) && fs.statSync(p).isFile());
+  if (!f) { const d = resolve(t).dir; f = [path.join(d, '_internal', 'intelligence', 'evidence.md'), path.join(d, '_internal', 'evidence', 'evidence.md')].find(p => fs.existsSync(p)) || die('no evidence.md for ' + t); }
+  try { node('intel/excerpt.js', [f, ...(opt.visits ? ['--visits', opt.visits] : []), ...(opt.find ? ['--find', opt.find] : [])]); } catch { process.exitCode = 1; }
 }
 function metrics() {
   if (pos[0] === 'note') { try { const r = M.note(opt); console.log('Recorded: ' + r.agent + ' · ' + r.tokens + ' tokens · ' + r.seconds + ' s'); } catch (e) { die(e.message); } return; }
@@ -621,9 +631,9 @@ function guide() {
   if (sub === 'plan') { if (!pos[1]) die('usage: factory.js guide plan <guide recording> [--json | --confirm [--by user]]'); try { node('intel/auto.js', ['plan', pos[1], ...(opt.json ? ['--json'] : []), ...(opt.confirm ? ['--confirm'] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'decide') { if (!pos[2]) die('usage: factory.js guide decide <recording> <task id> --skip | --keep-both | --replace <guide id> [--note "…"] [--by user]'); try { node('intel/auto.js', ['decide', pos[1], pos[2], ...(opt.skip ? ['--skip'] : opt['keep-both'] ? ['--keep-both'] : opt.replace ? ['--replace', opt.replace] : []), ...(opt.note ? ['--note', opt.note] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'refine') {
-    const gd = PATHS.references('guides', pos[1] || ''); if (!pos[1] || !fs.existsSync(path.join(gd, '_internal', 'source.json'))) die('usage: factory.js guide refine <guide id> --request "<what to change>" | --apply [--check] | --discard   (guides: ' + (guides().join(', ') || 'none') + ')');
+    const gd = PATHS.references('guides', pos[1] || ''); if (!pos[1] || !fs.existsSync(path.join(gd, '_internal', 'source.json'))) die('usage: factory.js guide refine <guide id> --request "<what to change>" [--steps a..b] | --apply [--check] | --discard   (guides: ' + (guides().join(', ') || 'none') + ')');
     const mode = opt.apply ? 'apply' : opt.discard ? 'discard' : 'prepare';
-    try { node('guide-refine.js', [mode, '--guide', gd, ...(mode === 'prepare' ? ['--request', opt.request || ''] : []), ...(mode === 'apply' && process.argv.includes('--check') ? ['--check'] : [])]); } catch { process.exit(1); } return;
+    try { node('guide-refine.js', [mode, '--guide', gd, ...(mode === 'prepare' ? ['--request', opt.request || '', ...(opt.steps ? ['--steps', opt.steps] : [])] : []), ...(mode === 'apply' && process.argv.includes('--check') ? ['--check'] : [])]); } catch { process.exit(1); } return;
   }
   if (!['build', 'brief'].includes(sub) || !pos[1]) die('usage: factory.js guide discover <recording> | tasks ["<words>"] | new --task "<words>" [--id x] | brief|build <id> [--check] [--update-source]   (Guide References: ' + (guides().join(', ') || 'none') + ')');
   const dir = PATHS.references('guides', pos[1]);
@@ -633,6 +643,6 @@ function guide() {
 }
 
 const library = () => { try { node('library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...pos]); } catch { process.exit(1); } };
-const C = { library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, metrics, knowledge, tidy };
-if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
+const C = { library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, metrics, evidence, knowledge, tidy };
+if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
 C[cmd]();

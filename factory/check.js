@@ -3,7 +3,11 @@
 /**
  * Technical browser check of built deliverables (read-only; nothing is written). It is not visual acceptance.
  *
- *   node factory/check.js <dir> [<dir> …] [--size 1512x860] [--focus] [--jobs N]
+ *   node factory/check.js <dir> [<dir> …] [--size 1512x860] [--focus] [--jobs N] [--force]
+ *
+ * Incremental (W1 E3): a target whose built files (demo.html and studio.html, or guide.html), size, focus setting, browser
+ * and Factory code (engine fingerprint: player, runtime, templates, this check) are unchanged since it passed is reported
+ * as reused, not walked again. Only passes are remembered; --force walks every target.
  *
  * One Chromium serves every target; targets run in parallel (--jobs, default up to 3), each in its own browser context.
  * Every wait uses the deliverable's settle signal (player DemoPlayer.busy, guide runtime GuideRuntime.active.settled,
@@ -31,12 +35,12 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { loadPlaywright } = require('./capture/render.js');
-const M = require('./metrics.js');
+const M = require('./metrics.js'), MEMO = require('./memo.js');
 
 const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
 const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
 const [W, H] = (val('size') || '1512x860').split('x').map(Number);
-const FOCUS = argv.includes('--focus'), JOBS = Math.max(1, Math.min(+val('jobs') || 3, dirs.length || 1));
+const FORCE = argv.includes('--force'), FOCUS = argv.includes('--focus'), JOBS = Math.max(1, Math.min(+val('jobs') || 3, dirs.length || 1));
 const SETTLE_MS = +process.env.CHECK_SETTLE_MS || 8000, START_MS = 30000;   // CHECK_SETTLE_MS: shorter timeout for the check's own fault tests
 if (!dirs.length) { console.error('usage: check.js <dir> [<dir> …] [--size WxH] [--focus] [--jobs N]'); process.exit(1); }
 
@@ -212,27 +216,33 @@ async function checkDemo(browser, dir, T) {
 
 (async () => {
   const { chromium } = loadPlaywright();
-  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  let launched = null;   // launched on first need: a run whose targets are all reused starts no browser
+  const getBrowser = () => launched || (launched = chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}));
   const T0 = Date.now(), results = dirs.map(dir => ({ dir, issues: [], lines: [], errs: [], net: new Set(), phases: {}, settleMs: 0, settles: 0, slow: [], timeouts: 0, steps: 0 }));
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < results.length; i = next++) {
       const T = results[i], t0 = Date.now(), GUIDE = !fs.existsSync(path.join(T.dir, 'demo.html')) && fs.existsSync(path.join(T.dir, 'guide.html'));
+      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]);
+      const sk = built.length ? MEMO.key('check', built, W, H, FOCUS, process.env.CHROME || 'playwright-default') : null, prev = sk && !FORCE && MEMO.get('check', sk);
+      if (prev) { T.reused = prev; T.ms = Date.now() - t0; M.count('check.reused'); continue; }
       try {
-        if (GUIDE) await checkGuide(browser, T.dir, T);
-        else if (fs.existsSync(path.join(T.dir, 'demo.html'))) await checkDemo(browser, T.dir, T);
+        if (GUIDE) await checkGuide(await getBrowser(), T.dir, T);
+        else if (fs.existsSync(path.join(T.dir, 'demo.html'))) await checkDemo(await getBrowser(), T.dir, T);
         else T.issues.push('no demo.html or guide.html');
       } catch (e) { T.issues.push('check stopped: ' + e.message.split('\n')[0]); }
       T.errs.forEach(e => T.issues.push('script error: ' + e));
       if (T.net.size) T.issues.push(T.net.size + ' network request(s) attempted and blocked, e.g. ' + [...T.net][0]);
       T.ms = Date.now() - t0;
+      if (sk && !T.issues.length) MEMO.put('check', sk, { at: new Date().toISOString().slice(0, 16).replace('T', ' '), lines: T.lines });
       M.phase('target', T.ms); for (const [k, v] of Object.entries(T.phases)) M.phase(k, v);
       M.count('check.targets'); M.count('check.steps', T.steps); M.count('check.settle-timeouts', T.timeouts); M.count('check.issues', T.issues.length);
     }
   };
-  try { await Promise.all(Array.from({ length: JOBS }, worker)); } finally { await browser.close(); }
+  try { await Promise.all(Array.from({ length: JOBS }, worker)); } finally { if (launched) await (await launched).close(); }
   let failed = 0;
   for (const T of results) {
+    if (T.reused) { console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · unchanged since it passed on ' + T.reused.at + ': result reused (--force walks it again)'); T.reused.lines.forEach(l => console.log(l)); continue; }
     const legacy = T.lines.length && !T.settles ? ' · built before the settle signals: fixed waits (rebuild for a faster check)' : '';
     console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · ' + (T.ms / 1000).toFixed(1) + ' s' + (T.settles ? ' · ' + T.settles + ' settles, ' + (T.settleMs / 1000).toFixed(1) + ' s waiting' : '') + legacy);
     if (T.settles) console.log('Slowest settles: ' + T.slow.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, ms]) => w + ' ' + (ms / 1000).toFixed(1) + ' s').join(' · '));

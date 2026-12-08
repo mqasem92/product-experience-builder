@@ -795,11 +795,35 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   (local workspace data, not versioned, not removed by `tidy --clear-cache`): command, target, duration, exit code, and the
   phases and counters of the scripts it ran (guide build: source screens, evidence, learner screens, reference
   generator, signals, validate, assemble; composed build: reference validation, assemble; compose pack: reference
-  verification; render cache: cached and rendered; check: steps, settle timeouts, issues). Subagent usage is recorded by
-  the main session from each subagent's completion data: `factory.js metrics note --agent <label> --purpose "…" --tokens N
-  --seconds S`. `factory.js metrics [--since YYYY-MM-DD] [--last N]` summarizes time per command, failures, the same
-  check repeated on one target (including the subagents' own iterations), cache reuse, the slowest phases and AI usage.
-  Main-session tokens are not available to the Factory.
+  verification; render cache: cached and rendered; check: steps, settle timeouts, issues, reused; memo: hits and misses per
+  kind). **Subagent usage is recorded automatically** (W1 E4): the project hook in `.claude/settings.json` runs
+  `node factory/metrics.js hook` when a subagent stops (Claude Code `SubagentStop`); it reads that subagent's own
+  transcript and records its model, type, description, requests, tool uses, duration, all tokens processed (input, cache
+  writes and reads, output, summed over its requests) and the size of its last request. A subagent that stops again
+  (resumed) is recorded again cumulatively; the summary counts its last line. `factory.js metrics note --agent <label>
+  --tokens N --seconds S` remains for sessions without the hook. `factory.js metrics [--since YYYY-MM-DD] [--last N]`
+  summarizes time per command, failures, the same check repeated on one target (including the subagents' own
+  iterations), cache reuse, the slowest phases and AI usage. Main-session tokens are not available to the Factory (the
+  session's own `/usage` and `/context` views show them). ccusage (a third-party CLI over the same local transcripts) was
+  evaluated and is not used: it adds a dependency, fetches prices and sends telemetry unless configured otherwise, and
+  its per-subagent attribution is not documented; the hook gives the per-task view the Factory needs.
+- **Incremental validation (W1 E3, `factory/memo.js`).** Results are stored content-addressed in `.cache/memo/<kind>/`
+  (derived data; `tidy --clear-cache` removes them, the next run recomputes). Every key includes the **engine
+  fingerprint**, a hash of all Factory code and JSON (`factory/**/*.js|json`), so any code change invalidates every result;
+  inputs are identified by their bytes, never by dates alone. What is reused:
+  - **Trusted validation stamp** (guide build): when the guide's own files, its evidence, the recording's screens and
+    catalog and the engine are unchanged since validation passed, `--check`, `build`, a refinement apply and a composed
+    build reuse that validation (the output says "Validation reused"). Only passes are stamped; any edit validates again.
+  - **Evidence and signals** (guide build): the evidence extraction and the evidence signals are reused when the
+    recording's screens are unchanged (the pinned evidence fingerprint must still match), so a content edit validates in
+    seconds instead of re-extracting.
+  - **Screen identity** (render cache): a learner screen's rendered results are found by the hash of its file, without
+    decompressing and hashing the page again; its visible strings are memoized the same way.
+  - **Browser check stamp**: `factory.js check` reuses a passing result when the built files (demo.html and studio.html,
+    or guide.html; they are self-contained), the window size, the focus setting, the browser and the engine are unchanged;
+    it starts no browser when every target is reused. `--force` walks every target again. Failures are never stored.
+  - Tests: `npm test` (built-in `node:test`, under 1 s) proves the invalidation rules: a changed input or a changed Factory
+    file gives a new key.
 
 ## 8. Validation (what is checked, and what isn't)
 
@@ -812,8 +836,8 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
 | Customer build | `report.md` | names not found, reference names that remain, industry terms kept, images, entered values, product controls touched |
 | Refinement apply | scope enforcement | changes outside the requested steps |
 | Knowledge update | `factory.js knowledge` (`rag verify` / `apply-update`) | checksums, schema and model compatibility, database integrity; a rejected package changes nothing |
-| Guide build | `guide build <id> --check` (no browser when the render cache is current) | coverage, targets, groups, content choices, learner text, examples, titles; data-level semantic rules: one highlighted control per instruction, examples without bold, no raw `**` in the instruction or learning content |
-| Any built demo or guide | `factory.js check <name|path> …` (read-only; several targets in parallel) | **demos:** screens that don't load, script errors, network requests, tooltips outside the window, highlights covered by sticky bars or clipped; after automatic scrolling: targets still out of view (direction pill), click targets not in view, a pill shown although the target is visible (visibility-model error). **Guides (single and composed):** one walk over every learner step with the runtime checks (no entrance animation replaying, no scroll reset between screens of a page, nothing over the product on completion), the Guide Template's step checks (panel and semantic rendering: examples in the card and the floating bar, at most one highlight, no raw bold) and its interaction journey (keys, drawer, appearance and persistence, URL options, task and completion pages, narrow widths). **Both:** every wait uses the deliverable's settle signal, and a step that does not settle in time is a failure |
+| Guide build | `guide build <id> --check` (no browser when the render cache is current; incremental, section 7) | coverage, targets, groups, content choices, learner text, examples, titles; data-level semantic rules: one highlighted control per instruction, examples without bold, no raw `**` in the instruction or learning content |
+| Any built demo or guide | `factory.js check <name|path> …` (read-only; several targets in parallel) | **demos:** screens that don't load, script errors, network requests, tooltips outside the window, highlights covered by sticky bars or clipped; after automatic scrolling: targets still out of view (direction pill), click targets not in view, a pill shown although the target is visible (visibility-model error). **Guides (single and composed):** one walk over every learner step with the runtime checks (no entrance animation replaying, no scroll reset between screens of a page, nothing over the product on completion), the Guide Template's step checks (panel and semantic rendering: examples in the card and the floating bar, at most one highlight, no raw bold) and its interaction journey (keys, drawer, appearance and persistence, URL options, task and completion pages, narrow widths). **Both:** every wait uses the deliverable's settle signal, and a step that does not settle in time is a failure. A passing result is reused while the built page, the browser and the Factory code are unchanged (`--force` re-runs) |
 | Always | **your visual review** | story quality, visual quality, acceptance. Automated checks never replace it |
 
 **Principle "fix once, detect next time":** when a reusable technical issue is fixed, the existing checks are extended
@@ -828,6 +852,7 @@ Validate what a change can affect; never weaken a check to save time (PRINCIPLES
 | Guide runtime, player, Guide Template (Coach) or check code | `check <guide> <guide> …` on representative guides (one single, one composed), in parallel | regenerating any content |
 | Validator code (`intel/guide.js`, `common.js`, `writing.js`, generator rules) | `guide build <id> --check` on every Guide Reference (a new rule starts as a warning; an error only after this sweep) | the browser suite unless rendering changed |
 | Demo player or demo build | rebuild one representative demo into a temporary folder + `check` | rebuilding every demo |
+| Factory engine code (`memo.js`, caching, stamps) | `npm test` | the browser suite |
 | Milestone acceptance | `check` on the representative guides and demos (a rebuild of one Presales demo first), `metrics` for the timing, then **your visual review** | — |
 
 **How the browser check waits (settle signals).** The player exposes `DemoPlayer.busy` (a screen loading or fading, targets
@@ -840,6 +865,26 @@ signals existed are checked with the earlier fixed waits (the output says so; a 
 **Template checks.** A Guide Template may ship `factory/themes/<template>/check.js` with `step()` (in-page checks on each
 settled learner step), `journey(t)` (its interaction scenario) and `decor` (selectors not waited for). It is a test file
 only; the build never embeds it. The Coach has one.
+
+### 8b. AI efficiency (W1 E4: smaller briefs, the same standards)
+The content standards and the Knowledge Engine strategy are unchanged; the AI reads less to apply them.
+- **One reusable authoring agent:** `.claude/agents/factory-author.md` (Opus; inherits the project's tools, including the
+  Knowledge Engine and web research). The skills start every authoring subagent as `factory-author` with a short task
+  message naming the standard, the brief, the files to write and the check to iterate; the agent's own instructions hold
+  the common method (read selectively, iterate the `--check`, no browser checks, report reusable causes). It contains no
+  Demo- or Guide-specific intelligence: that stays in the standards.
+- **Selective evidence:** `factory.js evidence <guide id|reference|path> [--visits a-b] [--find "words"]`
+  (`factory/intel/excerpt.js`) prints only the recorded sequence, transitions and screen items of the given visits, or the
+  lines that contain the words; without options, the outline (sequence and transitions). Same format for Demo and Guide
+  References. Example (cdgc-create-policy, 210 KB evidence): visits 25–28 → 29 KB; `--find "add relationships"` → 7 KB.
+- **Targeted refinement brief:** `guide refine <id> --request "…" --steps first..last | a,b` writes a `request.md` with
+  the index of all steps and, for the named steps, their current story and guide entries, current warnings and the
+  evidence command for their visits (example: 5 steps → 7 KB, instead of reading story.json, guide.json and the
+  evidence, ≈ 250 KB). GUIDING.md "Refinement" says which sections a local edit needs.
+- **Fast iterations:** an unchanged-screens `--check` takes seconds (section 7), so an author's iteration loop costs
+  little wall-clock time.
+- **Measuring:** token savings are measured on the next real authoring task with the automatic hook data (no content is
+  regenerated for benchmarking).
 
 ---
 
@@ -888,6 +933,10 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
 ---
 
 ## 11. Current limitations (implemented system)
+- **Incremental validation (W1):** trusted validation stamps cover the guide path (single, refinement, composed); Demo
+  Reference generation is not stamped (customer builds keep their own M08 caching). Any Factory code change invalidates
+  every stored result (safe, but the next run is cold). `.cache/memo` keeps old entries until `tidy --clear-cache`.
+  AI usage is recorded per subagent; main-session tokens are not.
 - **Knowledge Engine:**
   - Coverage is limited to the installed guides. Some topics are thin or absent, e.g. no dedicated Cloud Data Quality
     or business glossary guide. The AI then uses web sources and the screens.

@@ -71,7 +71,7 @@ function summary({ since, last } = {}) {
   if (since) all = all.filter(r => r.at >= since);
   const runs0 = all.filter(r => r.type === 'run'), keep = last ? new Set(runs0.slice(-last).map(r => r.id)) : null;
   if (keep) all = all.filter(r => r.type === 'ai' ? r.at >= (runs0.slice(-last)[0] || {}).at : keep.has(r.type === 'run' ? r.id : r.run));
-  const runs = all.filter(r => r.type === 'run'), parts = all.filter(r => r.type === 'part'), ai = all.filter(r => r.type === 'ai');
+  const runs = all.filter(r => r.type === 'run'), parts = all.filter(r => r.type === 'part'), ai = [...new Map(all.filter(r => r.type === 'ai').map((r, i) => [r.agent_id || i, r])).values()];   // a subagent that stops again (resumed) is recorded again, cumulatively: its last line counts
   if (!runs.length && !ai.length) return 'No telemetry recorded' + (since ? ' since ' + since : '') + ' (.metrics/runs.jsonl).';
   const o = ['Telemetry' + (since ? ' since ' + since : '') + (last ? ' (last ' + last + ' commands)' : '') + ': ' + runs.length + ' commands, ' + sec(runs.reduce((s, r) => s + (r.ms || 0), 0)) + ' in total', ''];
   const by = {};
@@ -93,10 +93,39 @@ function summary({ since, last } = {}) {
   if (ai.length) {
     const t = ai.reduce((s, r) => s + r.tokens, 0), s = ai.reduce((x, r) => x + r.seconds, 0);
     o.push('', 'AI subagents: ' + ai.length + ' · ' + Math.round(t / 1000) + 'k tokens · ' + sec(s * 1000) + ' (sum; parallel runs overlap)');
-    for (const r of ai.slice(-8)) o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ': ' + Math.round(r.tokens / 1000) + 'k tokens, ' + sec(r.seconds * 1000));
+    for (const r of ai.slice(-8)) o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ': ' + Math.round(r.tokens / 1000) + 'k tokens' + (r.context_tokens ? ' (' + r.requests + ' requests, last ' + Math.round(r.context_tokens / 1000) + 'k)' : '') + ', ' + sec(r.seconds * 1000));
   }
   o.push('', 'Not recorded: main-session tokens (see the session\'s own usage view).');
   return o.join('\n');
 }
 
-module.exports = { phase, time, count, start, note, summary, read, FILE };
+module.exports = { phase, time, count, start, note, summary, read, transcriptUsage, FILE };
+
+// Claude Code hook (W1 E4): .claude/settings.json runs `node factory/metrics.js hook` when a subagent finishes
+// (SubagentStop; the event's JSON arrives on stdin with agent_transcript_path). The subagent's own transcript holds the
+// usage of each model request; one `ai` line records them (again, cumulatively, each time the subagent stops; the summary
+// counts its last line): tokens = all tokens processed (input, cache writes, cache
+// reads, output, summed over its requests), context_tokens = the size of its last request, the breakdown, tool uses,
+// duration, model, type and description. Never blocks or fails the session.
+function transcriptUsage(file) {
+  const L = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const msgs = new Map(); let tools = 0, model = null;
+  for (const x of L) if (x.type === 'assistant' && x.message) {
+    msgs.set(x.message.id || msgs.size, x.message.usage || {}); model = x.message.model || model;
+    tools += (x.message.content || []).filter(c => c && c.type === 'tool_use').length;
+  }
+  const u = { input: 0, output: 0, cache_read: 0, cache_write: 0 }; let last = 0;
+  for (const m of msgs.values()) { u.input += m.input_tokens || 0; u.output += m.output_tokens || 0; u.cache_read += m.cache_read_input_tokens || 0; u.cache_write += m.cache_creation_input_tokens || 0;
+    last = (m.input_tokens || 0) + (m.cache_read_input_tokens || 0) + (m.cache_creation_input_tokens || 0); }
+  const ts = L.map(x => Date.parse(x.timestamp)).filter(Boolean);
+  let meta = {}; try { meta = JSON.parse(fs.readFileSync(file.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch {}
+  return { type: 'ai', source: 'hook', at: new Date().toISOString(), agent_id: path.basename(file, '.jsonl'), agent: meta.agentType || 'subagent', purpose: meta.description || null, model,
+    tokens: u.input + u.output + u.cache_read + u.cache_write, context_tokens: last, requests: msgs.size, usage: u, tool_uses: tools,
+    seconds: ts.length ? Math.round((Math.max(...ts) - Math.min(...ts)) / 1000) : 0 };
+}
+if (require.main === module && process.argv[2] === 'hook') {
+  let s = ''; process.stdin.on('data', d => { s += d; }).on('end', () => {
+    try { const h = JSON.parse(s); if (h.agent_transcript_path) append(transcriptUsage(h.agent_transcript_path)); } catch {}
+    process.exit(0);
+  });
+}

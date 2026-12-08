@@ -29,10 +29,10 @@ apply natural-language feedback (merge, split, add, redefine, skip) to catalog.j
 `guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation write the recording world
 (factory/intel/SAMPLE-CONTENT.md, Opus) and continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
 "candidate" by factory/intel/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
-something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one fresh subagent on the Opus
-model per guide (factory/intel/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
+something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one `factory-author` subagent (Opus)
+per guide (factory/intel/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
 is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
-in one Opus subagent (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
+in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
 a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import: ask the user when it is unclear,
 never guess. A capture goes to `inbox/demos/` unless `--guide` is given. Ids are unique across demos and guides.
 
@@ -48,7 +48,7 @@ never guess. A capture goes to `inbox/demos/` unless `--guide` is given. Ids are
    Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
 3. `node factory/factory.js reference <id>`. This extracts the screen evidence and, when documents exist, their text
    (`<intel>/context/context.md`). Use `--blind` only when asked (it ignores supporting context).
-4. **AI authoring in a fresh context.** Start one subagent on the Opus model (CLAUDE.md, model selection) with this prompt: "Follow
+4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
    factory/intel/AUTHORING.md and factory/intel/NARRATION.md exactly. Evidence: <intel>/evidence.md. Write
    story.json and knowledge.json in <intel>. Read nothing else." When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
@@ -58,7 +58,7 @@ never guess. A capture goes to `inbox/demos/` unless `--guide` is given. Ids are
 5. `node factory/factory.js reference <id> --generate`. This validates and builds. On rejection, give the subagent the
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.
-5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one subagent on the Opus model
+5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
    writes `references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
 6. Present `references/demos/<id>/demo.html` (presentation) and `studio.html` (editing). Summarise the title, steps, chapters
    and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
@@ -71,4 +71,4 @@ refine chosen steps with the refine-demo skill, which uses the same context.
 Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose capture
 authorization is unclear before importing them.
 
-Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. After each subagent, record its usage from the completion data: `node factory/factory.js metrics note --agent <label> --purpose "<task>" --tokens <total tokens> --seconds <duration>`.
+Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).

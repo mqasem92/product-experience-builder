@@ -22,7 +22,7 @@
  */
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const PATHS = require('../paths.js'), T = require('../customer/text.js'), A = require('./anchors.js'), CM = require('./common.js'), R = require('../capture/render.js');
+const PATHS = require('../paths.js'), T = require('../customer/text.js'), A = require('./anchors.js'), CM = require('./common.js'), R = require('../capture/render.js'), MEMO = require('../memo.js');
 
 const SCREENS_VERSION = '2';   // the screen derivation below (stages, maps, private data attributes)
 // the replacement engine (customer/text.js: text attributes, element field values) of the learner screens. Kept out of
@@ -136,13 +136,28 @@ function screens(ctx, out, stage) {
 }
 const screenHtml = (dir, node) => T.readCapture(path.join(dir, '_internal', 'previews', node + '.html')).html;
 
+// identity of a screens folder (sliced flow, manifest and every screen file): the input of evidence and signals
+function screensKey(dir) {
+  const S = path.join(dir, '_internal'), P = path.join(S, 'previews');
+  return MEMO.key('screens', ['flow.json', 'captures-manifest.json'].map(f => MEMO.fileHash(path.join(S, f))), fs.readdirSync(P).sort().map(f => [f, MEMO.fileHash(path.join(P, f))]));
+}
 // ---- evidence of the source screens: reused while its fingerprint matches ----
+// W1 E3: extract.js (a child process that re-reads and re-hashes every screen) runs only when these source screens and
+// this engine have not produced the pinned evidence before (memo: screens → the fingerprint extract.js arrived at).
 function evidence(ctx, tmp, srcDir) {
   const EV = path.join(ctx.I, 'evidence'), probe = path.join(tmp, 'evidence');
   fs.mkdirSync(probe, { recursive: true });
-  if (fs.existsSync(path.join(EV, 'evidence.json'))) for (const f of ['evidence.json', 'evidence.md']) if (fs.existsSync(path.join(EV, f))) fs.copyFileSync(path.join(EV, f), path.join(probe, f));
+  const pinned = fs.existsSync(path.join(EV, 'evidence.json'));
+  if (pinned) for (const f of ['evidence.json', 'evidence.md']) if (fs.existsSync(path.join(EV, f))) fs.copyFileSync(path.join(EV, f), path.join(probe, f));
+  const k = MEMO.key('guide-evidence', screensKey(srcDir), 'blind');
+  if (pinned) {
+    const ev = readJSON(path.join(probe, 'evidence.json')), m = MEMO.get('evidence', k);
+    if (m && m.evidence_fingerprint === ev.evidence_fingerprint) return { ev, fresh: false, probe, EV, reused: true };
+  }
   const out = run('intel/extract.js', ['--input', srcDir, '--output', probe, '--blind']);
-  return { ev: readJSON(path.join(probe, 'evidence.json')), fresh: !/up to date/.test(out), probe, EV };
+  const ev = readJSON(path.join(probe, 'evidence.json'));
+  MEMO.put('evidence', k, { evidence_fingerprint: ev.evidence_fingerprint });
+  return { ev, fresh: !/up to date/.test(out), probe, EV };
 }
 // keep the new evidence as the guide's pinned evidence (first brief, or an explicit --update-source)
 function pinEvidence(ctx, E) {
@@ -153,7 +168,15 @@ function pinEvidence(ctx, E) {
 }
 
 // ---- signals per visit (source screens) ----
+// W1 E3: signals depend only on the source screens and the evidence: memoized (engine fingerprint in the key)
 async function signals(ctx, ev, srcDir) {
+  const k = MEMO.key('guide-signals', screensKey(srcDir), ev.evidence_fingerprint), m = MEMO.get('signals', k);
+  if (m) return m;
+  const r = await signalsNow(ctx, ev, srcDir);
+  MEMO.put('signals', k, r);
+  return JSON.parse(JSON.stringify(r));   // the same shape a memo hit returns
+}
+async function signalsNow(ctx, ev, srcDir) {
   const V = ev.recorded_sequence.length, scr = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key);
   const rec = v => (ctx.steps[v] && ctx.steps[v].selector && ctx.steps[v].selector.nv_id) ? String(ctx.steps[v].selector.nv_id) : null;
   const html = new Map(ctx.nodes.map(n => [n, screenHtml(srcDir, n)]));
@@ -235,6 +258,14 @@ function world(ctx) {
 // visible strings (elements of text, not attributes) of one screen, whitespace-normalised
 const scr0 = (ev, n) => ev.screens.find(s => s.node_key === n) || {};
 const textStrings = html => T.strings(html).filter(e => e.kinds.has('text')).map(e => e.text);
+// a screen file of a screens folder: its identity (bytes) and, memoized by it, its visible strings (W1 E3: the learner
+// screens are content-addressed derived files, so an unchanged screen is never decompressed or walked again)
+const screenFile = (dir, n) => path.join(dir, '_internal', 'previews', n + '.html');
+function screenStrings(dir, n) {
+  const k = MEMO.key('text-strings', MEMO.fileHash(screenFile(dir, n))), m = MEMO.get('text-strings', k);
+  if (m) return m;
+  const r = textStrings(screenHtml(dir, n)); MEMO.put('text-strings', k, r); return r;
+}
 // a label the evidence shows as a native control: tab, navigation, button outside tables, or a heading of header/navigation
 // conservative: tabs, navigation, and buttons of tab/navigation regions that recur on three or more screens are always
 // native (buttons elsewhere can be user, organization or asset names). A heading of the header or navigation region is
@@ -389,7 +420,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const scr = n => ev.screens.find(s => s.node_key === n);
   // one render per screen: the anchor and text scans (as A.analyze) plus what the learner sees (displayScan)
   const idsOf = n => [...new Set([...(want.get(n) || [])].map(String))].sort();
-  const fin = (await R.render(nodesAll.map(n => ({ html: screenHtml(finalDir, n), viewport: scr(n).viewport,
+  const fin = (await R.render(nodesAll.map(n => ({ html: () => screenHtml(finalDir, n), id: MEMO.fileHash(screenFile(finalDir, n)), viewport: scr(n).viewport,
     scans: { a: [A.anchorScan, { ids: idsOf(n), screen: true }], t: [A.textScan], d: [displayScan, { ids: idsOf(n) }] } })))).map(r => ({ ...r.a, text: r.t, display: r.d }));
   const M = new Map(nodesAll.map((n, k) => [n, fin[k]]));
   const an = (n, id) => (M.get(n).anchors || {})[id];
@@ -609,7 +640,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   {
     const known = new Set([...(W0 ? W0.entities.flatMap(e => [e.from, e.to]) : []), ...ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])), ...(W0 ? W0.keep.map(k => k.text) : [])].filter(Boolean).map(norm));
     const mash = new Map();
-    for (const n of nodesAll) for (const t of textStrings(screenHtml(finalDir, n))) if (looksMash(t) && !known.has(norm(t)) && !nat.has(norm(t))) (mash.get(t) || mash.set(t, new Set()).get(t)).add(...visitsOf(n).slice(0, 1));
+    for (const n of nodesAll) for (const t of screenStrings(finalDir, n)) if (looksMash(t) && !known.has(norm(t)) && !nat.has(norm(t))) (mash.get(t) || mash.set(t, new Set()).get(t)).add(...visitsOf(n).slice(0, 1));
     const list = [...mash].slice(0, 8);
     for (const [t, vs] of list) W('sample content hint: "' + t + '" is shown on visit ' + [...vs].slice(0, 6).join(', ') + ' and looks like a placeholder or keyboard input (neither mapped nor kept)');
     if (mash.size > 8) W('sample content hint: ' + (mash.size - 8) + ' more placeholder-looking strings');

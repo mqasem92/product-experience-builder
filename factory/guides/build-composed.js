@@ -81,7 +81,7 @@ function checkComposition(c, seq) {
     catch (e) { console.log('refused'); die(p.reference + ': ' + (e.plain ? e.message : e.stack || e.message) + '\nNothing was built; the reference is unchanged.'); }
     if (r.ctx.src.evidence_fingerprint !== p.evidence_fingerprint) { console.log('refused'); die(p.reference + ': its evidence ' + r.ctx.src.evidence_fingerprint + ' differs from the pinned ' + p.evidence_fingerprint + '. Nothing was built.'); }
     const n = r.GD.steps.length;
-    console.log('valid · ' + n + ' learner steps · ' + r.inp.chapters.length + ' chapters');
+    console.log('valid · ' + n + ' learner steps · ' + r.inp.chapters.length + ' chapters' + (r.reused ? ' (validation reused: unchanged since it passed)' : ''));
     segs.push({ ref: p.reference, ...r });
   }
 

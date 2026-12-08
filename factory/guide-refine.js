@@ -3,13 +3,16 @@
 /**
  * INFA Demo Factory — safe natural-language refinement of a Guide Reference (G3.1c)
  *
- *   node factory/guide-refine.js prepare --guide references/guides/<id> --request "<the user's words>"
+ *   node factory/guide-refine.js prepare --guide references/guides/<id> --request "<the user's words>" [--steps a,b | a..b]
  *   node factory/guide-refine.js apply   --guide references/guides/<id>
  *   node factory/guide-refine.js discard --guide references/guides/<id>
  *
  * prepare  copies the guide's editable files (story.json, guide.json, knowledge.json, content-map.json) into
  *          _internal/refine/work/ and writes request.md. The AI edits ONLY the work copies (factory/intel/GUIDING.md,
- *          "Refinement"); the validated guide is not touched.
+ *          "Refinement"); the validated guide is not touched. request.md is the targeted brief (W1 E4): a one-line index of
+ *          every step (id, visit, chapter, title) and, for --steps (ids, or a range "first..last" in story order), each
+ *          step's current story and guide entries, its current warnings and the evidence command for its visits, so the
+ *          AI reads only what the request touches.
  * apply    (--check: validate only, warnings shown, nothing promoted) builds and validates a temporary copy of the guide with the work files (the normal `build-guide.js`).
  *          Only if that succeeds is the previous revision's files archived in _internal/history/<n>/ and the new
  *          files and guide.html promoted. On any failure nothing changes: the last validated guide stays in place and the
@@ -33,13 +36,39 @@ if (cmd === 'prepare') {
   const request = val('request');
   if (!request || request.startsWith('--')) die('--request "<what to change, in the user\'s words>" is required');
   if (fs.existsSync(R)) die('a refinement is already pending (' + rel(R) + '): apply it, or discard it with guide refine ' + path.basename(dir) + ' --discard');
-  const base = LIB.guideRevision(dir);
+  const base = LIB.guideRevision(dir), req = brief(path.basename(dir), base, request, a.includes('--steps') ? val('steps') : null);   // before anything is written: a wrong --steps changes nothing
   fs.mkdirSync(W, { recursive: true });
   for (const f of EDIT) if (fs.existsSync(path.join(I, f))) fs.copyFileSync(path.join(I, f), path.join(W, f));
-  fs.writeFileSync(path.join(R, 'request.md'), '# Refinement request: ' + path.basename(dir) + '\n\n- Base revision: ' + base + '\n- Request: ' + request + '\n\nEdit only the files in `work/`. Follow factory/intel/GUIDING.md ("Refinement"). Then: `factory.js guide refine ' + path.basename(dir) + ' --apply`.\n');
+  fs.writeFileSync(path.join(R, 'request.md'), req);
   fs.writeFileSync(path.join(R, 'base.json'), JSON.stringify({ revision: base, request, at: new Date().toISOString() }, null, 2) + '\n');
   console.log('Prepared ' + rel(R) + ' (base revision ' + base + '). Edit the files in ' + rel(W) + ', then apply.');
   process.exit(0);
+}
+
+// the targeted refinement brief (W1 E4)
+function brief(id, base, request, scope) {
+  const story = JSON.parse(fs.readFileSync(path.join(I, 'story.json'), 'utf8')), guide = JSON.parse(fs.readFileSync(path.join(I, 'guide.json'), 'utf8'));
+  const all = story.chapters.flatMap(c => c.steps.map(s => ({ ...s, chapter: c.title })));
+  let pick = [];
+  if (scope && !scope.startsWith('--')) {
+    const r = scope.split('..'), at = x => all.findIndex(s => s.id === x.trim());
+    if (r.length === 2) { const a0 = at(r[0]), b0 = at(r[1]); if (a0 < 0 || b0 < a0) die('--steps ' + scope + ': unknown step or wrong order (ids from story.json)'); pick = all.slice(a0, b0 + 1); }
+    else { pick = scope.split(',').map(x => all[at(x)]); if (pick.some(s => !s)) die('--steps ' + scope + ': unknown step id (ids from story.json)'); }
+  }
+  const report = fs.existsSync(path.join(I, 'report.md')) ? fs.readFileSync(path.join(I, 'report.md'), 'utf8').split('\n') : [];
+  const o = ['# Refinement request: ' + id, '', '- Base revision: ' + base, '- Request: ' + request, '',
+    'Edit only the files in `work/` (story.json, guide.json, knowledge.json, content-map.json), with targeted edits of the steps concerned. Follow factory/intel/GUIDING.md ("Refinement"), reading only the sections the change needs. Iterate with `factory.js guide refine ' + id + ' --apply --check` (validation is incremental: seconds when the screens are unchanged), then `--apply`.', ''];
+  if (pick.length) {
+    const v = pick.map(s => s.visit).filter(x => x != null);
+    o.push('## Steps in scope (' + pick.length + ')', '', 'Evidence of their screens: `factory.js evidence ' + id + ' --visits ' + Math.min(...v) + '-' + Math.max(...v) + '` (add `--find "<words>"` to locate a control).', '');
+    for (const s of pick) {
+      const warn = report.filter(l => l.startsWith('- ') && l.includes(s.id + ':'));
+      o.push('### ' + s.id + ' · visit ' + s.visit + ' · ' + s.chapter, '- story: ' + JSON.stringify({ type: s.type, title: s.title, narration: s.narration, explain: s.explain, navigate: s.navigate }),
+        '- guide: ' + JSON.stringify((guide.steps || {})[s.id] || {}), ...(warn.length ? ['- current warnings:', ...warn.map(w => '  ' + w)] : []), '');
+    }
+  }
+  o.push('## All steps (index)', '', ...all.map(s => '- ' + s.id + ' · visit ' + s.visit + ' · ' + s.type + ' · ' + s.chapter + ': ' + s.title), '');
+  return o.join('\n');
 }
 
 // apply

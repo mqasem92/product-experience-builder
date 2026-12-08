@@ -89,3 +89,28 @@ raw-bold rule passes on all six buildable Guide References before it was kept as
 
 **Not measured yet.** AI token use: no subagent ran in this round; `metrics note` is in place and E4 is measured on the
 next real authoring task. Main-session tokens remain unavailable to the Factory.
+
+## W1 Round 2 results (E3 + E4, 2026-12-08, measured)
+Measured with `factory.js metrics` on a scratch copy of cdgc-create-policy (the longest Guide Reference) and on the
+existing outputs, read-only. No content was regenerated. "Cold" = first run after a Factory code change (every stored
+result is invalid then by design).
+
+| Measure | Before (Round 1) | Round 2 |
+|---|---|---|
+| `guide build --check`, nothing changed (policy) | 64 s | **5.7 s** (trusted stamp; same output) |
+| Content edit + `--check` (policy: learner text changed) | 65 s (evidence 17.0 · signals 14.4 · validate 26.6 s) | **8.9 s** (evidence 0.8 · signals 0.01 · validate 1.2 s); warnings identical to the uncached run |
+| `guide compose build --check`, references unchanged | 77 s (74.7 s re-validating 3 references) | **4.6 s** (cold 57 s); output identical |
+| `factory.js check` of an unchanged demo / composed guide | 32 s / 179 s (older builds, fixed waits) | **0.6 s / 0.4 s** (passing result reused; no browser) |
+| Evidence read by an author for 4 visits (policy, 210 KB file) | whole file | 29 KB (`--visits 25-28`); 7 KB (`--find "add relationships"`) |
+| Refinement brief for 5 steps | request line only; author reads story.json + guide.json + evidence ≈ 250 KB | request.md 6.9 KB with the steps' content, warnings and evidence command |
+| Subagent usage | recorded by hand (`metrics note`) | automatic (SubagentStop hook; verified live) |
+| Invalidation tests | none | `npm test`: 5 tests, 0.3 s |
+
+**Validation results.** Memo hits and misses are visible per run (`memo.<kind>.hit/miss` in `.metrics`). A content edit
+misses the validation stamp and re-validates, with identical warnings; a code change invalidates everything (engine
+fingerprint test). The composed check gives identical output cold and warm and now says when a validation was reused.
+`guide refine --steps` with an unknown step refuses before anything is written. A failing check is never stored.
+
+**Not measured.** AI token savings (measured on the next real authoring task with the hook data; no regeneration for
+benchmarking); compose pack timing; Demo Reference generation and customer builds (not stamped; customer builds keep
+their M08 caching). Cold runs after a code change are as slow as before.
