@@ -10,6 +10,11 @@
 /customers/
 /.cache/
 
+# restored from the migration data bundle (docs/MIGRATION.md), never versioned
+/claude-memory/
+/migration-manifest.sha256
+/RESTORE-WINDOWS.txt
+
 # waiting items: only the folder guides are versioned
 /inbox/**
 !/inbox/README.md

@@ -2,11 +2,17 @@
 
 This is a separate initiative from product development. No milestone work happens in it, and nothing is regenerated.
 **Status (2026-12-08):**
-- Steps 1–2 (baseline and portability changes) are complete and awaiting your review.
-- Steps 3–6 (Git and GitHub, data bundle, Windows install, acceptance) have not started, and each needs your go-ahead.
+- Steps 1–2 (baseline, portability changes) and Step 3 (Git, private GitHub repository) are accepted.
+- Step 4 (data bundle) is created and verified on the Mac, awaiting your review (section "Data bundle" below).
+- Steps 5–6 (Windows install, acceptance) have not started, and each needs your go-ahead.
+
+## Git and GitHub (Step 3, 2026-12-08)
+- Private repository: https://github.com/mqasem92/infa-demo-factory, branch `main`; initial commit `62fbb88`, 128 files.
+- The commit identity is your GitHub noreply address, set for this repository only. On macOS the `gh` login is in the
+  Keychain. On each computer you sign in yourself with `gh auth login --web`.
 
 ## Approach
-- **Git (private GitHub repository)** holds the Factory: code, docs, skills, configuration and the Knowledge Engine source. That is 127 files, about 2 MB (checked against `.gitignore`).
+- **Git (private GitHub repository)** holds the Factory: code, docs, skills, configuration and the Knowledge Engine source. That is about 130 files and 2 MB (checked against `.gitignore`).
 - **A verified data bundle** holds the private, large workspace data. It moves once, outside GitHub, with a SHA-256 manifest.
 - `.gitattributes` (`* -text`) keeps every file byte-exact. Recordings, evidence, edits and customer pins are identified by SHA-256 fingerprints of their bytes, and a CRLF conversion would break them.
 - Native Windows: no WSL, Docker or Git LFS.
@@ -26,7 +32,7 @@ This is a separate initiative from product development. No milestone work happen
 | `inbox/` | 3 | < 1 MB | README files only (Git). **No pending recordings, edits or looks.** |
 | `knowledge-updates/` | 1 | < 1 MB | README only (Git). **No pending knowledge packages.** |
 | Claude memory (`~/.claude/projects/<project key>/memory/`) | 9 | < 1 MB | data bundle (`claude-memory/`), copied into the new project key on Windows |
-| **Data bundle total** | **≈ 7,725** | **≈ 16.0 GB** | |
+| **Data bundle total** | **7,730** | **16.0 GB** (8.95 GB compressed) | |
 
 **Not transferred: derived, or recreated on the new computer**
 - `.cache/guide-screens` (33.5 GB): rebuilt by content on the next guide build.
@@ -87,11 +93,56 @@ This is a separate initiative from product development. No milestone work happen
   - `factory.js check` does not resolve guide paths. This is a known, pre-existing gap and is not changed here.
 - A file snapshot (5,182 files outside `.cache` and `.venv`) is identical before and after the baseline.
 
+## Data bundle (Step 4, created and verified 2026-12-08)
+Nothing was deleted, regenerated or cleaned up to make it. It is **not** in Git and was not uploaded anywhere.
+
+| | |
+|---|---|
+| Folder | `~/claude/demo-factory-migration/` on the Mac (outside the project) |
+| Archive | `demo-factory-data.tar.gz`: **8,948,784,651 bytes (8.95 GB)**, 8,048 entries |
+| Archive SHA-256 | `ca40f6064f8dd917243d64d27159ba09b4648a39e91c58c3a3ec52d52c7ed20c` (also in `demo-factory-data.sha256`) |
+| Manifest | `migration-manifest.sha256`: 7,730 files (16,025.9 MB) with a SHA-256 each, in standard `sha256sum` format; it is also inside the archive |
+| Restore note | `RESTORE-WINDOWS.txt` (a copy is inside the archive) |
+
+**What is inside (exact contents and folder structure, including empty folders):**
+`recordings/`, `references/`, `outputs/`, `customers/`, `archive/`, `review/`, `.cache/pack/`,
+`tools/informatica-kb/index/` and `models/`, plus `claude-memory/` (the 9 reviewed memory files),
+`migration-manifest.sha256` and `RESTORE-WINDOWS.txt`.
+
+**What is not inside:** `.cache/guide-screens`, `.cache/render`, `tools/informatica-kb/.venv`, `node_modules`, `.DS_Store`,
+the Navattic login profile, any credentials, and Claude session transcripts.
+
+**Reviewed memory:** the 9 files hold project decisions and feedback only. A scan found no keys, tokens, passwords or
+email addresses; they mention credentials only as a rule (never transferred).
+
+**How it was verified (macOS):**
+1. The manifest was created from the live files by `tools/migration/manifest.js create`.
+2. The archive was extracted completely into a scratch folder. `manifest.js verify` found 7,730 of 7,730 files identical, 0
+   missing and 0 different. The entry count matches the manifest (7,721 data files, 9 memory files, the manifest, the
+   restore note and 316 folders).
+3. The live project still matches the manifest (7,721 identical, 0 different), and the staged memory is identical to the live memory.
+4. The scratch extraction was removed afterwards.
+
+**Keep it private:** the data holds customer research, real names in the two C360 references, and 73–205 email addresses
+per original recording. Use a private medium (an encrypted external drive, or a private transfer). Never a public or shared link.
+
+### Restore on Windows (PowerShell)
+1. Clone the repository: `git clone https://github.com/mqasem92/infa-demo-factory C:\dev\demo-factory-next`.
+2. Copy `demo-factory-data.tar.gz` and `demo-factory-data.sha256` to `C:\dev`. Check the archive:
+   `(Get-FileHash C:\dev\demo-factory-data.tar.gz -Algorithm SHA256).Hash` must equal the hash above (case-insensitive).
+3. Extract into the clone: `& "$env:SystemRoot\System32\tar.exe" -xzf C:\dev\demo-factory-data.tar.gz -C C:\dev\demo-factory-next`.
+4. Verify every file: `cd C:\dev\demo-factory-next; node tools\migration\manifest.js verify --manifest migration-manifest.sha256`.
+   It must print `OK: every file is present and byte-identical.` (needs Node.js; the 9 memory files are listed as `claude-memory/...`
+   and are present after the extraction).
+5. Install the dependencies and continue with the section below. When Claude Code has created the project's memory folder
+   (start `claude` in the project once), copy `claude-memory\*` into `%USERPROFILE%\.claude\projects\<project key>\memory\`.
+   Then `claude-memory\`, `migration-manifest.sha256` and `RESTORE-WINDOWS.txt` can be deleted (Git ignores them).
+
 ## Windows installation (Step 5, after Steps 3–4)
 1. Install Git for Windows, Node.js 24 LTS, uv and Claude Code (native), and sign in to Claude Code.
 2. Run `git config --global core.autocrlf false` and `git config --global core.longpaths true`.
 3. Clone into a short path, for example `C:\dev\demo-factory-next`. The longest relative path is 180 characters.
-4. Extract the data bundle into the clone with `tar -xf <bundle> -C C:\dev\demo-factory-next`, using Windows tar from PowerShell. Then verify the manifest: it must report 0 missing and 0 changed files.
+4. Restore the data bundle and verify its manifest (section "Restore on Windows" above): 0 missing and 0 different files.
 5. Run `npm ci`, then `npx playwright install chromium`, then `uv sync --frozen --directory tools/informatica-kb`. This needs internet once.
 6. Start `claude` in the folder, approve the `informatica-docs` MCP server, and copy `claude-memory/*` into `%USERPROFILE%\.claude\projects\<new project key>\memory\`.
 7. When a capture is needed: run `node factory/factory.js capture login`, log in yourself, then close all browser windows.

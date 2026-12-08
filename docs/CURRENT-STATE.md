@@ -71,7 +71,12 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
     - The cross-platform document fallbacks (pypdfium2, DOCX/ODT/HTML) are in place.
     - `.gitignore` and `.gitattributes` (`* -text`) are added.
     - The macOS regression showed no change: `status` and `library` are identical, the pin checks pass, `check` is clean, and no data file was touched.
-  - Not started: Git and GitHub, the data bundle, the Windows install and the acceptance tests (each needs your go-ahead).
+  - **Step 3 accepted:** private repository https://github.com/mqasem/infa-demo-factory (branch `main`, code and docs only).
+  - **Step 4 (data bundle): created and verified on 2026-12-08, awaiting your review.**
+    - `~/claude/demo-factory-migration/demo-factory-data.tar.gz` (8.95 GB; 7,730 files, 16.0 GB; SHA-256 manifest and archive checksum).
+    - The extraction check found every file byte-identical. It was not uploaded, and nothing was deleted or regenerated.
+    - `tools/migration/manifest.js create|verify` (cross-platform) and the restore steps are in docs/MIGRATION.md.
+  - Not started: the Windows install and the acceptance tests (each needs your go-ahead).
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
   advanced guide features.
