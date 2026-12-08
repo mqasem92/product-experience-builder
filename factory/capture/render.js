@@ -13,6 +13,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const NESTING = require('./nesting.js');
+const M = require('../metrics.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DIR = path.join(ROOT, '.cache', 'render');
@@ -49,6 +50,7 @@ async function render(jobs, opts = {}) {
     }
     if (missing.length) todo.push({ i, html: j.html, vp, missing });
   });
+  M.count('render.cached', out.reduce((s, o) => s + Object.keys(o).length, 0));
   if (!todo.length) return out;
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -68,7 +70,7 @@ async function render(jobs, opts = {}) {
       await ctx.close();
       if (opts.progress) process.stdout.write('.');
     }
-  } finally { await browser.close(); if (opts.progress) process.stdout.write('\n'); }
+  } finally { await browser.close(); if (opts.progress) process.stdout.write('\n'); M.count('render.rendered', todo.reduce((s, t) => s + t.missing.length, 0)); }
   return out;
 }
 

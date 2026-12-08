@@ -401,10 +401,15 @@ command).
 > "Check the end-to-end-idmc demo."
 > "Check persona-customer-360 at 1280x720 with focus zoom."
 > "Run a quick check on all Al Rajhi demos."
+> "Check the Create Policy guide and the composed governance guide."
+> "How long did validation take today?" (Claude runs `factory.js metrics`)
 
-**What the Factory does** (`factory.js check`, read-only, about a second per step)
-- Plays every step offline.
-- Reports:
+**What the Factory does** (`factory.js check <name|path> …`, read-only; several targets run in parallel, `--jobs N`)
+- Plays every step offline and waits for each step to settle (a step that does not settle in time is reported as a failure).
+- Guides (Guide References and composed guides) get one complete suite in the same walk: runtime checks, the Coach's
+  panel and semantic checks (examples, highlights, no raw bold) and its interaction journey (keys, Contents drawer,
+  appearance and persistence, task and completion pages, narrow widths).
+- Demos: reports:
   - screens that don't load;
   - script errors;
   - attempted network requests;
@@ -417,8 +422,14 @@ command).
 Customer builds also check their story in under a second while Claude fixes it (`customer build … --check`). The full
 build reports names not found or still present.
 
+**How much is checked (validation tiers).** Claude validates by the scope of a change: a content change (story, guide text,
+composition text) needs only the build check, which uses no browser; a player, runtime or template change runs `check` on
+representative guides and demos; milestone acceptance runs the full set and then asks for your visual review (Solution
+Guide 8a). Checks are never weakened to save time.
+
 **Review and next**
-- Fix the reported issues. Older demos often only need a rebuild to adopt player fixes.
+- Fix the reported issues. Older demos and guides often only need a rebuild to adopt player fixes (an older build is
+  checked with the earlier fixed waits, so it takes longer; the output says so).
 - Then do your own visual review. A clean check is not visual acceptance.
 
 ---
@@ -634,7 +645,10 @@ customer pack <outputs/demos/c/d>        pin the approved reference(s), prepare 
 customer build <outputs/demos/c/d> [--check]   validate, personalize, build (--check: rules only, < 1 s)
 look <appearance-file> <demo>            apply a look
 rebuild <name|all>                       rebuild from saved edits (no AI)
-check <name> [--size WxH] [--focus]      technical check of the built demo and Studio (read-only)
+check <name|path> … [--size WxH] [--focus] [--jobs N]   technical check of built demos (and Studio), Guide References
+                                         and composed guides; one suite per target, targets in parallel (read-only)
+metrics [--since YYYY-MM-DD] [--last N]  run telemetry: time per command, repeated checks, cache reuse, AI usage
+metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a subagent's usage (done by Claude)
 capture login                            Capture Assistant: log in to Navattic in a normal browser window
 capture "<url>" --id <name> [--guide] [--reference]  authorized Navattic flow → validated inbox/demos/<name>.har (--guide: inbox/guides/) (+ import, evidence)
 knowledge                                install / update product documentation from knowledge-updates/; else status

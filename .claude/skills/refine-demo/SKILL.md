@@ -32,3 +32,5 @@ a failure changes nothing, fix the work files and apply again; `--discard` drops
    until refreshed: `factory.js library meta` lists it; one Opus subagent rewrites its `_internal/library.json` (see demo-library skill).
 
 Only what was asked changes. Manual edits elsewhere are preserved, and the apply step enforces this.
+
+Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. After each subagent, record its usage from the completion data: `node factory/factory.js metrics note --agent <label> --purpose "<task>" --tokens <total tokens> --seconds <duration>`.

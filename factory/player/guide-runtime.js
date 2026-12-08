@@ -189,12 +189,13 @@ window.GuideRuntime = function (P, G, ui) {
     return { x, y };
   }
   function setCursor(x, y) { CUR.x = x; CUR.y = y; if (cursorEl) cursorEl.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
-  function holdCursor() { cancelAnimationFrame(CUR.raf); clearTimeout(CUR.timer); CUR.moving = false; CUR.hold = true; if (cursorEl) cursorEl.classList.remove('press', 'wait'); }
+  function holdCursor() { cancelAnimationFrame(CUR.raf); clearTimeout(CUR.timer); CUR.moving = false; CUR.seek = false; CUR.hold = true; if (cursorEl) cursorEl.classList.remove('press', 'wait'); }
   function moveCursor(click, tries = 0) {
     const me = cursorEl; if (!me) return;
     cancelAnimationFrame(CUR.raf); clearTimeout(CUR.timer); me.classList.remove('press', 'wait', 'arrived');
     const t1 = cursorTarget();
-    if (!t1) { if (tries < 40) CUR.raf = requestAnimationFrame(() => moveCursor(click, tries + 1)); else { me.classList.add('away'); CUR.hold = false; } return; }   // wait for the target; never point at the wrong place
+    if (!t1) { CUR.seek = tries < 40; if (CUR.seek) CUR.raf = requestAnimationFrame(() => moveCursor(click, tries + 1)); else { me.classList.add('away'); CUR.hold = false; } return; }
+    CUR.seek = false;   // wait for the target; never point at the wrong place
     me.classList.remove('away'); CUR.hold = false;
     if (CUR.x == null) { const b = box(); setCursor(b.w * 0.5, b.h * 0.92); }
     const sx = CUR.x, sy = CUR.y, d = Math.hypot(t1.x - sx, t1.y - sy);
@@ -246,7 +247,7 @@ window.GuideRuntime = function (P, G, ui) {
   function queuePreload(load) { const nx = L[S.k + 1]; ahead = nx ? () => load(nx.i) : null; }
 
   // ---- navigation over learner steps (the player shows the step's own recorded state) ----
-  let seq = 0, shownNode = null, shownDoc = null, pending = null;
+  let seq = 0, rendered = 0, shownNode = null, shownDoc = null, pending = null;
   async function render() {
     const my = ++seq, c = cur();
     clearTimeout(aheadT); ahead = null;   // a pending preload would otherwise run during this step's glide
@@ -277,6 +278,7 @@ window.GuideRuntime = function (P, G, ui) {
     if (must && !seen(must)) { runScroll(revealPlan(doc, [must]), false); await sleep(30); if (my !== seq) return; }
     await zoomTo(); if (my !== seq) return;
     guidance();
+    rendered = my;
   }
   const go = k => { S.k = Math.max(0, Math.min(L.length - 1, k)); return render(); };
   const next = () => { if (S.k < L.length - 1) go(S.k + 1); };
@@ -305,5 +307,8 @@ window.GuideRuntime = function (P, G, ui) {
     async toggleZoom() { S.zoom = !S.zoom; ui.chrome(); await zoomTo(); guidance(); },
     async relayout() { ui.chrome(); ui.layout(); await zoomTo(); guidance(); },
     start() { document.addEventListener('demo:ready', () => go(0), { once: true }); },
+    // settle signal for checks (factory/check.js): the current step is rendered, the cursor rests (not gliding, not
+    // waiting for its target) and the player is idle. A check that never sees it reports a timeout as a failure.
+    get settled() { return rendered === seq && seq > 0 && !CUR.moving && !CUR.seek && !P.busy; },
   };
 };

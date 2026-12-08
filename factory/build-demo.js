@@ -841,6 +841,9 @@ window.DemoPlayer = {
   onKey: fn => keyHandlers.push(fn),
   onFrame: fn => frameHooks.push(fn),
   get revealing() { return revealing; },
+  // settle signal for checks (factory/check.js): true while a screen loads or fades, targets scroll into view, the view
+  // zooms or the late re-placement of the overlay is still due; checks wait until it is false (a timeout is a failure)
+  get busy() { return navigating || revealing || !!fade || document.body.hasAttribute('data-zooming') || performance.now() < lateUntil; },
   // Studio: bring a capture element into view the way step entry does (true when found)
   reveal(nvId) { const doc = activeDoc(), el = doc && nvId && deepQuerySelector(doc, '[data-capture-id="' + nvId + '"]'); if (!el) return false; if (!revealElements([el])) position(); return true; },
   scope,
@@ -1218,6 +1221,7 @@ function renderOverlay(step) {
   position();
   // Late layout changes in the capture (fonts, images, sticky bars settling) move the target: place once more
   const shown = currentStep;
+  lateUntil = performance.now() + 420;
   setTimeout(() => { if (currentStep === shown && overlay.isConnected && !revealing) position(); }, 400);
 
   // Reveal tooltip after it has been placed (after automatic scrolling has settled)
@@ -1240,7 +1244,7 @@ function showTooltip(tip) {
 // it has settled; the direction pill remains only for targets that cannot be revealed. A click target is not
 // revealed when that would push the main target out of view. Re-rendering the same step (Studio edits, theme
 // changes) does not scroll again, so manual scrolling is kept.
-let revealing = false, revealAnim = 0, revealKey = '';
+let revealing = false, revealAnim = 0, revealKey = '', lateUntil = 0;
 function stepTargets(step) {
   const ids = [];
   if (step.appearance === 'TOOLTIP' && step.selector?.nv_id) ids.push(step.selector.nv_id);

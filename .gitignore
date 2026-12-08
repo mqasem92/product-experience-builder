@@ -37,3 +37,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# run telemetry (factory/metrics.js), local workspace data
+/.metrics/

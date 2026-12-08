@@ -30,3 +30,5 @@ truth for what the demo shows.
 Customer research is reused from `customers/<slug>/customer.json`. Choose a short demo folder name that
 describes the story, e.g. `executive-trusted-data`. At the end, give the paths of `demo.html` and `studio.html` and
 the summary required by CUSTOMER-DEMO.md. Later changes go through the refine-demo skill, not a new generation.
+
+Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. After each subagent, record its usage from the completion data: `node factory/factory.js metrics note --agent <label> --purpose "<task>" --tokens <total tokens> --seconds <duration>`.

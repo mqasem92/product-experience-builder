@@ -230,7 +230,20 @@ the Engine is stable. Improve reusable intelligence rather than correcting indiv
 refinement to manual Studio editing. Guide Studio (G4) is deferred indefinitely; the existing Demo Studio is kept but not
 prioritized. No workstream starts without the user's go-ahead.
 
-### W1 Development & Validation Efficiency (proposed next priority)
+### W1 Development & Validation Efficiency (plan E1–E4 approved 2026-12-08; Round 1 = E1 + E2 implemented, awaiting review)
+- **Round 1 (E1 + E2, implemented 2026-12-08):** telemetry (`factory.js metrics`), validation tiers, settle signals
+  (timeouts fail), one parallel browser suite in `factory.js check` (Coach checks in `factory/themes/coach/check.js`),
+  data-level raw-bold check in the guide build, development standards (PRINCIPLES 8). Measurements:
+  docs/VALIDATION-BASELINE.md "W1 Round 1 results".
+- **E3 (not started):** component fingerprints and trusted stamps (`check --auto` by change scope; composed build/pack
+  trust a reference whose revision and validator-engine fingerprint match; text-only `compose build --check`).
+  **New input from the Round 1 telemetry:** a cached `guide build --check` takes 1.7–51 s (not ≈ 3 s): the time is in
+  evidence, signals and validate (JavaScript work over the screens), not in rendering. Memoizing these per evidence
+  fingerprint and code version is the largest remaining development-time saving.
+- **E4 (not started):** targeted guide refinement brief, per-visit evidence, separate authoring and refinement reading
+  lists, one short standard subagent prompt; measured on the next real task with `metrics note`.
+- **Backlog (R9, not scheduled; each needs the user's decision):** deterministic prefill of the mechanical guide.json
+  fields; shared product knowledge across references of a recording or product; parallel cold rendering.
 - **Objective:** shorter, cheaper development iterations with the same confidence at milestone acceptance.
 - **Rationale:** in C2.3 about 10 of the 12 minutes of each validation round re-ran template regression on content-only
   changes, and AI regeneration cost about 100–140k tokens per reference. Baseline: docs/VALIDATION-BASELINE.md (actual

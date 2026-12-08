@@ -17,7 +17,7 @@
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../paths.js'), L = require('../library.js'), COMPOSE = require('./compose.js'), WR = require('../intel/writing.js');
-const { prepare } = require('../build-guide.js');
+const { prepare } = require('../build-guide.js'), M = require('../metrics.js');
 const PACK = require('../capture/pack.js'), REACH = require('../capture/reach.js'), B = require('../build-demo.js'), { assembleDemo } = require('../player/assemble.js');
 
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -77,7 +77,7 @@ function checkComposition(c, seq) {
   for (const p of pins.pins) {
     process.stdout.write('Validating ' + p.reference + ' … ');
     let r;
-    try { r = await prepare(PATHS.resolveStored(p.reference), { check: true }, () => {}); }
+    try { r = await M.time('reference validation', () => prepare(PATHS.resolveStored(p.reference), { check: true }, () => {})); }
     catch (e) { console.log('refused'); die(p.reference + ': ' + (e.plain ? e.message : e.stack || e.message) + '\nNothing was built; the reference is unchanged.'); }
     if (r.ctx.src.evidence_fingerprint !== p.evidence_fingerprint) { console.log('refused'); die(p.reference + ': its evidence ' + r.ctx.src.evidence_fingerprint + ' differs from the pinned ' + p.evidence_fingerprint + '. Nothing was built.'); }
     const n = r.GD.steps.length;
@@ -159,6 +159,7 @@ function checkComposition(c, seq) {
   if (check) { console.log('Check passed (nothing written).'); return; }
 
   // 4. guide.html: the shared player, the Coach and the guide runtime, as for a Guide Reference
+  const tw = Date.now();
   const packed = PACK.pack(captures);
   const extraJs = '// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'player', 'guide-runtime.js'), 'utf8');
@@ -167,6 +168,7 @@ function checkComposition(c, seq) {
     themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
   const file = path.join(dir, 'guide.html');
   fs.writeFileSync(file, built.html);
+  M.phase('assemble and write', Date.now() - tw);
   fs.writeFileSync(path.join(C, 'build.json'), JSON.stringify({ schema_name: 'guide-composed-build', schema_version: '1', built_at: new Date().toISOString(),
     references: pins.pins.map(p => ({ reference: p.reference, revision: p.revision, evidence_fingerprint: p.evidence_fingerprint })),
     tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens }, null, 2) + '\n');

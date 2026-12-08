@@ -1,35 +1,55 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Quick technical check of a built demo (read-only; nothing is written). It is not visual acceptance.
+ * Technical browser check of built deliverables (read-only; nothing is written). It is not visual acceptance.
  *
- *   node factory/check.js <demo-dir> [--size 1512x860] [--focus]
+ *   node factory/check.js <dir> [<dir> …] [--size 1512x860] [--focus] [--jobs N]
  *
- * Opens demo.html offline in Chromium and goes through every step:
- *   - the step's screen loads (the capture has content) and no script error occurs;
- *   - no network request is attempted (offline isolation);
+ * One Chromium serves every target; targets run in parallel (--jobs, default up to 3), each in its own browser context.
+ * Every wait uses the deliverable's settle signal (player DemoPlayer.busy, guide runtime GuideRuntime.active.settled,
+ * plus no running finite animation in the page): a step that does not settle in time is reported as a failure, never
+ * passed. Builds made before the settle signals existed use the earlier fixed waits (reported; rebuild for speed).
+ *
+ * Demo (demo.html), every step:
+ *   - the step's screen loads (the capture has content) and no script error occurs; no network request (offline);
  *   - TOOLTIP steps: the tooltip stays inside the window, the highlighted element's top is not covered by other
  *     product UI (e.g. sticky tabs) and is not scrolled out of its panel;
- *   - after the player's automatic scrolling has settled: the step's target and its click targets are in view
- *     (no direction pill, no hidden click cue). A pill while the target is actually painted is reported as a
- *     visibility-model error; otherwise the target could not be revealed (genuinely hidden or unreachable).
- * Then opens studio.html and checks that it starts without script errors and lists the steps.
- * --focus checks with focus zoom on. Exit code 1 when an issue is found.
+ *   - after automatic scrolling: the step's target and its click targets are in view (no direction pill, no hidden
+ *     click cue); a pill while the target is painted is a visibility-model error.
+ *   Then studio.html starts without script errors and lists the steps. --focus checks with focus zoom on.
  *
- * A folder with guide.html (no demo.html) gets the guide runtime checks instead (a subset of the planned
- * check --guide): through every learner step, no script error or network request; a new screen shows its
- * recorded state at once (no product entrance animation replaying); a panel scrolled on the previous screen of the
- * same page does not jump back to the top when the step's target would still be in view there; nothing but the
- * cursor is drawn over the product on the completion step.
+ * Guide (guide.html, Guide References and composed guides): one walk over every learner step with
+ *   - runtime checks: no script error or network request; a new screen shows its recorded state at once (no product
+ *     entrance animation replaying); a panel scrolled on the previous screen of the same page does not jump back to
+ *     the top when the target would still be in view there; nothing but the cursor over the product on completion;
+ *   - the Guide Template's own step checks (factory/themes/<template>/check.js step(): panel and semantic rendering),
+ *   then the template's interaction journey (journey(): keys, drawer, appearance, persistence, task and completion
+ *   pages, narrow widths). The whole technical and functional guide suite is this one command.
+ * Exit code 1 when any target has an issue.
  */
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { loadPlaywright } = require('./capture/render.js');
+const M = require('./metrics.js');
 
-const argv = process.argv.slice(2), dir = path.resolve(argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--size') || '');
-const [W, H] = (argv.includes('--size') ? argv[argv.indexOf('--size') + 1] : '1512x860').split('x').map(Number);
-const GUIDE = !fs.existsSync(path.join(dir, 'demo.html')) && fs.existsSync(path.join(dir, 'guide.html'));
-if (!GUIDE && !fs.existsSync(path.join(dir, 'demo.html'))) { console.error('ERROR: no demo.html in ' + dir); process.exit(1); }
+const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
+const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
+const [W, H] = (val('size') || '1512x860').split('x').map(Number);
+const FOCUS = argv.includes('--focus'), JOBS = Math.max(1, Math.min(+val('jobs') || 3, dirs.length || 1));
+const SETTLE_MS = +process.env.CHECK_SETTLE_MS || 8000, START_MS = 30000;   // CHECK_SETTLE_MS: shorter timeout for the check's own fault tests
+if (!dirs.length) { console.error('usage: check.js <dir> [<dir> …] [--size WxH] [--focus] [--jobs N]'); process.exit(1); }
+
+// In the page: idle (the deliverable's own signal) and no running finite animation, on three consecutive polls.
+// Decorative effects are not waited for: the guide runtime's cursor layer (#gx: glide trail, click ripple, press; the
+// cursor's rest is part of GuideRuntime.active.settled) and the selectors a Guide Template declares (check.js decor).
+function quiet(decor) {
+  const R = window.GuideRuntime && GuideRuntime.active;
+  const idle = R ? R.settled : !DemoPlayer.busy, skip = '#gx' + (decor ? ', ' + decor : '');
+  const anim = idle && document.getAnimations().some(a => a.playState === 'running' && isFinite(a.effect && a.effect.getComputedTiming().endTime) && !(a.effect.target && a.effect.target.closest && a.effect.target.closest(skip)));
+  window.__quiet = idle && !anim ? (window.__quiet || 0) + 1 : 0;
+  return window.__quiet >= 3;
+}
 
 // Guide page: panels scrolled on the current screen (capture id → { tag, cls, y, x })
 function guidePanels() {
@@ -51,24 +71,6 @@ function guideIssues(prev) {
     if (ok) out.push('panel ' + id + ' jumped back to the top between screens of the same page');
   }
   return out;
-}
-async function checkGuide(open, issues) {
-  const { p, errs } = await open('guide.html', { width: W, height: H });
-  await p.waitForTimeout(3000);
-  const n = await p.evaluate(() => GuideRuntime.active.L.length);
-  let prev = null, node = null;
-  for (let k = 0; k < n; k++) {
-    const nk = await p.evaluate(k => { GuideRuntime.active.go(k); return DemoPlayer.steps[GuideRuntime.active.L[k].i].node_key; }, k);
-    await p.waitForTimeout(150);   // the new screen is fading in: its own entrance animations must already be finished
-    const entering = nk === node ? [] : await p.evaluate(() => { const d = DemoPlayer.frameDoc; return d ? d.getAnimations().filter(a => a instanceof d.defaultView.CSSAnimation && a.playState === 'running' && isFinite(a.effect.getComputedTiming().endTime)).map(a => a.animationName) : []; });
-    await p.waitForTimeout(1600);
-    const out = await p.evaluate(guideIssues, nk === node ? null : prev);
-    if (entering.length) out.push('product entrance animation replayed on the new screen (' + [...new Set(entering)].slice(0, 2).join(', ') + ')');
-    if (out.length) issues.push('learner step ' + k + ': ' + out.join(' · '));
-    prev = await p.evaluate(guidePanels); node = nk;
-  }
-  errs.forEach(e => issues.push('guide script error: ' + e));
-  console.log('Guide: ' + n + ' learner steps at ' + W + 'x' + H);
 }
 
 // Runs in the player page for the current TOOLTIP step (same measurements as the player's own placement).
@@ -107,48 +109,137 @@ function revealIssues() {
   return out;
 }
 
+// One target: a page helper whose settle() waits for the signal (or the legacy fixed time) and records a timeout
+async function openTarget(browser, dir, file, vp, T) {
+  const ctx = await browser.newContext({ viewport: vp });
+  const p = await ctx.newPage(), url = pathToFileURL(path.join(dir, file)).href;
+  p.on('pageerror', e => T.errs.push(e.message));
+  await p.addInitScript(() => document.addEventListener('demo:ready', () => { window.__ready = true; }));
+  await ctx.route(/^(https?|wss?):/, r => { T.net.add(r.request().url().slice(0, 80)); r.abort(); });
+  const t = { p, ctx, url, legacy: false };
+  t.settle = async (what, legacyMs) => {
+    if (t.legacy) { await p.waitForTimeout(legacyMs); return true; }
+    const t0 = Date.now();
+    await p.evaluate(() => { window.__quiet = 0; });
+    const ok = await p.waitForFunction(quiet, t.decor || null, { polling: 50, timeout: SETTLE_MS }).then(() => true, () => false);
+    const ms = Date.now() - t0; T.settleMs += ms; T.settles++; T.slow.push([what, ms]);
+    if (!ok) { T.issues.push(what + ': did not settle within ' + SETTLE_MS / 1000 + ' s (settle timeout)'); T.timeouts++; }
+    return ok;
+  };
+  t.load = async (q, kind) => {
+    await p.goto(url + q);
+    const ok = await p.waitForFunction(k => window.__ready && (k !== 'guide' || (window.GuideRuntime && GuideRuntime.active)), kind, { timeout: START_MS }).then(() => true, () => false);
+    if (!ok) { T.issues.push(file + ' did not start within ' + START_MS / 1000 + ' s'); return false; }
+    t.legacy = !(await p.evaluate(k => k === 'guide' ? 'settled' in GuideRuntime.active : 'busy' in DemoPlayer, kind));
+    await t.settle(file + ' start', kind === 'guide' ? 3000 : 2500);   // a timeout is recorded; the check goes on
+    return true;
+  };
+  return t;
+}
+
+async function checkGuide(browser, dir, T) {
+  const t = await openTarget(browser, dir, 'guide.html', { width: W, height: H }, T), p = t.p;
+  if (!(await t.load('', 'guide'))) return;
+  const theme = await p.evaluate(() => DemoPlayer.theme);
+  const tf = path.join(__dirname, 'themes', theme, 'check.js'), TC = fs.existsSync(tf) ? require(tf) : null;
+  t.decor = TC && TC.decor;
+  const n = await p.evaluate(() => GuideRuntime.active.L.length), stats = {};
+  let prev = null, node = null;
+  const w0 = Date.now();
+  for (let k = 0; k < n; k++) {
+    const { nk, i } = await p.evaluate(k => { const R = GuideRuntime.active, i = R.L[k].i; R.go(k); return { nk: DemoPlayer.steps[i].node_key, i }; }, k);
+    if (t.legacy) await p.waitForTimeout(150);   // legacy: the new screen is fading in
+    else await p.waitForFunction(i => DemoPlayer.index === i, i, { polling: 20, timeout: SETTLE_MS }).catch(() => {});   // shown (a timeout is caught by settle below)
+    // the new screen's own entrance animations must already be finished when it is shown
+    const entering = nk === node ? [] : await p.evaluate(() => { const d = DemoPlayer.frameDoc; return d ? d.getAnimations().filter(a => a instanceof d.defaultView.CSSAnimation && a.playState === 'running' && isFinite(a.effect.getComputedTiming().endTime)).map(a => a.animationName) : []; });
+    const settled = await t.settle('learner step ' + k, 1600);
+    const out = settled ? await p.evaluate(guideIssues, nk === node ? null : prev) : [];
+    if (entering.length) out.push('product entrance animation replayed on the new screen (' + [...new Set(entering)].slice(0, 2).join(', ') + ')');
+    if (settled && TC) { const r = await p.evaluate(TC.step); out.push(...r.issues); for (const [s, v] of Object.entries(r.stats || {})) stats[s] = (stats[s] || 0) + v; }
+    if (out.length) T.issues.push('learner step ' + k + ': ' + out.join(' · '));
+    prev = await p.evaluate(guidePanels); node = nk;
+  }
+  T.phases.walk = Date.now() - w0; T.steps = n;
+  T.lines.push('Guide: ' + n + ' learner steps at ' + W + 'x' + H + (TC ? ' · template "' + theme + '" step checks: ' + Object.entries(stats).map(([s, v]) => v + ' ' + s).join(', ') : ' · no template checks for "' + theme + '"'));
+  if (TC && TC.journey) {
+    const j0 = Date.now(), res = [];
+    await p.setViewportSize({ width: 1512, height: 860 });
+    if (await t.load('', 'guide')) {
+      await TC.journey({ p, ev: (f, a) => p.evaluate(f, a), key: k => p.keyboard.press(k), click: s => p.click(s), settle: t.settle,
+        ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'guide') });
+    }
+    T.phases.journey = Date.now() - j0;
+    const bad = res.filter(r => !r.pass);
+    T.lines.push('Template journey: ' + (res.length - bad.length) + '/' + res.length + ' passed');
+    bad.forEach(r => T.issues.push('journey: ' + r.name + (r.info ? ' (' + r.info + ')' : '')));
+  }
+  await t.ctx.close();
+}
+
+async function checkDemo(browser, dir, T) {
+  const t = await openTarget(browser, dir, 'demo.html', { width: W, height: H }, T), p = t.p;
+  if (!(await t.load('', 'demo'))) return;
+  if (FOCUS) { await p.evaluate(() => DemoPlayer.setFocus(true, false)); await t.settle('focus zoom', 500); }
+  const n = await p.evaluate(() => DemoPlayer.steps.length);
+  let tips = 0; const w0 = Date.now();
+  for (let i = 0; i < n; i++) {
+    await p.evaluate(i => { DemoPlayer.go(i); }, i);
+    if (t.legacy) {
+      await p.waitForTimeout(900);   // after the player's own re-position (400 ms)
+      await p.waitForFunction(() => !DemoPlayer.revealing, null, { timeout: 3000 }).catch(() => T.issues.push('step ' + (i + 1) + ': automatic scrolling did not settle'));
+    } else {
+      await p.waitForFunction(i => DemoPlayer.index === i, i, { polling: 20, timeout: SETTLE_MS }).catch(() => {});
+      if (!(await t.settle('step ' + (i + 1), 0))) continue;
+    }
+    const r = await p.evaluate(() => { const d = DemoPlayer.frameDoc; return { type: DemoPlayer.steps[DemoPlayer.index].appearance, text: d && d.body ? d.body.innerText.trim().length : 0 }; });
+    const out = r.text ? [] : ['screen did not load'];
+    if (r.type === 'TOOLTIP') { tips++; out.push(...await p.evaluate(tooltipIssues)); }
+    if (r.text) out.push(...await p.evaluate(revealIssues));
+    if (out.length) T.issues.push('step ' + (i + 1) + ': ' + out.join(' · '));
+  }
+  T.phases.walk = Date.now() - w0; T.steps = n;
+  T.lines.push('Demo: ' + n + ' steps (' + tips + ' tooltips) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
+  await t.ctx.close();
+  if (fs.existsSync(path.join(dir, 'studio.html'))) {
+    const s = await openTarget(browser, dir, 'studio.html', { width: 1512, height: 900 }, T);
+    await s.p.goto(s.url);
+    const listed = await s.p.waitForFunction(() => document.querySelectorAll('[data-step-id],.sd-step').length, null, { timeout: START_MS }).then(h => h.jsonValue(), () => 0);
+    if (!listed) T.issues.push('studio lists no steps within ' + START_MS / 1000 + ' s');
+    T.lines.push('Studio: opens, ' + listed + ' step entries');
+    await s.ctx.close();
+  } else T.lines.push('Studio: no studio.html');
+}
+
 (async () => {
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const issues = [], net = new Set();
-  const open = async (file, vp) => {
-    const p = await browser.newPage({ viewport: vp }), errs = [];
-    p.on('pageerror', e => errs.push(e.message));
-    await p.route(/^(https?|wss?):/, r => { net.add(r.request().url().slice(0, 80)); r.abort(); });
-    await p.goto('file://' + path.join(dir, file));
-    return { p, errs };
-  };
-  try {
-    if (GUIDE) await checkGuide(open, issues);
-    else {
-      const { p, errs } = await open('demo.html', { width: W, height: H });
-      await p.waitForTimeout(2500);
-      if (argv.includes('--focus')) await p.evaluate(() => DemoPlayer.setFocus(true, false));
-      const n = await p.evaluate(() => DemoPlayer.steps.length);
-      let tips = 0;
-      for (let i = 0; i < n; i++) {
-        await p.evaluate(i => DemoPlayer.go(i), i);
-        await p.waitForTimeout(900);   // after the player's own re-position (400 ms)
-        await p.waitForFunction(() => !DemoPlayer.revealing, null, { timeout: 3000 }).catch(() => issues.push('step ' + (i + 1) + ': automatic scrolling did not settle'));
-        const r = await p.evaluate(() => { const d = DemoPlayer.frameDoc; return { type: DemoPlayer.steps[DemoPlayer.index].appearance, text: d && d.body ? d.body.innerText.trim().length : 0 }; });
-        const out = r.text ? [] : ['screen did not load'];
-        if (r.type === 'TOOLTIP') { tips++; out.push(...await p.evaluate(tooltipIssues)); }
-        if (r.text) out.push(...await p.evaluate(revealIssues));
-        if (out.length) issues.push('step ' + (i + 1) + ': ' + out.join(' · '));
-      }
-      errs.forEach(e => issues.push('demo script error: ' + e));
-      console.log('Demo: ' + n + ' steps (' + tips + ' tooltips) at ' + W + 'x' + H + (argv.includes('--focus') ? ', focus zoom' : ''));
-      if (fs.existsSync(path.join(dir, 'studio.html'))) {
-        const s = await open('studio.html', { width: 1512, height: 900 });
-        await s.p.waitForTimeout(5000);
-        const listed = await s.p.evaluate(() => document.querySelectorAll('[data-step-id],.sd-step').length);
-        s.errs.forEach(e => issues.push('studio script error: ' + e));
-        if (!listed) issues.push('studio lists no steps');
-        console.log('Studio: opens, ' + listed + ' step entries');
-      } else console.log('Studio: no studio.html');
+  const T0 = Date.now(), results = dirs.map(dir => ({ dir, issues: [], lines: [], errs: [], net: new Set(), phases: {}, settleMs: 0, settles: 0, slow: [], timeouts: 0, steps: 0 }));
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < results.length; i = next++) {
+      const T = results[i], t0 = Date.now(), GUIDE = !fs.existsSync(path.join(T.dir, 'demo.html')) && fs.existsSync(path.join(T.dir, 'guide.html'));
+      try {
+        if (GUIDE) await checkGuide(browser, T.dir, T);
+        else if (fs.existsSync(path.join(T.dir, 'demo.html'))) await checkDemo(browser, T.dir, T);
+        else T.issues.push('no demo.html or guide.html');
+      } catch (e) { T.issues.push('check stopped: ' + e.message.split('\n')[0]); }
+      T.errs.forEach(e => T.issues.push('script error: ' + e));
+      if (T.net.size) T.issues.push(T.net.size + ' network request(s) attempted and blocked, e.g. ' + [...T.net][0]);
+      T.ms = Date.now() - t0;
+      M.phase('target', T.ms); for (const [k, v] of Object.entries(T.phases)) M.phase(k, v);
+      M.count('check.targets'); M.count('check.steps', T.steps); M.count('check.settle-timeouts', T.timeouts); M.count('check.issues', T.issues.length);
     }
-    if (net.size) issues.push(net.size + ' network request(s) attempted and blocked, e.g. ' + [...net][0]);
-  } finally { await browser.close(); }
-  if (issues.length) { console.log('Issues (' + issues.length + '):'); issues.forEach(x => console.log('  - ' + x)); process.exitCode = 1; }
-  else console.log('No issues found (technical check only; the visual review is still yours).');
+  };
+  try { await Promise.all(Array.from({ length: JOBS }, worker)); } finally { await browser.close(); }
+  let failed = 0;
+  for (const T of results) {
+    const legacy = T.lines.length && !T.settles ? ' · built before the settle signals: fixed waits (rebuild for a faster check)' : '';
+    console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · ' + (T.ms / 1000).toFixed(1) + ' s' + (T.settles ? ' · ' + T.settles + ' settles, ' + (T.settleMs / 1000).toFixed(1) + ' s waiting' : '') + legacy);
+    if (T.settles) console.log('Slowest settles: ' + T.slow.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, ms]) => w + ' ' + (ms / 1000).toFixed(1) + ' s').join(' · '));
+    T.lines.forEach(l => console.log(l));
+    if (T.issues.length) { failed++; console.log('Issues (' + T.issues.length + '):'); T.issues.slice(0, 40).forEach(x => console.log('  - ' + x)); if (T.issues.length > 40) console.log('  … ' + (T.issues.length - 40) + ' more'); }
+    else console.log('No issues found.');
+  }
+  console.log('\n' + (failed ? 'Issues in ' + failed + ' of ' + results.length + ' target(s)' : 'All ' + results.length + ' target(s) passed') + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s wall-clock, ' + JOBS + ' in parallel (technical check only; the visual review is still yours).');
+  if (failed) process.exitCode = 1;
 })().catch(e => { console.error('ERROR: ' + e.message); process.exit(1); });

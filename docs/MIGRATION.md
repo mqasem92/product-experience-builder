@@ -93,7 +93,7 @@ This is a separate initiative from product development. No milestone work happen
 - `guide build --check`: 7 of 7 pass. `library meta --check` passes.
 - `check`:
   - `mdm-c360-foundation`, `stc/executive-trusted-data` and the guide `cdgc-create-domain` report no issues. The guide check runs as `node factory/check.js references/guides/<id>`.
-  - `factory.js check` does not resolve guide paths. This is a known, pre-existing gap and is not changed here.
+  - `factory.js check` did not resolve guide paths at the time; since W1 Round 1 (2026-12-08) it takes guide ids and folders.
 - A file snapshot (5,182 files outside `.cache` and `.venv`) is identical before and after the baseline.
 
 ## Data bundle (Step 4, created and verified 2026-12-08)

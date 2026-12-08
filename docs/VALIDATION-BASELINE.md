@@ -56,3 +56,36 @@ before round 2, the number of subagent check iterations.
 
 Essential during development: build/refine check and the semantic panel. Essential at milestone acceptance: the
 functional suite, `check.js` and the Presales regression (a demo rebuild plus `check`), and the user's visual review.
+
+## W1 Round 1 results (E1 + E2, 2026-12-08, measured)
+Measured with `factory.js check` and `factory.js metrics` on temporary builds of the four C2.3 outputs (same validated
+content, built with the new runtime; the accepted deliverables were not rebuilt or changed). No content was regenerated.
+
+| Measure | C2.3 baseline | Round 1 |
+|---|---|---|
+| Browser validation of the four C2.3 outputs | 3 tools run one after another: `check.js` 302 s + Coach functional 312 s + semantic ≈ 38 s ≈ **10.9 min** | **one command, 4 in parallel: 158 s and 161 s** (two runs) ≈ −75 % |
+| Per guide, all browser checks | sign-in ≈ 80 s · domain ≈ 115 s · policy ≈ 193 s · composed ≈ 261 s | 41 s (alone) / 57–61 s · 79 s · 126–128 s · 158–161 s (in parallel, so with CPU contention) |
+| Browser walks over the steps of one guide | 3 (+ the functional scenario) | 1 (+ the template journey) |
+| Wait per guide step | 1.75 s fixed + 0.26 s + 0.04 s (three walks) | settle signal: 0.79–0.86 s on average (cursor glide, crossfade and scrolling actually finished) |
+| Wait per demo step (new build) | 0.9 s fixed + scrolling wait | 0.62–0.69 s on average |
+| Content-only iteration | build check + ≈ 10 min browser regression per round | build check only (tier rule; the browser suite is not needed) |
+| Test scripts written per session | 2 scratchpad scripts, rewritten | 0: project tool (`check.js`, `themes/coach/check.js`) |
+| Timing data | none | every command, phase and check (`.metrics/runs.jsonl`) |
+
+**Validation results.** Acceptance run (one command, 6 targets, 161 s): the four guides pass the runtime checks, the Coach
+step and semantic checks on all 136 learner steps and the journey (25–26 checks each); a new-player demo build (30 steps)
+and an older demo build with its Studio pass. Fault tests on temporary copies: a broken settle signal fails with 42
+settle-timeout issues (exit code 1, step checks skipped, never passed); a guide with examples removed from the floating
+bar, a seeded script error and a seeded network request reports all three (5 example steps, the error, the request).
+Older builds (sign-in guide, ref-poc demo) are detected and checked with the earlier fixed waits. The new error-level
+raw-bold rule passes on all six buildable Guide References before it was kept as an error (the legacy pin refuses, as before).
+
+**Corrections to the baseline from the telemetry.**
+- A cached `guide build --check` takes **1.7–51 s**, not ≈ 3 s (sign-in 1.7 · find 11.1 · domain 15.3 · system 33.8 ·
+  data set 47.8 · policy 51.0 s), with the render cache 100 % reused: the time is in evidence (2.6–15.6 s), signals
+  (2.5–11.5 s) and validate (4.8–23.7 s), JavaScript work over the screens. Input for E3.
+- The composed build (≈ 80 s): **74.7 s is the re-validation of the three pinned references**; assembling and writing
+  takes 4.9 s. Trusted stamps (E3) target this directly.
+
+**Not measured yet.** AI token use: no subagent ran in this round; `metrics note` is in place and E4 is measured on the
+next real authoring task. Main-session tokens remain unavailable to the Factory.

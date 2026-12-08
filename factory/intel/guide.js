@@ -685,6 +685,15 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     x.ui = ui;
   }
   if (asValue) W(asValue + ' instruction(s) write a sample value into the instruction: state what to provide and show the value as "example" (GUIDING.md 4a)');
+  // raw bold (data level, W1; was a browser check): bold markers the conversion cannot apply would show as "**" in the
+  // Coach. The learner sees the flow's narration text and the learning content (rendered from Markdown by the template).
+  const plain = n => !n ? '' : Array.isArray(n) ? n.map(plain).join(' ') : typeof n.text === 'string' ? n.text : plain(n.content);
+  for (const x of learner) {
+    const f = flow.steps[x.i], said = plain((f && f.narration) || []);
+    if (said.includes('**')) E(x.s.id + ': the instruction shows raw bold markers ("**"): write **label** with no space inside the markers');
+    if (x.g.learn && (String(x.g.learn).match(/\*\*/g) || []).length % 2) E(x.s.id + ': learning content has an unmatched "**" bold marker');
+  }
+  (guide.groups || []).forEach((g, k) => { if (g.learn && (String(g.learn).match(/\*\*/g) || []).length % 2) E('group ' + (k + 1) + ' "' + (g.title || '') + '": learning content has an unmatched "**" bold marker'); });
   return { errs, warns, info, learner, groupOf, coverage, inferred, choices, learnWords };
 }
 

@@ -4,16 +4,16 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 (architecture and capabilities). History: docs/ROADMAP.md. Migration: docs/MIGRATION.md. Updated 2026-12-08.
 
 ## Session handover (2026-12-08)
-- **Where we are:** Guide Composition C1–C2.3 accepted (C2.3 educational intelligence closed this session). No
-  milestone is in progress. Latest commit: see `git log -1` on `main` (C2.3 acceptance commit, pushed to
+- **Where we are:** Guide Composition C1–C2.3 accepted. **W1 Development & Validation Efficiency: plan E1–E4 approved
+  (2026-12-08); Round 1 (E1 + E2) implemented, awaiting your review** (results: docs/VALIDATION-BASELINE.md "W1 Round 1
+  results"). E3 (incremental validation, trusted stamps) and E4 (AI efficiency) are not started; R9 stays in the backlog. Latest commit: see `git log -1` on `main` (C2.3 acceptance commit, pushed to
   https://github.com/mqasem92/infa-demo-factory).
 - **Strategic direction (DECISIONS.md D-S1):** every recording, reference, demo and guide in this workspace is a
   development test asset. Build a reliable, intelligent, efficient, portable Factory Engine first (clean installation
   without recordings, references or outputs); the production library comes later, across several products. Improve
   reusable intelligence instead of correcting outputs; natural-language refinement over Studio editing. Guide Studio
   deferred indefinitely; Demo Studio kept, not prioritized.
-- **Proposed next priority:** W1 Development & Validation Efficiency (docs/ROADMAP.md "Strategic direction and
-  workstreams"; baseline docs/VALIDATION-BASELINE.md). Then, by the user's choice: W2 guides (C3, C4, G3.1b), W3
+- **Next:** your review of W1 Round 1, then E3 and E4 (docs/ROADMAP.md W1). Then, by the user's choice: W2 guides (C3, C4, G3.1b), W3
   architecture inventory and capability catalog, W4 Presales Demo reassessment (fresh recordings from the user; no
   deletion before a reviewed dependency audit), W5 Knowledge Engine, W6 storage and portability.
 - **Deferred observations and gaps:** ROADMAP W2 (alias screen-state fidelity, scope-aware outcomes, validation gaps,
@@ -122,6 +122,13 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
   - **Not started:** C3 contextualization and personalization, C4 lifecycle, refinement, quality and integration.
     G3.1b pending; G4 Guide Studio deferred indefinitely (D-S1).
   - Guides are an independent path: no dependency on the customer demo workflow.
+- **W1 Round 1, E1 + E2 (2026-12-08, awaiting your review):** run telemetry (`factory/metrics.js`, `factory.js metrics`,
+  `.metrics/runs.jsonl`), validation tiers (SOLUTION-GUIDE 8a, PRINCIPLES 8), settle signals in the player
+  (`DemoPlayer.busy`) and guide runtime (`GuideRuntime.active.settled`; a timeout is a failure), one parallel browser suite
+  `factory.js check <name|path> … [--jobs N]` (guides: runtime + Coach step/semantic checks + journey,
+  `factory/themes/coach/check.js`; demos unchanged in scope), data-level raw-bold check in the guide build. The C2.3
+  scratchpad scripts are replaced. Existing deliverables were not rebuilt: they are checked with the earlier fixed waits
+  until their next rebuild.
 - **M08 backlog** (not scheduled; each needs approval): parallel
   rendering, a two-stage composition pack, reuse of a customer world, personalization caching, branding and
   advanced guide features.
@@ -148,7 +155,8 @@ One page. Guides: [USER-GUIDE.md](USER-GUIDE.md) (workflows and prompts) and [SO
 | Customer demo | `customer library --brief` (→ `--only a,b`) → your approval → `customer pack <dir>` → AI → `customer build <dir> [--check]` |
 | Refinement | `refine <demo> [--steps …|--chapter n|--missing] [--targets]` → AI → `refine <demo> --apply` |
 | Rebuild, look | `rebuild <name|all>` · `look <file> <demo>` |
-| Technical check | `check <name> [--size WxH] [--focus]` |
+| Technical check (demos, guides) | `check <name|guide id|folder> … [--size WxH] [--focus] [--jobs N]`; validate by tier (SOLUTION-GUIDE 8a) |
+| Telemetry | `metrics [--since d] [--last n]` · after a subagent: `metrics note --agent x --purpose "…" --tokens n --seconds s` |
 | Product documentation | `knowledge` (install or update from `knowledge-updates/`; status). Update workflow: USER-GUIDE 2a |
 | Reference Library (G3.1a) | `library [--brief] [--demos|--guides] ["<words>"]`: derived, validated Demo and Guide References (the Task Catalog is the recording-level task discovery: `guide tasks`) |
 | Automatic guides, refinement (G3.1c) | `guide plan <rec>` → `guide decide <rec> <task> --skip\|--keep-both\|--replace <id>` → `guide new` · `guide refine <id> --request "…"` / `--apply` · `library meta [--check]` · `library uses <path>` |

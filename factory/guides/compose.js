@@ -18,7 +18,7 @@
  * Output folders: outputs/guides/general/<guide>/ (generic) and outputs/guides/<customer>/<guide>/ (customer).
  */
 const fs = require('fs'), path = require('path'), os = require('os');
-const PATHS = require('../paths.js'), L = require('../library.js'), TK = require('../intel/tasks.js'), WR = require('../intel/writing.js');
+const PATHS = require('../paths.js'), L = require('../library.js'), TK = require('../intel/tasks.js'), WR = require('../intel/writing.js'), M = require('../metrics.js');
 const REASONS = ['covered', 'unnecessary', 'excluded'];   // why a foundational reference is left out (COMPOSITION.md 3)
 
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -250,7 +250,7 @@ function pack(dir) {
   const pins = [];
   for (const s of v.seq) {
     process.stdout.write('Verifying ' + s.x.path + ' … ');
-    const r = verify(s.x);
+    const r = M.time('reference verification', () => verify(s.x));
     if (!r.ok) { console.log('refused'); die(s.x.path + ': ' + r.why + '. Nothing was pinned; the reference is unchanged.'); }
     console.log('sources unchanged, evidence ' + s.x.evidence_fingerprint);
     pins.push({ reference: s.x.path, revision: s.x.revision, evidence_fingerprint: s.x.evidence_fingerprint, recording: s.x.recording, recording_fingerprint: r.recording_fingerprint, steps: s.x.steps, task: s.x.task ? s.x.task.id : null });

@@ -27,7 +27,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const PACK = require('./capture/pack.js'), REACH = require('./capture/reach.js'), B = require('./build-demo.js'), { assembleDemo } = require('./player/assemble.js');
-const G = require('./intel/guide.js'), C = require('./intel/common.js');
+const G = require('./intel/guide.js'), C = require('./intel/common.js'), M = require('./metrics.js');
 
 const die = m => { const e = new Error(m); e.plain = true; throw e; };
 const rel = p => path.relative(process.cwd(), p);
@@ -45,8 +45,8 @@ async function prepare(dir, args = {}, log = console.log) {
   try {
 
   // 1. Source screens and their pinned evidence
-  const src = G.screens(ctx, path.join(tmp, 'src'), 'source');
-  const E = G.evidence(ctx, tmp, src.dir), evidence = E.ev;
+  const src = M.time('source screens', () => G.screens(ctx, path.join(tmp, 'src'), 'source'));
+  const E = M.time('evidence', () => G.evidence(ctx, tmp, src.dir)), evidence = E.ev;
   if (E.fresh || ctx.src.evidence_fingerprint !== evidence.evidence_fingerprint) {
     if (!args['update-source']) die('the guide\'s source changed (recording screens or private map): evidence ' + evidence.evidence_fingerprint + ' ≠ ' + (ctx.src.evidence_fingerprint || 'none') + '. Nothing was built. Review the change, then rebuild with --update-source and update the story and guide to the new evidence.');
     if (!args.check) G.pinEvidence(ctx, E);
@@ -54,7 +54,7 @@ async function prepare(dir, args = {}, log = console.log) {
   }
 
   // 2. Learner screens (all maps)
-  const fin = G.screens(ctx, path.join(tmp, 'final'), 'final');
+  const fin = M.time('learner screens', () => G.screens(ctx, path.join(tmp, 'final'), 'final'));
   if (fin.problems.length) log('Content map problems:\n- ' + fin.problems.join('\n- '));
 
   // 3. Faithful layer: the unchanged reference generator validates story.json and builds the flow on the learner screens
@@ -62,13 +62,13 @@ async function prepare(dir, args = {}, log = console.log) {
   fs.mkdirSync(intel);
   for (const f of ['evidence.json', 'evidence.md']) if (fs.existsSync(path.join(E.probe, f))) fs.copyFileSync(path.join(E.probe, f), path.join(intel, f));
   for (const f of ['story.json', 'knowledge.json']) fs.copyFileSync(path.join(I, f), path.join(intel, f));
-  try { run('intel/generate.js', ['--input', fin.dir, '--intel', intel, '--output', out, '--no-build', '--guide']); }
+  try { M.time('reference generator', () => run('intel/generate.js', ['--input', fin.dir, '--intel', intel, '--output', out, '--no-build', '--guide'])); }
   catch (e) { die('story.json rejected by the reference generator:\n' + e.message); }
   const story = read(path.join(I, 'story.json')), guide = read(path.join(I, 'guide.json')), flow = read(path.join(out, '_internal', 'flow.json'));
 
   // 4. Learner layer: evidence-backed validation (factory/intel/guide.js)
-  const sig = await G.signals(ctx, evidence, src.dir);
-  const v = await G.validate(ctx, { ev: evidence, sig, story, guide, flow, finalDir: fin.dir });
+  const sig = await M.time('signals', () => G.signals(ctx, evidence, src.dir));
+  const v = await M.time('validate', () => G.validate(ctx, { ev: evidence, sig, story, guide, flow, finalDir: fin.dir }));
   const reportText = G.report(ctx, evidence, sig, v, story);
   if (v.errs.length) { fs.writeFileSync(path.join(tmp, 'report.md'), reportText); die('guide.json:\n- ' + v.errs.join('\n- ') + (v.warns.length ? '\nWarnings:\n- ' + v.warns.join('\n- ') : '')); }
 
@@ -97,6 +97,7 @@ async function main(args) {
   fs.copyFileSync(path.join(out, '_internal', 'flow.json'), path.join(I, 'flow.json'));
   fs.copyFileSync(path.join(out, 'chapters.json'), path.join(I, 'chapters.json'));
   fs.writeFileSync(path.join(I, 'report.md'), reportText);
+  const tw = Date.now();
   const packed = PACK.pack(Object.fromEntries(Object.entries(inp.captureData).filter(([k]) => ctx.nodes.includes(k))));
   const extraJs = '// ---- interactive guide (learner layer; internal notes and sources are not included) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, 'player', 'guide-runtime.js'), 'utf8');
@@ -105,6 +106,7 @@ async function main(args) {
     themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: path.basename(dir) } });
   const file = path.join(dir, 'guide.html');
   fs.writeFileSync(file, built.html);
+  M.phase('assemble and write', Date.now() - tw);
   if (!args.check) {   // validated revision: the Reference Library lists a guide as validated only while its files still match this stamp
     const sf = path.join(I, 'source.json'), cur = read(sf);
     cur.validated = { revision: require('./library.js').guideRevision(dir), at: new Date().toISOString().slice(0, 10) };

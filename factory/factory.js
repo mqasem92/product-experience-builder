@@ -25,7 +25,10 @@
  *   customer library | pack <dir> | build <dir>    customer demo tools (factory/customer/CUSTOMER-DEMO.md)
  *   look <appearance-file> <demo>  save a look (theme, accent, tooltip) into a demo's edits and rebuild
  *   rebuild <name|all>             demo.html + studio.html from the saved edits (no AI, no regeneration)
- *   check <name> [--size WxH] [--focus]   quick technical check of the built demo and Studio (read-only)
+ *   check <name|path> … [--size WxH] [--focus] [--jobs N]   technical browser check of built demos, Guide References
+ *                                  and composed guides (read-only; one pass per target, targets in parallel)
+ *   metrics [--since YYYY-MM-DD] [--last N] | metrics note --agent <label> --tokens N --seconds S [--purpose "…"]
+ *                                  run telemetry (.metrics/runs.jsonl): time per command, repeated checks, AI usage
  *   knowledge                      optional product documentation (Knowledge Engine, MCP "informatica-docs"):
  *                                  install or update from knowledge-updates/ (verified, then archived); else status
  *   tidy [--apply] [--clear-cache] list (or archive) development and review leftovers; show the .cache/ size;
@@ -56,6 +59,8 @@ const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const [cmd, ...rest] = process.argv.slice(2);
 const pos = [], opt = {};
 for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
+const M = require('./metrics.js');
+if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record per command (W1); scripts add their phases
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
 const chrome = OS.chrome;
 const node = (script, args, quiet) => execFileSync(process.execPath, ['--max-old-space-size=12288', F('factory/' + script), ...args], { cwd: ROOT, env: { ...process.env, ...(chrome() ? { CHROME: chrome() } : {}) }, stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit' });
@@ -500,11 +505,22 @@ function knowledge() {
   if (!pkgs.length) console.log('No new packages in knowledge-updates/.');
 }
 
+// a check target: a folder with demo.html or guide.html, a Guide Reference id, or a demo name
+function checkTarget(name) {
+  const p = path.resolve(ROOT, name || '');
+  if (name && ['demo.html', 'guide.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
+  if (name && fs.existsSync(PATHS.references('guides', name, 'guide.html'))) return PATHS.references('guides', name);
+  return resolve(name).dir;
+}
 function check() {
-  const d = resolve(pos[0]);
-  console.log('Checking ' + d.name + ' …');
-  try { node('check.js', [d.dir, ...(opt.size ? ['--size', opt.size] : []), ...(process.argv.includes('--focus') ? ['--focus'] : [])]); }
+  if (!pos.length) die('usage: factory.js check <name|path> … [--size WxH] [--focus] [--jobs N]');
+  const dirs = pos.map(checkTarget);
+  try { node('check.js', [...dirs, ...(opt.size ? ['--size', opt.size] : []), ...(opt.jobs ? ['--jobs', opt.jobs] : []), ...(process.argv.includes('--focus') ? ['--focus'] : [])]); }
   catch { process.exitCode = 1; }
+}
+function metrics() {
+  if (pos[0] === 'note') { try { const r = M.note(opt); console.log('Recorded: ' + r.agent + ' · ' + r.tokens + ' tokens · ' + r.seconds + ' s'); } catch (e) { die(e.message); } return; }
+  console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0 }));
 }
 
 // ---- Capture Assistant (optional, factory/capture-assistant/): authorized Navattic flow → validated HAR in inbox/ ----
@@ -617,6 +633,6 @@ function guide() {
 }
 
 const library = () => { try { node('library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...pos]); } catch { process.exit(1); } };
-const C = { library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, knowledge, tidy };
-if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name> [--size WxH] [--focus] | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
+const C = { library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, metrics, knowledge, tidy };
+if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
 C[cmd]();

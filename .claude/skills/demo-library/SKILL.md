@@ -21,7 +21,8 @@ description: Find, list, rebuild and tidy demos. Use for "what demos do we have"
 | Apply a look (appearance file) to a demo | `node factory/factory.js look <file> <demo>` |
 | Clean up | `node factory/factory.js tidy`. Show the list, then run `tidy --apply` once the user agrees. It also shows the `.cache/` size; `tidy --clear-cache` removes that derived cache (safe). `tidy --apply` also compresses uncompressed original HARs (lossless `.har.gz`, verified); `tidy --apply --originals` does only that (original HARs in `recordings/` and plain HARs set aside in `archive/`). |
 | Knowledge update in `knowledge-updates/` / product docs status | `node factory/factory.js knowledge` (installs a runtime bundle or applies an index update with the engine's verified, atomic update; archives the package only after verification; otherwise shows the status). Rollback of the last index update: `uv run --frozen --directory tools/informatica-kb rag rollback` |
-| Check a built demo | `node factory/factory.js check <name>` (read-only technical check; visual review stays with the user) |
+| Check built demos or guides | `node factory/factory.js check <name|guide id|folder> … [--jobs N]` (read-only technical check, one suite per target in parallel; validate by tier, docs/SOLUTION-GUIDE.md 8a; visual review stays with the user) |
+| How long did validation or authoring take | `node factory/factory.js metrics [--since YYYY-MM-DD] [--last N]` (run telemetry; subagent usage is recorded with `metrics note`) |
 
 - Rebuild never regenerates or uses AI. It re-applies the saved edits to the demo's own content.
 - Nothing is deleted. Set-aside files go to `archive/<date>/`, and only the user empties it.

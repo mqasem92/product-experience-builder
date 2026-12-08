@@ -406,7 +406,7 @@ a validated Guide Reference (the library keeps the task as provenance).
   configuration semantics, business sample values), decided by the AI in context. A recording-level world (`catalog/content-map.json`,
   existing content-map format) is copied into each reference. Demos may carry a baseline `_internal/content-map.json`, applied by the
   same engine before customer personalization (existing demos unchanged). Shared customer context across references: future, not implemented.
-- **Guide runtime checks:** `node factory/check.js references/guides/<id>` runs a subset of the planned `check --guide`: no script error or network request, no product entrance animation replaying on a new screen, no scroll reset on a panel of the same page, nothing but the cursor over the product on the completion step. Product-UI completion markers do not exist; the panel checkmarks do.
+- **Guide checks:** `factory.js check <guide id | folder> …` runs the whole technical and functional guide suite in one browser walk (section 8): runtime checks, the Coach's step and semantic checks and its interaction journey. Product-UI completion markers do not exist; the panel checkmarks do.
 - **Guide recordings build no playback on import** (the guide pipeline never uses it); `rebuild <recording>` builds it on demand.
 - **Automatic Guide References (new recordings only):** after `guide discover --apply`, `guide plan <recording>` classifies each
   task: covered, decided, candidate (possible duplicate) or ready (`factory/intel/auto.js`). `plan` also writes `catalog/plan.md`: one consolidated plan
@@ -791,6 +791,15 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   | Refinement brief (24 steps) | 217 KB | 58 KB |
 
 ---
+- **Run telemetry (W1, `factory/metrics.js`).** Every `factory.js` command appends one line to `.metrics/runs.jsonl`
+  (local workspace data, not versioned, not removed by `tidy --clear-cache`): command, target, duration, exit code, and the
+  phases and counters of the scripts it ran (guide build: source screens, evidence, learner screens, reference
+  generator, signals, validate, assemble; composed build: reference validation, assemble; compose pack: reference
+  verification; render cache: cached and rendered; check: steps, settle timeouts, issues). Subagent usage is recorded by
+  the main session from each subagent's completion data: `factory.js metrics note --agent <label> --purpose "…" --tokens N
+  --seconds S`. `factory.js metrics [--since YYYY-MM-DD] [--last N]` summarizes time per command, failures, the same
+  check repeated on one target (including the subagents' own iterations), cache reuse, the slowest phases and AI usage.
+  Main-session tokens are not available to the Factory.
 
 ## 8. Validation (what is checked, and what isn't)
 
@@ -803,11 +812,34 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
 | Customer build | `report.md` | names not found, reference names that remain, industry terms kept, images, entered values, product controls touched |
 | Refinement apply | scope enforcement | changes outside the requested steps |
 | Knowledge update | `factory.js knowledge` (`rag verify` / `apply-update`) | checksums, schema and model compatibility, database integrity; a rejected package changes nothing |
-| Any built demo | `factory.js check <demo>` (read-only) | screens that don't load, script errors, network requests, tooltips outside the window, highlights covered by sticky bars or clipped; after automatic scrolling: targets still out of view (direction pill), click targets not in view, a pill shown although the target is visible (visibility-model error), scrolling that does not settle |
+| Guide build | `guide build <id> --check` (no browser when the render cache is current) | coverage, targets, groups, content choices, learner text, examples, titles; data-level semantic rules: one highlighted control per instruction, examples without bold, no raw `**` in the instruction or learning content |
+| Any built demo or guide | `factory.js check <name|path> …` (read-only; several targets in parallel) | **demos:** screens that don't load, script errors, network requests, tooltips outside the window, highlights covered by sticky bars or clipped; after automatic scrolling: targets still out of view (direction pill), click targets not in view, a pill shown although the target is visible (visibility-model error). **Guides (single and composed):** one walk over every learner step with the runtime checks (no entrance animation replaying, no scroll reset between screens of a page, nothing over the product on completion), the Guide Template's step checks (panel and semantic rendering: examples in the card and the floating bar, at most one highlight, no raw bold) and its interaction journey (keys, drawer, appearance and persistence, URL options, task and completion pages, narrow widths). **Both:** every wait uses the deliverable's settle signal, and a step that does not settle in time is a failure |
 | Always | **your visual review** | story quality, visual quality, acceptance. Automated checks never replace it |
 
 **Principle "fix once, detect next time":** when a reusable technical issue is fixed, the existing checks are extended
 to detect it in future demos where practical (PRINCIPLES.md 7).
+
+### 8a. Validation tiers (W1, by the scope of a change)
+Validate what a change can affect; never weaken a check to save time (PRINCIPLES.md 8).
+
+| Change | Run during development | Not needed |
+|---|---|---|
+| Guide or composition content (story, guide.json, learner text, composition text, content map) | `guide build <id> --check` / `guide refine <id> --apply --check` / `guide compose build <dir> --check` (no browser; includes the data-level semantic checks) | the browser suite: the runtime, template and screens did not change |
+| Guide runtime, player, Guide Template (Coach) or check code | `check <guide> <guide> …` on representative guides (one single, one composed), in parallel | regenerating any content |
+| Validator code (`intel/guide.js`, `common.js`, `writing.js`, generator rules) | `guide build <id> --check` on every Guide Reference (a new rule starts as a warning; an error only after this sweep) | the browser suite unless rendering changed |
+| Demo player or demo build | rebuild one representative demo into a temporary folder + `check` | rebuilding every demo |
+| Milestone acceptance | `check` on the representative guides and demos (a rebuild of one Presales demo first), `metrics` for the timing, then **your visual review** | — |
+
+**How the browser check waits (settle signals).** The player exposes `DemoPlayer.busy` (a screen loading or fading, targets
+scrolling into view, the view zooming, the late re-placement of the overlay) and the guide runtime
+`GuideRuntime.active.settled` (the step rendered, the cursor at rest, the player idle). `check` waits for the signal plus
+no running animation in the page (the runtime's cursor layer and the decorative selectors a template declares in its
+`check.js` excepted), with an 8 s limit; a timeout is reported as an issue, never passed. Deliverables built before the
+signals existed are checked with the earlier fixed waits (the output says so; a rebuild makes the check faster).
+
+**Template checks.** A Guide Template may ship `factory/themes/<template>/check.js` with `step()` (in-page checks on each
+settled learner step), `journey(t)` (its interaction scenario) and `decor` (selectors not waited for). It is a test file
+only; the build never embeds it. The Coach has one.
 
 ---
 
@@ -906,8 +938,9 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
   - Evidence treats a control as reachable by geometry. A control that a fixed bar would still cover at the end of
     the page counts as reachable, and the check reports it when a step uses it.
 - **Checks:** automated checks are technical. Story and visual quality need your review. Chromium auto-detection covers
-  Playwright's macOS and Windows installs; elsewhere set `CHROME`. `factory.js check` resolves demos only; check a
-  Guide Reference with `node factory/check.js references/guides/<id>`.
+  Playwright's macOS and Windows installs; elsewhere set `CHROME`. `factory.js check` takes demo names, Guide Reference
+  ids and folders (composed guides). It walks animated playback, so a large guide takes one to three minutes; run several
+  targets together (`--jobs`). Main-session AI tokens are not recorded by the telemetry.
 - **Platforms:** macOS is the accepted platform. Native Windows support is implemented (`factory/platform.js`,
   docs/MIGRATION.md) and is accepted only after the migration acceptance tests and your visual review on Windows.
   On Windows, DOC, RTF, RTFD and webarchive supporting documents are not read (save them as DOCX or PDF).
