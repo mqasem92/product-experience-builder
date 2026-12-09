@@ -28,6 +28,7 @@ function loadInputs(refDir, chaptersArg) {
   const usedNodeKeys = new Set(flow.steps.map(s => s.node_key).filter(Boolean));
   const captureData = {}, captureViewports = {}, captureNames = {}, captureIds = {};
   let missing = 0;
+  const ST = require('../platform/store.js'); ST.forPreviews(previewsDir);   // packed (skeleton) previews resolve their parts
   const TX = require('../content/text.js'), baseline = TX.baselineMap(refDir);   // optional baseline content-map (_internal/content-map.json)
   for (const cap of manifest.captures) {
     if (captureData[cap.node_key]) continue;
@@ -37,7 +38,7 @@ function loadInputs(refDir, chaptersArg) {
     if (!fs.existsSync(previewFile)) { warn(`Preview missing for ${cap.node_key} — capture will be blank`); missing++; continue; }
     const m = fs.readFileSync(previewFile, 'utf8').match(/const DATA = "([^"]+)"/);
     if (!m) { warn(`No DATA found in preview for ${cap.node_key}`); missing++; continue; }
-    captureData[cap.node_key]      = baseline ? require('zlib').gzipSync(Buffer.from(TX.baselineHtml(baseline, require('zlib').gunzipSync(Buffer.from(m[1], 'base64')).toString('utf8'), cap.node_key), 'utf8'), { level: 9 }).toString('base64') : m[1];
+    captureData[cap.node_key]      = baseline ? require('zlib').gzipSync(Buffer.from(TX.baselineHtml(baseline, ST.readScreen(previewFile).html, cap.node_key), 'utf8'), { level: 9 }).toString('base64') : m[1];
     captureViewports[cap.node_key] = cap.viewport;
     captureNames[cap.node_key]     = cap.source_name || '';
     captureIds[cap.node_key]       = cap.id;
@@ -50,12 +51,12 @@ function loadInputs(refDir, chaptersArg) {
 // The demo's current saved edits, written by the Studio's Save: <dir>/edits/<id>.edits.json
 const editsFileOf = dir => path.join(dir, 'edits', path.basename(dir) + '.edits.json');
 
-// Chapters file: { "chapters": [{ "title": "...", "from_step": <1-based step number> }] }.
+// Chapters file: { "chapters": [{ "id"?, "title": "...", "from_step": <1-based step number>, "concepts"?: ["<product>/<concept id>"] }] }.
 // Without a file, a chapter starts at step 1 and at every MODAL step.
 function loadChapters(file, flow) {
   if (file) {
     const list = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')).chapters || [];
-    return list.map(c => ({ title: String(c.title), start: Math.max(0, (c.from_step | 0) - 1) }))
+    return list.map(c => ({ ...(c.id ? { id: String(c.id) } : {}), title: String(c.title), start: Math.max(0, (c.from_step | 0) - 1), ...(Array.isArray(c.concepts) && c.concepts.length ? { concepts: c.concepts } : {}) }))
       .filter(c => c.start < flow.steps.length).sort((a, b) => a.start - b.start);
   }
   return flow.steps.map((s, i) => ({ s, i }))

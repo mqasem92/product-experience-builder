@@ -1,6 +1,6 @@
 'use strict';
 // Engine layering (Phase 2A): dependencies point downward only, the Demo and Guide domains never use each other.
-// Covers require()/require.resolve() and child scripts named by path ('<folder>/<file>.js'). docs/PHASE2-PLAN.md.
+// Covers require()/require.resolve() and child scripts named by path ('<folder>/<file>.js').
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const F = path.join(__dirname, '..');
 const { LAYER, SAME, folderOf } = require('../platform/layers.js');   // one table for the test and the fingerprints

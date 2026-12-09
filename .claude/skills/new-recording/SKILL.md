@@ -58,11 +58,12 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
    This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
    Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
-3. `node factory/factory.js reference <id>`. This extracts the screen evidence and, when documents exist, their text
+3. `node factory/factory.js reference <id>`. This extracts the screen evidence, writes the authoring brief (`<intel>/brief.md`: journey, screen
+   states, accurate targets, product concepts; not with `--blind`) and, when documents exist, extracts their text
    (`<intel>/context/context.md`). Use `--blind` only when asked (it ignores supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
-   factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Evidence: <intel>/evidence.md. Write
-   story.json and knowledge.json in <intel>. Read nothing else." When step 3 reported supporting context, add: "Also use the
+   factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Start with <intel>/brief.md, then <intel>/evidence.md. Write
+   story.json and knowledge.json in <intel>; iterate `node factory/factory.js reference <id> --check` until it passes. Read nothing else." When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
    add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (the ecosystem's Knowledge Engine tools, e.g. informatica-docs, when available), and record what you used in <intel>/product-docs.md." `<intel>` is the
    folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.
@@ -71,7 +72,8 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    using `--force`.
 5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
    writes `library/references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
-6. Present `library/references/demos/<id>/demo.html` (presentation) and `studio.html` (editing). Summarise the title, steps, chapters
+6. Present `library/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the
+   user explicitly asks for it. Summarise the title, steps, chapters
    and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
    appears in the customer library.
 

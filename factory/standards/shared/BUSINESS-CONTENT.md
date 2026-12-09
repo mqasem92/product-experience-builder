@@ -3,7 +3,7 @@
 Type: standard
 
 > Used by guide business contexts (factory/standards/guides/COMPOSITION.md 7) and by any Factory step that writes business sample
-> content. Presales Demo personalization does not use it yet. Checks:
+> content, including Presales Demo personalization (factory/standards/demos/CUSTOMER-DEMO.md). Checks:
 > `factory/content/business-content.js`.
 
 **BUSINESS-CONTENT-1** **The output owns the quality of its business content.** A recording gives the product evidence: the fields, the

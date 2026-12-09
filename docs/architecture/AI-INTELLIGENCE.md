@@ -40,7 +40,7 @@ Navattic (or any recorder) is a capture source only. The pipeline needs the capt
 extract.js  (deterministic, headless Chromium, offline)  → _internal/intelligence/evidence.{json,md}
 AI author   (Claude, following factory/standards/demos/AUTHORING.md) → story.json + knowledge.json
 generate.js (deterministic validation + generation)        → _internal/flow.json, chapters.json, reference-knowledge.json, generation-report.md
-build-demo.js / build-studio.js (unchanged, run by generate.js) → demo.html, studio.html
+build-demo.js (run by generate.js) → demo.html   (the Studio only on request: factory.js studio <demo>)
 ```
 - **Evidence** (`factory/evidence/extract.js`): renders each captured screen at its recorded viewport with all network blocked and inventories what is actually visible and not covered: sections (a heading and the largest container it titles), headings, charts, tables, navigation, tabs (with selected state), buttons, links (captured addresses), inputs, key text and values — each with its stable capture id, position and region. E-mail addresses are masked. Screen identity: page name, address path, selected tabs, headings, breadcrumb, open dialog.
 - **Transition evidence**: for every recorded screen change, navigation-target candidates from (1) the recorded interaction on the last step of the screen visit (click beacons, click steps, and the step's anchor — recorders anchor the step on the clicked element), (2) a captured link to the next screen's address, (3) a control labelled like something that identifies the next screen and not the current one. Inner elements resolve to their enclosing clickable control; large panels are never click targets. Confidence: high when two kinds agree or the evidence is a recorded click or link; medium for a single anchor or label. No candidate → Next.
@@ -64,7 +64,7 @@ Player change (shared by every demo): a narration tooltip never hides a navigati
 - **Unverified assumptions:** a step such as "close the preview" is inferred from the screens; open questions are listed in knowledge.json.
 - **Playwright Chromium is required** for extraction, which runs offline. The evidence pack is 100–200 KB of Markdown.
 - **Personal names:** names shown in the captured product UI (owners, stewards, sign-in) remain visible on screen. Narration never repeats them.
-- **Story changes:** a new story requires a new AI authoring pass. Editing the generated reference in the Studio works as for any demo; AI help for new steps is the refinement in section 5.
+- **Story changes:** a new story requires a new AI authoring pass. Changes to a generated reference are the refinement in section 5.
 
 ## 5. Refinement of a demo (reference or customer)
 
@@ -74,7 +74,7 @@ Refines part of an existing demo (reference or customer) at a natural-language r
 ```
 node factory/demos/refine.js brief --input <demo> [--missing | --steps 28,29 | --chapter 3] [--targets] [--request "…"]
 # AI: follow factory/standards/demos/REFINING.md → <demo>/_internal/intelligence/refinement/refinement.json
-node factory/demos/refine.js apply --input <demo>        # writes the next revision, rebuilds demo.html + studio.html
+node factory/demos/refine.js apply --input <demo>        # writes the next revision, rebuilds demo.html
 ```
 No manual build is needed before or after.
 
@@ -100,7 +100,7 @@ No manual build is needed before or after.
   - `_internal/intelligence/current-story.json` is rewritten as a snapshot of the demo as saved: chapters, steps, narration, targets with labels, and whether each step is original or added.
   - `reference-knowledge.json`, when present, links to that snapshot and receives any new key content.
   - The generation-time `story.json` stays as the record of the original AI authoring.
-- **Studio:** studio.html is rebuilt with the refined revision. Opening or reloading it shows that revision, even when the browser still holds the previous one, because the newest revision wins. Saving from a Studio tab that stayed open on the old revision would overwrite the file. The refined revision stays recoverable in `edits/history/`.
+- **Studio (only where the user asked for one):** rebuild it with `factory.js studio <demo>`. Opening or reloading it shows that revision, even when the browser still holds the previous one, because the newest revision wins. Saving from a Studio tab that stayed open on the old revision would overwrite the file. The refined revision stays recoverable in `edits/history/`.
 
 **Limitations and deferred.**
 - **Command line only.** Refinement cannot read edits kept only in browser storage. Without File System Access (Safari, Firefox), Export edits is the way to share them.
@@ -109,7 +109,9 @@ No manual build is needed before or after.
 - **Out of scope for refinement:** step type, step settings and adding or removing steps. Those stay in the Studio.
 - **Not available:** batch refinement across several demos, and a Studio-side indication that a newer file revision exists.
 
-## 6. Customer demo intelligence
+## 6. Experience demo intelligence
+Since Phase 2B a demo is for a customer, an industry, a use case or a product (SOLUTION-GUIDE 2.1.3); "customer" below means the
+demo's context. Natural-language refinement of a built demo is `demo output refine` (REFINING-11, 12).
 
 "Generate a demo for <customer>" makes Claude Code follow `factory/standards/demos/CUSTOMER-DEMO.md`:
 1. **Discovery:** one native interactive question set that asks only for what is missing: customer, audience, duration, storytelling style (product capability, persona-based, or "AI recommends"), persona (AI-created or described by the user), focus, objectives, website and context.
@@ -194,7 +196,7 @@ Nothing is built until **you approve it**. After approval:
 - A new modal "bridge" opens every product switch. Bridges tell the business story and never claim an integration
   or a click the screens don't show.
 - One persona, terminology and content map run across all screens.
-- All screens of the chosen references are copied, so the Studio keeps full flexibility. The references stay unchanged.
+- All screens of the chosen references are copied, so the demo is independent. The references stay unchanged.
 
 The build warns about orphaned lead-ins (a kept step whose click led into an omitted beat) and about repeated
 explanations.
@@ -231,7 +233,7 @@ a validated Guide Reference (the library keeps the task as provenance).
   world (`library/worlds/<recording>/world.json`) is applied by every build of its references, never copied; customer
   worlds (`experiences/<slug>/profile/world.json`) carry a customer's translations across guides (section 7.5). Demos may carry a
   baseline `_internal/content-map.json`, applied by the same engine before customer personalization (existing demos
-  unchanged). Customer worlds in customer demos: future, not implemented.
+  unchanged). Demos share the context's world since Phase 2B (`demos/content.js`).
 - **Guide checks:** `factory.js check <guide id | folder> …` runs the whole technical and functional guide suite in one browser walk ([SOLUTION-GUIDE.md](SOLUTION-GUIDE.md) section 6): runtime checks, the Coach's step and semantic checks and its interaction journey. Product-UI completion markers do not exist; the panel checkmarks do.
 - **Guide recordings build no playback on import** (the guide pipeline never uses it); `rebuild <recording>` builds it on demand.
 - **Automatic Guide References (new recordings only):** after `guide discover --apply`, `guide plan <recording>` classifies each
@@ -537,8 +539,8 @@ a validated Guide Reference (the library keeps the task as provenance).
   classifies the field a value fills (from the content choices, or its shape) and lints it: category phrases ("Data
   quality rules for …"), restated names and policy descriptions without a requirement are errors; thin descriptions and
   generic comments warnings. Values kept from a `base` world are linted too. The pack labels every value with its field
-  and a length budget (names close to baseline; descriptions about 180 characters). Presales Demos do not use it yet
-  (Phase 2B).
+  and a length budget (names close to baseline; descriptions about 180 characters). Presales Demos use the same
+  checks (`demos/content.js`).
 - **Scenario continuity:** tasks that naturally build on each other are joined into one
   scenario even when they were recorded separately, using the same value bindings (no new identity system):
   - **Entity plan:** optional `parent` and `relates` on context assets (existing asset ids, no loops), e.g. domain →

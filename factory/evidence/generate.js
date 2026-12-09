@@ -15,6 +15,8 @@ const PATHS = require('../platform/paths.js');
  *   node factory/evidence/generate.js --input <reference-dir> --intel <dir with evidence.json, story.json, knowledge.json>
  *                                  --output <generated-reference-dir>
  *
+ *   --check   validate only (fast authoring loop): nothing is written
+ *
  * Guarantees (violations stop generation): every recorded screen visit appears in order; explanation
  * targets exist on their screen; navigation targets only on the last step of a visit, only with recorded
  * evidence for that transition; no invented screens or transitions; original captures untouched.
@@ -28,12 +30,13 @@ const C = require('./lookup.js');
 const args = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
-  if (a === '--no-build') { /* accepted for compatibility: generation never builds */ } else if (a === '--guide') args.guide = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
+  if (a === '--no-build') { /* accepted for compatibility: generation never builds */ } else if (a === '--guide') args.guide = true; else if (a === '--check') args.check = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
 }
 const die = m => { console.error('ERROR:', m); process.exit(1); };
 if (!args.input || !args.intel || !args.output) die('usage: generate.js --input <reference-dir> --intel <dir> --output <dir>');
 const src = path.resolve(args.input), intel = path.resolve(args.intel), out = path.resolve(args.output);
 if (out === src || out.startsWith(PATHS.internal(src))) die('output must be a separate folder (originals stay unchanged)');
+if (!fs.existsSync(PATHS.internal(src, 'previews'))) die('the recording ' + path.basename(src) + ' has no screens (archived?): factory.js recording restore ' + path.basename(src) + (args.guide ? '' : ' --demo'));
 const readJSON = (f, what) => { try { return require('../platform/util.js').loadJSON(f, what); } catch (e) { die(e.message); } };
 const sha = require('../platform/util.js').sha256;
 
@@ -124,6 +127,9 @@ for (const p of knowledge.personalization_opportunities || []) for (const w of p
 
 if (errors.length) { console.error('Story rejected (' + errors.length + ' problem' + (errors.length > 1 ? 's' : '') + '):\n  - ' + errors.join('\n  - ')); if (warnings.length) console.error('Warnings:\n  - ' + warnings.join('\n  - ')); process.exit(1); }
 
+// stable chapter identity and product concepts (demos; docs/contracts/addressing.md): optional in stories written before Phase 2B
+if (!args.guide) { const seen = new Set(); for (const c of story.chapters || []) { if (c.id && seen.has(c.id)) { console.error('Story rejected: chapter id ' + c.id + ' is used twice'); process.exit(1); } seen.add(c.id); if (!c.id) warnings.push('chapter "' + c.title + '" has no id (a stable kebab-case id lets other experiences link to it)'); } }
+if (args.check) { console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ' + visits.length + ' visits covered' + (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none')); process.exit(0); }
 // ---- beacon placement: on the target's edge, where it covers the least text ----
 const PREF = C.BEACON_PREF;
 const beaconPosition = (node, item) => C.beaconPosition(screens.get(node), item);
@@ -160,7 +166,7 @@ const flow = {
   }),
 };
 const chapterStarts = []; let n = 0;
-(story.chapters || []).forEach(c => { chapterStarts.push({ title: c.title, from_step: n + 1 }); n += c.steps.length; });
+(story.chapters || []).forEach(c => { chapterStarts.push({ ...(!args.guide && c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...(!args.guide && (c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
 
 // ---- reusable reference knowledge: AI semantics + deterministic facts ----
 const used = (from_run, s) => s && s.navigate ? String(s.navigate) : null;
@@ -176,16 +182,23 @@ const refKnowledge = {
   evidence_fingerprint: evidence.evidence_fingerprint, story_fingerprint: storyHash, mode: evidence.mode,
   recorded_sequence: visits.map(v => ({ visit: v.run, node_key: v.node_key, screen: screens.get(v.node_key).name, steps: steps.filter(s => s.visit === v.run).map(s => s.id) })),
   transitions,
-  chapters: (story.chapters || []).map(c => ({ id: c.id, title: c.title, steps: c.steps.map(s => s.id) })),
+  chapters: (story.chapters || []).map(c => ({ id: c.id, title: c.title, ...((c.concepts || []).length ? { concepts: c.concepts } : {}), steps: c.steps.map(s => s.id) })),
 };
 
 // ---- write the generated reference (originals untouched; captures copied) ----
 const oi = PATHS.internal(out);
 fs.mkdirSync(path.join(oi, 'previews'), { recursive: true });
 fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
-for (const f of fs.readdirSync(PATHS.internal(src, 'previews'))) fs.copyFileSync(PATHS.internal(src, 'previews', f), path.join(oi, 'previews', f));
-// skeleton previews (packed screen store): their parts resolve through the same pointer (factory/platform/store.js)
-if (fs.existsSync(PATHS.internal(src, 'parts.json'))) fs.copyFileSync(PATHS.internal(src, 'parts.json'), path.join(oi, 'parts.json'));
+const srcPreviews = PATHS.internal(src, 'previews');
+if (args.guide) {
+  for (const f of fs.readdirSync(srcPreviews)) fs.copyFileSync(path.join(srcPreviews, f), path.join(oi, 'previews', f));
+  // skeleton previews (packed screen store): their parts resolve through the same pointer (factory/platform/store.js)
+  if (fs.existsSync(PATHS.internal(src, 'parts.json'))) fs.copyFileSync(PATHS.internal(src, 'parts.json'), path.join(oi, 'parts.json'));
+} else {
+  // a Reference Demo owns its screens (packed store, verified): it never needs the recording again
+  const r = require('../platform/store.js').packPreviews(oi, srcPreviews);
+  console.log('Screens: ' + r.screens + ' packed into the reference\'s own store (' + r.parts + ' shared parts)');
+}
 fs.copyFileSync(PATHS.internal(src, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
 fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
 fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from story.json (factory/evidence/generate.js). from_step is 1-based.', chapters: chapterStarts }, null, 2));

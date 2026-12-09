@@ -25,6 +25,8 @@
  *   readScreen(file)                         { page, html } of a preview file, expanded when it is a skeleton
  *   skeletonOf(file)                         { page, html } without expansion (html may start with HEAD)
  *   part(hash)                               a part's text (resolved from the registered folders)
+ *   packPreviews(internalDir, from?)         keep a folder's screens as its own packed store (screens/ + skeleton previews/)
+ *   independent(internalDir)                 true when every preview resolves from this folder alone
  *   linkPreviews(previewsDir, storeDirs)     write ../parts.json so a skeleton previews folder is self-describing
  */
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
@@ -102,6 +104,32 @@ function restore(dir, outPreviews, nodes) {
   return (nodes || st.nodes).length;
 }
 
+// the folder's screens as its own store: <internal>/screens/ with skeleton previews/ pointing to it (verified byte for
+// byte before anything is replaced). from: where the previews are read (default its own previews/)
+function packPreviews(internal, from) {
+  const own = path.join(internal, 'previews'), src = path.resolve(from || own), dir = path.join(internal, 'screens'), tmp = dir + '.new', old = dir + '.old';
+  const nodes = fs.readdirSync(src).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+  for (const d of [tmp, old]) fs.rmSync(d, { recursive: true, force: true });
+  forPreviews(src);
+  const r = save(tmp, nodes, { previews: src });
+  if (fs.existsSync(dir)) fs.renameSync(dir, old);
+  fs.renameSync(tmp, dir);
+  const st = open(dir); fs.mkdirSync(own, { recursive: true });
+  for (const n of nodes) { const f = path.join(own, n + '.html'); fs.writeFileSync(f + '.new', st.file(n)); fs.renameSync(f + '.new', f); }
+  linkPreviews(own, [dir]);
+  fs.rmSync(old, { recursive: true, force: true });
+  return r;
+}
+function independent(internal) {
+  const own = path.join(internal, 'previews'), pj = path.join(internal, 'parts.json'), root = path.resolve(internal);
+  if (!fs.existsSync(own)) return false;
+  const inside = d => { const q = path.resolve(internal, d); return q === root || q.startsWith(root + path.sep); };
+  let dirs = []; try { dirs = JSON.parse(fs.readFileSync(pj, 'utf8')).dirs || []; } catch (e) { /* full previews need no pointer */ }
+  const have = h => [path.join(internal, 'parts'), ...dirs.filter(inside).map(d => path.join(path.resolve(internal, d), 'parts'))].some(d => fs.existsSync(path.join(d, h)));
+  forPreviews(own);
+  return fs.readdirSync(own).filter(f => f.endsWith('.html')).every(f => { const s = skeletonOf(path.join(own, f)); if (!isSkeleton(s.html)) return true; try { return usesOf(s.html).every(have); } catch (e) { return false; } });
+}
+
 function contentHash(file) { const s = skeletonOf(file); forPreviews(path.dirname(file)); const html = isSkeleton(s.html) ? expand(s.html) : s.html; return sha(s.page.replace(DATA_RE, 'const DATA = ""') + '\u0000' + html); }
 
-module.exports = { contentHash, HEAD, save, open, restore, readScreen, skeletonOf, part, partB64, expand, isSkeleton, usesOf, register, forPreviews, linkPreviews, gz, gunzip };
+module.exports = { contentHash, packPreviews, independent, HEAD, save, open, restore, readScreen, skeletonOf, part, partB64, expand, isSkeleton, usesOf, register, forPreviews, linkPreviews, gz, gunzip };

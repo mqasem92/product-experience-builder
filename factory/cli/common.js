@@ -31,7 +31,7 @@ function demos() {
   const out = [];
   const add = (dir, kind) => { if (fs.existsSync(PATHS.internal(dir, 'flow.json'))) out.push({ dir, kind, name: rel(dir) }); };
   for (const [stage, kind] of [['recordings', 'demos'], ['recordings', 'guides'], ['references', 'demos']]) for (const d of subdirs(PATHS[stage](kind))) add(PATHS[stage](kind, d), PATHS.LABELS[stage + '/' + kind]);
-  for (const { dir } of PATHS.owners('demos')) for (const d of subdirs(dir)) if (!d.startsWith('_')) add(path.join(dir, d), 'Customer demo');
+  for (const { dir } of PATHS.owners('demos')) for (const d of subdirs(dir)) if (!d.startsWith('_')) add(path.join(dir, d), 'Experience demo');
   return out;
 }
 const guides = () => subdirs(PATHS.references('guides')).filter(d => fs.existsSync(PATHS.internal(PATHS.references('guides', d), 'source.json')));
@@ -56,14 +56,13 @@ function resolve(name) {
 function state(d) {
   const flow = readJSON(PATHS.internal(d.dir, 'flow.json')) || {};
   const ef = editsFileOf(d.dir), edits = fs.existsSync(ef) ? readJSON(ef) : null;
-  const html = path.join(d.dir, 'demo.html'), studio = path.join(d.dir, 'studio.html');
+  const html = path.join(d.dir, 'demo.html');
   let built = null;
   if (fs.existsSync(html)) { const fd = fs.openSync(html, 'r'), b = Buffer.alloc(4096); fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd); const m = b.toString().match(/name="demo-source" content="[^;"]*; ([^"]*)"/); built = m ? m[1] : 'unknown'; }
   const rev = edits?.revision || 0;
   const builtRev = built && /edits revision (\d+)/.test(built) ? +built.match(/edits revision (\d+)/)[1] : built === 'original' ? 0 : null;
-  const studioOld = fs.existsSync(studio) && fs.existsSync(ef) && fs.statSync(studio).mtimeMs < fs.statSync(ef).mtimeMs;
   const isGuideRec = d.dir.startsWith(PATHS.recordings('guides') + path.sep);
-  const st = !fs.existsSync(html) ? (isGuideRec ? 'playback not built' : 'not built') : builtRev === null ? 'built' : builtRev !== rev ? 'needs rebuild (saved revision ' + rev + ', demo.html has ' + builtRev + ')' : studioOld ? 'studio needs rebuild' : 'up to date';
+  const st = !fs.existsSync(html) ? (isGuideRec ? 'playback not built' : 'not built') : builtRev === null ? 'built' : builtRev !== rev ? 'needs rebuild (saved revision ' + rev + ', demo.html has ' + builtRev + ')' : 'up to date';
   return { title: flow.title || '', steps: (flow.steps || []).length, id: flow.id, fingerprint: flow.source_fingerprint, edits, rev, st, html };
 }
 

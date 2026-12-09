@@ -42,12 +42,12 @@ function approveSelection(dir, file, statement) {
   q.selection = { approved: true, approved_on: today(), references: list, revisions, note: (q.selection && q.selection.note) || statement, statement, recorded_by: 'factory.js approve' };
   if (q.references) q.composition_approved = true;
   write(file, q);
-  return { kind: 'customer demo selection', file: rel(file), approval: q.selection, composition_approved: !!q.references, next: 'factory.js customer pack ' + PATHS.store(dir) };
+  return { kind: 'demo selection', file: rel(file), approval: q.selection, composition_approved: !!q.references, next: 'factory.js customer pack ' + PATHS.store(dir) };
 }
 
 function approve() {
-  const dir = pos[0] ? path.resolve(pos[0]) : null, statement = typeof opt.statement === 'string' ? opt.statement.trim() : '';
-  if (!dir || !statement) die('usage: factory.js approve <folder> --statement "<the user\'s answer, in their words>" [--json]   (a guide output plan or a customer demo request)');
+  const dir = pos[0] ? PATHS.isId(pos[0]) ? PATHS.resolveStored(pos[0]) : path.resolve(pos[0]) : null, statement = typeof opt.statement === 'string' ? opt.statement.trim() : '';
+  if (!dir || !statement) die('usage: factory.js approve <folder> --statement "<the user\'s answer, in their words>" [--json]   (a guide output plan or a demo request)');
   const plan = PATHS.internal(dir, 'compose', 'request.json'), sel = PATHS.internal(dir, 'customer', 'request.json');
   const r = fs.existsSync(plan) ? approvePlan(dir, plan, statement) : fs.existsSync(sel) ? approveSelection(dir, sel, statement)
     : die('nothing to approve in ' + rel(dir) + ': no ' + rel(plan) + ' or ' + rel(sel));

@@ -20,6 +20,9 @@ const fileSha = f => fs.existsSync(f) ? sha256(fs.readFileSync(f)) : null;
 const version = () => (readJSON(PATHS.engine('package.json')) || {}).version || null;
 const contract = f => { const j = readJSON(f); return j && j.schema_name ? j.schema_name + ' v' + (j.schema_version || '?') : null; };
 
+// the products whose concepts a demo's chapters name (chapters.json)
+const conceptProducts = dir => [...new Set(((readJSON(path.join(dir, 'chapters.json')) || {}).chapters || []).flatMap(c => c.concepts || []).map(x => x.split('/')[0]))].sort();
+
 function build(dir) {
   dir = path.resolve(dir);
   const id = PATHS.idOf(dir), k = PATHS.kindOf(dir); if (!id || !k || !['references', 'outputs'].includes(k.stage)) return null;
@@ -37,6 +40,7 @@ function build(dir) {
   } else if (kind === 'demo-reference') {
     const flow = readJSON(I('flow.json')) || {}, ed = readJSON(path.join(dir, 'edits', path.basename(dir) + '.edits.json'));
     title = flow.title || null; revision = 'edits r' + ((ed && ed.revision) || 0) + ' · ' + String(flow.source_fingerprint || '').slice(0, 12);
+    for (const p of conceptProducts(dir)) requires.push({ id: 'concepts:' + p, sha256: fileSha(PATHS.knowledge(p, 'concepts.json')) });
     ['flow.json', 'captures-manifest.json'].forEach(note);
   } else if (kind === 'guide-output') {
     const comp = readJSON(I('compose/composition.json')) || {}, pins = (readJSON(I('compose/pins.json')) || {}).pins || [], q = readJSON(I('compose/request.json')) || {};
@@ -50,7 +54,10 @@ function build(dir) {
     const ed = readJSON(path.join(dir, 'edits', path.basename(dir) + '.edits.json'));
     title = flow.title || null; revision = 'edits r' + ((ed && ed.revision) || 0);
     for (const p of [].concat(pin || [])) if (p && p.reference) requires.push({ id: PATHS.keyOf(p.reference), revision: 'edits r' + (p.edits_revision || 0) });
-    if (q.customer) requires.push({ id: PATHS.keyOf(q.customer) });
+    // the context's world (customer or other context): its content hash, as guides
+    const k2 = PATHS.kindOf(dir), slug = q.customer ? PATHS.keyOf(q.customer).replace(/^customer:/, '') : q.experience && k2 ? k2.owner : null;
+    if (slug) requires.push({ id: 'customer:' + slug, sha256: fileSha(PATHS.customers(slug, 'world.json')) });
+    for (const p of conceptProducts(dir)) requires.push({ id: 'concepts:' + p, sha256: fileSha(PATHS.knowledge(p, 'concepts.json')) });
     ['flow.json', 'customer/request.json', 'customer/pin.json'].forEach(note);
   }
   return { schema_name: 'factory-manifest', schema_version: '1', id, kind, title, revision, entry, entry_sha256: fileSha(path.join(dir, entry)), requires, contracts, engine: { version: version() } };

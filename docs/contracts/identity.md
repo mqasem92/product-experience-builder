@@ -54,6 +54,9 @@ example in another); each is its own value.
 - **Reuse:** a guide's context pack marks a value as known only for the same identity. It lists the same text with
   another identity separately, never reused. It lists v1 entries without identity as "known by text only". The
   customer-world draft prefills identity matches only.
+- **Experience demos (Phase 2B)** read and extend the same world: the content map names an `asset`, `field` and `type`; a successful build adds
+  names of identified assets only (world: the reference's recording; `guide` holds the demo's stored path). A context without a customer
+  (industry, use case, product) has the same `world.json` in its own profile.
 - **Recording:** a validated customer guide adds a translation for each identity of its values. It never changes an
   existing entry; a different translation is an override and is reported.
 - **v1 files** (`values` keyed by text) are still read, as entries without identity. A v1 file keeps its v1 form until

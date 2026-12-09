@@ -88,9 +88,9 @@ function walk(html, onText, onAttr) {
 }
 
 // Distinct visible strings of one capture (for the AI's personalization pack)
-function strings(html) {
+function strings(html, max = 160) {
   const seen = new Map();
-  const add = (s, kind, id) => { const t = s.replace(/\s+/g, ' ').trim(); if (t.length < 2 || t.length > 160 || !/[\p{L}]/u.test(t)) return; const e = seen.get(t) || { text: t, count: 0, kinds: new Set(), ids: new Set() }; e.count++; e.kinds.add(kind); if (id && e.ids.size < 4) e.ids.add(id); seen.set(t, e); };
+  const add = (s, kind, id) => { const t = s.replace(/\s+/g, ' ').trim(); if (t.length < 2 || t.length > max || !/[\p{L}]/u.test(t)) return; const e = seen.get(t) || { text: t, count: 0, kinds: new Set(), ids: new Set() }; e.count++; e.kinds.add(kind); if (id && e.ids.size < 4) e.ids.add(id); seen.set(t, e); };
   walk(html, (t, c) => { if (c.tag !== 'title') add(t, 'text', c.id); }, (n, v, c) => { add(v, n, c.id); });
   return [...seen.values()];
 }

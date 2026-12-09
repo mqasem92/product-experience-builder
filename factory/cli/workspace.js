@@ -32,7 +32,7 @@ function statusData() {
 function status() {
   const S = statusData();
   if (opt.json) { console.log(JSON.stringify(S, null, 1)); return; }
-  const sections = [['Recording', 'Demo recordings (imported captures, as recorded)'], ['Guide recording', 'Guide recordings (imported captures, as recorded)'], ['Reference demo', 'Reference demos (customer library)'], ['Customer demo', 'Customer demos']];
+  const sections = [['Recording', 'Demo recordings (imported captures, as recorded)'], ['Guide recording', 'Guide recordings (imported captures, as recorded)'], ['Reference demo', 'Reference demos'], ['Experience demo', 'Experience demos (customers, industries, use cases, products)']];
   for (const [kind, title] of sections) {
     const list = S.demos.filter(d => d.kind === kind);
     console.log('\n' + title + (list.length ? '' : ': none'));
@@ -48,7 +48,7 @@ function status() {
   }
   console.log('\nInbox: ' + (S.inbox.length ? S.inbox.join(', ') : 'empty'));
   console.log('Product documentation (optional): ' + (S.knowledge.state || 'not installed') + (S.knowledge.waiting.length ? ' · waiting in inbox/knowledge/: ' + S.knowledge.waiting.join(', ') + ' (run: knowledge)' : ''));
-  console.log('\nDeliverables are the demo.html files; studio.html opens the same demo for editing. Edits saved only in a browser are not visible here.');
+  console.log('\nDeliverables are the demo.html and guide.html files. Change a demo in plain words (refine); the Studio is built only on request (factory.js studio <demo>).');
 }
 
 // ---- inbox: recordings wait for import; exported Studio edits are installed; looks wait for a target ----
@@ -143,7 +143,7 @@ function metrics() {
 const library = () => { try { node('library/library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...pos]); } catch { process.exit(1); } };
 // ---- recording: archive, restore, verify a processed recording (factory/platform/archive.js; F1) ----
 function recording() {
-  const AR = require('../platform/archive.js'), sub = pos[0], id = pos[1], kind = process.argv.includes('--demo') ? 'demos' : 'guides', mb = b => (b / 1048576).toFixed(1) + ' MB';
+  const AR = require('../platform/archive.js'), sub = pos[0], id = pos[1], kind = process.argv.includes('--demo') || (id && !fs.existsSync(PATHS.recordings('guides', id)) && fs.existsSync(PATHS.recordings('demos', id))) ? 'demos' : 'guides', mb = b => (b / 1048576).toFixed(1) + ' MB';
   if (sub === 'list' || !sub) { const l = PATHS.KINDS.flatMap(k => subdirs(PATHS.recordings(k)).map(r => ({ kind: k, id: r, state: AR.state(k, r) })));
     if (opt.json) console.log(JSON.stringify(l, null, 1)); else for (const x of l) console.log('- ' + x.kind + '/' + x.id + ': ' + x.state); return; }
   if (sub === 'organization') {   // declare that recordings come from one organization: the only cross-recording identity evidence (docs/contracts/identity.md)
@@ -166,6 +166,11 @@ function recording() {
     const deps = subdirs(PATHS.references('guides')).filter(g => { try { return JSON.parse(fs.readFileSync(PATHS.internal(PATHS.references('guides', g), 'source.json'), 'utf8')).recording === id; } catch (e) { return false; } });
     const G = require('../guides/guide.js'); for (const g of deps) G.loadSource(PATHS.references('guides', g));
     if (deps.length) console.log('Guide References with their own recorded source: ' + deps.join(', '));
+  }
+  else {   // every Reference Demo of the recording must hold its own screens first (packed and verified when it does not)
+    const ST = require('../platform/store.js'), deps = subdirs(PATHS.references('demos')).filter(g => readJSON(PATHS.internal(PATHS.references('demos', g), 'flow.json'))?.generated?.from_reference === id);
+    for (const g of deps) { const I = PATHS.internal(PATHS.references('demos', g)); if (!ST.independent(I)) { ST.packPreviews(I); if (!ST.independent(I)) die('Reference Demo ' + g + ' still needs the recording: nothing archived'); console.log('Reference Demo ' + g + ': its screens were packed into its own store'); } }
+    if (deps.length) console.log('Reference Demos with their own screens: ' + deps.join(', '));
   }
   const r = AR.archive(kind, id);
   console.log('Archived ' + kind + '/' + id + ': ' + r.files + ' files (' + r.screens + ' screens) · ' + mb(r.before) + ' → archive ' + mb(r.after) + ' (verified by a full restoration) · ' + r.removed + ' active file(s) removed; metadata and catalog stay active. Restore: factory.js recording restore ' + id + (kind === 'demos' ? ' --demo' : ''));

@@ -110,8 +110,8 @@ function importRecording() {
   node('capture/navattic/import-har.js', ['--input', src, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
   const flow = readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
-  if (kind === 'demos') { node('demos/build-demo.js', ['--input', out], true); node('demos/build-studio.js', ['--input', out], true); }
-  else console.log('Guide recording: playback (demo.html, studio.html) not built; build it on demand with factory.js rebuild ' + id + '.');
+  if (kind === 'demos') node('demos/build-demo.js', ['--input', out], true);
+  else console.log('Guide recording: playback (demo.html) not built; build it on demand with factory.js rebuild ' + id + '.');
   fs.mkdirSync(path.join(out, 'original'), { recursive: true });
   // a re-import from another recording's original/ copies it (that recording keeps its original)
   const dest = path.join(out, 'original', path.basename(src));
@@ -124,7 +124,7 @@ function importRecording() {
 
 // ---- reference demo from a recording ----
 function reference() {
-  const id = pos[0] || die('reference <recording-id> [--blind | --generate]');
+  const id = pos[0] || die('reference <recording-id> [--blind | --check | --generate]');
   const r = findRecording(id);
   if (!r) die('no recording ' + id + ' (recordings/demos/: ' + recordingIds('demos') + ')');
   if (r.kind !== 'demos') die(rel(r.dir) + ' is a guide recording: Reference Demos are made from demo recordings (recordings/demos/: ' + recordingIds('demos') + ')');
@@ -132,9 +132,12 @@ function reference() {
   // an existing Reference demo of this recording keeps its folder (customer demos point to it)
   const existing = demos().find(d => d.kind === 'Reference demo' && readJSON(PATHS.internal(d.dir, 'flow.json'))?.generated?.from_reference === id);
   const out = existing ? existing.dir : PATHS.references('demos', id), intel = PATHS.internal(out, 'intelligence');
+  if (opt.check) { conceptIds(intel); try { node('evidence/generate.js', ['--input', rec, '--intel', intel, '--output', out, '--check']); } catch { process.exit(1); } return; }
+  if (!fs.existsSync(PATHS.internal(rec, 'previews'))) die('the recording ' + id + ' is archived: factory.js recording restore ' + id + ' first (its Reference Demo works without it)');
   if (!opt.generate) {
     node('evidence/extract.js', ['--input', rec, '--output', intel, ...(opt.blind ? ['--blind'] : [])]);
     if (!opt.blind) node('evidence/docs.js', ['--recording', rec, '--intel', intel]);   // optional supporting documents (none: no output change)
+    if (!opt.blind) node('demos/brief.js', ['--recording', rec, '--intel', intel]);   // recorded interactions, suggested targets, concepts
     const ctx = !opt.blind && fs.existsSync(path.join(intel, 'context', 'context.md'));
     console.log('Next (AI): follow factory/standards/demos/AUTHORING.md with ' + rel(path.join(intel, 'evidence.md')) + (ctx ? ' and the supporting context ' + rel(path.join(intel, 'context', 'context.md')) : '') + ' → write story.json and knowledge.json' + (ctx ? ' (and context-notes.md)' : '') + ' in ' + rel(intel) + '; then: factory.js reference ' + id + ' --generate');
     return;
@@ -142,10 +145,18 @@ function reference() {
   const ef = editsFileOf(out);
   if (fs.existsSync(ef) && !opt.force) die(rel(out) + ' has Studio edits (revision ' + (readJSON(ef)?.revision || 0) + '). Regenerating replaces its story and those edits would no longer apply; use --force only if that is intended (the edits file is kept)');
   if (fs.existsSync(PATHS.internal(out, 'flow.json')) && !opt['accept-dependents']) try { require('../library/library.js').guard(PATHS.store(out), 'regenerating the reference'); } catch (e) { die(e.message); }
+  conceptIds(intel);
   node('evidence/generate.js', ['--input', rec, '--intel', intel, '--output', out]);
   rebuild({ dir: out, name: rel(out) });
   require('../library/library.js').note(PATHS.store(out));
   if (fs.existsSync(path.join(intel, 'context', 'context.md')) && !fs.existsSync(path.join(intel, 'context-notes.md'))) console.log('Note: supporting context was available but ' + rel(path.join(intel, 'context-notes.md')) + ' is missing (AUTHORING.md, "Supporting context").');
+}
+
+// product concepts named by the story's chapters and the knowledge's capabilities must exist (PRODUCT-DOCS.md 5)
+function conceptIds(intel) {
+  const st = readJSON(path.join(intel, 'story.json')), k = readJSON(path.join(intel, 'knowledge.json'));
+  const bad = require('../knowledge/concepts.js').unknown([...new Set([...(st?.chapters || []), ...(k?.capabilities || [])].flatMap(c => c.concepts || []))]);
+  if (bad.length) die('unknown product concepts in story.json or knowledge.json:\n- ' + bad.join('\n- '));
 }
 
 // ---- optional supporting documents for a recording (and the reference generated from it) ----
@@ -194,8 +205,16 @@ function look() {
 // ---- rebuild from saved edits ----
 function rebuild(d, quiet) {
   const a = node('demos/build-demo.js', ['--input', d.dir], true).toString();
+  record(d.dir, 'rebuild');
+  if (!quiet) console.log('Rebuilt ' + d.name + ': ' + (a.match(/Edits applied: [^\n]*/)?.[0] || 'original (no saved edits)') + ' → ' + rel(path.join(d.dir, 'demo.html')));
+}
+// an experience demo keeps the revision that produced each successful build (factory/demos/outputs.js)
+function record(dir, reason) { const k = PATHS.kindOf(dir); if (k && k.stage === 'outputs') require('../demos/outputs.js').record(dir, { reason }); }
+// the Studio is an exceptional editing tool, built only when the user asks for it (Phase 2B)
+function studio() {
+  const d = resolve(pos[0]);
   node('demos/build-studio.js', ['--input', d.dir], true);
-  if (!quiet) console.log('Rebuilt ' + d.name + ': ' + (a.match(/Edits applied: [^\n]*/)?.[0] || 'original (no saved edits)') + ' → ' + rel(path.join(d.dir, 'demo.html')) + ' + studio.html');
+  console.log('Studio built: ' + rel(path.join(d.dir, 'studio.html')) + ' (it holds the demo as saved now; save edits, then factory.js inbox or rebuild)');
 }
 function rebuildCommand() {
   if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0]));
@@ -205,14 +224,24 @@ function rebuildCommand() {
 function refine() {
   const d = resolve(pos[0]);
   const scope = rest.slice(1).filter(a => a !== '--apply');
-  if (opt.apply) { node('demos/refine.js', ['apply', '--input', d.dir]); if (PATHS.kindOf(d.dir)?.stage === 'references') require('../library/library.js').note(PATHS.store(d.dir)); }
+  if (opt.apply) { if (PATHS.kindOf(d.dir)?.stage === 'outputs') require('../demos/outputs.js').baseline(d.dir); node('demos/refine.js', ['apply', '--input', d.dir]); record(d.dir, 'refinement'); if (PATHS.kindOf(d.dir)?.stage === 'references') require('../library/library.js').note(PATHS.store(d.dir)); }
   else node('demos/refine.js', ['brief', '--input', d.dir, ...scope]);
+}
+// experience demos: list, show, history, refine, rollback, archive, restore (factory/demos/outputs.js; mirrors guide outputs)
+function demo() {
+  const sub = pos[0];
+  if (!['outputs', 'output'].includes(sub)) die('usage: factory.js demo outputs ["<words>"] [--json] | demo output show|history|refine|rollback|archive|restore <folder>   (folders: ' + PATHS.outputHint('demos') + ')');
+  const raw = process.argv.slice(process.argv.indexOf(sub) + 1);
+  if (sub === 'output' && PATHS.isId(raw[1] || '')) raw[1] = PATHS.resolveStored(raw[1]);
+  if (sub === 'output' && raw[1] && !raw[1].startsWith('--') && raw[0] !== 'restore' && !fs.existsSync(path.resolve(raw[1])) ) raw[1] = resolve(raw[1]).dir;
+  try { node('demos/outputs.js', sub === 'outputs' ? ['list', ...raw] : raw); } catch { process.exit(1); }
 }
 function customer() {
   const sub = pos[0];
   if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : [])]);
+  if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
   if (!['pack', 'build'].includes(sub) || !pos[1]) die('customer library | customer pack <' + PATHS.outputHint('demos') + '> | customer build <' + PATHS.outputHint('demos') + '> [--check]');
   node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : [])]);
 }
 
-module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand }, installEdits, editsCopies, downloads, plainOriginals, compressHar, mb };
+module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand, studio, demo }, installEdits, editsCopies, downloads, plainOriginals, compressHar, mb };

@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Product Experience Builder — the Factory Engine command (formerly Product Experience Builder). Thin layer over the existing tools; the user talks to
+ * Product Experience Builder — the Factory Engine command. Thin layer over the existing tools; the user talks to
  * Claude Code, Claude Code runs these. Nothing is ever deleted: set-aside files go to archive/.
  *
  * Workspace layout: factory/platform/paths.js (default workspace/: inbox/, library/, experiences/<context>/; layout 1 still read).
@@ -15,6 +15,7 @@
  *                                  --guide; verified, then the original file moves to recordings/<kind>/<id>/original/
  *   reference <id> [--blind]       prepare the Reference Demo of a demo recording: screen evidence →
  *                                  references/demos/<id>/_internal/intelligence
+ *   reference <id> --check         while authoring: validate story.json and knowledge.json, nothing is written
  *   reference <id> --generate      after AI authoring: validate and build references/demos/<id>/
  *   context <id> [<folder>]        optional supporting documents for a recording (also detected automatically in a
  *                                  context/ folder next to the HARs): kept in recordings/<kind>/<id>/context/; for a demo
@@ -24,7 +25,11 @@
  *   library [--brief] [--demos|--guides] ["<words>"]   the Reference Library: validated Demo and Guide References, searchable
  *   customer library | pack <dir> | build <dir>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
  *   look <appearance-file> <demo>  save a look (theme, accent, tooltip) into a demo's edits and rebuild
- *   rebuild <name|all>             demo.html + studio.html from the saved edits (no AI, no regeneration)
+ *   rebuild <name|all>             demo.html from the saved edits (no AI, no regeneration)
+ *   studio <demo>                  the Studio (studio.html) of one demo; only when the user asks to edit by hand
+ *   demo outputs ["<words>"] [--json]   experience demos (experiences/<context>/demos/…): search, status, revision
+ *   demo output show|history <dir> · rollback <dir> --to rNNN · refine <dir> --request "…" | --apply [--check] | --discard
+ *                                  · archive <dir> · restore <archived dir>   (factory/demos/outputs.js)
  *   check <name|path> … [--size WxH] [--focus] [--jobs N]   technical browser check of built demos, Guide References
  *                                  and composed guides (read-only; one pass per target, targets in parallel)
  *   evidence <guide id|reference|path> [--visits a-b] [--find "words"]   selective evidence for AI authors: the visits'
@@ -66,9 +71,9 @@ const M = require('./platform/metrics.js');
 if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record per command (W1); scripts add their phases
 
 const GROUP = { status: 'workspace', inbox: 'workspace', tidy: 'workspace', cache: 'workspace', recording: 'workspace', library: 'workspace', check: 'workspace', evidence: 'workspace', metrics: 'workspace',
-  import: 'demos', reference: 'demos', context: 'demos', refine: 'demos', customer: 'demos', look: 'demos', rebuild: 'demos',
+  import: 'demos', reference: 'demos', context: 'demos', refine: 'demos', customer: 'demos', look: 'demos', rebuild: 'demos', studio: 'demos', demo: 'demos',
   guide: 'guides', knowledge: 'knowledge', capture: 'capture', approve: 'approve', init: 'setup', doctor: 'setup', workspace: 'setup' };
-if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x --guide|--demo [--reference] [--authorization "…"] | approve <folder> --statement "<the user\'s words>" | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply] [--json]');
+if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x --guide|--demo [--reference] [--authorization "…"] | approve <folder> --statement "<the user\'s words>" | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply] [--json]');
 if (cmd !== 'cache') { try { require('./platform/cache.js').begin(); } catch (e) { /* cache protection is best effort */ } }   // active operation: never evicted under it
 require('./cli/' + GROUP[cmd] + '.js').commands[cmd]();
 // shared cache manager: keep every cache type within its budget after any command (least recently used first)

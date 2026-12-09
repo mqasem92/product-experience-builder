@@ -51,7 +51,7 @@ separate customer and general folders. Paths in the layout 2 column are relative
 | Recordings | `recordings/<kind>/<id>/` | `library/recordings/<kind>/<id>/` |
 | References | `references/<kind>/<id>/` | `library/references/<kind>/<id>/` |
 | Recording worlds | `references/worlds/<recording>/` | `library/worlds/<recording>/` |
-| Customer profile and world (customer context only) | `customers/<slug>/` | `experiences/<slug>/profile/` (`customer.json`, `world.json`) |
+| Context profile and world | `customers/<slug>/` | `experiences/<slug>/profile/` (a customer: `customer.json`; an industry, use case or product demo context: `context.json`; `world.json`) |
 | Customer demos | `outputs/demos/<customer>/<demo>/` | `experiences/<customer>/demos/<demo>/` |
 | Guide outputs | `outputs/guides/<owner>/<guide>/`; generic: `outputs/guides/general/<guide>/` | `experiences/<context>/guides/<guide>/` (a generic layout 1 guide becomes its own context) |
 | Archive | `archive/` | `archive/<date>/<workspace path>`; processed knowledge packages in `archive/<date>/knowledge/` (existing dated sets unchanged and restorable) |
@@ -65,7 +65,9 @@ Product concepts are installation knowledge in both layouts: `knowledge/products
   `world.json`), shared by all demos and guides of that customer.
 - A guide with a customer lives in the customer's context. A guide without a customer names its own context: any
   kebab-case name that is not a customer's context. `guide compose check` enforces both.
-- Customer demos always need a customer and live in `experiences/<customer>/demos/`.
+- A Presales Demo is for a customer, an industry, a business use case or a product (`experience` in its `request.json`) and lives in
+  `experiences/<context>/demos/`. A context that is not a customer's has `profile/context.json` and no `customer.json`, so it is never listed
+  as a customer. A demo never goes into the context of something else (the engine refuses).
 - `.gitignore`: the workspace is never versioned, except the README files of `workspace/inbox/`.
 - `npm test` runs in a temporary workspace (`factory/test/env.js`), never in the user's workspace.
 
@@ -79,7 +81,7 @@ An item is named independently of layout, folder and machine:
 | `demo-reference:<id>`, `guide-reference:<id>` | a Reference Demo, a Guide Reference |
 | `world:<recording>` | a recording's business world |
 | `customer:<slug>` | a customer profile (and customer world) |
-| `demo-output:<context>/<demo>` | a customer demo (context: the customer's slug) |
+| `demo-output:<context>/<demo>` | an experience demo (context: the customer's slug or the named context) |
 | `guide-output:<context>/<guide>` | a guide output (context: the customer's slug or the named context) |
 | `concepts:<product>` | a product's concepts |
 

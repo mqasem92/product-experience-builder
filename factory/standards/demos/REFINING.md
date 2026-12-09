@@ -7,6 +7,19 @@ You refine **part of an existing demo** at the user's request. Deterministic cod
 write. Your job is meaning: titles and narration that fit the screen, the selected element, the
 surrounding storyline and the demo's knowledge.
 
+## Which refinement
+**REFINING-11** Choose by what the request changes:
+
+| The request changes | Path |
+|---|---|
+| The story, the selection of capabilities, targets or personalized content of an experience demo (customer, industry, use case, product) | **Output refinement:** `factory.js demo output refine <dir> --request "…"` → edit the work copies → `--apply --check` → `--apply` |
+| Chosen steps of a Reference Demo, or of any demo with saved step edits | **Step refinement:** `factory.js refine <demo> …`, the rest of this document |
+
+- **REFINING-12** **Output refinement:** start with `_internal/refine/request.md` and edit only the files in `_internal/refine/work/`,
+  following CUSTOMER-DEMO.md, NARRATION.md and PERSONALIZATION.md. Change what the request asks and what it makes inconsistent;
+  keep step and chapter ids. The build validates it; a failure changes nothing, and the previous revision stays in history.
+- **REFINING-13** The user describes the change in words and reviews the result. Never ask the user to edit a demo by hand.
+
 ## Input
 - `<demo>/_internal/intelligence/refinement/brief.md`: the request, the revision it is based on,
   the whole current storyline with every step's narration, every step **in scope** (screen, selected
@@ -47,7 +60,7 @@ optional: add key content when a newly explained element is meaningful for later
 1. **REFINING-5** **Scope.** Change only steps and chapter titles marked in scope, and only the fields the request
    concerns (e.g. "complete missing narration" → title and narration of those steps). Never rewrite
    neighbouring steps to make yours fit; fit yours to them.
-2. **REFINING-6** **The selected element is the subject.** A step's explanation target is what the user picked: explain
+2. **REFINING-6** **The selected element is the subject.** A step's explanation target is its subject: explain
    that component (what it shows, why it matters, the value). If the brief describes it by the items it
    contains or sits in, use those to understand it. Do not change targets unless the brief says targets
    may change.

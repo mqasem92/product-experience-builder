@@ -1105,7 +1105,7 @@ function revealElements(els) {
   const touched = new Map();
   try {
     const main = els[0];
-    if (main) KIT.reveal(main, touched);
+    if (main) KIT.reveal(main, touched, 12, { comfort: true });   // the explained element in the comfortable zone (as guides)
     for (const el of els.slice(1)) {
       const before = main ? KIT.visibility(main).ratio : 0, mark = new Map();
       for (const [a] of touched) mark.set(a, { x: a.scrollLeft, y: a.scrollTop });

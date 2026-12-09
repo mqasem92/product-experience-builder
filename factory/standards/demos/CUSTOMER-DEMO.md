@@ -1,8 +1,9 @@
-# Customer demo workflow (M06)
+# Experience demo workflow (customer, industry, use case, product)
 
 Type: standard
 
-Natural-language entry: "Generate a demo for <customer> …". The AI assistant runs these steps. Deterministic
+Natural-language entry: "Generate a demo for <customer> …", "a demo for retail banks", "a demo about trusted lineage",
+"a demo of what the catalog can do". The AI assistant runs these steps. Deterministic
 code is `factory/demos/customize.js`. The assistant handles the interview, research, selection and the story.
 
 ## 1. Discovery (native interactive questions)
@@ -12,7 +13,7 @@ already given in this conversation or in `experiences/<slug>/profile/customer.js
 
 | Input | Ask when missing | Options |
 |---|---|---|
-| Customer | always required | free text via Other |
+| What the demo is for | only when the request names none of: a customer, an industry, a use case, a product capability | A customer · An industry · A business use case · The product in general |
 | Audience (who watches) | yes | Executive · Business users & data stewards · Technical · Mixed / unknown |
 | Duration | yes | ~10 min · ~20 min · ~30 min · No limit / unknown |
 | Storytelling style | yes | Let AI recommend (Recommended) · Product capability demo · Persona-based demo |
@@ -22,6 +23,20 @@ already given in this conversation or in `experiences/<slug>/profile/customer.js
 **CUSTOMER-DEMO-2** The audience is who watches. The persona is whose business journey the demo follows, for example a
 claims data steward. They are independent. Skip the interview only when every essential input is
 given or the user says so. Testing or editing commands need no interview.
+
+- **CUSTOMER-DEMO-51** **A customer is optional.** Never ask for one, and never invent one, when the request is for:
+
+  | `experience.type` | The demo is for | Context folder and what is researched |
+  |---|---|---|
+  | `customer` | a named organization | `experiences/<customer>/`; sections 2 and 3 as written |
+  | `industry` | organizations of an industry (and region) | `experiences/<industry>/`; the industry's typical challenges, terms and regulations |
+  | `use-case` | one business need in any organization | `experiences/<use-case>/`; the need, its usual causes and its outcome |
+  | `product` | what the product can do | `experiences/<product or theme>/`; product knowledge only, no industry research |
+
+- **CUSTOMER-DEMO-52** **No irrelevant questions.** For an industry, use-case or product demo, ask neither for a website, a meeting
+  objective nor a persona. Audience and duration are asked only when they change which capabilities are shown;
+  with a clear focus and nothing said, use a mixed audience and the beats that serve the focus, and say so as an
+  assumption in the selection question.
 
 ## 2. Research (reliable public sources)
 - **CUSTOMER-DEMO-3** Use the customer's website (if given) and other reliable public sources: official sites, annual
@@ -39,6 +54,10 @@ given or the user says so. Testing or editing commands need no interview.
   "facts": [{ "fact": "", "source": "URL", "retrieved": "YYYY-MM-DD" }],
   "assumptions": ["illustrative, not verified"], "notes": "" }
 ```
+- **CUSTOMER-DEMO-53** Other contexts keep the same kind of knowledge in `experiences/<context>/profile/context.json`
+  (`{ "schema_name": "experience-context", "schema_version": "1", "type", "name", "slug", "facts": [], "assumptions": [], "notes" }`;
+  `pack` creates it). Research an industry or a use case only as far as the story needs it: typical, sourced facts;
+  nothing about one organization.
 
 ## 3. Reference selection and approval (always, before generation)
 **CUSTOMER-DEMO-7** Generation never starts without the user's explicit approval of the references, even when only one reference fits or
@@ -85,22 +104,26 @@ the customer demo only; the references and other demos are not changed.
 ## 4. Request, pack, authoring, build
 Demo folder: `experiences/<customer-slug>/demos/<demo-slug>/`. Write `_internal/customer/request.json`:
 ```json
-{ "customer": "customer:<slug>", "customer_name": "", "reference": "demo-reference:<id>",
+{ "experience": { "type": "customer | industry | use-case | product", "name": "Retail banking" },
+  "customer": "customer:<slug> (customer demos only)", "customer_name": "", "reference": "demo-reference:<id>",
   "audience": "executive | business | technical | mixed | unknown", "duration_minutes": 20,
   "style": "capability | persona | recommend", "persona": null, "focus": [""], "objectives": [""], "context": "",
   "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"],
                  "revisions": { "demo-reference:<id>": 0 }, "note": "why, in the user's terms" } }
 ```
+**CUSTOMER-DEMO-54** Without a customer, leave `customer` and `customer_name` out. Put the capabilities that matter in `focus`: the
+request is then a selection, and the demo shows only the beats that serve it.
+
 **CUSTOMER-DEMO-18** `selection` records the user's approval (section 3): `references` equals `reference` (or `references`, same order) and
 `revisions` holds each one's approved edits revision. `pack` and `build` enforce it; never fill it without the user's answer (INTENT-18).
 Then:
 ```
-node factory/demos/customize.js pack  --output experiences/<customer>/demos/<demo>     # pins the reference, writes pack.md
+node factory/factory.js customer pack  experiences/<context>/demos/<demo>     # pins the reference, writes pack.md
 # AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (same folder)
-node factory/demos/customize.js build --output experiences/<customer>/demos/<demo>     # validates, personalizes, builds
+node factory/factory.js customer build experiences/<context>/demos/<demo>     # validates, personalizes, builds
 ```
 **CUSTOMER-DEMO-19** While authoring, check the story and content map in under a second (no rendering, nothing written) before the full
-build: `node factory/demos/customize.js build --output experiences/<customer>/demos/<demo> --check`. It reports the story,
+build: `node factory/factory.js customer build experiences/<context>/demos/<demo> --check`. It reports the story,
 navigation, composition and content-map rules and warnings; names found on screens, remaining names, images and
 entered values need the full build. Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild
 after a story fix takes seconds.
@@ -108,15 +131,15 @@ after a story fix takes seconds.
 **CUSTOMER-DEMO-20** Read `_internal/customer/report.md`. Fix any rejection or warning that matters, then rebuild. Run
 `node factory/factory.js check experiences/<customer>/demos/<demo>` once (about a second per step, read-only): it reports
 screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Present
-`demo.html` and `studio.html`, then summarise:
+`demo.html`, then summarise:
 - what was personalized;
 - the reference steps that were omitted;
 - the illustrative assumptions;
 - the content and data images kept as captured, and why (report: remaining industry-specific content, data images);
 - the remaining limitations.
 
-**CUSTOMER-DEMO-21** Later changes go through the Studio and AI refinement (`factory/demos/refine.js`, see
-docs/architecture/AI-INTELLIGENCE.md), not through a new generation.
+**CUSTOMER-DEMO-21** Later changes are refinements in plain words (REFINING.md), not a new generation. The user reviews and never edits by
+hand; the Studio is built only when the user explicitly asks for it (`factory.js studio <demo>`).
 
 ## Authoring (AI): `customer-story.json` and `content-map.json`
 **CUSTOMER-DEMO-22** Use only `pack.md`, this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`
@@ -148,6 +171,16 @@ in `customer.json` (section 2).
   with a clear end-to-end task. Capability suits executives who want breadth, and technical audiences.
   State the choice and the reason in `story.rationale`.
 
+### Business value and selection
+- **CUSTOMER-DEMO-55** **Start from the need.** Write the context's business question first ("Can we trust the numbers we report?"). Keep the
+  beats that answer it, in the reference's order; leave out capabilities that only fill time, and say which in the summary.
+- **CUSTOMER-DEMO-56** **Each chapter earns its place:** it opens with the question it answers and ends with what is now possible.
+- **CUSTOMER-DEMO-57** **The same screen, a different point.** An executive hears the decision it supports, a steward the work it
+  saves, a technical audience how it works. Rewrite the point; never only swap names.
+- **CUSTOMER-DEMO-58** **Presales, not training.** No instructions, learning objectives, exercises or "you will learn" (that is an Interactive Guide).
+- **CUSTOMER-DEMO-59** **Without a customer,** speak to the situation ("a bank that reports to several regulators"), not to a named organization.
+  Product demos stay neutral: what each capability does and why it matters anywhere.
+
 ### Audience and duration
 - **CUSTOMER-DEMO-28** **Executive:** business outcomes, trust, ownership, compliance and decisions. Fewer, richer steps; omit
   whole beats that add mechanics but no value. Each tooltip: the capability in one clause, then the value (NARRATION-27).
@@ -155,7 +188,7 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-30** **Technical:** how it works (relevant fields, relationships, rules and configuration), with full
   functional depth, but still without listing the screen (NARRATION-29).
 - **CUSTOMER-DEMO-31** **Mixed:** business framing, with a technical clause where it helps (NARRATION-30).
-- **CUSTOMER-DEMO-32** **Unknown audience and duration:** keep every reference step (enforced). Personalize the content and the narration only.
+- **CUSTOMER-DEMO-32** **Unknown audience and duration, and no focus:** keep every reference step (enforced). Personalize the content and the narration only.
 - **CUSTOMER-DEMO-33** **Duration** is estimated per step (NARRATION-31),
   because the presenter talks around concise narration. Reach the requested time by choosing which
   steps to keep, never by lengthening the text.
@@ -167,7 +200,7 @@ in `customer.json` (section 2).
   "persona": { "name": "", "role": "", "objective": "", "challenge": "", "outcome": "" },
   "scenario": { "title": "", "summary": "", "business_problem": "", "outcome": "" },
   "business_value": [""],
-  "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "steps": [
+  "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "concepts": ["<product>/<concept id>, optional"], "steps": [
     { "id": "kebab-id", "from": "<reference step id or null>", "screen": "<node_key, new steps only>",
       "type": "MODAL | TOOLTIP | INVISIBLE", "title": "", "narration": ["…"],
       "explain": "capture id (optional override)", "navigate": "capture id (optional override)", "spotlight": false } ] } ] }
@@ -221,6 +254,7 @@ Rules (validated by `build`):
 { "schema_name": "content-map", "schema_version": "1",
   "entities": [ { "kind": "dataset | business term | domain | system | person | initials | organization | metric | value | other",
                   "from": "visible reference text", "to": "customer text",
+                  "asset": "<type>:<id>, optional", "field": "name | description | alias | …", "type": "<product>/<concept id>, optional",
                   "match": "words | exact", "screens": ["node_key (optional: limit scope)"], "except": ["capture id"] } ],
   "elements": [ { "node_key": "", "id": "capture id", "to": "replacement text of that one element" } ],
   "images": [ { "alt": "original alt text (or \"id\": capture id)", "state": "empty", "screens": ["optional node_key"] } ],
@@ -242,6 +276,13 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
   - Related names stay related: a term "Sales Amount" in domain "Product Performance Data" and dataset
     "Sales & Returns Analytics" map to a term, domain and dataset that belong together for this industry.
   - Map longer names before relying on shorter ones. The build handles overlaps by trying the longest name first.
+- **CUSTOMER-DEMO-60** **Business things have an identity.** Give the names and descriptions that carry the story an `asset`
+  (`"business-term:approved-premium"`, the same id wherever the same thing appears), its `field` and, when a concept exists,
+  its `type`. One asset keeps one name on every screen and in every composed reference (checked).
+- **CUSTOMER-DEMO-61** **The context's world.** The pack lists the names this context already uses (its guides and demos). Reuse them for
+  the same screens. A successful build adds the new names that have an `asset`; it never changes an existing one.
+- **CUSTOMER-DEMO-62** **Quality of written content:** BUSINESS-CONTENT.md applies. Content of a declared asset that
+  breaks it stops the build; other content is a warning.
 - **CUSTOMER-DEMO-46** **`match`:**
   - `words` (default) replaces whole-word occurrences inside any text (descriptions, breadcrumbs).
   - `exact` replaces only a text that is exactly `from`. Use it for short or ambiguous strings,
@@ -259,6 +300,6 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
   - Plausible magnitudes, similar text length (layout is fixed), and no claims that this is the customer's data.
   - Person names are fictional, with consistent initials.
   - Replace the capturing user's own name or organisation where it appears (e.g. an org switcher).
-- **CUSTOMER-DEMO-50** Read the pack's "Visible content inventory" and "Content below the fold" for exact spellings, and the
+- **CUSTOMER-DEMO-50** Read the pack's "Visible content inventory", "Long texts in full" and "Content below the fold" for exact spellings, and the
   counts showing where each string recurs. After the build, check the report for names "not found",
   reference names that "remain", remaining industry-specific content and the data images.

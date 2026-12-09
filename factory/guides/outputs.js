@@ -25,7 +25,7 @@
  *                                     deleted or overwritten; refused while a refinement is pending); restore <archived dir> moves it back
  */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const PATHS = require('../platform/paths.js');
+const PATHS = require('../platform/paths.js'), REV = require('../library/revisions.js');
 
 const { readJSON } = require('../platform/util.js');
 const sha = require('../platform/util.js').sha256;
@@ -73,32 +73,18 @@ function artifacts(dir) {
   for (const id of subdirs(tasksDir(dir))) for (const f of ['edit.json', ...TASK_FILES]) if (fs.existsSync(path.join(tasksDir(dir), id, f))) out.push('tasks/' + id + '/' + f);
   return out;
 }
-// notation-independent: stored logical ids count as their layout 1 paths, so a workspace migration never marks an
-// accepted output as changed (unmigrated files hash exactly as before; Phase 2A-4)
-const artifactsHash = dir => sha(artifacts(dir).map(f => f + ':' + sha(PATHS.canonicalText(fs.readFileSync(path.join(I_(dir), f))))).join(';')).slice(0, 12);
+// (the shared lifecycle: library/revisions.js; the hash is notation-independent, so a migration never marks an output as changed)
+const artifactsHash = dir => REV.hash(I_(dir), artifacts(dir));
 const histDir = dir => path.join(I_(dir), 'history');
-function history(dir) {
-  return subdirs(histDir(dir)).filter(n => /^r\d{3}$/.test(n)).map(n => ({ id: n, ...(readJSON(path.join(histDir(dir), n, 'revision.json')) || {}) }));
-}
+const history = dir => REV.history(histDir(dir));
 // after a successful build: record the artifacts that produced it (a new revision only when they changed)
-function record(dir, info) {
-  const h = history(dir), hash = artifactsHash(dir), last = h[h.length - 1];
-  if (last && last.artifacts === hash) return { id: last.id, hash, recorded: false };
-  const id = 'r' + String(h.length + 1).padStart(3, '0'), H = path.join(histDir(dir), id);
-  for (const f of artifacts(dir)) { fs.mkdirSync(path.dirname(path.join(H, f)), { recursive: true }); fs.copyFileSync(path.join(I_(dir), f), path.join(H, f)); }
-  fs.writeFileSync(path.join(H, 'revision.json'), JSON.stringify({ artifacts: hash, at: new Date().toISOString(), ...info }, null, 2) + '\n');
-  return { id, hash, recorded: true };
-}
+const record = (dir, info) => REV.record(I_(dir), histDir(dir), artifacts(dir), info);
+const dropEmptyTasks = dir => { for (const id of subdirs(tasksDir(dir))) if (!fs.readdirSync(path.join(tasksDir(dir), id)).length) fs.rmdirSync(path.join(tasksDir(dir), id)); };
 // restore a revision's artifacts (current ones not in it are removed); the caller rebuilds with full validation
 function rollback(dir, to) {
-  const H = path.join(histDir(dir), to);
-  if (!/^r\d{3}$/.test(to || '') || !fs.existsSync(path.join(H, 'revision.json'))) throw new Error('no revision ' + to + ' (guide output history ' + PATHS.store(dir) + ')');
-  const want = [];
-  const walk = (d, pre) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = pre ? pre + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else if (r !== 'revision.json') want.push(r); } };
-  walk(H, '');
-  for (const f of artifacts(dir)) if (!want.includes(f)) fs.rmSync(path.join(I_(dir), f));
-  for (const id of subdirs(tasksDir(dir))) if (!fs.readdirSync(path.join(tasksDir(dir), id)).length) fs.rmdirSync(path.join(tasksDir(dir), id));
-  for (const f of want) { fs.mkdirSync(path.dirname(path.join(I_(dir), f)), { recursive: true }); fs.copyFileSync(path.join(H, f), path.join(I_(dir), f)); }
+  if (!REV.hasRevision(histDir(dir), to)) throw new Error('no revision ' + to + ' (guide output history ' + PATHS.store(dir) + ')');
+  const want = REV.restoreRevision(I_(dir), histDir(dir), artifacts(dir), to);
+  dropEmptyTasks(dir);
   return want;
 }
 
@@ -198,8 +184,7 @@ function refineApply(dir, check) {
   const base = readJSON(path.join(R_(dir), 'base.json'));
   if (!base) throw new Error('nothing pending: guide output refine ' + PATHS.store(dir) + ' --request "…"');
   if (base.artifacts !== artifactsHash(dir)) throw new Error('the guide changed since the refinement was prepared: discard it and prepare again');
-  const W = W_(dir), files = [], walk = (d, pre) => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = pre ? pre + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else files.push(r); } };
-  walk(W, '');
+  const W = W_(dir), files = REV.walk(W);
   const changed = files.filter(f => !fs.existsSync(path.join(I_(dir), f)) || fs.readFileSync(path.join(W, f), 'utf8') !== fs.readFileSync(path.join(I_(dir), f), 'utf8'));
   // a task whose story and guide equal the reference's own needs no task edit
   const same = f => { const m = f.match(/^tasks\/([^/]+)\/(story|guide)\.json$/); if (!m) return false; const ref = readJSON(path.join(W, 'tasks', m[1], 'edit.json')); return ref && fs.readFileSync(path.join(W, f), 'utf8') === fs.readFileSync(PATHS.internal(PATHS.resolveStored(ref.reference), m[2] + '.json'), 'utf8'); };
@@ -207,13 +192,9 @@ function refineApply(dir, check) {
   const rebase = f => /^tasks\/[^/]+\/edit\.json$/.test(f) && fs.existsSync(path.join(I_(dir), f)) && (readJSON(path.join(W, f)) || {}).base_revision !== (readJSON(path.join(I_(dir), f)) || {}).base_revision && TASK_FILES.some(t => fs.existsSync(path.join(I_(dir), path.dirname(f), t)));
   const real = changed.filter(f => /edit\.json$/.test(f) ? rebase(f) : !same(f));
   if (!real.length) throw new Error('the work files are unchanged: nothing to apply');
-  const B = path.join(R_(dir), 'orig'), swapped = [];
-  fs.writeFileSync(path.join(R_(dir), 'swap.json'), JSON.stringify({ files: changed }, null, 1));
   // a task file equal to the reference's own is not kept as a task edit (removed; the reference's file applies)
-  for (const f of changed) { const cur = path.join(I_(dir), f); if (fs.existsSync(cur)) { fs.mkdirSync(path.dirname(path.join(B, f)), { recursive: true }); fs.copyFileSync(cur, path.join(B, f)); } swapped.push(f);
-    if (same(f)) fs.rmSync(cur, { force: true }); else { fs.mkdirSync(path.dirname(cur), { recursive: true }); fs.copyFileSync(path.join(W, f), cur); } }
-  for (const id of subdirs(tasksDir(dir))) if (!TASK_FILES.some(t => fs.existsSync(path.join(tasksDir(dir), id, t)))) { const e = 'tasks/' + id + '/edit.json'; if (!changed.includes(e) && fs.existsSync(path.join(I_(dir), e))) { fs.mkdirSync(path.dirname(path.join(B, e)), { recursive: true }); fs.copyFileSync(path.join(I_(dir), e), path.join(B, e)); changed.push(e); } fs.rmSync(path.join(tasksDir(dir), id), { recursive: true, force: true }); }
-  fs.writeFileSync(path.join(R_(dir), 'swap.json'), JSON.stringify({ files: changed }, null, 1));
+  REV.swapIn(I_(dir), R_(dir), changed, { drop: same, also: keep => {
+    for (const id of subdirs(tasksDir(dir))) if (!TASK_FILES.some(t => fs.existsSync(path.join(tasksDir(dir), id, t)))) { const e = 'tasks/' + id + '/edit.json'; if (!changed.includes(e) && fs.existsSync(path.join(I_(dir), e))) keep(e); fs.rmSync(path.join(tasksDir(dir), id), { recursive: true, force: true }); } } });
   const restore = () => restoreSwap(dir);
   let out = '';
   try { out = execFileSync(process.execPath, [path.join(__dirname, 'build-composed.js'), dir, ...(check ? ['--check'] : []), '--reason', 'refinement: ' + String(base.request).slice(0, 80)], { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); }
@@ -223,38 +204,17 @@ function refineApply(dir, check) {
   return { check: false, out, changed: real };
 }
 function restoreSwap(dir) {
-  const sw = readJSON(path.join(R_(dir), 'swap.json')); if (!sw) return false;
-  const B = path.join(R_(dir), 'orig');
-  for (const f of sw.files) { const cur = path.join(I_(dir), f), o = path.join(B, f); if (fs.existsSync(o)) { fs.mkdirSync(path.dirname(cur), { recursive: true }); fs.copyFileSync(o, cur); } else fs.rmSync(cur, { force: true }); }
-  for (const id of subdirs(tasksDir(dir))) if (!fs.readdirSync(path.join(tasksDir(dir), id)).length) fs.rmdirSync(path.join(tasksDir(dir), id));
-  fs.rmSync(B, { recursive: true, force: true }); fs.rmSync(path.join(R_(dir), 'swap.json'), { force: true });
-  return true;
+  const done = REV.restoreSwap(I_(dir), R_(dir));
+  if (done) dropEmptyTasks(dir);
+  return done;
 }
 // ---- archive and restore of a whole output (the customer world and the references are not touched) ----
-const isoDay = () => new Date().toISOString().slice(0, 10);
 function archiveOutput(dir, day) {
-  const rel = PATHS.store(dir), k = PATHS.kindOf(dir), parts = k && k.stage === 'outputs' && k.kind === 'guides' && k.owner && k.id ? ['outputs', 'guides', k.owner, k.id] : [];
-  if (!parts.length) throw new Error(rel + ' is not a guide output');
-  if (fs.existsSync(path.join(R_(dir), 'base.json'))) throw new Error('a refinement is pending for ' + rel + ': discard it first (guide output refine ' + rel + ' --discard), then archive');
-  const base = path.join(PATHS.ROOT, 'archive', day || isoDay(), path.relative(PATHS.ROOT, path.dirname(dir)));   // mirrors the workspace (layout 1: outputs/guides/<owner>; layout 2: customers/<owner>/guides or general/guides)
-  let t = path.join(base, parts[3]), n = 1;
-  while (fs.existsSync(t)) t = path.join(base, parts[3] + '-' + ++n);
-  fs.writeFileSync(path.join(I_(dir), 'archived.json'), JSON.stringify({ from: rel, at: new Date().toISOString() }, null, 2) + '\n');
-  fs.mkdirSync(base, { recursive: true });
-  fs.renameSync(dir, t);
-  const owner = path.dirname(dir); try { if (!fs.readdirSync(owner).length) fs.rmdirSync(owner); } catch {}
-  return { from: rel, to: PATHS.store(t) };
+  const rel = PATHS.store(dir), k = PATHS.kindOf(dir);
+  if (!(k && k.stage === 'outputs' && k.kind === 'guides' && k.owner && k.id)) throw new Error(rel + ' is not a guide output');
+  return REV.archiveItem(dir, { pending: R_(dir), discard: 'guide output refine ' + rel + ' --discard', day });
 }
-function restoreOutput(dir) {
-  const meta = readJSON(path.join(I_(dir), 'archived.json')), rel = PATHS.store(dir);
-  if (!meta || !/^archive\//.test(rel)) throw new Error(rel + ' is not an archived guide output (archive/<date>/…/<guide>)');
-  const t = PATHS.resolveStored(meta.from);
-  if (fs.existsSync(t)) throw new Error(meta.from + ' exists again: nothing was restored (nothing is overwritten); archive or rename it first');
-  fs.rmSync(path.join(I_(dir), 'archived.json'));
-  fs.mkdirSync(path.dirname(t), { recursive: true });
-  fs.renameSync(dir, t);
-  return { from: rel, to: meta.from };
-}
+const restoreOutput = dir => REV.restoreItem(dir, { what: 'guide output' });
 const refineDiscard = dir => { restoreSwap(dir); fs.rmSync(R_(dir), { recursive: true, force: true }); };
 
 module.exports = { edits, overlay, editProblems, artifacts, artifactsHash, history, record, rollback, outputs, status, find, render, show, refinePrepare, refineApply, refineDiscard, restoreSwap, archiveOutput, restoreOutput };
@@ -268,14 +228,13 @@ if (require.main === module) {
     else if (cmd === 'show') { const d = need(); console.log(a.includes('--json') ? JSON.stringify({ ...status(d), history: history(d) }, null, 1) : show(d)); }
     else if (cmd === 'history') { const d = need(), h = history(d); console.log(h.length ? h.map(x => x.id + ' · ' + (x.at || '') + ' · artifacts ' + x.artifacts + (x.reason ? ' · ' + x.reason : '')).join('\n') : 'No revision recorded yet.'); }
     else if (cmd === 'rollback') {   // restore, then rebuild with full validation; a failed build puts the previous files back
-      const d = need(), keep = fs.mkdtempSync(path.join(require('os').tmpdir(), 'glc-rollback-')), cur = artifacts(d);
-      for (const f of cur) { fs.mkdirSync(path.dirname(path.join(keep, f)), { recursive: true }); fs.copyFileSync(path.join(I_(d), f), path.join(keep, f)); }
-      const f = rollback(d, val('to'));
-      try { const out = execFileSync(process.execPath, [path.join(__dirname, 'build-composed.js'), d, '--reason', 'rollback to ' + val('to')], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
-        console.log('Restored ' + val('to') + ' (' + f.length + ' files) and rebuilt:\n' + out.split('\n').filter(l => /^(Revision|Guide written)/.test(l)).join('\n')); }
-      catch (e) { for (const x of artifacts(d)) fs.rmSync(path.join(I_(d), x)); for (const x of cur) { fs.mkdirSync(path.dirname(path.join(I_(d), x)), { recursive: true }); fs.copyFileSync(path.join(keep, x), path.join(I_(d), x)); }
+      const d = need();
+      try { REV.transact(I_(d), () => artifacts(d), () => {
+        const f = rollback(d, val('to'));
+        const out = execFileSync(process.execPath, [path.join(__dirname, 'build-composed.js'), d, '--reason', 'rollback to ' + val('to')], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+        console.log('Restored ' + val('to') + ' (' + f.length + ' files) and rebuilt:\n' + out.split('\n').filter(l => /^(Revision|Guide written)/.test(l)).join('\n')); }); }
+      catch (e) { if (e.stdout === undefined) throw e;
         die(((e.stdout || '') + (e.stderr || '')).toString().trim().split('\n').slice(-12).join('\n') + '\nThe rollback did not validate (a reference may have changed since ' + val('to') + '): the guide and its files are unchanged.'); }
-      finally { fs.rmSync(keep, { recursive: true, force: true }); }
     }
     else if (cmd === 'archive') { const r = archiveOutput(need()); console.log('Archived ' + r.from + ' → ' + r.to + ' (the whole output, nothing deleted). It no longer appears in guide outputs or library uses.\nRestore: factory.js guide output restore ' + r.to); }
     else if (cmd === 'restore') { const r = restoreOutput(dirArg && fs.existsSync(dirArg) ? dirArg : die('give the archived output folder (archive/<date>/…/<owner>/<guide>)')); console.log('Restored ' + r.from + ' → ' + r.to + '.'); }

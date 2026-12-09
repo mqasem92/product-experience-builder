@@ -51,7 +51,7 @@ function demoEntry(id) {
   if (!flow) return null;
   const k = readJSON(path.join(I, 'intelligence', 'reference-knowledge.json'));
   const edits = readJSON(path.join(dir, 'edits', id + '.edits.json')), rev = edits?.revision || 0;
-  const eff = E.apply(flow, readJSON(path.join(dir, 'chapters.json')) || { chapters: [] }, edits);   // the current storyline (saved edits applied)
+  const eff = E.apply(flow, [], edits);   // the current storyline (saved edits applied)
   const html = path.join(dir, 'demo.html');
   let built = null;
   if (fs.existsSync(html)) { const fd = fs.openSync(html, 'r'), b = Buffer.alloc(4096); fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd); built = (b.toString().match(/name="demo-source" content="[^;"]*; ([^"]*)"/) || [])[1] || 'unknown'; }
@@ -110,6 +110,7 @@ function dependents(stored) {
   if (stored) stored = PATHS.store(PATHS.resolveStored(stored));   // any form (logical id, workspace path, legacy path) compares as one key
   const found = [], is = (p) => p && PATHS.store(PATHS.resolveStored(p)) === stored;
   for (const id of subdirs(PATHS.references('guides'))) { const s = readJSON(PATHS.internal(PATHS.references('guides', id), 'source.json')); if (s && PATHS.store(PATHS.recordings('guides', s.recording)) === stored) found.push(PATHS.store(PATHS.references('guides', id))); }
+  for (const id of subdirs(PATHS.references('demos'))) { const g = (readJSON(PATHS.internal(PATHS.references('demos', id), 'flow.json')) || {}).generated; if (g && g.from_reference && PATHS.store(PATHS.recordings('demos', g.from_reference)) === stored) found.push(PATHS.store(PATHS.references('demos', id))); }
   for (const { dir: outs } of PATHS.owners('demos')) for (const d of subdirs(outs)) {
     const r = readJSON(PATHS.internal(path.join(outs, d), 'customer', 'request.json'));
     if (r && [r.reference, ...(r.references || [])].some(is)) found.push(PATHS.store(path.join(outs, d)));
@@ -186,12 +187,7 @@ function conceptProblems(m) {
     if (!(k in m) || EXPLICIT.includes(m[k])) continue;
     if (!Array.isArray(m[k]) || m[k].some(x => typeof x !== 'string' || !x.trim())) { bad.push(k + ' must be a list of non-empty strings, "unknown" or "not-applicable"'); continue; }
     if (k === 'roles') continue;
-    for (const id of m[k]) {
-      const i = id.indexOf('/'), product = i > 0 ? id.slice(0, i) : null, cid = id.slice(i + 1), c = product && C.load(product);
-      if (!product) bad.push(k + ': "' + id + '" needs its product ("<product>/<concept id>")');
-      else if (!c) bad.push(k + ': "' + id + '": no concepts for product ' + product);
-      else if (!(c.concepts || []).some(x => x.id === cid)) bad.push(k + ': "' + id + '" is not a concept of ' + product);
-    }
+    bad.push(...C.unknown(m[k]).map(p => k + ': ' + p));
   }
   return bad;
 }

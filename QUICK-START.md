@@ -25,7 +25,7 @@ Your content lives in your **workspace**, the `workspace/` folder of this instal
 | `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `demos/<demo>/` holds Presales Demos, `guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |
 | `archive/` | Anything set aside. Nothing is deleted automatically. |
 
-A demo folder holds **`demo.html`** (present or share this), `studio.html` (edit), `edits/` (your saved changes and
+A demo folder holds **`demo.html`** (present or share this), sometimes `edits/` (saved step changes and
 their history) and `_internal/` (technical content, leave it alone). A guide folder holds **`guide.html`**.
 The assistant finds items by name, so you never type paths.
 
@@ -45,11 +45,12 @@ Results: `library/references/demos/<id>/demo.html`, `library/references/guides/<
 The assistant writes the full story (chapters, narration, highlights) and builds it. Optional supporting documents
 (demo script, product docs) go in a `context/` folder next to the recording.
 
-**Create a customer Presales Demo.**
-> "Create a demo for Etisalat, for their CDO and data leadership, about 20 minutes."
+**Create a Presales Demo** for a customer, an industry, a business use case or a product. A customer is never required.
+> "Create a demo for Etisalat, for their CDO and data leadership, about 20 minutes." · "A demo for retail banks." ·
+> "A demo about tracing where numbers come from." · "Show what the data catalog can do."
 
-The assistant researches the customer from public sources, proposes the best reference and asks you to approve it, then
-builds `experiences/<customer>/demos/<demo>/demo.html` with illustrative customer content.
+The assistant researches what the story needs, proposes the best reference and asks you to approve it, then
+builds `experiences/<context>/demos/<demo>/demo.html` with illustrative content.
 
 **Create an Interactive Guide** (with or without a customer).
 > "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a
@@ -58,9 +59,8 @@ builds `experiences/<customer>/demos/<demo>/demo.html` with illustrative custome
 The assistant maps your tasks to Guide References, shows one plan for your approval, then builds one `guide.html` in
 `experiences/<customer>/guides/<guide>/` in the customer's context, or in a context the assistant names for the use case or learning objective when no customer is given (for example `experiences/cdgc-fundamentals/guides/<guide>/`).
 
-**Refine a demo or guide.** Demos: edit in the Studio (`studio.html`, press Save) and ask for AI help. Guides: ask in
-words.
-> "Write the narration for the new steps in the stc demo." · "In the Saudia guide, shorten the insight in step 4."
+**Refine a demo or guide.** Ask in words; you review, the assistant edits.
+> "Make the stc demo shorter and more executive." · "In the Saudia guide, shorten the insight in step 4."
 > "Go back to the previous version of the Saudia guide."
 
 Only what you ask changes; every previous version is kept.
@@ -74,8 +74,8 @@ Share a deliverable by sending its single `demo.html` or `guide.html`. Open a sp
 `archive/`.
 
 ## Good to know
-- Edits that exist only in the browser are invisible to the assistant. Save to the file, or Export.
-- Customer deliverables are independent copies. Changing a reference later does not change existing ones.
+- A manual editor (the Studio) is built only when you ask for it.
+- Deliverables are independent copies. Changing a reference later does not change existing ones.
 - Keep recordings private and use only authorized recordings; imports and captures take
   `--authorization "<statement>"` to record who permitted their use.
 - Add "planning only" to any request to get a proposal first.

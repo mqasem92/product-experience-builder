@@ -332,7 +332,6 @@ function apply() {
   if (!args['no-build']) {
     const run = s => execFileSync(process.execPath, [path.join(__dirname, s), '--input', dir], { stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').filter(l => /written|Size/i.test(l)).join(' · ');
     console.log(run('build-demo.js'));
-    console.log(run('build-studio.js'));
-    console.log('Reopen studio.html (reload it if it is open) to continue from revision ' + next.revision + '.');
+    if (fs.existsSync(path.join(dir, 'studio.html'))) console.log('studio.html still shows the earlier revision; factory.js studio ' + path.basename(dir) + ' rebuilds it when it is needed.');
   }
 }

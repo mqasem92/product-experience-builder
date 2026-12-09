@@ -12,7 +12,7 @@ notes that are not decisions are in docs/history/DECISIONS-notes-2026-12-09.md.
 ## Phase 2 — 2026-12-09
 
 ### D-P2: Phase 2 approved
-**Decision:** the user approved Phase 2 on 2026-12-09. Scope (docs/project/PHASE2-PLAN.md): 2A consolidation and 2B demo
+**Decision:** the user approved Phase 2 on 2026-12-09. Scope (docs/history/PHASE2-PLAN.md): 2A consolidation and 2B demo
 capability adoption, with three user checkpoints. Nothing is committed or pushed without the user's approval, and Phase 3
 does not start without it.
 **Why:** the roadmap (D-R1) places Engine Consolidation after the Guide Lifecycle Completion; the user reviewed and
@@ -95,10 +95,29 @@ documentation and infrastructure, and an uncluttered installation root.
 
 ### D-P9: Phase 2A accepted (2026-12-09)
 **Decision:** the user fully approved Phase 2A: the visual review passed and the Knowledge Engine MCP server works after the restart.
-The approved changes are committed and pushed. The verified backups (`C:devdf-backup-phase2-2026-12-09`,
-`C:devdf-backup-migration-2026-12-09`, `C:devdf-backup-organize-2026-12-09`) are kept until Phase 2 is fully accepted.
+The approved changes are committed and pushed. The verified backups (`C:\dev\df-backup-phase2-2026-12-09`,
+`C:\dev\df-backup-migration-2026-12-09`, `C:\dev\df-backup-organize-2026-12-09`) are kept until Phase 2 is fully accepted.
 **Why:** the consolidation, the closure cycle and the final workspace organization are complete and reviewed by the user.
 **Rules out:** starting Phase 2B without the user's go-ahead; deleting the backups before the final Phase 2 acceptance.
+**Status:** accepted.
+
+### D-P10: Phase 2B scope: flexible experience contexts, Studio only on request (2026-12-09)
+**Decision:** Phase 2B is implemented as one cycle with a technical pilot on an existing Demo Reference. Presales Demos never require a named
+customer: they are made for a customer, an industry, a business use case or a product, in `workspace/experiences/<context>/`. The Studio is
+built only on explicit request.
+**Why:** the user is a reviewer, not a manual editor; generation intelligence is improved instead of relying on manual corrections.
+**Rules out:** invented customers and irrelevant discovery questions; automatic Studio builds; teaching behavior in Presales Demos.
+**Status:** accepted with D-P11.
+
+### D-P11: Phase 2B and Phase 2 accepted as an implementation milestone (2026-12-10)
+**Decision:** the user approved Phase 2B and accepted Phase 2 as an implementation milestone. The visual review of the technical pilot found
+clear improvements in target selection, highlights and explanations. Final Presales Demo quality acceptance is part of Phase 3, with fresh recordings
+and complete lifecycle validation. Detailed implementation reports are given in the conversation, not kept as separate report files.
+**Why:** the old test recording is not representative of a properly planned demo, so it cannot carry the quality acceptance.
+**Evidence (technical pilot, one 12-screen recording):** 23-step reference authored in one pass; median highlighted area 16,954 to 146,652 px²; a
+customer-free industry demo with no reference names left; rollback and archive-restore byte-identical; recording archived (62 to 16 MB) with its
+reference rebuilding identically; an existing 78-step composed demo, an older demo and a composed guide rebuilt and browser-checked without issues.
+**Rules out:** treating the pilot as quality acceptance; starting Phase 3 or deleting the old Demo content without the user's go-ahead.
 **Status:** accepted.
 
 ## Roadmap reconciliation — 2026-12-09

@@ -78,8 +78,8 @@ const organizations = () => L2 ? W('library', 'organizations.json') : W('referen
 const knowledgeInbox = (...p) => W('inbox', 'knowledge', ...p);
 // a customer's reusable profile (customer.json, world.json): layout 2 experiences/<slug>/profile/
 const customers = (slug, ...p) => slug === undefined ? W(L2 ? 'experiences' : 'customers') : L2 ? W('experiences', slug, 'profile', ...p) : W('customers', slug, ...p);
-// the customers that have a profile
-const customerSlugs = () => { const root = customers(); return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.') && (!L2 || fs.existsSync(path.join(root, e.name, 'profile')))).map(e => e.name).sort() : []; };
+// the customers that have a profile (a context of another type, e.g. an industry, has profile/context.json instead: demos/experience.js)
+const customerSlugs = () => { const root = customers(); return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.') && (!L2 || (fs.existsSync(path.join(root, e.name, 'profile')) && !fs.existsSync(path.join(root, e.name, 'profile', 'context.json'))))).map(e => e.name).sort() : []; };
 // folder hints for messages, in this workspace's layout
 const outputHint = kind => kind === 'demos' ? (L2 ? 'experiences/<context>/demos/<demo>' : 'outputs/demos/<customer>/<demo>')
   : (L2 ? 'experiences/<context>/guides/<guide>' : 'outputs/guides/general/<guide> or outputs/guides/<customer>/<guide>');

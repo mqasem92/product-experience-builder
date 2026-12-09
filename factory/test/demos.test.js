@@ -1,0 +1,173 @@
+'use strict';
+// Phase 2B: Presales Demo capabilities on temporary folders: experience contexts, content intelligence, chapter identity,
+// own packed screens, managed outputs. No browser, no user content. Run: npm test
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path'), os = require('os');
+const PATHS = require('../platform/paths.js'), XP = require('../demos/experience.js'), BCX = require('../demos/content.js'), OUT = require('../demos/outputs.js');
+const REV = require('../library/revisions.js'), ST = require('../platform/store.js'), E = require('../runtime/edits.js'), { loadChapters } = require('../runtime/inputs.js');
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'demo-2b-'));
+const put = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof v === 'string' ? v : JSON.stringify(v)); };
+let n = 0;
+const context = () => 'ctx-' + process.pid + '-' + (++n);
+const demoDir = (slug, id = 'd') => PATHS.outputs('demos', slug, id);
+const drop = slug => fs.rmSync(PATHS.W ? PATHS.W('experiences', slug) : path.dirname(PATHS.customers(slug)), { recursive: true, force: true });
+
+// ---- experience contexts ----
+test('experience: an industry, use case or product needs no customer; a request before Phase 2B is a customer request', () => {
+  const s = context(), d = demoDir(s);
+  for (const type of ['industry', 'use-case', 'product']) {
+    const x = XP.of({ experience: { type, name: 'Any' } }, d);
+    assert.deepStrictEqual([x.type, x.customer, x.world], [type, false, s]);
+  }
+  const c = XP.of({ customer: 'customer:acme', customer_name: 'Acme' }, d);
+  assert.deepStrictEqual([c.type, c.customer, c.name, c.world], ['customer', true, 'Acme', 'acme']);
+  assert.throws(() => XP.of({}, d), /say what the demo is for/);
+  assert.throws(() => XP.of({ experience: { type: 'industry', name: 'x' }, customer: 'customer:acme' }, d), /names no customer/);
+  assert.throws(() => XP.of({ experience: { type: 'planet', name: 'x' } }, d), /must be one of/);
+});
+test('experience: a context keeps its own profile, is never a customer, and never takes a customer\'s folder', () => {
+  const s = context(), cust = context();
+  try {
+    const x = XP.of({ experience: { type: 'industry', name: 'Retail banking' } }, demoDir(s));
+    XP.ensureProfile(x);
+    assert.ok(fs.existsSync(PATHS.customers(s, 'context.json')));
+    put(PATHS.customers(cust, 'customer.json'), { name: 'C' });
+    assert.ok(PATHS.customerSlugs().includes(cust) && !PATHS.customerSlugs().includes(s));
+    assert.throws(() => XP.of({ experience: { type: 'industry', name: 'x' } }, demoDir(cust)), /context of a customer/);
+    assert.throws(() => XP.of({ experience: { type: 'product', name: 'x' } }, demoDir(s)), /context of a industry/);
+  } finally { drop(s); drop(cust); }
+});
+
+// ---- content ----
+test('content: errors only for declared assets; one asset keeps one name', () => {
+  const bad = 'Data quality rules for claims data';
+  const declared = BCX.lint({ entities: [{ from: 'A long recorded description of this policy.', to: bad, asset: 'policy:claims', field: 'description' }] });
+  const loose = BCX.lint({ entities: [{ from: 'A long recorded description of this policy.', to: bad }] });
+  assert.ok(declared.errors.length); assert.strictEqual(loose.errors.length, 0); assert.ok(loose.warnings.length);
+  assert.deepStrictEqual(BCX.lint({ entities: [{ from: 'Acme Holding International Group Company Limited', to: 'Al Rawasi Holding Group Co., Ltd.' }] }).warnings, [], 'a long name is not a thin description');
+  const map = { entities: [{ from: 'Sales', to: 'Deposits', asset: 'domain:sales', field: 'name' }, { from: 'SALES', to: 'Accounts', asset: 'domain:sales', field: 'name' }] };
+  assert.strictEqual(BCX.continuity(map, true).errors.length, 1, 'composed demos: an error');
+  assert.strictEqual(BCX.continuity(map, false).errors.length, 0);
+  assert.strictEqual(BCX.continuity({ entities: [{ from: 'x', to: 'a' }, { from: 'x', to: 'b' }] }).warnings.length, 1);
+  assert.strictEqual(BCX.continuity({ entities: [{ from: 'x', to: 'a', screens: ['s1'] }, { from: 'x', to: 'b', screens: ['s2'] }] }).warnings.length, 0);
+});
+test('content: a built demo adds identified names to its context world; other recordings never reuse them by text', () => {
+  const s = context(), WD = require('../content/world.js');
+  try {
+    const map = { entities: [{ from: 'Insurance', to: 'Deposits', asset: 'domain:insurance', field: 'name', type: 'cdgc/asset-type:domain' }, { from: 'Loose', to: 'Text' }, { from: 'Unused', to: 'x', asset: 'a:b', field: 'name' }] };
+    const ps = BCX.pairs(map, [{ entity: 'Insurance', node: 'n1' }, { entity: 'Loose', node: 'n1' }], () => 'rec-1');
+    assert.strictEqual(ps.length, 1); assert.deepStrictEqual([ps[0].identities[0].product, ps[0].identities[0].world], ['cdgc', 'rec-1']);
+    assert.strictEqual(WD.recordCustomer(s, ps, 'demo').added, 1);
+    assert.strictEqual(BCX.known(s, ['rec-1']).reuse.length, 1);
+    assert.deepStrictEqual([BCX.known(s, ['rec-2']).reuse.length, BCX.known(s, ['rec-2']).vocabulary.length], [0, 1]);
+    assert.strictEqual(BCX.conflicts({ entities: [{ ...map.entities[0], to: 'Cards' }] }, s, ['rec-1']).length, 1);
+    assert.strictEqual(BCX.conflicts({ entities: [{ ...map.entities[0], to: 'Cards' }] }, s, ['rec-2']).length, 0);
+  } finally { drop(s); }
+});
+
+// ---- chapters ----
+test('chapters: ids and concepts survive chapters.json, saved edits and the player; older files keep their positional ids', () => {
+  const d = tmp(), flow = { id: 'f', steps: ['a', 'b', 'c'].map(id => ({ id, node_key: 'n', title: id })) };
+  try {
+    put(path.join(d, 'chapters.json'), { chapters: [{ id: 'ch-trust', title: 'Trust', from_step: 1, concepts: ['p/feature:x'] }, { id: 'ch-trace', title: 'Trace', from_step: 3 }] });
+    const ch = loadChapters(path.join(d, 'chapters.json'), flow), base = E.baseStructure(flow, ch);
+    assert.deepStrictEqual(base.chapters.map(c => c.id), ['ch-trust', 'ch-trace']);
+    const ed = E.empty(flow); ed.structure = { chapters: [{ id: 'ch-trust', title: 'Renamed', step_ids: ['b', 'a'] }, { id: 'ch-trace', title: 'Trace', step_ids: ['c'] }] };
+    const eff = E.apply(flow, ch, ed).chapters;
+    assert.deepStrictEqual(eff.map(c => [c.id, c.title]), [['ch-trust', 'Renamed'], ['ch-trace', 'Trace']]);
+    assert.deepStrictEqual(eff[0].concepts, ['p/feature:x'], 'concepts follow the chapter id');
+    const old = E.apply(flow, [{ title: 'One', start: 0 }], null);
+    assert.deepStrictEqual(old.chapters, [{ title: 'One', start: 0 }], 'no id: exactly as before');
+    assert.strictEqual(old.structure.chapters[0].id, 'ch-1');
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// ---- own packed screens ----
+test('packed screens: a folder owns its screens, identical after packing, and repacking is safe', () => {
+  const d = tmp(), src = path.join(d, 'rec', 'previews'), I = path.join(d, 'ref');
+  const css = '<style>' + '.a{color:red}'.repeat(4000) + '</style>', page = h => '<html><script>const DATA = "' + ST.gz(h) + '"</script></html>';
+  try {
+    const html = { n1: '<html>' + css + '<body>one</body></html>', n2: '<html>' + css + '<body>two</body></html>' };
+    for (const k of Object.keys(html)) put(path.join(src, k + '.html'), page(html[k]));
+    assert.strictEqual(ST.packPreviews(I, src).screens, 2);
+    const hashes = () => Object.keys(html).map(k => ST.contentHash(path.join(I, 'previews', k + '.html')));
+    for (const k of Object.keys(html)) assert.strictEqual(ST.readScreen(path.join(I, 'previews', k + '.html')).html, html[k]);
+    assert.ok(ST.independent(I)); const h = hashes();
+    fs.rmSync(path.join(d, 'rec'), { recursive: true });
+    ST.packPreviews(I); assert.deepStrictEqual(hashes(), h); assert.ok(ST.independent(I));
+    assert.ok(!fs.existsSync(path.join(I, 'screens.new')) && !fs.existsSync(path.join(I, 'screens.old')));
+    // skeletons whose parts live elsewhere are not independent
+    const other = path.join(d, 'other'); fs.cpSync(path.join(I, 'previews'), path.join(other, 'previews'), { recursive: true }); ST.linkPreviews(path.join(other, 'previews'), [path.join(I, 'screens')]);
+    if (fs.readdirSync(path.join(I, 'screens', 'parts')).length) assert.ok(!ST.independent(other));
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// ---- managed outputs ----
+const makeDemo = d => {
+  put(path.join(d, '_internal/customer/request.json'), { experience: { type: 'industry', name: 'Retail banking' }, reference: 'demo-reference:r' });
+  put(path.join(d, '_internal/customer/customer-story.json'), { title: 'A', chapters: [{ id: 'ch-a', title: 'One', steps: [{ id: 's', title: 'S', narration: ['n'] }] }] });
+  put(path.join(d, '_internal/customer/content-map.json'), { entities: [] }); put(path.join(d, '_internal/customer/pin.json'), { reference: 'demo-reference:r', edits_revision: 0 });
+  put(path.join(d, '_internal/flow.json'), { id: 'cust-x', title: 'A', steps: [{ id: 's' }] }); put(path.join(d, 'demo.html'), '<html></html>');
+};
+test('demo outputs: revisions record only changes; rollback restores the files and gives saved edits a new number', () => {
+  const s = context(), d = demoDir(s);
+  try {
+    makeDemo(d); const ed = path.join(d, 'edits', 'd.edits.json');
+    assert.strictEqual(OUT.record(d, { reason: 'build' }).id, 'r001'); assert.strictEqual(OUT.record(d, {}).recorded, false);
+    put(path.join(d, '_internal/customer/customer-story.json'), { title: 'B' }); put(ed, { schema_name: 'demo-edits', revision: 3, steps: { s: { title: 'x' } }, added: {}, structure: null });
+    assert.strictEqual(OUT.record(d, {}).id, 'r002');
+    OUT.rollback(d, 'r001');
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, '_internal/customer/customer-story.json'), 'utf8')).title, 'A');
+    const e = JSON.parse(fs.readFileSync(ed, 'utf8')); assert.deepStrictEqual([e.revision, e.steps], [4, {}]);
+    assert.ok(fs.existsSync(path.join(d, 'edits/history/d.edits.r3.json')), 'the replaced edits stay recoverable');
+    assert.throws(() => OUT.rollback(d, 'r009'), /no revision/);
+  } finally { drop(s); }
+});
+test('demo outputs: a failed change puts every file back', () => {
+  const s = context(), d = demoDir(s);
+  try {
+    makeDemo(d); OUT.record(d, {}); const before = REV.hash(d, OUT.artifacts(d));
+    assert.throws(() => REV.transact(d, () => OUT.artifacts(d), () => { put(path.join(d, '_internal/customer/content-map.json'), { entities: [1] }); put(path.join(d, 'edits/d.edits.json'), {}); throw new Error('x'); }));
+    assert.strictEqual(REV.hash(d, OUT.artifacts(d)), before);
+  } finally { drop(s); }
+});
+test('demo outputs: list, refinement work copies, archive and restore; a pending refinement blocks archiving', () => {
+  const s = context(), d = demoDir(s);
+  try {
+    makeDemo(d);
+    assert.strictEqual(OUT.find(OUT.outputs(), 'retail banking').filter(x => x.context === s).length, 1);
+    OUT.refinePrepare(d, 'shorter');
+    assert.deepStrictEqual(OUT.history(d).map(h => h.id), ['r001'], 'a demo without history gets its current state as r001 first');
+    assert.throws(() => OUT.refineApply(d, true), /unchanged/);
+    assert.throws(() => OUT.refinePrepare(d, 'again'), /already pending/);
+    assert.throws(() => OUT.archiveOutput(d), /refinement is pending/);
+    OUT.refineDiscard(d);
+    const a = OUT.archiveOutput(d); assert.ok(!fs.existsSync(d));
+    const dir = path.join(PATHS.ROOT, a.to); OUT.restoreOutput(dir);
+    assert.ok(fs.existsSync(path.join(d, 'demo.html')) && !fs.existsSync(path.join(d, '_internal/archived.json')));
+  } finally { drop(s); }
+});
+
+// ---- authoring brief ----
+test('brief: the recorded click of a visit is the last recorded step\'s beacon, and concepts need evidence', () => {
+  const B = require('../demos/brief.js');
+  const flow = { steps: [{ selector: { nv_id: '1' } }, { selector: { nv_id: '2' }, beacons: [{ selector: { nv_id: '9' } }] }, { selector: { nv_id: '3' } }] };
+  const ev = { recorded_sequence: [{ recorded_steps: 2 }, { recorded_steps: 1 }], screens: [{ name: 'X', items: [{ label: 'nothing known' }] }] };
+  assert.deepStrictEqual(B.visitSteps(flow, ev).map(x => x.selector.nv_id), ['9', '3']);
+  assert.deepStrictEqual(B.conceptsShown(ev), []);
+});
+test('brief: every panel it proposes is a valid target of the evidence', () => {
+  const B = require('../demos/brief.js'), L = require('../evidence/lookup.js');
+  const ev = { recorded_sequence: [{ node_key: 'n' }], screens: [{ node_key: 'n', items: [{ id: '1', kind: 'heading', label: 'H', rect: { x: 0, y: 0, w: 9, h: 9 } }] }], transitions: [] };
+  const sig = { visits: [{ visit: 0, name: 'N', dialog: {}, entered: [], inferred: [], newText: [], sections: [{ id: '7', label: 'Panel', box: { x: 1, y: 2, w: 300, h: 200 } }, { id: '1', label: 'H', box: { x: 0, y: 0, w: 9, h: 9 } }] }] };
+  assert.strictEqual(B.addSections(ev, sig), 1); assert.strictEqual(B.addSections(ev, sig), 0);
+  assert.strictEqual(L.itemOn(ev.screens[0], '7').kind, 'section');
+  assert.match(B.render(ev, sig, []), /#7 "Panel"/);
+});
+test('library: a Reference Demo with chapter ids is listed (chapters.json is an object, not a list)', () => {
+  const dir = PATHS.references('demos', 'ref-x'), LIB = require('../library/library.js');
+  put(path.join(dir, '_internal/flow.json'), { id: 'f', title: 'T', steps: [{ id: 'a', node_key: 'n' }] });
+  put(path.join(dir, 'chapters.json'), { chapters: [{ id: 'ch-a', title: 'A', from_step: 1, concepts: ['p/feature:x'] }] });
+  assert.strictEqual(LIB.entries().find(e => e.id === 'ref-x').steps, 1);
+});

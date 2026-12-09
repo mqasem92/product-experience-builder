@@ -48,7 +48,7 @@ recording could serve either, so the purpose is decided, never defaulted:
 | Deliverable | Essential (ask only when missing) | Never ask |
 |---|---|---|
 | Interactive Guide | the tasks to learn or a learning objective | audience, learner experience, preferred duration (estimated automatically from the references) |
-| Presales Demo | CUSTOMER-DEMO.md 1: customer, audience, duration, storytelling style (and persona) | anything already given |
+| Presales Demo | CUSTOMER-DEMO.md 1: what it is for (a customer, an industry, a use case or a product; a customer is never required), audience, duration, storytelling style | a customer when the request names another context; anything already given |
 
 - **INTENT-13** **Guides:** a customer named → customer guide; none named → a generic guide, stated as an editable **assumption** in
   the plan (not a question). A business area or department is optional context: use it when given (`business_area`),
@@ -76,4 +76,6 @@ recording could serve either, so the purpose is decided, never defaulted:
   refinement (`guide output refine`, COMPOSITION.md "Refining a guide output"). Adding, removing or reordering tasks,
   or accepting a changed reference revision, is a plan update (COMPOSITION.md "Updating a guide"): `guide compose check`
   lists the changes since the approved plan, and the user approves exactly those.
-- **Demos:** unchanged (Studio edits, `refine`, CUSTOMER-DEMO.md "Refinement").
+- **INTENT-20** **Demos:** find and inspect with `demo outputs ["<words>"]` and `demo output show <dir>`. Changes of story, selection or content
+  are a refinement (`demo output refine`, REFINING.md); `refine` changes chosen steps of a Reference Demo or of a demo with
+  saved step edits. `demo output history`, `rollback`, `archive` and `restore` manage it.

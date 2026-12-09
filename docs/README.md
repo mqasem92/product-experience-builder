@@ -46,7 +46,6 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 | [product/PRINCIPLES.md](product/PRINCIPLES.md) | The approved product and engineering principles |
 | [product/REQUIREMENTS.md](product/REQUIREMENTS.md) | Requirements and the acceptance matrix |
 | [project/DOCS.md](project/DOCS.md) | Document types, lifecycles, the doc lint |
-| [project/PHASE2-PLAN.md](project/PHASE2-PLAN.md) | The active phase plan |
 
 ## Records (read only when asked)
 

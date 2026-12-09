@@ -38,8 +38,8 @@ enterprise products are intended ecosystems (not implemented, not validated; sec
 |---|---|---|
 | Purpose | Show a product capability and its value to an audience in a convincing story | Teach one task or a learning objective step by step on the real screens |
 | Reference form | **Reference Demo**: the full, faithful, editable journey with original sample data | **Guide Reference**: a validated guide for one task, built once |
-| Customer form | **Customer demo**: one customer's audience, story and duration; personalized illustrative data | **Customer guide**: one or several references composed into one guide with one business story (a customer is optional: a guide without a customer lives in a named context) |
-| Experience | The presenter narrates; tooltips, highlights, chapters; edited in the Studio | The learner clicks the highlighted control; learning panel with insights (the Coach template) |
+| Tailored form | **Experience demo**: for a customer, an industry, a use case or a product (no customer required): its audience, story and duration; illustrative data | **Customer guide**: one or several references composed into one guide with one business story (a customer is optional: a guide without a customer lives in a named context) |
+| Experience | The presenter narrates; tooltips, highlights, chapters; refined in plain words | The learner clicks the highlighted control; learning panel with insights (the Coach template) |
 | Lives in | `library/references/demos/<id>/`, `experiences/<c>/demos/<demo>/` | `library/references/guides/<id>/`, `experiences/<context>/guides/<guide>/` |
 | Independence | Pinned to the reference revision it was built from | Pinned to its reference revisions; refined through its own artifacts |
 
@@ -55,7 +55,7 @@ player core, the library, identity, worlds, manifests). Combined Demo-to-Guide e
   (datasets, terms, people, values) are produced by AI. Deterministic code checks and builds them.
 - **Safe to present anywhere.** Offline, no tracking, no calls to the recorded service, no customer data. All personalized
   content is fictional and labelled as illustrative.
-- **Fully editable and controlled.** Demos open in the Studio; guides are refined in plain words, validated in full before they
+- **Fully editable and controlled.** Demos and guides are refined in plain words, validated in full before they
   replace the last validated version, and can be rolled back. The user owns the story and the final presentation.
 - **Knowledge-grounded.** Product explanations combine recorded evidence (the source of truth for what is shown), the
   ecosystem's official documentation through an independent Knowledge Engine, web research and reasoning.
@@ -104,26 +104,34 @@ elements the presenter clicked.
   Studio and evidence extraction.
 
 #### 2.1.3 Presales Demos
-- **Reference Demo.** A fresh AI context reads only the evidence and the standards (AUTHORING.md, NARRATION.md) and writes
+- **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
+  guides): screen states, the control and region around each recorded click, titled sections, product concepts. A fresh AI context reads only the brief, the evidence and the standards (AUTHORING.md, NARRATION.md) and writes
   `story.json` (chapters, steps, titles, narration, what each step explains, where to click next) and `knowledge.json`
   (products, scenario, capabilities, value, screen purposes). The generator rejects a story that drops, reorders or invents screen
-  visits, explains something not on the screen, or places a click target without evidence, and builds `demo.html` and
-  `studio.html`. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
+  visits, explains something not on the screen, or places a click target without evidence, and builds `demo.html`;
+  `--check` validates in seconds. The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
   screen"; it gives warnings and a duration estimate per step.
 - **Supporting context.** Documents (a demo script, product documentation: PDF, Word, RTF, HTML, text, Markdown) in a `context/`
   folder, or added later with `factory.js context`, are extracted once and cached; the AI uses them for terminology and
   messaging, with the screens as the source of truth.
-- **AI refinement.** After Studio edits the AI writes or rewrites titles, narration, chapter names and (only when asked)
+- **Step refinement.** The AI writes or rewrites titles, narration, chapter names and (only when asked)
   highlights for the steps in scope. Applying the result is a new edits revision; changes outside the scope are refused and
   manual edits are preserved (AI-INTELLIGENCE.md section 5).
-- **Customer demo.** Discovery asks only for missing inputs in one question set. Research uses reliable public sources, facts
+- **Experience contexts** (`demos/experience.js`). A demo is for a customer, an industry, a business use case or a product; `experience` in
+  `request.json` says which. Only a customer demo asks or researches anything about a customer; other contexts keep `profile/context.json`.
+- **Tailored demo.** Discovery asks only for missing inputs in one question set. Research uses reliable public sources, facts
   kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI one
   pack (reference storyline, knowledge, every visible text and where it recurs, entered values, data images, hidden names).
   The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
   e-mail addresses and optional data images, re-measures the screens, checks that every mapped name was found and no reference
-  name remains, and writes `demo.html`, `studio.html` and `report.md`. Product UI (menus, field labels, configured model, product
+  name remains, and writes `demo.html` and `report.md`. Product UI (menus, field labels, configured model, product
   names) stays; data changes. Audience controls depth (executive, business or steward, technical, mixed); duration is reached by
-  choosing steps, never by shortening text; with an unknown audience and duration every reference step is kept.
+  choosing steps, never by shortening text; with an unknown audience and duration and no focus every reference step is kept.
+- **Business content and continuity** (`demos/content.js`). The content map may identify business things (asset, field, type). Their written
+  content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
+  demos of the context share. The same text in another recording is never assumed to be the same thing.
+- **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
+  refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
 - **Reference selection and approval (mandatory).** The AI compares eligible references (`customer library --brief`,
   `--only <id>,<id>`), recommends one (or a composition) with the reason, and asks once. The answer is recorded in `request.json`
   as `selection` (approved references with their edits revisions); `customer pack` refuses without it, and `customer build`
@@ -132,7 +140,8 @@ elements the presenter clicked.
   one sequential segment per reference, a modal bridge at each product switch that never claims an integration or a click the
   screens do not show, one persona and content map. References stay unchanged.
 - **Independence.** Captures are never modified; a customer demo copies the screens it needs and pins the reference revision;
-  rebuilding a reference never changes a customer demo; Studio edits are a separate layer.
+  rebuilding a reference never changes a customer demo; step edits are a separate layer. Screens are stored packed per folder; pins compare
+  screen content, so packing a reference never breaks a pin.
 - Detail: AI-INTELLIGENCE.md sections 4 to 6.
 
 #### 2.1.4 Players, automatic scrolling and the Studio
@@ -147,7 +156,7 @@ elements the presenter clicked.
   same step does not scroll again; the movement is smooth (instant with "reduce motion") and the tooltip appears once it settles.
   Visibility follows the browser's real clipping rules; `overflow: hidden` containers are masks and are never scrolled; the
   captured HTML is never changed. A direction pill (up or down with the step number) appears only when a target cannot be revealed.
-- **Studio** (`studio.html`, internal editor): steps and chapters, screen picker, targets, narration, step types, appearance; edits
+- **Studio** (`studio.html`, internal editor, built only on explicit request with `factory.js studio <demo>`): steps and chapters, screen picker, targets, narration, step types, appearance; edits
   are a separate layer with history. See [DEMO-STUDIO.md](DEMO-STUDIO.md).
 - **Guide runtime and the Coach template** (`factory/runtime/player/guide-runtime.js`, `factory/runtime/themes/coach/`): the same
   player core, packing and keyboard handling as demos, plugged in through opt-in extension points that demo templates never call.
@@ -301,7 +310,7 @@ The official documentation of an ecosystem is prepared by a **separate Knowledge
   supporting documents are not read (save them as DOCX or PDF).
 
 ### 2.2 Planned (not built)
-Phase 2B demo capability adoption; Presales Demo validation and calibration; Demo-to-Guide experiences; multi-product validation
+Presales Demo validation and calibration; Demo-to-Guide experiences; multi-product validation
 (Salesforce and MuleSoft candidates); a production library; Learning Paths; Knowledge Assessment; reference packages; shared
 libraries; an MCP server for the builder; a web application; additional capture providers. They are listed with their status in
 section 8 and the [roadmap](../project/ROADMAP.md); none is described as available anywhere else in this guide.
@@ -334,7 +343,7 @@ section 8 and the [roadmap](../project/ROADMAP.md); none is described as availab
  │  check · cache · workspace · approvals                                         │
  └───────────────┬────────────────────────────────────────────────────────────────┘
                  ▼
-   demo.html (+ studio.html)  |  guide.html          one folder per deliverable, offline
+   demo.html  |  guide.html                          one folder per deliverable, offline
 ```
 
 ### 3.2 Layers
@@ -364,7 +373,7 @@ only the documented commands and the standards.
 | Rendering and packaging | `capture/render.js`, `capture/reach.js`, `platform/pack.js`, `platform/store.js` | Opens screens in an offline browser to measure what is visible (cached by content); shares stylesheets and assets once per deliverable |
 | Evidence and generation | `evidence/extract.js`, `evidence/generate.js`, `evidence/anchors.js`, `evidence/excerpt.js`, `evidence/docs.js` | Evidence, validation and generation of references, anchor measurement, selective evidence, document text extraction |
 | Content | `content/text.js`, `content/world.js`, `content/identity.js`, `content/native.js`, `content/business-content.js`, `content/writing.js` | Scoped personalization, business worlds and customer worlds, identity, the native-label rule, content and writing lints |
-| Demos | `demos/customize.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
+| Demos | `demos/customize.js`, `demos/experience.js`, `demos/content.js`, `demos/outputs.js`, `demos/brief.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
 | Guides | `guides/tasks.js`, `guide.js`, `build-guide.js`, `compose.js`, `build-composed.js`, `context.js`, `outputs.js`, `guide-refine.js`, `auto.js` | Task discovery, Guide References, composition, business context, output lifecycle |
 | Library | `library/library.js`, `catalog.js`, `manifest.js` | The Reference Library and item manifests |
 | Runtime | `runtime/player/` (core, controls, appearance, assemble, guide-runtime), `runtime/themes/` (keynote, gallery, storyline, coach), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
@@ -394,12 +403,12 @@ only the documented commands and the standards.
  ③ AI authoring: story.json + knowledge.json     ③ Task discovery: catalog.json (tasks, subtasks)
  ④ evidence/generate.js validates and builds     ④ guide new → Guide Reference; AI writes guide.json; guide build validates
    → library/references/demos/<id>/                 → library/references/guides/<id>/guide.html
-        ├─► Studio edits ─► edits/<id>.edits.json ─► rebuild      ├─► refine in words (guide refine)
-        ├─► AI refinement (new edits revision)                    ▼
+        ├─► refine in words ─► edits/<id>.edits.json ─► rebuild   ├─► refine in words (guide refine)
+        │                                                         ▼
         ▼                                                    ⑤ Composition plan (approved once) + business context
- ⑤ Customer demo: discovery → research → selection            → experiences/<context>/guides/<guide>/guide.html
+ ⑤ Presales Demo: discovery → research → selection            → experiences/<context>/guides/<guide>/guide.html
    (→ composition plan) → pack → AI story + content map
-   → build → experiences/<c>/demos/<demo>/
+   → build → experiences/<context>/demos/<demo>/ → refine in words
         ▼
  ⑥ VALIDATE        build --check · build report · factory.js check · the user's visual review
 ```
@@ -429,17 +438,17 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
     inbox/demos/, inbox/guides/     incoming recordings (HAR or ZIP) and exported Studio edits
     inbox/knowledge/                incoming knowledge packages (factory.js knowledge)
     library/recordings/{demos,guides}/<id>/     imported recordings (originals in original/)
-    library/references/{demos,guides}/<id>/     Reference Demos (demo.html, studio.html) and Guide References (guide.html)
+    library/references/{demos,guides}/<id>/     Reference Demos (demo.html) and Guide References (guide.html)
     library/worlds/<recording>/world.json       the business world of a recording
     experiences/<context>/          one folder per context: a customer, a use case, a product overview or a learning objective
-      profile/                      customer contexts only: customer.json (research profile), world.json (customer world v2)
-      demos/<demo>/                 customer Presales Demos (demo.html, studio.html)
+      profile/                      customer.json (a customer) or context.json (industry, use case, product); world.json (world v2)
+      demos/<demo>/                 Presales Demos (demo.html)
       guides/<guide>/               Interactive Guides (guide.html)
     archive/                        set-aside items (archive/<date>/<workspace path>/), processed knowledge packages (archive/<date>/knowledge/)
     .cache/  .metrics/  _migration/ derived data (safe to delete), run telemetry, a migration's journal
 ```
 A **context** needs no customer. A guide with a customer lives in the customer's context, a guide without one names its own context
-(`guide compose check` enforces it); customer demos always need a customer. The Knowledge Engine installs into
+(`guide compose check` enforces it); Presales Demos follow the same rule (`customer pack` enforces it). The Knowledge Engine installs into
 `knowledge/bases/informatica-kb/`; only its runtime and generated packages live here, never its development project.
 Layout 2 (as above) is the default for new workspaces; `factory.js init [<folder>] [--use]` creates one. The live
 workspace was migrated to it on 2026-12-09 (verified backup, deliverables byte-identical, journaled rewrites). An installation from before
@@ -476,7 +485,7 @@ else is plain Node.js.
   guide outputs), contract versions and the engine version. It is derived (no timestamps), written after a successful build or by
   `doctor --fix`, and never read by a build. `doctor` uses it to say exactly what is missing when an item is copied to another workspace.
 - **Addressing.** `<page>.html#step=<step id>` opens a demo or guide at that step; an unknown id opens at the start. Guide full-page
-  moments are data-driven. Demo chapter ids are Phase 2B ([../contracts/addressing.md](../contracts/addressing.md)).
+  moments are data-driven. Demo chapters have permanent ids ([../contracts/addressing.md](../contracts/addressing.md)).
 - **Versioned schemas.** An unknown major version of a manifest, customer world, ecosystem registry or recording contract is refused;
   optional fields are kept.
 
@@ -535,9 +544,9 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 | You want | What happens | Main commands |
 |---|---|---|
 | Bring in a recording | Authorized HAR into the inbox (or captured from a Navattic URL), imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import`, `capture` |
-| A Reference Demo | Evidence, AI story and knowledge, validation, `demo.html` and `studio.html` | `reference <id>` |
-| Edit or improve a demo | Edit in the Studio; the AI refines titles and narration for steps in scope | `rebuild`, `refine` |
-| A customer demo | Discovery, research, reference selection (approved once), pack, AI story and content map, build | `customer library`, `customer pack`, `customer build` |
+| A Reference Demo | Evidence, AI story and knowledge, validation, `demo.html` | `reference <id>` |
+| Change a demo | Natural-language refinement validated before promotion; history, rollback, archive | `demo output refine`, `refine`, `demo outputs` |
+| A Presales Demo (customer, industry, use case, product) | Discovery, research, reference selection (approved once), pack, AI story and content map, build | `customer library`, `customer pack`, `customer build` |
 | Find the tasks in a guide recording | Deterministic outline, AI catalog, review of one consolidated plan | `guide discover`, `guide plan`, `guide tasks` |
 | A Guide Reference | `guide new` from a task, AI writes the learner layer, build validates | `guide new`, `guide brief`, `guide build` |
 | An interactive guide (generic or customer) | Request in words, plan approved once, context, composed build | `guide compose`, `approve` |
@@ -674,22 +683,23 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Automatic scrolling:** when the explained element and a click target are too far apart for one panel, the explained element wins and the click
   target stays out of view (the check reports it); `overflow: hidden` containers, virtualised lists and nested iframes are not scrolled.
 - **Guide intelligence:** option choices cannot be verified offline against fields the product would show; long grouped action lists scroll in the
-  action area; Anchor Intelligence and Comfortable Scroll Positioning are used by guides only (demos: Phase 2B).
+  action area; the anchor analysis proposes targets; the author decides.
 - **Checks:** automated checks are technical. Story and visual quality need the user's review. Chromium auto-detection covers Playwright's macOS and
   Windows installs; elsewhere set `CHROME`. `factory.js check` walks animated playback, so a large guide takes one to three minutes; run several
   targets together (`--jobs`).
 - **Incremental validation:** stamps cover the guide path; Demo Reference generation is not stamped; any Factory code change invalidates every stored
   result (safe, but the next run is cold); `.cache/memo` keeps old entries until `tidy --clear-cache`.
 - **Telemetry:** AI usage is recorded per subagent; main-session tokens are not.
+- **Presales Demos after Phase 2B (accepted 2026-12-10 as implementation):** piloted on one existing recording; tested automatically only: use-case and
+  product contexts, world reuse by a second demo, the continuity error of composed demos. The calibration items are in
+  [../project/ROADMAP.md](../project/ROADMAP.md). `customer build --check` cannot say whether a mapped name is found; personalization is not
+  cached; a demo made before Phase 2B gets chapter ids at its next generation and its first revision at its first change.
 - **Phase 2A (accepted 2026-12-09):** portability was verified by simulation on one machine (clean installation, copied workspace, engine
   update, one reference copied alone), not on a second physical machine; item manifests exist only after an item's next build or `doctor --fix`; customer
   worlds v1 match by text only until migrated (the live ones were upgraded).
 
 ## 8. Deferred (not implemented; each needs the user's approval)
 Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
-- **Phase 2B, Presales Demo capability adoption:** authoring brief and fast loop, signals and comfortable scrolling for demos, concepts and
-  business-content lint for demos, customer worlds and asset ids for demos, demo chapter ids, composed-demo continuity, output lifecycle for demos,
-  store and recording archive for demos, Studio only on request, pilot regeneration.
 - **Phase 3, Presales Demo Validation & Calibration** with fresh recordings.
 - **Phase 4, Demo-to-Guide:** combined experiences with customer-contextualized guides, contextual guide shortcuts from demo screens, one customer
   context shared by guides and demos.

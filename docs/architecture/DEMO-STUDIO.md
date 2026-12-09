@@ -8,13 +8,14 @@ the Studio was built to meet are in [../product/REQUIREMENTS.md](../product/REQU
 architecture overview: [SOLUTION-GUIDE.md](SOLUTION-GUIDE.md).
 
 **Scope.** The Studio edits Presales Demos (Reference Demos and customer demos). Interactive Guides have no Studio: they are
-refined in natural language (SOLUTION-GUIDE section 2.1.5). How much of the Studio Presales Demos keep, and "Studio on request
-only", is revisited in Phase 2B ([../project/ROADMAP.md](../project/ROADMAP.md)); until then the Studio is unchanged.
+refined in natural language (SOLUTION-GUIDE section 2.1.5). The Studio is an
+exceptional tool since Phase 2B: it is built only when the user explicitly asks to edit by hand (`factory.js studio <demo>`). No
+workflow builds it, and changes are normally made in plain words (`demo output refine`, `refine`).
 
 ## 1. What it is
 
-- `studio.html` is built per demo by `factory/demos/build-studio.js` (and by `factory.js rebuild`, `reference`, `customer
-  build`). It is an internal tool and is never shipped to customers: the customer-facing `demo.html` contains no editor
+- `studio.html` is built per demo by `factory/demos/build-studio.js` on request (`factory.js studio <demo>`).
+  It is an internal tool and is never shipped to customers: the customer-facing `demo.html` contains no editor
   code.
 - **One renderer.** The edit canvas and Preview both run the shared player (the same code, themes and screens as
   `demo.html`). The edit canvas runs it in an edit mode that disables product-click actions and adds the pick agent
@@ -146,7 +147,6 @@ navigation beacons. Their description and the automatic-scrolling rules are in S
 - Multi-select of steps, copying steps between demos, an edit history browser (revisions are archived as files).
 - Direct file saving in Safari and Firefox (today: browser copy plus export).
 - Studio for Interactive Guides (deferred indefinitely, decision D-S1).
-- Phase 2B revisits what Presales Demos adopt from the guide path and "Studio on request only".
 
 Design: the Studio's visual design follows the principle that a fresh enterprise UI must be approved by the user
 (PRINCIPLES.md, "Presentation design"); English only, with Arabic and RTL out of scope.

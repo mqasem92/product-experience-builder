@@ -19,9 +19,9 @@ Everything here is implemented today. Ideas that are not built are listed at the
 | Install, set up or check a workspace, migrate an older one | 0 |
 | Process a new recording into a Reference Demo | 1 (capture from a Navattic URL: 1a) |
 | Add supporting documents or use official product knowledge | 2, 2a |
-| Edit a demo, or have AI refine it | 3, 4 |
+| Refine a demo in plain words (or, exceptionally, edit it by hand) | 4 (3) |
 | Plan which reference fits a meeting | 5 |
-| Create a customer Presales Demo (one reference, or a composition) | 6, 7 |
+| Create a Presales Demo for a customer, an industry, a use case or a product (one reference, or a composition) | 6, 7 |
 | Turn a guide recording into Guide References | 11a |
 | Create an Interactive Guide (with or without a customer) | 11b |
 | Refine, update, roll back or archive a guide | 11b (end) |
@@ -35,10 +35,10 @@ Everything here is implemented today. Ideas that are not built are listed at the
 1. [Process a new recording and create a Reference Demo](#1-process-a-new-recording-and-create-a-reference-demo)
 2. [Add supporting documents (optional context)](#2-add-supporting-documents-optional-context)
 2a. [Product knowledge and the Knowledge Engine](#2a-product-knowledge-and-the-knowledge-engine)
-3. [Edit a demo in the Studio](#3-edit-a-demo-in-the-studio)
+3. [Edit a demo in the Studio (exceptional)](#3-edit-a-demo-in-the-studio)
 4. [AI refinement of a demo after editing](#4-ai-refinement-of-a-demo-after-editing)
 5. [Presales planning: which reference fits?](#5-presales-planning-which-reference-fits)
-6. [Create a customer Presales Demo](#6-create-a-customer-presales-demo)
+6. [Create a Presales Demo](#6-create-a-presales-demo)
 7. [Combine references in a demo (composition, with your approval)](#7-combine-references-in-a-demo-composition-with-your-approval)
 8. [Validate a demo or guide](#8-validate-a-demo-or-guide)
 9. [Manage: find, rebuild, share, look, tidy, archive](#9-manage-find-rebuild-share-look-tidy-archive)
@@ -75,18 +75,18 @@ learning objective; no customer is required.
   inbox/demos/   inbox/guides/                incoming recordings (HAR, ZIP, folder of HARs) and exported Studio edits
   inbox/knowledge/                            incoming Knowledge Engine packages
   library/recordings/{demos,guides}/<id>/     imported recordings (original in original/)
-  library/references/demos/<id>/              Reference Demos: demo.html, studio.html, edits/, _internal/
+  library/references/demos/<id>/              Reference Demos: demo.html, edits/ (if any), _internal/
   library/references/guides/<id>/             Guide References: guide.html, _internal/
   library/worlds/<recording>/world.json       the business world of a recording
-  experiences/<context>/profile/              customer contexts only: customer.json (public research), world.json (customer world)
-  experiences/<context>/demos/<demo>/         customer Presales Demos: demo.html, studio.html, edits/, _internal/
+  experiences/<context>/profile/              customer.json (a customer's public research) or context.json (an industry, use case or product), world.json
+  experiences/<context>/demos/<demo>/         Presales Demos: demo.html, edits/ (if any), _internal/
   experiences/<context>/guides/<guide>/       Interactive Guides: guide.html, _internal/
   archive/<date>/<workspace path>/            set-aside items, mirroring their old place; processed packages in archive/<date>/knowledge/
 <installation>/knowledge/                     ecosystems.json, products/<product>/concepts.json, bases/informatica-kb/ (the installed Knowledge Engine)
 ```
 A guide for a customer goes into the customer's context (`experiences/riyadh-municipality/guides/<guide>/`, next to its
-profile); a guide without a customer gets a context of its own (`experiences/cdgc-fundamentals/guides/<guide>/`). Customer
-Presales Demos always belong to a customer (`experiences/<customer>/demos/<demo>/`).
+profile); a guide without a customer gets a context of its own (`experiences/cdgc-fundamentals/guides/<guide>/`). Presales
+Demos work the same way (`experiences/<customer>/demos/<demo>/`, or `experiences/retail-banking/demos/<demo>/`).
 Demo and guide recordings are different in purpose and content and are kept apart; ids are unique across both. An older
 installation may still be **layout 1** (`recordings/`, `references/`, `outputs/` and `customers/<slug>/customer.json` in the
 installation folder, no `workspace.json`); every command works on it, `doctor` warns, and section 0 explains the migration into
@@ -147,7 +147,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | **When** | You have a new product journey to add to the library. |
 | **Prepare** | A Navattic recording, exported as a HAR, a ZIP or a folder of HARs (view + edit exports). You must be authorized to use it. Check it for private data. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
 | **Do** | Put the file or folder in `inbox/demos/`, then ask the assistant. (A recording that teaches tasks goes in `inbox/guides/`: section 11a.) |
-| **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has Studio edits needs your explicit OK. |
+| **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has saved edits needs your explicit OK. |
 
 **Prompts**
 > "I added a new recording to the inbox."
@@ -159,19 +159,21 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 1. Imports the recording into `library/recordings/demos/<id>/` and verifies it. Only then does it move the original into
    `library/recordings/demos/<id>/original/`, compressed losslessly as `.har.gz` (about 7× smaller; the plain HAR is
    removed only after the compressed copy is verified). Missing assets are reported.
-2. Extracts the screen evidence (what is visible on every screen).
+2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
+   accurate highlight targets and the product concepts the screens show.
 3. A fresh AI context writes the story (chapters, steps, narration, highlights, click targets) and the reference
    knowledge, following `factory/standards/demos/AUTHORING.md` and `NARRATION.md`.
 4. Validates the story against the recording, builds the reference and writes its library metadata.
 
-**Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author → `reference <id> --generate`.
+**Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate`.
 
 **Results**
-- `library/references/demos/<id>/demo.html` (present) and `studio.html` (edit).
+- `library/references/demos/<id>/demo.html`. The reference keeps its own copy of its screens, so its recording can later
+  be archived (section 9).
 - `library/recordings/demos/<id>/demo.html` is a plain playback of the recording as captured.
 
-**Review and next:** play the demo (story order, narration, highlights, clicks, missing icons). Fix details in the
-Studio (section 3) or ask for a refinement (section 4). The reference now appears in the customer library.
+**Review and next:** play the demo (story order, narration, highlights, clicks, missing icons). Ask for changes
+in words (section 4). The reference now appears in the customer library.
 
 ### 1a. Capture from a Navattic URL instead (optional Capture Assistant)
 
@@ -328,12 +330,14 @@ Installing the Factory on another computer: [INSTALL.md](INSTALL.md).
 
 ## 3. Edit a demo in the Studio
 
+**Exceptional.** You are the reviewer: changes are normally made in words (section 4). The Studio is built only when you ask.
+
 | | |
 |---|---|
-| **When** | You want to change steps, chapters, highlights, click targets, step types, text or the look of a demo. |
-| **Prepare** | Nothing. Open `studio.html` of the demo in Chrome or Edge. |
+| **When** | You explicitly want to edit a demo by hand. |
+| **Prepare** | Ask "Open the Studio for the stc demo" (`factory.js studio <demo>`), then open its `studio.html` in Chrome or Edge. |
 
-The Studio is built next to each Reference Demo and customer demo (`studio.html`); it is an internal tool and the
+No workflow builds the Studio. When asked for, it is placed next to the demo (`studio.html`); it is an internal tool and the
 customer-facing `demo.html` contains no editor code. It uses the same player as the demo, so Preview shows exactly what
 the audience sees. Its requirements and behavior are described in
 [DEMO-STUDIO.md](../architecture/DEMO-STUDIO.md). Guides have no Studio: they are refined in plain words (section 11b).
@@ -352,7 +356,7 @@ the audience sees. Its requirements and behavior are described in
 > "Apply my latest edits to mdm-c360-with-context and rebuild it without changing the narration."
 
 **What the Factory does** (`inbox`, `rebuild`)
-- Installs the newest edits revision, keeps the previous one in `edits/history/`, rebuilds `demo.html` and `studio.html`.
+- Installs the newest edits revision, keeps the previous one in `edits/history/`, rebuilds `demo.html`.
 - Rolls back if the edits don't fit the demo. An older or equal revision is left untouched and reported.
 
 **Automatic scrolling:** the canvas and Preview scroll a step's targets into view the way the demo does. The target card's
@@ -363,15 +367,23 @@ list is revealed automatically when the step is played.
 
 ---
 
-## 4. AI refinement of a demo after editing
+## 4. Refine a demo in plain words
 
 | | |
 |---|---|
-| **When** | You added steps or changed highlights and want matching titles and narration. You want a chapter improved. You want a different highlight chosen by AI. |
-| **Prepare** | **Save** your Studio edits to the file first. Edits kept only in the browser are invisible to the assistant. |
+| **When** | You want anything in a demo changed: the story, its length, a chapter, the wording, a highlight, the content shown. |
+| **Prepare** | Nothing. (If you edited in the Studio, **Save** first: edits kept only in the browser are invisible to the assistant.) |
 | **Approvals** | None; only the scope you name changes. |
 
-**Prompts**
+**Presales Demos: refine, go back, archive** (`demo outputs`, `demo output …`)
+> "Make the stc demo shorter and more executive." · "In the retail banking demo, rename the domain to Deposits."
+> "Drop the data quality part of the DEWA demo." · "What changed in the stc demo?" · "Go back to the previous version."
+> "Archive the old Etisalat demo." · "Restore it."
+
+The assistant changes work copies of the demo's story and content, validates them, and only then replaces the demo. A failure
+changes nothing. Every build is a revision (`r001`, `r002`, …) you can return to. The reference stays unchanged.
+
+**Chosen steps of a Reference Demo, or of a demo with saved step edits**
 > "Write the narration for the new steps in the stc demo."
 > "Improve the explanations in chapter 2 of the DEWA demo."
 > "I changed the elements and anchors of steps 5–9 but left the text; rewrite their titles and narration for the new elements."
@@ -386,7 +398,7 @@ list is revealed automatically when the step is played.
 
 **Results:** the same demo folder, with a new revision in `edits/`.
 
-**Review and next:** reload `studio.html` or `demo.html`. To undo, ask "restore the previous edits revision of <demo>".
+**Review and next:** reload `demo.html`. To undo, ask "restore the previous edits revision of <demo>".
 Every earlier revision is kept in `edits/history/`, and the assistant reinstates it as a new revision (there is no
 one-click undo command).
 
@@ -423,16 +435,19 @@ one-click undo command).
 
 ---
 
-## 6. Create a customer Presales Demo
+## 6. Create a Presales Demo
 
 | | |
 |---|---|
-| **When** | You need a demo for one customer, audience and duration. |
-| **Prepare** | The customer name. Optionally: website, audience, duration, style (capability or persona), persona, focus areas, objectives, things to avoid. The assistant asks only for what you didn't say, in one short question set. |
+| **When** | You need a demo for a customer, an industry, a business use case or a product capability. **A customer is never required.** |
+| **Prepare** | What the demo is for. Optionally: website, audience, duration, style (capability or persona), persona, focus areas, objectives, things to avoid. The assistant asks only for what you didn't say, in one short question set. |
 | **Approvals** | The reference selection (always, even if only one fits or you named it). |
 
 **Prompts**
 > "Create a demo for Etisalat, for their CDO and data leadership, about 20 minutes."
+> "Create a demo for retail banks." (an industry: no customer questions)
+> "A demo about tracing where a reported number comes from, for business users." (a use case)
+> "Show what the data catalog can do." (a product: neutral, no industry research)
 > "Make a persona-based demo for Emirates NBD's data stewards on regulatory reporting."
 > "Generate a personalized Customer 360 demo for Al Rajhi Bank using the latest revision of mdm-c360-with-context."
 > "Compare the governance references for a retail data team and recommend one before generating."
@@ -442,21 +457,23 @@ one-click undo command).
 
 **What the assistant does** (skill `/customer-demo`, `factory/standards/demos/CUSTOMER-DEMO.md`)
 1. **Research:** public, reliable sources, saved in `experiences/<slug>/profile/customer.json` and reused by all of that
-   customer's demos and guides. Facts are kept apart from assumptions.
+   customer's demos and guides. Facts are kept apart from assumptions. For an industry or use case it researches typical
+   challenges and terms only as far as the story needs; for a product demo it uses product knowledge only.
 2. **Reference approval (always):** compares the suitable references, recommends one (or a composition) with the reason,
    and asks you to approve. You can pick another or ask to combine. Generation uses exactly the approved references and
    revisions; if a reference changes before generation, it asks again.
 3. **Pack:** pins the reference revision and prepares the pack.
 4. **Authoring:** the AI writes the story for the audience and duration, plus a content map. The content map makes
-   coherent, illustrative datasets, terms, people and values. Product UI stays unchanged.
+   coherent, illustrative datasets, terms, people and values, consistent with the context's other demos and guides.
+   Product UI stays unchanged.
 5. **Build:** validates, personalizes the captured screens, checks the content, and builds.
 
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
-`customer pack experiences/<customer>/demos/<demo>` → AI → `customer build experiences/<customer>/demos/<demo> [--check]`.
-A customer demo keeps its identifiers across rebuilds.
+`customer pack experiences/<context>/demos/<demo>` → AI → `customer build experiences/<context>/demos/<demo> [--check]`.
+A demo keeps its identifiers across rebuilds.
 
-**Results** in `experiences/<customer>/demos/<demo>/`:
-- `demo.html` and `studio.html`;
+**Results** in `experiences/<context>/demos/<demo>/`:
+- `demo.html`;
 - `_internal/customer/report.md`: what was personalized, omitted steps, assumptions, content kept as captured and
   limitations.
 
@@ -464,7 +481,7 @@ A customer demo keeps its identifiers across rebuilds.
 - Play the demo and read the summary the assistant gives (from `report.md`). Look especially at names or industry terms
   that remain, data images, charts (image charts keep their captured content) and narration that should mention the
   customer's context.
-- Ask for changes through refinement (section 4) or edit in the Studio. You don't need a new generation.
+- Ask for changes in words (section 4). You don't need a new generation.
 
 ---
 
@@ -488,8 +505,8 @@ A customer demo keeps its identifiers across rebuilds.
    one; the capabilities included and excluded; the storyline with bridges at each product switch; the persona; and the
    limitations. In particular, bridges can't claim an integration the screens don't show.
 2. Only after your approval does it build one demo. Each reference contributes one segment, only relevant beats are
-   selected, there is one persona and terminology, all screens are copied for the Studio, and the references stay
-   unchanged.
+   selected, there is one persona and terminology, the demo owns its copy of the screens, and the references
+   stay unchanged.
 3. The build warns about orphaned lead-ins and repeated explanations.
 
 **Results:** as in section 6. The report has a Composition section.
@@ -520,7 +537,7 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 - Demos report screens that don't load, script errors, attempted network requests, tooltips outside the window,
   highlights covered by sticky product bars or cut off at the top, and, after the automatic scrolling, targets still out
   of view (the direction pill shows), click targets not in view, or a pill shown although the target is visible.
-- Opens the Studio and confirms that it lists the steps.
+- Opens the Studio, where one was built, and confirms that it lists the steps.
 
 Customer builds also check their story in under a second while the assistant fixes it (`customer build … --check`).
 The full build reports names not found or still present.
@@ -553,7 +570,7 @@ review. A clean check is not visual acceptance.
 > "How big is the render cache? Clear it." · "How much space does the cache use?" (`cache`: each cache type, its size and
 > budget; `cache --clear` removes derived data safely)
 > "Compress the original recordings." (`tidy --originals` lists them, including HARs set aside in `archive/`; `tidy --apply --originals` compresses them)
-> "Archive the recording cdgc-guide-recording-2." (`recording archive <id>`: packed, verified by a full reconstruction, then the heavy files are removed; its Guide References keep working)
+> "Archive the recording cdgc-guide-recording-2." (`recording archive <id>`: packed, verified by a full reconstruction, then the heavy files are removed; its references keep working. For a demo recording, its Reference Demos first get their own copy of the screens)
 > "Restore the recording cdgc-guide-recording-2." (`recording restore <id>`; needed only to create new Guide References from it)
 > "Pack the old archive folders." (`tidy --compact`: each `archive/<date>/<item>` becomes a verified, much smaller `.packed` folder)
 
@@ -565,7 +582,7 @@ rebuild. Appearance parameters (`?theme`, `?accent`, `?tooltip` for demos; `?mod
 **Results**
 - `status`: demo and guide recordings, Reference Demos, Guide References, customer demos and guides, with edits revision
   and whether it needs a rebuild. `doctor` checks that every item's manifest is present and current.
-- Rebuilt `demo.html` and `studio.html` in place.
+- Rebuilt `demo.html` in place.
 - Tidy moves items to `archive/<date>/<workspace path>/` (mirroring where they were). With `--apply` it also compresses
   any original HAR still stored uncompressed (lossless `.har.gz`, verified; ZIPs are left as they are); `--originals`
   limits it to that. Clearing the cache only deletes derived data, which is recreated on the next build.
@@ -581,16 +598,14 @@ rebuild. Appearance parameters (`?theme`, `?accent`, `?tooltip` for demos; `?mod
 
 | You want to… | Do this |
 |---|---|
-| Fix a typo or rewrite one tooltip | Edit it in the Studio and Save; or "Shorten the narration of step 7 in stc." |
-| Highlight a different element | Studio: select the step, click the element, Save. Then: "I changed the element of step 12; rewrite its narration." |
-| Let AI choose a better highlight | "Step 12 should highlight the lineage graph instead." |
-| Add a step, e.g. a summary or an extra explanation | Studio: + Step (choose the screen), Save. Then: "Write the narration for the new steps in <demo>." |
-| Remove steps for a shorter demo | Studio: delete the steps, Save. Then: "Check the storyline of <demo> for orphaned lead-ins after my deletions." |
-| Reorder or regroup chapters | Studio: drag chapters or steps, rename chapters, Save. Then: "Improve the chapter titles of <demo>." |
-| Change theme, accent or light/dark mode | Studio: Demo tab → Default appearance, Save. To reuse the look elsewhere: Export the appearance → "Apply this look to <demo>." |
-| Change personalized data (a name or value) | "In the Al Rajhi C360 demo, rename the customer 'X' to 'Y' everywhere." The assistant updates the content map and rebuilds the customer demo. |
+| Fix a typo or rewrite one tooltip | "Shorten the narration of step 7 in stc." |
+| Highlight a different element | "Step 12 should highlight the lineage graph instead." |
+| Add, remove or reorder steps of a demo | "Add a closing summary to <demo>." · "Remove the chat steps." · "Start with lineage." |
+| Rename or regroup chapters | "Improve the chapter titles of <demo>." |
+| Change theme, accent or light/dark mode | Open the demo with `?theme=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
+| Change personalized data (a name or value) | "In the Al Rajhi C360 demo, rename the customer 'X' to 'Y' everywhere." The assistant refines the demo's content and rebuilds it. |
 | Remove a picture that doesn't fit | "Use the empty image state for the product photos in <demo>." |
-| Undo the last AI change | "Restore the previous edits revision of <demo>." (from `edits/history/`, installed as a new revision) |
+| Undo the last change | "Go back to the previous version of <demo>." (`demo output rollback`) |
 | Change a guide's text, highlight or scenario | Ask in words (section 11b, "Refine, update and manage"); guides have no Studio. |
 
 ---
@@ -615,7 +630,7 @@ rebuild. Appearance parameters (`?theme`, `?accent`, `?tooltip` for demos; `?mod
 | A step's click goes nowhere | The click target isn't recorded for that move, so the presenter uses Next. Ask: "Add a click target for step N if the recording supports it." |
 | A customer demo story repeats itself or has an orphaned step | Ask the assistant to clean it up and name the steps. The build warns about such cases (CUSTOMER-DEMO standard). |
 | Automation or check can't start the browser | The managed Google Chrome blocks automation. The Factory uses Playwright's Chromium automatically; elsewhere set `CHROME`. |
-| A reference refuses to regenerate | It has Studio edits. The assistant asks before forcing regeneration, because forcing replaces the story. Prefer refinement. |
+| A reference refuses to regenerate | It has saved edits. The assistant asks before forcing regeneration, because forcing replaces the story. Prefer refinement. |
 | `doctor` names a missing world, concepts or manifest | A copied item lacks its dependency: copy the named world or concepts, or run `doctor --fix` for manifests. |
 | A guide build stops with "source changed" | The recording or the private map changed. Review the difference; confirm with `--update-source` only when intended (section 11a). |
 | Knowledge Engine: update not installed, tools missing, verify failed | See section 2a, Troubleshooting. Every workflow works without the Knowledge Engine. |
@@ -892,11 +907,11 @@ names work for most commands.
 init [<folder>] [--use]                  create an empty layout 2 workspace (checks Node, Chromium, Knowledge Engine); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
 workspace migrate [--apply] [--json]     layout 1 → 2; without --apply a dry run that changes nothing (back up first; --apply writes a journal)
-approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or customer demo selection (engine-verified)
+approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
 status [--json]                          everything, with edits and build state
 inbox                                    process inbox/demos/ and inbox/guides/ (and Studio exports in ~/Downloads)
 import <file> [--id <id>] [--demo|--guide] [--authorization "…"]   import a recording (kind from the inbox subfolder; a flag for files elsewhere; the note goes into its provenance)
-reference <id> [--blind] | --generate    prepare evidence / validate and build the reference
+reference <id> [--blind] | --check | --generate   prepare evidence and the authoring brief / validate only (seconds) / validate and build the reference
 context <id> [<folder>]                  add supporting documents
 refine <demo> [--missing|--steps 3,4|--chapter 2] [--targets] [--request "…"]   AI refinement brief
 refine <demo> --apply                    apply the AI's refinement as a new edits revision
@@ -908,6 +923,12 @@ guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   saf
 customer library [--brief | --only a,b]  references available for customer demos (shortlist / chosen entries)
 customer pack <experiences/c/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
 customer build <experiences/c/demos/d> [--check]   validate, personalize, build (--check: rules only, < 1 s)
+demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
+demo output show|history <folder>        one demo in detail / its revisions
+demo output refine <folder> --request "…" | --apply [--check] | --discard   change its story or content (validated before it replaces the demo)
+demo output rollback <folder> --to rNNN  restore a revision and rebuild
+demo output archive <folder> · demo output restore <archived folder>   set a demo aside / back
+studio <demo>                            build the Studio of one demo (only when you want to edit by hand)
 look <appearance-file> <demo>            apply a look
 rebuild <name|all>                       rebuild from saved edits (no AI)
 check <name|path> … [--size WxH] [--focus] [--jobs N] [--force]   technical check of built demos (and Studio), Guide References and composed guides; one suite per target, targets in parallel (read-only)
@@ -947,9 +968,6 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
-- **Phase 2B demo capabilities:** an authoring brief and fast loop, concepts and business-content lint for demos, customer
-  worlds for demos, a demo output lifecycle, demo chapter ids and the Studio for Presales Demos on request only. Demos
-  work as before.
 - **Phase 3 Presales Demo validation and calibration**, **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
   **Learning Paths** and **Knowledge Assessments**; no folders for combined outputs exist.
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
@@ -957,7 +975,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
 - Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than
   Navattic (the recording contract is ready for them; only Navattic recordings are supported today).
 - Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference
-  (guide outputs can be archived and restored).
+  (guides and Presales Demos can be archived and restored).
 - Editing captured product text or images directly in the Studio (use the content map in customer demos instead);
   autoplay or pacing, intro screens and advanced step or flow settings; interleaving several references in one composed
   demo (today: one segment per reference); languages other than English.

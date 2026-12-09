@@ -1,9 +1,9 @@
 # Phase 2: Modular Architecture, Engine Consolidation & Future Readiness (plan and checkpoint)
 
-Type: state
+Type: record
 
 **Status:** approved by the user on 2026-12-09 ("Phase 2: Final Implementation Approval"). **Phase 2A was accepted
-on 2026-12-09 (D-P9).** Phase 2B is not started and needs the user's go-ahead.
+on 2026-12-09 (D-P9).** **Phase 2B was accepted on 2026-12-10 (D-P11).**
 This file is the durable plan and resume point. Update the checkpoint section after every completed step.
 
 ## Objectives
@@ -39,7 +39,7 @@ This file is the durable plan and resume point. Update the checkpoint section af
 | 2A-4 Identity and workspace | Logical ids, reference and output manifests (customer-world hash, extension rule), `FACTORY_WORKSPACE`, `init`/`doctor`, concepts to `knowledge/products/`, customer-centric layout, migration with dry run | Portability scenarios | done (portability simulated on one machine) |
 | 2A-5 Customer-world identity | Asset identity keying (product, tenant, world, asset, field), tenant-scoped consistency, world migration, Twin Pines correction (evidence-based, diff reported) | Guides rebuild identical (or explained diff) | done (Twin Pines left unchanged: D-P7) |
 | 2A-6 Documentation governance | Four doc types, templates, DECISIONS and LESSONS restructure, lesson absorption, CLAUDE.md routing, history move, doc lint, INSTALL, contracts, capability catalog, backlog reconciliation | Doc lint; **user checkpoint 2A** | done; closure cycle done (live migrated to layout 2); **Phase 2A accepted 2026-12-09** |
-| 2B Demo capability adoption | Authoring brief and fast loop, signals, anchors and comfort scroll, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, chapter ids and concepts, output lifecycle, Studio on request, store and recording archive, stamps, telemetry, tests, pilot regeneration | **User checkpoint 2B** | pending |
+| 2B Demo capability adoption | Authoring brief and fast loop, signals, anchors and comfort scroll, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, chapter ids and concepts, output lifecycle, Studio on request, store and recording archive, stamps, telemetry, tests, pilot regeneration | **User checkpoint 2B** | accepted 2026-12-10 |
 | Final | Architecture, capability catalog, documentation, validation status | **Final Phase 2 acceptance** | pending |
 
 ## Roadmap (user decision 2026-12-09)
@@ -48,8 +48,9 @@ Experience Composition → 5 Multi-product & Production Readiness → 6 Producti
 Knowledge Assessment and the other deferred enhancements stay in the backlog with no committed order.
 
 ## Checkpoint (resume here)
+- **2026-12-10: Phase 2B implemented, technical pilot done.** Evidence: decision D-P11; the Phase 3 list: the roadmap.
 - **2026-12-09: Phase 2A accepted by the user** (D-P9): visual review passed, Knowledge Engine MCP server verified after the
-  restart. The verified backups stay until Phase 2 is fully accepted. **Next: 2B, only on the user's go-ahead.**
+  restart. The verified backups stay until Phase 2 is fully accepted.
 - 2026-12-09: plan approved; this file was written.
 - 2A-0: verified backup done; golden rebuild of the baseline engine running in the scratch copy (see Baseline).
 - 2A-2 module move done: platform/, capture/ (navattic/), evidence/, content/, knowledge/, library/, guides/,

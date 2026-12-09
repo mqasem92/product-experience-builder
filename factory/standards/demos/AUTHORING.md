@@ -14,7 +14,10 @@ value it provides, and how the journey should be told.
   Items marked `(scroll area)` are off-screen in the captured state but reachable by scrolling; the player scrolls
   them into view, so they are valid targets (typically click targets in lists and dropdowns). For `explain`, prefer
   what the screen shows without scrolling. Items of kind `hidden` are not reachable on that screen.
-- **AUTHORING-1** Use only the evidence pack, this document and `factory/standards/demos/NARRATION.md` (the narration standard).
+- `brief.md` (read it first): the journey at a glance, screen states (settled, loading, selections without a recorded click),
+  the recorded click of each visit with the control and region around it, the titled sections of each screen, and the shared
+  product concepts the screens show.
+- **AUTHORING-1** Use only the evidence pack (evidence.md and brief.md), this document and `factory/standards/demos/NARRATION.md` (the narration standard).
   Do not read other project files, earlier generated
   outputs or source flows. If the pack has a "Source context" section, you may use it as hints; it may be
   incomplete or wrong, and the story must stand on the screens themselves.
@@ -35,7 +38,7 @@ value it provides, and how the journey should be told.
   "evidence_fingerprint": "<copy from evidence>",
   "title": "Demo title (≤ 70 chars)",
   "chapters": [
-    { "id": "ch-kebab-id", "title": "Chapter title (≤ 40 chars)",
+    { "id": "ch-kebab-id", "title": "Chapter title (≤ 40 chars)", "concepts": ["<product>/<concept id>"],
       "steps": [
         { "id": "kebab-step-id", "visit": 0, "type": "MODAL | TOOLTIP | INVISIBLE",
           "title": "Step title (≤ 60 chars)",
@@ -54,7 +57,7 @@ value it provides, and how the journey should be told.
   "evidence_fingerprint": "<copy>",
   "products": [{ "name": "", "role_in_journey": "", "evidence": ["node_key or capture id"] }],
   "scenario": { "title": "", "summary": "", "business_problem": "", "personas": [""], "outcome": "" },
-  "capabilities": [{ "id": "cap-kebab", "name": "", "what": "", "why_it_matters": "", "value": "", "screens": ["node_key"], "steps": ["story step id"] }],
+  "capabilities": [{ "id": "cap-kebab", "name": "", "what": "", "why_it_matters": "", "value": "", "audiences": ["executive | business | technical"], "concepts": ["<product>/<concept id>"], "screens": ["node_key"], "steps": ["story step id"] }],
   "business_value": [""],
   "screens": [{ "node_key": "", "purpose": "", "key_content": [{ "id": "capture id", "label": "", "meaning": "" }] }],
   "personalization_opportunities": [{ "kind": "dataset | business term | system | metric | person | organization | domain | other", "label": "visible text", "where": [{ "node_key": "", "id": "capture id" }], "note": "what a customer version could change and what must stay consistent" }],
@@ -80,6 +83,13 @@ value it provides, and how the journey should be told.
    components (in a natural reading order); the navigation cue belongs to the last one.
 6. **AUTHORING-10** **Meaningful targets.** Choose components that carry meaning (a quality score panel, a lineage
    graph, a glossary definition), not decoration. Each `explain` id must be listed on that visit's screen.
+   - **AUTHORING-22** **Accurate targets.** Choose the whole meaningful component (the panel, card, table or titled section),
+     not a word or an icon inside it; `brief.md` gives the titled sections, the main
+     content and the control around a recorded click; every id it prints may be explained. For
+     `navigate`, use the control the presenter operates (the suggested click target when it is a listed candidate).
+   - **AUTHORING-23** **Screen states.** Explain a result on the visit where it is settled, not while it loads or is being
+     typed. Where the brief reports a selection without a recorded click, don't claim the click.
+   - **AUTHORING-24** **One capability, one explanation.** Two steps on the same element need two different points; otherwise merge them.
 7. **AUTHORING-11** **Spotlight** (`true`) dims the rest of the screen around the explanation target; use it sparingly for
    moments that deserve focus.
 
@@ -94,6 +104,22 @@ For the reference specifically:
 - **AUTHORING-15** Comprehensive in **coverage**, not in length: every recorded visit gets its steps, and rich screens
   get several concise explanations of different capabilities. Audience-specific selection happens
   later.
+
+## Value, audience and product concepts
+- **AUTHORING-25** **Value for someone.** Each capability says what it is (`what`), the business problem it removes
+  (`why_it_matters`), what becomes possible (`value`) and which `audiences` care most. Customer, industry and use-case
+  demos select capabilities with it, so a glimpse on one screen is not described as a full capability.
+- **AUTHORING-26** **Product concepts.** Where the brief or `knowledge/products/` holds a concept the chapter or capability shows, name it in
+  `concepts` (`<product>/<concept id>`, only existing ids) and use its definition for correct terminology. List only the
+  concepts that are the subject; leave it out when none applies. A missing concept that is reusable is retained once
+  (PRODUCT-DOCS.md 5).
+- **AUTHORING-27** **Chapter ids are permanent:** a kebab-case id that names the meaning ("ch-trace-origin"), kept when the title changes.
+- **AUTHORING-28** A Reference Demo shows and explains; it never instructs, sets exercises or adds learning objectives
+  (that is an Interactive Guide).
+
+## Check while authoring
+**AUTHORING-29** `node factory/factory.js reference <recording id> --check` validates both files in under a second and writes nothing.
+Iterate it until it passes and every warning is fixed or deliberate.
 
 ## Supporting context (optional)
 Supporting documents (demo scripts, readiness guides, product documentation) were provided with the

@@ -23,6 +23,7 @@
  *   check(product)       { E, W }: schema, ids, sources, staleness against the installed Knowledge Base, and no customer
  *                        data (the workspace's customer names, e-mail addresses): concepts are shared product knowledge
  *   brief(product, ids?) compact text for an authoring brief (definitions without sources)
+ *   unknown(ids)         problems of product-qualified ids ("<product>/<concept id>")
  *   kbGeneration()       the installed index generation (null when the Knowledge Engine is not installed)
  */
 const fs = require('fs'), path = require('path');
@@ -79,4 +80,12 @@ function brief(product, ids) {
   const xs = (c.concepts || []).filter(x => !ids || ids.includes(x.id));
   return xs.map(x => '- **' + x.name + '** (' + x.kind + ', `' + x.id + '`): ' + x.definition + (x.fields && x.fields.length ? ' Fields: ' + x.fields.join(', ') + '.' : '') + (x.relations && x.relations.length ? ' Relations: ' + x.relations.map(r => r.label + ' ' + r.to).join('; ') + '.' : ''));
 }
-module.exports = { load, file, native, check, brief, kbGeneration };
+// problems of product-qualified concept ids ("<product>/<concept id>"; empty when all exist)
+function unknown(ids) {
+  return (ids || []).flatMap(id => {
+    const i = String(id).indexOf('/'), product = i > 0 ? id.slice(0, i) : null, c = product && load(product);
+    return !product ? ['"' + id + '" needs its product ("<product>/<concept id>")'] : !c ? ['"' + id + '": no concepts for product ' + product]
+      : !(c.concepts || []).some(x => x.id === id.slice(i + 1)) ? ['"' + id + '" is not a concept of ' + product] : [];
+  });
+}
+module.exports = { unknown, load, file, native, check, brief, kbGeneration };

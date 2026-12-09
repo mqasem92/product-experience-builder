@@ -17,7 +17,7 @@ How the Product Experience Builder's documentation is organized and kept current
 | `docs/user/` | users | USER-GUIDE (prompt playbook), INSTALL |
 | `docs/architecture/` | architects and technical readers | SOLUTION-GUIDE, WORKFLOWS, AI-INTELLIGENCE, CAPTURE-SPECIFICATION, DEMO-STUDIO |
 | `docs/contracts/` | technical readers | recording, workspace, identity, addressing, ecosystems |
-| `docs/project/` | contributors and AI context | CURRENT-STATE, ROADMAP, PHASE2-PLAN (active phase plan), DECISIONS, LESSONS-LEARNED, DOCS |
+| `docs/project/` | contributors and AI context | CURRENT-STATE, ROADMAP, the active phase plan (if any), DECISIONS, LESSONS-LEARNED, DOCS |
 | `docs/history/` | records, read only when asked | accepted plans, reports, validation records, earlier states of documents, `design/` |
 
 Outside `docs/`: `README.md` and `QUICK-START.md` at the root, `CLAUDE.md` (principles, permanent rules, routing table),

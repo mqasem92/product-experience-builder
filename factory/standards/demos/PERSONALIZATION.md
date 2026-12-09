@@ -1,8 +1,8 @@
-# Personalization standard (customer demos, all products)
+# Personalization standard (experience demos, all products)
 
 Type: standard
 
-**PERSONALIZATION-1** **Personalize the data, preserve the product.** A customer demo shows the real product with illustrative
+**PERSONALIZATION-1** **Personalize the data, preserve the product.** An experience demo (for a customer, an industry, a use case or a product) shows the real product with illustrative
 customer data. It never changes what the product is, how it is configured, or what it can do.
 
 ## 1. Discover everything the viewer can reach
@@ -27,6 +27,7 @@ customer data. It never changes what the product is, how it is configured, or wh
   (a location type, a channel, a product type).
 - **PERSONALIZATION-6** **Data under a predefined label:** replace it only with a value that fits that label. A financing term
   does not go under "Size". If no value fits, keep the original.
+- **PERSONALIZATION-14** **Sorted lists** keep their order: new names in a list sorted by name stay alphabetical.
 - **PERSONALIZATION-7** **Counts and results** stay consistent with what is shown (e.g. "4 of 4 sources", "Description (4)").
 
 ## 3. Data images

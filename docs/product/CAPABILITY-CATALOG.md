@@ -7,7 +7,7 @@ Every capability of the Product Experience Builder in one table per area. Detail
 Update the row of a capability at each acceptance ([../project/DOCS.md](../project/DOCS.md)).
 
 **Scope:** *shared* = used by guides and demos; *guide* = Interactive Product Guides only; *demo* = Presales Demos only.
-**Maturity:** *accepted* = the user reviewed it; *built, awaiting acceptance* = implemented and tested, not yet reviewed;
+**Maturity:** *accepted* = the user reviewed it; *accepted (implementation)* = the user accepted the implementation, quality acceptance follows in Phase 3; *built, awaiting acceptance* = implemented and tested, not yet reviewed;
 *planned* = not built. Commands are `node factory/factory.js <command>`. Presales Demos and Interactive Guides are equally
 important capabilities.
 
@@ -68,7 +68,7 @@ important capabilities.
 |---|---|---|---|---|
 | Demo player | Offline presentation runtime: tooltips, highlights, chapters, focus, themes, automatic scrolling | demo | accepted | `rebuild` |
 | Guide runtime (Coach) | Interactive learner runtime: click the highlighted control to continue | guide | accepted | `guide build` |
-| Studio | Visual editor inside `studio.html`; edits saved as a separate layer with history | demo | accepted | `rebuild` |
+| Studio (on request only) | Visual editor, built only when the user explicitly asks; edits saved as a separate layer with history | demo | accepted (implementation) | `studio <demo>` |
 | Deep link | `<page>.html#step=<step id>` opens a demo or guide at a step; data-driven guide page types | shared | accepted | (in built pages) |
 | Settle signals and incremental checks | Browser checks wait on the deliverable's own signals; stamps reuse passing results | shared | accepted | `check` |
 
@@ -91,6 +91,12 @@ important capabilities.
 | Reference Demos | Full faithful editable journey from a recording; AI story and narration | demo | accepted | `reference <id>` |
 | AI refinement | Targeted narration and step improvements as a new edits revision | demo | accepted | `refine` |
 | Customer demos | Independent personalized derivative with its own story and content map | demo | accepted | `customer pack`, `customer build` |
+| Flexible experience contexts | Demos for a customer, an industry, a business use case or a product; no customer required, no irrelevant questions | demo | accepted (implementation) | `customer pack` |
+| Intelligent reference authoring | Authoring brief (screen states, accurate targets, sections, concepts) and a validation loop of seconds | demo | accepted (implementation) | `reference <id>`, `reference <id> --check` |
+| Demo business content and worlds | Business-content checks, asset identities, one shared world per context, continuity in composed demos | demo | accepted (implementation) | `customer build --check` |
+| Demo output lifecycle | Find, show, history, natural-language refinement, rollback, archive, restore | demo | accepted (implementation) | `demo outputs`, `demo output` |
+| Demo reference independence | References and demos keep their own packed screens; their recording can be archived | demo | accepted (implementation) | `reference --generate`, `recording archive` |
+| Chapter identity and concepts | Permanent demo chapter ids and product concepts, the basis for Demo-to-Guide | demo | accepted (implementation) | `reference --generate` |
 | Cross-reference composition | One demo from several references, with the user's approval | demo | accepted | `customer pack` |
 
 ## Workspace and platform
@@ -118,7 +124,6 @@ important capabilities.
 
 | Capability | What it would do | Scope | Maturity | Phase |
 |---|---|---|---|---|
-| Presales Demo capability adoption | Studio on request, authoring brief and fast loop, signals and comfort scroll, concepts and business-content lint, customer worlds, demo chapter ids, output lifecycle, pilot regeneration | demo | planned | 2B |
 | Presales Demo validation and calibration | Fresh recordings; the demo lifecycle validated end to end | demo | planned | 3 |
 | Demo-to-Guide experiences | Customer-contextualized guides alongside demos; guide shortcuts from demo screens; return to the exact demo state | shared | planned | 4 |
 | Multi-product validation | A second product (Salesforce and MuleSoft as candidates); Knowledge Engine multi-product assessment; a second machine | shared | planned | 5 |

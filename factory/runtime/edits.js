@@ -27,7 +27,7 @@
     const list = chapters.length ? chapters : [{ title: flow.title || 'Story', start: 0 }];
     return {
       chapters: list.map((c, i) => ({
-        id: 'ch-' + (i + 1), title: c.title,
+        id: c.id || 'ch-' + (i + 1), title: c.title, ...(c.concepts ? { concepts: c.concepts } : {}),
         step_ids: flow.steps.slice(c.start, list[i + 1]?.start ?? flow.steps.length).map(s => s.id),
       })),
     };
@@ -65,13 +65,14 @@
     const byId = new Map(flow.steps.map(s => [s.id, s]));
     for (const [id, s] of Object.entries(edits?.added || {})) byId.set(id, s);
     const structure = clone(edits?.structure || baseStructure(flow, chapters));
+    const conceptsOf = new Map(chapters.filter(c => c.id && c.concepts).map(c => [c.id, c.concepts]));   // saved structures keep the chapter id, not its concepts
     const seen = new Set();
     structure.chapters.forEach(c => { c.step_ids = c.step_ids.filter(id => byId.has(id) && !seen.has(id) && seen.add(id)); });
     const out = clone(flow);
     out.steps = [];
     const playerChapters = [];
     for (const c of structure.chapters) {
-      if (c.step_ids.length) playerChapters.push({ title: c.title, start: out.steps.length });
+      if (c.step_ids.length) playerChapters.push({ ...(c.id && !/^ch-\d+$/.test(c.id) ? { id: c.id } : {}), title: c.title, start: out.steps.length, ...(c.concepts || conceptsOf.get(c.id) ? { concepts: c.concepts || conceptsOf.get(c.id) } : {}) });
       for (const id of c.step_ids) out.steps.push(applyStep(byId.get(id), edits?.steps?.[id]));
     }
     out.steps.forEach((s, i) => { s.order = i; });

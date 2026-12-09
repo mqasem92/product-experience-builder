@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Product Experience Builder: the authoring brief of a Reference Demo (Phase 2B), from the same evidence intelligence as
+ * guides (evidence/signals.js, evidence/anchors.js) and the shared product concepts. It helps the author choose accurate
+ * targets and understand what each screen change does; it says nothing about teaching. Memoized: unchanged evidence and
+ * code are not analysed again.
+ *
+ *   node factory/demos/brief.js --recording <dir> --intel <dir>   writes <intel>/brief.md and <intel>/signals.json
+ */
+const fs = require('fs'), path = require('path');
+const PATHS = require('../platform/paths.js'), { loadJSON } = require('../platform/util.js'), T = require('../content/text.js'), MEMO = require('../platform/memo.js'), CN = require('../knowledge/concepts.js');
+const SG = require('../evidence/signals.js'), L_ = require('../evidence/lookup.js');
+const screenOf = (ev, v) => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), vis = b => b && b.w > 0 && b.h > 0;
+
+// The panels, cards and regions the brief proposes become evidence items (kind section), so that a story or a refinement may
+// explain exactly what the brief names: every id the brief prints is a valid target. Returns how many were added.
+function addSections(ev, sig) {
+  let n = 0;
+  for (const x of sig.visits) {
+    const s = screenOf(ev, x.visit), g = x.suggest || {}, a = x.anchor || {}, of = id => [a, a.control, ...(a.chain || [])].find(c => c && c.id === id && vis(c.box));
+    const add = (id, label, b) => { if (!id || !vis(b) || s.items.some(i => i.id === String(id))) return; s.items.push({ id: String(id), kind: 'section', label, rect: { x: b.x, y: b.y, w: b.w, h: b.h }, region: 'main' }); n++; };
+    for (const c of x.sections) add(c.id, c.label, c.box);
+    const f = g.focus && of(g.focus); if (f) add(g.focus, (f.text || f.label || x.recorded.label || '').slice(0, 70), f.box);
+  }
+  return n;
+}
+
+// the recorded step that ends each visit, with the element its click was recorded on (its beacon, else its selector)
+function visitSteps(flow, ev) {
+  let i = -1;
+  return ev.recorded_sequence.map(v => { i += v.recorded_steps || 1; const s = flow.steps[i] || {}, b = (s.beacons || []).find(x => x.selector && x.selector.nv_id); return { selector: b ? b.selector : s.selector || null }; });
+}
+// products whose concepts the screens show: the product's title, or at least five of its concept names
+function conceptsShown(ev) {
+  const root = PATHS.knowledge(), out = [], low = x => String(x).toLowerCase().replace(/\s+/g, ' ').trim();
+  const shown = new Set(ev.screens.flatMap(s => [s.name, ...(s.breadcrumb || []), ...s.items.map(i => i.label)]).filter(Boolean).map(low));
+  for (const p of fs.existsSync(root) ? fs.readdirSync(root).sort() : []) {
+    const c = CN.load(p); if (!c || !(c.concepts || []).length) continue;
+    const hit = c.concepts.filter(x => [x.name, ...(x.native || [])].some(n => shown.has(low(n))));
+    if (hit.length >= 5 || [...shown].some(x => c.title && x.includes(low(c.title)))) out.push({ product: p, title: c.title, ids: hit.map(x => x.id) });
+  }
+  return out;
+}
+function render(ev, sig, products) {
+  const valid = (v, id) => !!L_.itemOn(screenOf(ev, v), id), navOf = v => ((ev.transitions[v] || {}).candidates || [])[0], uniq = l => (l || []).filter((t, i) => t !== l[i - 1]).join(' / ');
+  const V = sig.visits, cell = s => String(s || '').replace(/\s*\|\s*/g, ' / '), box = b => b ? b.w + '×' + b.h + ' at ' + b.x + ',' + b.y : '';
+  const L = ['# Authoring brief (Reference Demo)', '',
+    'Read with evidence.md (AUTHORING.md). Signals are proposals from the recording, not decisions. Say what each capability is and why it matters to a business; the audience watches, so never write instructions.', '',
+    '## Journey at a glance', '', '| Visit | Screen | Recorded click | What changes |', '|---|---|---|---|'];
+  for (const x of V) L.push('| ' + x.visit + ' | ' + cell(x.name).slice(0, 60) + (x.dialog.now ? ' · ' + x.dialog.now : '') + ' | ' + (x.recorded ? '#' + x.recorded.id + ' "' + cell(x.recorded.label).slice(0, 40) + '"' : '—') + ' | '
+    + ([x.url_change ? 'opens another page' : '', x.dialog.next !== x.dialog.now ? (x.dialog.next ? 'opens "' + x.dialog.next + '"' : 'closes the dialog') : '', ...x.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"')].filter(Boolean).join('; ') || '—') + ' |');
+  const last = V.length - 1, settled = V.filter(x => x.hint === 'settled'), loading = V.filter(x => x.hint === 'transition' && x.visit < last && /loading/.test(x.why));
+  L.push('', '## Screen states', '');
+  for (const x of settled) L.push('- Visit ' + x.visit + ' shows the settled result of visit ' + x.settled.from + ' (same page): explain the result here; its click target is #' + x.settled.target + '.');
+  for (const x of V) if (x.recorded && !navOf(x.visit) && x.visit < last) L.push('- Visit ' + x.visit + ': the recorded click has no reliable target; leave `navigate` out (the presenter uses Next).');
+  for (const x of loading) L.push('- Visit ' + x.visit + ': ' + x.why + '. Check the screen: if it is still loading, keep it to one short step.');
+  for (const x of V) for (const i of x.inferred) L.push('- Visit ' + x.visit + ': ' + i + '; the narration must not claim a click there.');
+  if (!L[L.length - 1].startsWith('- ') && !settled.length && !loading.length && !V.some(x => x.inferred.length)) L.push('- no settled, loading or unexplained screen state found');
+  L.push('', '## Product concepts', '');
+  if (!products.length) L.push('- none retained for what these screens show: ground the capabilities in the Knowledge Engine or official sources (PRODUCT-DOCS.md) and retain what is reusable');
+  for (const p of products) L.push('### ' + p.title + ' (cite as `' + p.product + '/<id>` in `concepts` of chapters and capabilities)', '', ...CN.brief(p.product, p.ids), '');
+  L.push('', '## Visits: accurate targets', '');
+  for (const x of V) {
+    L.push('### Visit ' + x.visit + ' · ' + (x.name || x.node) + (x.dialog.now ? ' · dialog "' + x.dialog.now + '"' : '') + (x.breadcrumb && x.breadcrumb.length ? ' · ' + uniq(x.breadcrumb) : ''));
+    if (x.recorded) {
+      const a = x.anchor || {}, g = x.suggest || {};
+      L.push('- Recorded click #' + x.recorded.id + ' "' + (a.label || x.recorded.label) + '"' + (navOf(x.visit) ? ' → `navigate` #' + navOf(x.visit).id : '') + (g.focus && g.focus !== g.target && valid(x.visit, g.focus) ? '; region #' + g.focus + ' (' + g.why + ')' : ''));
+      if (a.chain && a.chain.slice(1, 6).some(c => valid(x.visit, c.id))) L.push('  - around it: ' + a.chain.slice(1, 6).filter(c => valid(x.visit, c.id)).slice(0, 3).map(c => '#' + c.id + ' ' + c.box.w + '×' + c.box.h + ' "' + c.text.slice(0, 40) + '"').join(' › '));
+    } else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
+    const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
+    if (main.length) L.push('- Main content: ' + main.map(i => '#' + i.id + ' ' + i.kind + (i.label ? ' "' + cell(i.label).slice(0, 40) + '"' : '') + ' ' + box(i.rect)).join(', '));
+    if (x.sections.length) L.push('- Titled sections worth explaining: ' + x.sections.map(s => '#' + s.id + ' "' + s.label + '" ' + box(s.box)).join(', '));
+    if (x.newText.length) L.push('- Appears next: ' + x.newText.map(t => '"' + t.slice(0, 80) + '"').join(', '));
+    L.push('');
+  }
+  return L.join('\n');
+}
+async function main(recording, intel) {
+  const ev = loadJSON(path.join(intel, 'evidence.json')), flow = loadJSON(PATHS.internal(recording, 'flow.json')), steps = visitSteps(flow, ev);
+  const nodes = [...new Set(ev.recorded_sequence.map(v => v.node_key))], file = n => PATHS.internal(recording, 'previews', n + '.html');
+  const key = MEMO.key('demo-signals', ev.evidence_fingerprint, steps, nodes.map(n => MEMO.fileHash(file(n))));
+  let sig = MEMO.get('demo-signals', key);
+  if (!sig) {
+    const html = new Map(), htmlOf = n => { if (!html.has(n)) html.set(n, T.readBaseline(file(n)).html); return html.get(n); };
+    sig = await SG.collect({ steps, nodes, html: htmlOf, entered: T.entered }, ev);
+    sig.visits.forEach(v => { delete v.text; }); MEMO.put('demo-signals', key, sig);
+  }
+  fs.writeFileSync(path.join(intel, 'signals.json'), JSON.stringify(sig, null, 1));
+  if (addSections(ev, sig)) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
+  const md = render(ev, sig, conceptsShown(ev));
+  fs.writeFileSync(path.join(intel, 'brief.md'), md + '\n');
+  console.log('Authoring brief: ' + PATHS.relPath(path.join(intel, 'brief.md')) + ' (' + sig.visits.length + ' visits, ' + sig.visits.filter(v => v.recorded).length + ' recorded clicks, ' + Math.round(md.length / 1024) + ' KB)');
+}
+module.exports = { visitSteps, conceptsShown, addSections, render };
+if (require.main === module) {
+  const a = process.argv.slice(2), val = k => { const i = a.indexOf('--' + k); return i < 0 ? null : path.resolve(a[i + 1]); };
+  if (!val('recording') || !val('intel')) { console.error('ERROR: usage: brief.js --recording <dir> --intel <dir>'); process.exit(1); }
+  main(val('recording'), val('intel')).catch(e => { console.error('ERROR: ' + (e && e.message || e)); process.exit(1); });
+}

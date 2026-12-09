@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Product Experience Builder — Customer demo intelligence (M06, deterministic part)
+ * Product Experience Builder — Experience demo intelligence (M06, Phase 2B; deterministic part)
  *
  *   library                      summary of every Reference Demo in references/demos/ (knowledge, story, size) for selection
  *   pack  --output <demo-dir>    pins the reference named in <demo-dir>/_internal/customer/request.json and writes
@@ -12,7 +12,10 @@
  *                                (factory/standards/demos/CUSTOMER-DEMO.md)
  *   build --output <demo-dir>    validates story and content map against the pinned reference, writes the
  *                                independent customer demo (own personalized captures, flow, chapters, evidence,
- *                                knowledge, report) and builds demo.html + studio.html
+ *                                knowledge, report), builds demo.html and records the revision
+ *                                (outputs.js); the Studio is built only on request (factory.js studio)
+ *
+ * A demo is made for a customer, an industry, a business use case or a product (experience.js).
  *
  * Cross-reference composition (only after the user approved the composition plan): request.json lists
  * "references": [ … ] (two or more, in story order) and "composition_approved": true. Each reference is pinned;
@@ -36,6 +39,7 @@ const D = require('./discover.js');
 const RENDER = require('../capture/render.js');
 const X = require('../evidence/extract.js');
 const PATHS = require('../platform/paths.js');
+const XP = require('./experience.js'), BCX = require('./content.js'), STORE = require('../platform/store.js'), MEMO = require('../platform/memo.js'), M = require('../platform/metrics.js');
 
 const ROOT = PATHS.ROOT;
 const [cmd, ...rest] = process.argv.slice(2);
@@ -91,8 +95,18 @@ function combine(parts) {
     captureNames: Object.assign({}, ...parts.map(p => p.captureNames)), screens: new Map(parts.flatMap(p => [...p.screens])),
   };
 }
-const pinOf = R => ({ reference: PATHS.store(R.dir), flow_id: R.flow.id, source_fingerprint: R.flow.source_fingerprint || null, edits_revision: R.edits?.revision || 0, edits_sha: R.edits ? sha(JSON.stringify(R.edits)) : null, previews: previewsHash(R.dir), evidence_fingerprint: R.evidence.evidence_fingerprint, pinned_at: new Date().toISOString() });
+const pinOf = R => ({ reference: PATHS.store(R.dir), flow_id: R.flow.id, source_fingerprint: R.flow.source_fingerprint || null, edits_revision: R.edits?.revision || 0, edits_sha: R.edits ? sha(JSON.stringify(R.edits)) : null, previews: previewsHash(R.dir), screens: screensHash(R.dir), evidence_fingerprint: R.evidence.evidence_fingerprint, pinned_at: new Date().toISOString() });
 const previewsHash = dir => { const d = PATHS.internal(dir, 'previews'); const h = crypto.createHash('sha256'); for (const f of fs.readdirSync(d).sort()) h.update(f + ':' + fs.statSync(path.join(d, f)).size + ';'); return h.digest('hex').slice(0, 24); };
+
+// the content of the reference's screens, independent of how they are stored (packing a reference never breaks a pin)
+function screensHash(dir) {
+  const d = PATHS.internal(dir, 'previews'), h = crypto.createHash('sha256');
+  for (const f of fs.readdirSync(d).filter(x => x.endsWith('.html')).sort()) { const p = path.join(d, f), k = MEMO.fileHash(p); let c = MEMO.get('screen-content', k); if (!c) { c = STORE.contentHash(p); MEMO.put('screen-content', k, c); } h.update(f + ':' + c + ';'); }
+  return h.digest('hex').slice(0, 24);
+}
+const samePreviews = (dir, pin) => pin.screens ? pin.screens === screensHash(dir) : pin.previews === previewsHash(dir);   // pins before Phase 2B: file names and sizes
+// the recording a reference was made from (the business world of its recorded values)
+const recordingOf = P => P.flow.generated?.from_reference || P.flow.generated?.source_flow_id || null;
 
 // ---------------------------------------------------------------------------------------------------
 // library [--brief] [--only a,b]: --brief gives a shortlist view (no scenario, chapters or content), --only the full
@@ -144,9 +158,9 @@ function demoPaths() {
   if (new Set(refDirs).size !== refDirs.length) die('request.json: a reference is listed twice');
   for (const refDir of refDirs) if (out.startsWith(refDir + path.sep) || out === refDir) die('the customer demo must be outside its reference');
   const refDir = refDirs[0];
-  const custFile = request.customer ? path.join(PATHS.resolveStored(request.customer), 'customer.json') : null;
-  const customer = custFile && fs.existsSync(custFile) ? readJSON(custFile) : null;
-  return { out, cdir, request, refDir, refDirs, customer };
+  let experience; try { experience = XP.of(request, out); } catch (e) { die(e.message); }
+  const customer = experience.file && fs.existsSync(experience.file) ? readJSON(experience.file) : null;   // what is known about the context
+  return { out, cdir, request, refDir, refDirs, customer, experience };
 }
 // The user's approval of the reference selection (CUSTOMER-DEMO.md 3), recorded in request.json "selection":
 // { "approved": true, "approved_on": "YYYY-MM-DD", "references": [...], "revisions": { "<reference>": <edits revision> }, ... }.
@@ -169,24 +183,33 @@ function checkSelection(request, refDirs, revisionOf, when) {
 const previewOf = (R, n) => PATHS.internal(R.parts[R.nodePart.get(n) ?? 0].dir, 'previews', n + '.html');
 
 async function pack() {
-  const { out, cdir, request, refDirs, customer } = demoPaths();
+  const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const R = combine(refDirs.map(d => loadReference(d, null)));
   checkSelection(request, refDirs, d => R.parts.find(P => P.dir === d)?.edits?.revision || 0, 'pack');
+  XP.ensureProfile(experience);
   const pins = R.parts.map(pinOf), pin = pins[0];
   const steps = R.eff.flow.steps;
   const scr = [...new Set(steps.map(s => s.node_key))];
   const sname = n => R.screens.get(n)?.name || R.captureNames[n] || n;
   const label = (n, id) => { const it = C.itemOn(R.screens.get(n), id); return it ? it.kind + ' "' + it.label + '"' : '(element not in the evidence)'; };
-  const md = ['# Customer personalization pack', '',
-    'Follow factory/standards/demos/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/demos/customize.js build --output ' + rel(out) + '`.', '',
+  const md = ['# Experience personalization pack', '',
+    'Follow factory/standards/demos/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/factory.js customer build ' + PATHS.store(out) + ' --check`.', '',
     '## Request', '', '```json', JSON.stringify(request, null, 1), '```', ''];
-  md.push('## Customer context', '');
+  md.push('## Context: ' + experience.type + ' "' + experience.name + '"', '', ...(experience.customer ? [] : ['- No customer: address the audience as ' + ({ industry: 'an organization of this industry', 'use-case': 'any organization with this need', product: 'anyone who evaluates the product' })[experience.type] + '. Never name or invent a customer; a fictional organization name is fine where the screens need one.']));
   if (customer) {
-    md.push('- ' + customer.name + ' · ' + (customer.industry || '') + ' · ' + (customer.region || '') + ' · researched ' + (customer.researched_at || '?'));
+    md.push('- ' + customer.name + [customer.industry, customer.region, customer.researched_at && 'researched ' + customer.researched_at].filter(Boolean).map(x => ' · ' + x).join(''));
     for (const f of customer.facts || []) md.push('- Fact: ' + f.fact + ' (' + (f.source || 'no source') + ')');
     for (const a of customer.assumptions || []) md.push('- Assumption: ' + a);
     if (customer.notes) md.push('- Notes: ' + customer.notes);
-  } else md.push('- No researched customer context (customer.json missing): use only the request.');
+  } else md.push('- No researched context: use only the request.');
+  // the context's world: names already used in this context's other experiences (guides and demos alike)
+  const recs = [...new Set(R.parts.map(recordingOf).filter(Boolean))], kw = BCX.known(experience.world, recs);
+  if (kw.reuse.length) md.push('', '## Names this context already uses for these screens (reuse them)', '', ...kw.reuse.slice(0, 120).map(e => '- "' + e.value + '" → "' + e.to + '" (' + e.identity.asset + (e.identity.field ? ' · ' + e.identity.field : '') + ')'));
+  if (kw.vocabulary.length) md.push('', '## Other names of this context (from its other experiences)', '', 'Stay consistent with them. The same text in another recording is not the same business thing: reuse a name only where the meaning is the same.', '', ...[...new Set(kw.vocabulary.map(e => '"' + e.to + '"' + (e.identity ? ' (' + e.identity.asset + ')' : '')))].slice(0, 60).map(x => '- ' + x));
+  // shared product concepts behind the references' chapters and capabilities (PRODUCT-DOCS.md 5)
+  const CN = require('../knowledge/concepts.js'), byProduct = new Map();
+  for (const P of R.parts) for (const c of [...(P.knowledge?.chapters || []), ...(P.knowledge?.capabilities || [])].flatMap(x => x.concepts || [])) { const i = c.indexOf('/'); if (i > 0) byProduct.set(c.slice(0, i), new Set([...(byProduct.get(c.slice(0, i)) || []), c.slice(i + 1)])); }
+  if (byProduct.size) { md.push('', '## Product concepts (shared, cited; `<product>/<id>` in chapter `concepts`)', ''); for (const [p, ids] of byProduct) md.push('### ' + p, ...CN.brief(p, [...ids])); }
   if (R.multi) md.push('', '## Composition (approved by the user)', '',
     '- References in story order: ' + pins.map((p, i) => (i + 1) + ' `' + p.reference + '`').join(' · ') + '. Screens S1… are numbered across all of them.',
     '- One sequential segment per reference, in this order. Select the journeys and capabilities that serve the request; omit whole beats only.',
@@ -255,6 +278,10 @@ async function pack() {
     md.push('- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + [...e.kinds].join('/') + ' · ' + [...(e.screens.size ? ['S' + [...e.screens].sort((a, b) => a - b).join(',S')] : []), ...(e.outside.size ? [e.outside.size + ' screen(s) outside the storyline'] : [])].join(' + ') + ' · ' + (d ? d.count + '×' : 'not a single text node'));
   }
   if (composite) console.log('Inventory: ' + composite + ' composite label(s) left out (every part is listed on its own)');
+  // Long texts (descriptions, definitions) once and in full: the lists above and below shorten them, an entity needs the exact spelling
+  const long = new Map();
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html, 4000)) if (s.text.length > 85 && !/[{}<>]|https?:/.test(s.text)) { const e = long.get(s.text) || new Set(); e.add(scr.indexOf(n) + 1); long.set(s.text, e); } }
+  if (long.size) md.push('', '## Long texts in full (exact spelling for `from`)', '', ...[...long].slice(0, 80).map(([t, s]) => '- "' + t + '" · S' + [...s].join(',S')));
   // Entered and selected values (search queries, filters, form fields): not in the visible inventory, but shown on screen
   const ent = new Map();
   for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const e of T.entered(T.readBaseline(f).html)) { const v = /@/.test(e.value) ? '[e-mail address: replaced automatically]' : e.value; const k = e.kind + '\u0000' + v + '\u0000' + e.field; const x = ent.get(k) || { ...e, value: v, screens: new Set() }; x.screens.add(scr.indexOf(n) + 1); ent.set(k, x); } }
@@ -285,19 +312,19 @@ async function pack() {
   fs.writeFileSync(path.join(cdir, 'pack.md'), md.join('\n') + '\n');
   fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
   console.log('Pack: ' + rel(path.join(cdir, 'pack.md')) + ' (' + Math.round(Buffer.byteLength(md.join('\n')) / 1024) + ' KB) · ' + pins.map(p => 'reference ' + p.reference + ' pinned at edits revision ' + p.edits_revision).join(' · '));
-  console.log('Next: write customer-story.json and content-map.json there (factory/standards/demos/CUSTOMER-DEMO.md), then: node factory/demos/customize.js build --output ' + rel(out));
+  console.log('Next: write customer-story.json and content-map.json there (factory/standards/demos/CUSTOMER-DEMO.md), then: node factory/factory.js customer build ' + PATHS.store(out) + ' --check');
 }
 
 // ---------------------------------------------------------------------------------------------------
 async function build() {
-  const t0 = Date.now(), laps = [], lap = name => laps.push(name + ' ' + Math.round((Date.now() - (laps.t || t0)) / 1000) + 's') && (laps.t = Date.now());
-  const { out, cdir, request, refDirs, customer } = demoPaths();
+  const t0 = Date.now(), laps = [], lap = name => { const ms = Date.now() - (laps.t || t0); laps.push(name + ' ' + (ms / 1000).toFixed(1) + 's'); M.phase(name, ms); laps.t = Date.now(); };
+  const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const pinFile = readJSON(path.join(cdir, 'pin.json'), 'pin.json (run pack first)');
   const pins = Array.isArray(pinFile) ? pinFile : [pinFile], pin = pins[0];
   if (pins.length !== refDirs.length || pins.some((p, i) => PATHS.resolveStored(p.reference) !== refDirs[i])) die('request.json references differ from the pinned ones (run pack again)');
   checkSelection(request, refDirs, d => pins.find(p => PATHS.resolveStored(p.reference) === d).edits_revision, 'build');
   const R = combine(refDirs.map((d, i) => loadReference(d, pins[i])));
-  R.parts.forEach((P, i) => { if (previewsHash(P.dir) !== pins[i].previews) die('the reference captures of ' + pins[i].reference + ' changed since this customer demo was pinned'); });
+  R.parts.forEach((P, i) => { if (!samePreviews(P.dir, pins[i])) die('the reference captures of ' + pins[i].reference + ' changed since this customer demo was pinned'); });
   const story = readJSON(path.join(cdir, 'customer-story.json'));
   const map = readJSON(path.join(cdir, 'content-map.json'));
   for (const e of map.entities || []) e.except = (e.except || []).map(x => String(x).replace(/^#/, ''));
@@ -351,7 +378,8 @@ async function build() {
       prev = { part, k };
     });
   }
-  if (audience === 'unknown' && !request.duration_minutes && omitted.length) err('audience and duration are unknown: keep every reference step (' + omitted.length + ' omitted). Unknown means no automatic simplification.');
+  // a stated focus is a request for a selection; with nothing stated, nothing is left out
+  if (audience === 'unknown' && !request.duration_minutes && !(request.focus || []).some(x => String(x).trim()) && omitted.length) err('audience and duration are unknown: keep every reference step (' + omitted.length + ' omitted). Unknown means no automatic simplification.');
   if (errors.length) return reject(errors, warnings);
 
   // ---- targets and navigation ----
@@ -404,6 +432,12 @@ async function build() {
   // two consecutive steps on the same element must each make their own point (keep what distinguished them, or merge)
   steps.forEach((x, k) => { const p = steps[k - 1]; if (p && x.selector && p.selector && x.node_key === p.node_key && x.selector.nv_id === p.selector.nv_id) warn('steps ' + k + ' and ' + (k + 1) + ' explain the same element: give each its own point (as in the reference) or merge them'); });
 
+  // ---- business content (BUSINESS-CONTENT.md), continuity and the context's world ----
+  { const recs = [...new Set(R.parts.map(recordingOf).filter(Boolean))];
+    for (const r of [BCX.lint(map), BCX.continuity(map, !!R.multi)]) { r.errors.forEach(m => err('content: ' + m)); r.warnings.forEach(m => warn('content: ' + m)); }
+    BCX.conflicts(map, experience.world, recs).forEach(m => warn('content: ' + m)); }
+  { const seen = new Set(); for (const c of story.chapters || []) { if (c.id && seen.has(c.id)) err('chapter id ' + c.id + ' is used twice'); seen.add(c.id); if (!c.id) warn('chapter "' + c.title + '" has no id'); }
+    for (const m of require('../knowledge/concepts.js').unknown([...new Set((story.chapters || []).flatMap(c => c.concepts || []))])) err('chapter concepts: ' + m); }
   // ---- content map against the reference captures ----
   const ents = map.entities || [];
   ents.forEach((e, i) => { if (!e.from || typeof e.to !== 'string' || !e.to) err('content-map entity ' + (i + 1) + ': from and to are required'); if (e.from === e.to) warn('entity "' + e.from + '" maps to itself'); });
@@ -484,13 +518,14 @@ async function build() {
   const storyHash = sha(JSON.stringify(story) + JSON.stringify(map)).slice(0, 16);
   const flow = {
     schema_version: R.flow.schema_version, schema_name: R.flow.schema_name, id: flowId, title: story.title || R.flow.title,
-    source_fingerprint: sha(flowId + (R.multi ? JSON.stringify(pins.map(p => ({ ...p, pinned_at: undefined }))) : JSON.stringify({ ...pin, pinned_at: undefined })) + steps.map(x => x.id).join()).slice(0, 32),   // the structure Studio edits rely on: content fixes keep saved edits valid settings: R.flow.settings,
-    generated: { by: 'factory/demos/customize.js', kind: 'customer', customer: customer?.name || request.customer_name || null, ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style },
+    source_fingerprint: sha(flowId + (R.multi ? JSON.stringify(pins.map(p => ({ ...p, pinned_at: undefined }))) : JSON.stringify({ ...pin, pinned_at: undefined })) + steps.map(x => x.id).join()).slice(0, 32),   // the structure Studio edits rely on: content fixes keep saved edits valid
+    settings: R.flow.settings,
+    generated: { by: 'factory/demos/customize.js', kind: experience.customer ? 'customer' : experience.type, customer: experience.customer ? customer?.name || request.customer_name || null : null, ...(experience.customer ? {} : { experience: { type: experience.type, name: experience.name } }), ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style },
     steps,
   };
   fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
   const chapterStarts = []; let n = 0;
-  (story.chapters || []).forEach(c => { chapterStarts.push({ title: c.title, from_step: n + 1 }); n += c.steps.length; });
+  (story.chapters || []).forEach(c => { chapterStarts.push({ ...(c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...((c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
   fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from _internal/customer/customer-story.json. from_step is 1-based.', chapters: chapterStarts }, null, 2));
 
   // evidence of the personalized screens (for the Studio's AI refinement and the consistency check)
@@ -529,7 +564,8 @@ async function build() {
   const stepOf = new Map(flat.map(s => [s.from, sid(s)]));
   const knowledge = {
     schema_name: 'customer-knowledge', schema_version: '1', demo_id: flowId,
-    customer: customer ? { name: customer.name, industry: customer.industry, region: customer.region, website: customer.website, researched_at: customer.researched_at, facts: customer.facts, assumptions: customer.assumptions } : { name: request.customer_name || null },
+    experience: { type: experience.type, name: experience.name },
+    customer: !experience.customer ? null : customer ? { name: customer.name, industry: customer.industry, region: customer.region, website: customer.website, researched_at: customer.researched_at, facts: customer.facts, assumptions: customer.assumptions } : { name: request.customer_name || null },
     request, style: story.style, persona: story.persona || null, ...(R.multi ? { references: pins } : { reference: pin }),
     scenario: story.scenario || pk(rk.scenario) || null, products: rks.flatMap(k => k.products || []), business_value: story.business_value || pk(rk.business_value) || [],
     capabilities: [],
@@ -553,7 +589,7 @@ async function build() {
   const visits = s => s.reduce((a, x, i) => (i && x.node_key === s[i - 1].node_key ? a : a.concat(x.node_key)), []);
   const refVisits = visits(ref), custVisits = visits(steps);
   const report = [
-    '# Customer demo report — ' + (customer?.name || request.customer_name || path.basename(out)), '',
+    '# Experience demo report — ' + (customer?.name || experience.name), '',
     '- Demo: `' + flowId + '` · ' + rel(out) + ' · ' + steps.length + ' steps · ' + chapterStarts.length + ' chapters · ≈' + Math.round(secs / 60) + ' min (requested: ' + (request.duration_minutes ? request.duration_minutes + ' min' : 'not specified') + ')',
     '- Audience: ' + audience + ' · style: ' + story.style + (story.persona ? ' · persona: ' + story.persona.name + ', ' + story.persona.role : ''),
     ...pins.map(p => '- Reference: `' + p.reference + '` (flow ' + p.flow_id + ', edits revision ' + p.edits_revision + ', pinned ' + p.pinned_at + '); captures copied and personalized; the reference is not used again'),
@@ -576,24 +612,32 @@ async function build() {
     ...(!emptied.length && !clearedImages.length && !shownImages.length ? ['- none'] : []),
     '', '## Product controls touched (review)', '', ...(controlHits.length ? [...new Map(controlHits.map(h => [h.node + h.id, h]))].map(([, h]) => '- ' + (R.screens.get(h.node)?.name || h.node) + ' #' + h.id + ' "' + h.before + '" → "' + h.after + '"') : ['- none']),
     '', '## Warnings', '', ...(warnings.length ? warnings.map(w => '- ' + w) : ['- none']),
-    '', '## Limitations', '', '- Text drawn inside images or canvas charts is not changed; captured layout is kept (very different text lengths may truncate or wrap).', '- All customer-specific content is illustrative sample data (see customer-knowledge.json → synthetic_content).', '',
+    '', '## Limitations', '', '- Text drawn inside images or canvas charts is not changed; captured layout is kept (very different text lengths may truncate or wrap).', '- All personalized content is illustrative sample data (see customer-knowledge.json → synthetic_content).', '',
   ];
   fs.writeFileSync(path.join(cdir, 'report.md'), report.join('\n'));
   fs.writeFileSync(path.join(cdir, 'replacements.json'), JSON.stringify(hits, null, 0));
   console.log(report.slice(2, 8 + pins.length).join('\n'));
   if (warnings.length) console.log('Warnings: ' + warnings.length + ' (see ' + rel(path.join(cdir, 'report.md')) + ')');
   if (fs.existsSync(B.editsFileOf(out))) console.log('Note: this demo has Studio edits (revision ' + readJSON(B.editsFileOf(out)).revision + '); they are applied on top (stable step ids).');
+  // the demo's screens as its own packed store (verified); it stays independent of the reference
+  { const p = STORE.packPreviews(oi); console.log('Screens: ' + p.screens + ' packed (' + p.parts + ' shared parts)'); }
+  lap('packing');
   if (!args['no-build']) {
     const run = s => execFileSync(process.execPath, [path.join(__dirname, s), '--input', out], { stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').filter(l => /written|Size/i.test(l)).join(' · ');
     console.log(run('build-demo.js'));
-    console.log(run('build-studio.js'));
-    lap('demo + studio');
+    lap('demo');
+    const OUT = require('./outputs.js'), rec = OUT.record(out, { reason: args.reason || 'build' });
+    console.log('Revision ' + rec.id + (rec.recorded ? ' recorded' : ' (unchanged)'));
+    // the context's world: new names only, never a silent change (shared with the guides of the same context)
+    const ps = experience.world && PATHS.kindOf(out) ? BCX.pairs(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0])) : [];
+    if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out)); if (w.added) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added'); }
+    try { require('../library/manifest.js').write(out); } catch (e) { console.warn('manifest.json not written: ' + e.message); }
   }
   console.log('Timing: ' + laps.join(' · ') + ' · total ' + Math.round((Date.now() - t0) / 1000) + 's');
 }
 
 function reject(errors, warnings) {
-  console.error('Customer story rejected (' + errors.length + '):\n  - ' + errors.join('\n  - ') + (warnings.length ? '\nWarnings:\n  - ' + warnings.join('\n  - ') : ''));
+  console.error('Story rejected (' + errors.length + '):\n  - ' + errors.join('\n  - ') + (warnings.length ? '\nWarnings:\n  - ' + warnings.join('\n  - ') : ''));
   process.exit(1);
 }
 
