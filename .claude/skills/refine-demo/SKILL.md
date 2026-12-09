@@ -3,16 +3,18 @@ name: refine-demo
 description: AI refinement of an existing demo after Studio editing. Use when the user asks to write or improve narration, titles, explanations, chapter names or highlights of steps in a reference or customer demo ("write the new steps in stc", "improve chapter 2", "fix the explanation of step 12").
 ---
 
-# Refine a demo (or a Guide Reference)
+# Refine a demo (or a Guide Reference) (Product Experience Builder)
+
+Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are inside the workspace folder (`workspace/` by default; docs/contracts/workspace.md).
 
 **Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):
 `node factory/factory.js guide refine <id> --request "<the user's words>" [--steps first..last | a,b]` (name the steps the request
 touches: request.md then carries their current content, warnings and evidence command) → one `factory-author` subagent (Opus):
-"Follow factory/intel/GUIDING.md, section Refinement. Start with references/guides/<id>/_internal/refine/request.md. Edit only the
-files in references/guides/<id>/_internal/refine/work/." →
+"Follow factory/standards/guides/GUIDING.md, section Refinement. Start with library/references/guides/<id>/_internal/refine/request.md. Edit only the
+files in library/references/guides/<id>/_internal/refine/work/." →
 `guide refine <id> --apply` (iterate with `--apply --check`, which validates and shows warnings without promoting; validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
 a failure changes nothing, fix the work files and apply again; `--discard` drops it). Then refresh the library metadata
-(`factory.js library meta`, below) and apply the improvement workflow (docs/LESSONS-LEARNED.md) to the user's feedback.
+(`factory.js library meta`, below) and apply the improvement workflow (docs/project/LESSONS-LEARNED.md) to the user's feedback.
 
 **Demo:**
 
@@ -25,9 +27,8 @@ a failure changes nothing, fix the work files and apply again; `--discard` drops
    `node factory/factory.js refine <demo> [--missing | --steps 3,4 | --chapter 2] [--targets] [--request "<user's words>"]`
    - `--missing` (default): new steps without text.
    - `--targets`: only when the user explicitly asks for different highlights or beacons.
-3. Follow `factory/intel/REFINING.md`. Read the brief and write `refinement.json` where the brief says. Product
-   knowledge (local documentation via `informatica-docs`, web sources, reasoning) where the request benefits:
-   factory/intel/PRODUCT-DOCS.md.
+3. Follow `factory/standards/demos/REFINING.md`. Read the brief and write `refinement.json` where the brief says. Product
+   knowledge where the request benefits: factory/standards/shared/PRODUCT-DOCS.md (PRODUCT-DOCS-7).
 4. `node factory/factory.js refine <demo> --apply`. This validates, saves a new edits revision (the previous one stays
    in `edits/history/`) and rebuilds. On rejection, fix and re-apply.
 5. Tell the user what changed (steps and titles) and to reload `studio.html`/`demo.html`. Library metadata of the reference is now stale
@@ -35,4 +36,4 @@ a failure changes nothing, fix the work files and apply again; `--discard` drops
 
 Only what was asked changes. Manual edits elsewhere are preserved, and the apply step enforces this.
 
-Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).
+Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 8b).

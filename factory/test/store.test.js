@@ -1,7 +1,7 @@
 'use strict';
-// Packed screen store (factory/capture/store.js): lossless save/open/restore, skeleton previews, skeleton-aware pack()
+// Packed screen store (factory/platform/store.js): lossless save/open/restore, skeleton previews, skeleton-aware pack()
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
-const ST = require('../capture/store.js'), PACK = require('../capture/pack.js'), T = require('../customer/text.js');
+const ST = require('../platform/store.js'), PACK = require('../platform/pack.js'), T = require('../content/text.js');
 
 const big = c => 'data:image/png;base64,' + Buffer.alloc(900, c).toString('base64');
 const css = '<style>' + '.a{color:red}'.repeat(80) + 'body{background:url(' + big(7) + ')}</style>';

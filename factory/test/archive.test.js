@@ -1,7 +1,7 @@
 'use strict';
-// Packed folders (factory/capture/archive.js): lossless pack, in-memory verification, corruption detected, restore
+// Packed folders (factory/platform/archive.js): lossless pack, in-memory verification, corruption detected, restore
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
-const AR = require('../capture/archive.js'), ST = require('../capture/store.js');
+const AR = require('../platform/archive.js'), ST = require('../platform/store.js');
 const big = c => 'data:image/png;base64,' + Buffer.alloc(900, c).toString('base64');
 const page = (n, html) => '<!DOCTYPE html><title>Capture Preview — ' + n + '</title><script>const DATA = "' + zlib.gzipSync(Buffer.from(html)).toString('base64') + '";</script>';
 const screen = t => '<html><head><style>' + '.a{color:red}'.repeat(80) + '</style></head><body><p>' + t + '</p><img src="' + big(5) + '"></body></html>';

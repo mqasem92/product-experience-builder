@@ -5,17 +5,18 @@ description: Process new recordings in the inbox (inbox/demos/ into Reference De
 
 # New recording → Guide recording or Reference Demo
 
-All commands run from the project root. `factory.js` is `node factory/factory.js`.
+Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are inside the workspace folder (`workspace/` by default; docs/contracts/workspace.md).
 
-**Purpose first (factory/intel/INTENT.md 1a).** A recording becomes a guide recording (teaching tasks: Guide References)
+Product Experience Builder: recordings become Interactive Product Guide sources or Presales Demo references. All commands run from the project root. `factory.js` is `node factory/factory.js`.
+
+**Purpose first (factory/standards/shared/INTENT.md 1a, INTENT-5, INTENT-6).** A recording becomes a guide recording (teaching tasks: Guide References)
 or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
 user's words); when nothing says it or the words fit both, ask once, together with a missing capture authorization.
 There is no default.
 
 **From a Navattic URL (optional Capture Assistant).** When the user gives a Navattic editor URL of a flow
 (`https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>`) instead of a HAR:
-- Authorization (INTENT.md 1a): a clear statement by the user counts; otherwise ask in the same single question as the
-  purpose. Never ask twice for the same workspace in the conversation. Then choose the id as in step 2.
+- Authorization (INTENT-8). Then choose the id as in step 2.
 - `node factory/factory.js capture "<url>" --id <id> --guide|--demo` captures, validates and places
   `inbox/guides/<id>.har` or `inbox/demos/<id>.har` (one of the two flags is required). With `--reference` (demos) it
   then also imports it and prepares the reference (steps 2 and 3): continue with step 4.
@@ -28,24 +29,24 @@ There is no default.
 
 **Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
 Reference Demo) or `inbox/guides/` (a task-focused guide recording; import only, no reference. Then find its tasks:
-`factory.js guide discover <id> --private-check`, write the catalog by `factory/intel/TASKS.md`, `guide discover <id> --apply`;
+`factory.js guide discover <id> --private-check`, write the catalog by `factory/standards/guides/TASKS.md`, `guide discover <id> --apply`;
 Guide References are created from a catalog task with `factory.js guide new --task "<words>"`).
 **Automatic generation for a newly imported guide recording (not for existing ones):** after the catalog is applied run
 `factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
 apply natural-language feedback (merge, split, add, redefine, skip) to catalog.json/decisions.json and `--apply` again, then
 `guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation, with Opus subagents: complete the product
-concepts the tasks need (`references/knowledge/<product>/concepts.json`, factory/intel/PRODUCT-DOCS.md 5; the product comes
+concepts the tasks need (`knowledge/products/<product>/concepts.json`, factory/standards/shared/PRODUCT-DOCS.md 5; the product comes
 from the discovery's product hints, INTENT.md 1a), then write the business
-world `references/worlds/<id>/world.json` (factory/intel/SAMPLE-CONTENT.md; input `node factory/intel/world.js --recording <id>`,
+world `library/worlds/<id>/world.json` (factory/standards/shared/SAMPLE-CONTENT.md; input `node factory/content/world.js --recording <id>`,
 which prints the recording folder and the template world: put both in the subagent's task message;
 iterate `world.js --recording <id> --check` until it passes; a second recording of the same tenant gets the first world as input).`guide new` refuses without a world. Continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
-"candidate" by factory/intel/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
+"candidate" by factory/standards/guides/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
 something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one `factory-author` subagent (Opus)
-per guide (factory/intel/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
+per guide (factory/standards/guides/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
 is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
 in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
 a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import, and `capture` always needs one of
-them: decide by INTENT.md 1a, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
+them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
 
 1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
    in ~/Downloads are installed automatically; report that in one line.
@@ -55,23 +56,22 @@ them: decide by INTENT.md 1a, ask the user when it is unclear, never guess or de
 2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
    not the file name. Ask only if the purpose is genuinely unclear. Then:
    `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
-   This creates `recordings/demos/<id>/` (or `recordings/guides/<id>/`; a guide recording stops here). The original moves to `recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
+   This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
    Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
 3. `node factory/factory.js reference <id>`. This extracts the screen evidence and, when documents exist, their text
    (`<intel>/context/context.md`). Use `--blind` only when asked (it ignores supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
-   factory/intel/AUTHORING.md and factory/intel/NARRATION.md exactly. Evidence: <intel>/evidence.md. Write
+   factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Evidence: <intel>/evidence.md. Write
    story.json and knowledge.json in <intel>. Read nothing else." When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
-   add: "For product knowledge, combine the informatica-docs tools (when available), reliable web sources and your
-   reasoning as factory/intel/PRODUCT-DOCS.md describes, and record what you used in <intel>/product-docs.md." `<intel>` is the
+   add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (the ecosystem's Knowledge Engine tools, e.g. informatica-docs, when available), and record what you used in <intel>/product-docs.md." `<intel>` is the
    folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.
 5. `node factory/factory.js reference <id> --generate`. This validates and builds. On rejection, give the subagent the
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.
 5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
-   writes `references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
-6. Present `references/demos/<id>/demo.html` (presentation) and `studio.html` (editing). Summarise the title, steps, chapters
+   writes `library/references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
+6. Present `library/references/demos/<id>/demo.html` (presentation) and `studio.html` (editing). Summarise the title, steps, chapters
    and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
    appears in the customer library.
 
@@ -82,4 +82,4 @@ refine chosen steps with the refine-demo skill, which uses the same context.
 Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose capture
 authorization is unclear before importing them.
 
-Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).
+Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 8b).

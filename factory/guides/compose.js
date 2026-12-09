@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * INFA Demo Factory — Guide composition, C1: request, selection and coverage (deterministic part).
- * The interactive-guide path, independent of the customer demo workflow (docs/GUIDE-COMPOSITION-PLAN.md). It uses only
+ * Product Experience Builder — Guide composition, C1: request, selection and coverage (deterministic part).
+ * The interactive-guide path, independent of the customer demo workflow (docs/history/GUIDE-COMPOSITION-PLAN.md). It uses only
  * shared infrastructure (paths, the Reference Library) and guide code (task catalogs, guide sources and evidence).
  *
  *   list [--json]   the composition view of every Guide Reference: task, chapters and learner steps, prerequisites,
  *                   where it starts and ends (application, from the recorded page titles), its relations to other
  *                   references (catalog requires / "(Tn)" prerequisites; entry tasks that end where it starts; learner
  *                   prerequisites that name what another reference teaches) and catalog tasks without a guide
- *   check <dir>     validates <dir>/_internal/compose/request.json (the AI's plan, factory/guides/COMPOSITION.md) and
+ *   check <dir>     validates <dir>/_internal/compose/request.json (the AI's plan, factory/standards/guides/COMPOSITION.md) and
  *                   prints the plan for the user's single approval; writes nothing
  *   pack <dir>      approved plan only: verifies each reference (validated revision, sources unchanged, pinned evidence
  *                   reproducible here), then writes _internal/compose/pins.json and pack.md (the authoring input of C2/C3).
@@ -17,13 +17,15 @@
  *   context <dir>   approved and pinned plan: (re)writes _internal/context/context-pack.md, the input of the guide's
  *                   business context (factory/guides/context.js, COMPOSITION.md 7); pins unchanged
  *
- * Output folders: outputs/guides/general/<guide>/ (generic) and outputs/guides/<customer>/<guide>/ (customer).
+ * Output folders (layout 2): experiences/<context>/guides/<guide>/. A customer guide lives in the customer's context
+ * (its slug, next to the customer's profile); a guide without a customer names its own context (a use case, product
+ * overview or learning objective).
  */
 const fs = require('fs'), path = require('path'), os = require('os');
-const PATHS = require('../paths.js'), L = require('../library.js'), TK = require('../intel/tasks.js'), WR = require('../intel/writing.js'), M = require('../metrics.js');
+const PATHS = require('../platform/paths.js'), L = require('../library/library.js'), TK = require('./tasks.js'), WR = require('../content/writing.js'), M = require('../platform/metrics.js');
 const REASONS = ['covered', 'unnecessary', 'excluded'];   // why a foundational reference is left out (COMPOSITION.md 3)
 
-const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const { readJSON } = require('../platform/util.js');
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const GENERAL = 'general';
@@ -40,13 +42,13 @@ function catalogTask(src, I) {
 }
 // the application a task starts and ends in: the first part of the recorded page title of its first and last screen
 function where2(I, rec) {
-  const flow = readJSON(path.join(I, 'flow.json')), man = (readJSON(path.join(I, 'recording.json')) || {}).manifest || readJSON(PATHS.recordings('guides', rec || '', '_internal', 'captures-manifest.json'));
+  const flow = readJSON(path.join(I, 'flow.json')), man = (readJSON(path.join(I, 'recording.json')) || {}).manifest || readJSON(PATHS.internal(PATHS.recordings('guides', rec || ''), 'captures-manifest.json'));
   if (!flow || !man || !flow.steps.length) return { starts: null, ends: null };
   const app = k => String((man.captures.find(c => c.node_key === k) || {}).source_name || '').split(' | ')[0].trim() || null;
   return { starts: app(flow.steps[0].node_key), ends: app(flow.steps[flow.steps.length - 1].node_key) };
 }
 function info(e) {
-  const dir = PATHS.resolveStored(e.path), I = path.join(dir, '_internal');
+  const dir = PATHS.resolveStored(e.path), I = PATHS.internal(dir);
   const src = readJSON(path.join(I, 'source.json')) || {}, g = readJSON(path.join(I, 'guide.json')) || {}, story = readJSON(path.join(I, 'story.json')) || {};
   const role = id => g.steps?.[id]?.role || 'action';
   const chapters = (story.chapters || []).map(c => ({ title: c.title, steps: c.steps.map(s => ({ id: s.id, role: role(s.id), title: s.title, text: plain((s.narration || [])[0] || '') })) }));
@@ -97,7 +99,7 @@ function gaps(all) {
 function list() {
   const all = relations(guides()), gp = gaps(all);
   if (process.argv.includes('--json')) { console.log(JSON.stringify({ guides: all, catalog_tasks_without_guide: gp }, null, 1)); return; }
-  const o = ['# Guide References for composition (' + all.length + ')', '', 'Select by meaning (factory/guides/COMPOSITION.md). Only `validated`, not superseded references can be used.', ''];
+  const o = ['# Guide References for composition (' + all.length + ')', '', 'Select by meaning (factory/standards/guides/COMPOSITION.md). Only `validated`, not superseded references can be used.', ''];
   for (const x of all) {
     o.push('## `' + x.path + '` · ' + x.state + ' · revision ' + x.revision + (x.superseded_by ? ' · superseded by ' + x.superseded_by : ''));
     o.push('- **' + x.title + '** · ' + x.product + (x.minutes ? ' · ≈' + x.minutes + ' min' : '') + ' · ' + x.learner_steps + ' learner steps (' + x.actions + ' actions) in ' + x.chapters.length + ' chapters');
@@ -120,22 +122,21 @@ function list() {
 }
 
 // ---- the plan ----
-function where(dir) {
-  const r = path.relative(PATHS.outputs('guides'), path.resolve(dir)).split(path.sep);
-  if (r[0] === '..' || r.length !== 2 || path.isAbsolute(r[0])) return null;
-  return { owner: r[0], slug: r[1] };
+function where(dir) {   // a guide output folder of the workspace's layout (platform/paths.js)
+  const k = PATHS.kindOf(dir);
+  return k && k.stage === 'outputs' && k.kind === 'guides' && k.owner && k.id && PATHS.outputs('guides', k.owner, k.id) === path.resolve(dir) ? { owner: k.owner, slug: k.id } : null;
 }
 function validate(dir) {
   const E = [], W = [], I = [];
   const at = where(dir);
-  if (!at) die('the guide folder must be outputs/guides/general/<guide> or outputs/guides/<customer>/<guide> (got ' + dir + ')');
-  const file = path.join(dir, '_internal', 'compose', 'request.json'), q = readJSON(file);
-  if (!q) die('no readable ' + PATHS.store(file) + ' (write the plan first: factory/guides/COMPOSITION.md section 4)');
+  if (!at) die('the guide folder must be a guide output: ' + PATHS.outputHint('guides') + ' (got ' + dir + ')');
+  const file = PATHS.internal(dir, 'compose', 'request.json'), q = readJSON(file);
+  if (!q) die('no readable ' + PATHS.store(file) + ' (write the plan first: factory/standards/guides/COMPOSITION.md section 4)');
   if (q.schema_name !== 'guide-request' || q.schema_version !== '1') E.push('schema_name must be "guide-request", schema_version "1"');
   if (!KEBAB.test(at.slug)) E.push('guide folder name "' + at.slug + '" must be kebab-case');
   if (!String(q.request || '').trim()) E.push('request: the user\'s words are required');
   if (!String(q.objective || '').trim()) W.push('objective: one sentence on what the learner can do afterwards helps the next phases');
-  // GLC intent (factory/intel/INTENT.md): optional business area, stated assumptions, proposed separate deliverables
+  // GLC intent (factory/standards/shared/INTENT.md): optional business area, stated assumptions, proposed separate deliverables
   if (q.business_area != null && (typeof q.business_area !== 'string' || !q.business_area.trim() || q.business_area.length > 80)) E.push('business_area: optional, the business area or department in the user\'s words (at most 80 characters)');
   if (q.assumptions != null && (!Array.isArray(q.assumptions) || q.assumptions.some(x => typeof x !== 'string' || !x.trim()))) E.push('assumptions: optional list of what the plan assumes because the user did not say it (shown for approval)');
   for (const [k, s] of (Array.isArray(q.separate) ? q.separate : []).entries()) if (!String(s.title || '').trim() || !String(s.why || '').trim()) E.push('separate[' + k + ']: a proposed separate deliverable needs "title" and "why" (INTENT.md 5)');
@@ -143,8 +144,9 @@ function validate(dir) {
   const cust = q.customer || null;
   if (cust) {
     if (!cust.name || !KEBAB.test(cust.slug || '') || cust.slug === GENERAL) E.push('customer: { "name", "slug" } with a kebab-case slug other than "general"');
-    else if (at.owner !== cust.slug) E.push('a guide for ' + cust.name + ' belongs in outputs/guides/' + cust.slug + '/' + at.slug);
-  } else if (at.owner !== GENERAL) E.push('a generic guide belongs in outputs/guides/general/' + at.slug + ' (or name the customer)');
+    else if (at.owner !== cust.slug) E.push('a guide for ' + cust.name + ' belongs in its context ' + PATHS.relPath(PATHS.outputs('guides', cust.slug, at.slug)));
+  } else if (PATHS.LAYOUT === 1 ? at.owner !== GENERAL : PATHS.customerSlugs().includes(at.owner)) E.push(PATHS.LAYOUT === 1 ? 'a generic guide belongs in ' + PATHS.relPath(PATHS.outputs('guides', GENERAL, at.slug)) + ' (or name the customer)'
+    : 'the context ' + at.owner + ' belongs to a customer (it holds a customer profile): name the customer, or choose another context for a guide without a customer');
 
   const all = relations(guides()), byPath = new Map(all.map(x => [x.path, x]));
   const ref = (p, what) => { const x = byPath.get(String(p || '').replace(/\\/g, '/').replace(/\/$/, '')); if (!x) { E.push(what + ': ' + p + ' is not a Guide Reference (guide compose list)'); return null; }
@@ -186,8 +188,9 @@ function validate(dir) {
   }
   // GLC: tasks of several products form one guide only where they relate (INTENT.md 5): otherwise propose separate guides
   // product names as recorded vary ("Informatica Data Governance and Catalog", "Cloud Data Governance and Catalog (CDGC)"):
-  // compared without vendor, deployment and abbreviation words
-  const pkey = p => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\b(informatica|cloud|idmc|saas)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // compared without vendor, deployment and abbreviation words (each ecosystem's product_name_words, knowledge/ecosystems.json)
+  const NW = require('../platform/ecosystems.js').nameWords().map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
+  const pkey = p => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(NW.length ? new RegExp('\\b(' + NW.join('|') + ')\\b', 'g') : /$^/g, ' ').replace(/\s+/g, ' ').trim();
   const prods = [...new Map(seq.filter(s => s.x && s.x.product).map(s => [pkey(s.x.product), s.x.product])).values()];
   if (prods.length > 1) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)?.product) !== pkey(s.x.product)));
     (related ? I : W).push('the tasks span ' + prods.length + ' products (' + prods.join(', ') + ')' + (related ? ', joined by task relations' : ' with no relation between them: one guide only if they form one learning journey; otherwise propose separate guides ("separate", INTENT.md 5)')); }
@@ -211,7 +214,7 @@ function validate(dir) {
 }
 function view(v) {
   const { q, at, cust, req, pre, seq } = v, o = [];
-  o.push('Guide plan: outputs/guides/' + at.owner + '/' + at.slug, 'Request: "' + q.request + '"');
+  o.push('Guide plan: ' + PATHS.relPath(PATHS.outputs('guides', at.owner, at.slug)), 'Request: "' + q.request + '"');
   if (q.objective) o.push('Objective: ' + q.objective);
   o.push('Kind: ' + (cust ? 'customer guide for ' + cust.name : 'generic guide (one shared sample business context)'));
   if (q.business_area) o.push('Business area: ' + q.business_area);
@@ -268,13 +271,13 @@ function check(dir) {
 function contextPack(dir) {
   const v = validate(dir);
   if (!report(v)) die('the plan is not valid (factory.js guide compose check ' + PATHS.store(dir) + ')');
-  if (!v.approved || !fs.existsSync(path.join(dir, '_internal', 'compose', 'pins.json'))) die('approve and pack the plan first (factory.js guide compose pack ' + PATHS.store(dir) + ')');
+  if (!v.approved || !fs.existsSync(PATHS.internal(dir, 'compose', 'pins.json'))) die('approve and pack the plan first (factory.js guide compose pack ' + PATHS.store(dir) + ')');
   console.log('Context pack: ' + PATHS.store(require('./context.js').pack(v, dir, process.argv.includes('--all'))) + '\nNext: write _internal/context/context.json (COMPOSITION.md 7), then factory.js guide compose build ' + PATHS.store(dir) + ' --check.');
 }
 
 // ---- pins and the authoring pack (approved plans only) ----
 function verify(x) {
-  const G = require('../intel/guide.js');
+  const G = require('./guide.js');
   const ctx = G.loadSource(PATHS.resolveStored(x.path), { write: false });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'compose-'));
   try {
@@ -288,7 +291,7 @@ function pack(dir) {
   if (!report(v)) die('the plan is not valid (factory.js guide compose check ' + PATHS.store(dir) + ')');
   if (!v.approved) die('the plan is not approved: present it (guide compose check) and record the user\'s approval first');
   if (v.single) die('one unchanged reference: use ' + v.seq[0].x.path + '/guide.html directly; nothing to generate');
-  const pins = [], old = ((readJSON(path.join(dir, '_internal', 'compose', 'pins.json')) || {}).pins || []);
+  const pins = [], old = ((readJSON(PATHS.internal(dir, 'compose', 'pins.json')) || {}).pins || []);
   for (const s of v.seq) {
     // GLC: an update keeps the pin of a reference unchanged since it was pinned (same revision and evidence); the build
     // validates every task again in any case
@@ -300,7 +303,7 @@ function pack(dir) {
     console.log('sources unchanged, evidence ' + s.x.evidence_fingerprint);
     pins.push({ reference: s.x.path, revision: s.x.revision, evidence_fingerprint: s.x.evidence_fingerprint, recording: s.x.recording, recording_fingerprint: r.recording_fingerprint, steps: s.x.steps, task: s.x.task ? s.x.task.id : null });
   }
-  const C = path.join(dir, '_internal', 'compose');
+  const C = PATHS.internal(dir, 'compose');
   // GLC: unchanged pins leave pins.json as it is (the guide's artifacts, and so its revision, do not change)
   if (JSON.stringify(pins) !== JSON.stringify(old)) fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
   fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
@@ -309,9 +312,9 @@ function pack(dir) {
 }
 function packText(v) {
   const { q, cust, seq } = v, o = ['# Guide authoring pack', '', 'Input for the composed guide (C2) and its contextualization (C3). Plan: `request.json`; pins: `pins.json`. Reference files are read, never changed.', ''];
-  o.push('## Request', '- Words: "' + q.request + '"', '- Objective: ' + (q.objective || '—'), '- Customer: ' + (cust ? cust.name + ' (`customers/' + cust.slug + '/`)' : 'none (generic guide: one shared sample business context)'), '- Instructions: ' + (q.instructions || '—'));
+  o.push('## Request', '- Words: "' + q.request + '"', '- Objective: ' + (q.objective || '—'), '- Customer: ' + (cust ? cust.name + ' (`' + PATHS.relPath(PATHS.customers(cust.slug)) + '/`)' : 'none (generic guide: one shared sample business context)'), '- Instructions: ' + (q.instructions || '—'));
   if (q.context) o.push('- Proposed shared business context: ' + q.context);
-  if (cust) { const cd = PATHS.customers(cust.slug), fl = fs.existsSync(cd) ? fs.readdirSync(cd).filter(f => !f.startsWith('.')) : []; o.push('- Customer research: ' + (fl.length ? fl.map(f => '`customers/' + cust.slug + '/' + f + '`').join(', ') : 'none yet (researched in C3)')); }
+  if (cust) { const cd = PATHS.customers(cust.slug), fl = fs.existsSync(cd) ? fs.readdirSync(cd).filter(f => !f.startsWith('.')) : []; o.push('- Customer research: ' + (fl.length ? fl.map(f => '`' + PATHS.relPath(path.join(cd, f)) + '`').join(', ') : 'none yet (researched in C3)')); }
   const miss = v.req.filter(r => r.coverage === 'missing'), part = v.req.filter(r => r.coverage === 'partial');
   o.push('', '## Coverage', ...v.req.map(r => '- [' + r.coverage + '] ' + r.ask + (r.reference ? ' → `' + r.reference + '`' : '') + (r.note ? ': ' + r.note : '')));
   if (miss.length || part.length) o.push('', 'Report the missing and partial coverage in the guide\'s report; never imply the guide teaches it.');
@@ -319,7 +322,7 @@ function packText(v) {
   if (excl.length) o.push('', 'Prerequisites not included: ' + excl.map(p => p.need + (p.reference ? ' (`' + p.reference + '`)' : '')).join('; '));
   o.push('', '## Tasks in guide order');
   for (const [k, s] of seq.entries()) {
-    const x = s.x, I = path.join(PATHS.resolveStored(x.path), '_internal');
+    const x = s.x, I = PATHS.internal(PATHS.resolveStored(x.path));
     o.push('', '### ' + (k + 1) + '. ' + x.title + ' (`' + x.path + '`)', '- Recording `' + x.recording + '` steps ' + x.steps.join('–') + ' · revision ' + x.revision + ' · evidence ' + x.evidence_fingerprint + (s.why ? ' · why here: ' + s.why : ''));
     o.push('- Goal: ' + x.goal, '- Outcome: ' + x.outcome, '- Learner prerequisites: ' + (x.prerequisites.join('; ') || '—'));
     if (x.achieved.length) o.push('- Achieved: ' + x.achieved.map(plain).join('; '));
@@ -336,7 +339,7 @@ function packText(v) {
   o.push('', '## Across tasks');
   o.push('- Recordings: ' + v.recs.join(', ') + (v.recs.length > 1 ? '. Each was recorded on its own: no captured navigation joins them, so tasks are joined by explanatory transitions only.' : '.'));
   const vals = new Map();
-  for (const s of seq) { const cm = readJSON(path.join(PATHS.resolveStored(s.x.path), '_internal', 'content-map.json'));
+  for (const s of seq) { const cm = readJSON(PATHS.internal(PATHS.resolveStored(s.x.path), 'content-map.json'));
     for (const e of cm?.entities || []) { const key = e.asset || String(e.to || '').trim(); if (!key) continue; if (!vals.has(key)) vals.set(key, new Set()); vals.get(key).add(s.x.id); } }
   const shared = [...vals].filter(([, ids]) => ids.size > 1);
   o.push('- Sample values or asset identities already shared by several tasks: ' + (shared.length ? shared.map(([k, ids]) => '"' + k + '" (' + [...ids].join(', ') + ')').join('; ') : 'none'));

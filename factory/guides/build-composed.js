@@ -1,34 +1,34 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * INFA Demo Factory — Guide composition, C2: composed guide build (deterministic part).
- * The interactive-guide path, independent of the customer demo workflow (docs/GUIDE-COMPOSITION-PLAN.md).
+ * Product Experience Builder — Guide composition, C2: composed guide build (deterministic part).
+ * The interactive-guide path, independent of the customer demo workflow (docs/history/GUIDE-COMPOSITION-PLAN.md).
  *
- *   node factory/guides/build-composed.js <outputs/guides/<owner>/<guide>> [--check]
+ *   node factory/guides/build-composed.js <guide output folder> [--check]
  *
  * Needs an approved plan (request.json) with its pins (pins.json, guide compose pack) and the AI's composition text
- * (_internal/compose/composition.json, factory/guides/COMPOSITION.md 6). Each pinned Guide Reference is validated by the
+ * (_internal/compose/composition.json, factory/standards/guides/COMPOSITION.md 6). Each pinned Guide Reference is validated by the
  * same code as its own build (build-guide.js prepare, read-only: pinned evidence, story, learner layer). Its chapters,
  * learner steps, recorded interactions, learning content and sample values are reused unchanged. Each reference's own
  * opening and completion are replaced by the guide's introduction, a transition card before every later task and one
- * completion summary. Guide, task and chapter titles follow factory/intel/WRITING.md (Title Case); the composition may
+ * completion summary. Guide, task and chapter titles follow factory/standards/shared/WRITING.md (Title Case); the composition may
  * restate a task or chapter title only with the reference's own words (casing, concision, no repeated product name). Writes <guide>/guide.html (standalone, offline) and _internal/compose/build.json. With --check:
  * validation only, nothing written. Guide References and recordings are never written.
  */
 const fs = require('fs'), path = require('path');
-const PATHS = require('../paths.js'), L = require('../library.js'), COMPOSE = require('./compose.js'), WR = require('../intel/writing.js');
-const { prepare } = require('../build-guide.js'), M = require('../metrics.js'), CX = require('./context.js');
-const PACK = require('../capture/pack.js'), REACH = require('../capture/reach.js'), B = require('../build-demo.js'), { assembleDemo } = require('../player/assemble.js');
+const PATHS = require('../platform/paths.js'), L = require('../library/library.js'), COMPOSE = require('./compose.js'), WR = require('../content/writing.js');
+const { prepare } = require('./build-guide.js'), M = require('../platform/metrics.js'), CX = require('./context.js');
+const PACK = require('../platform/pack.js'), REACH = require('../capture/reach.js'), B = { ...require('../runtime/player/core.js'), ...require('../runtime/inputs.js') }, { assembleDemo } = require('../runtime/player/assemble.js');
 
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
-const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const { readJSON } = require('../platform/util.js');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const plain = s => String(s || '').replace(/\*\*/g, '');
 
 // ---- composition.json: the AI's connecting text (introduction, transitions, completion); everything else is reused ----
 function checkComposition(c, seq) {
   const E = [];
-  if (!c) return ['no readable _internal/compose/composition.json (write it: factory/guides/COMPOSITION.md 6)'];
+  if (!c) return ['no readable _internal/compose/composition.json (write it: factory/standards/guides/COMPOSITION.md 6)'];
   if (c.schema_name !== 'guide-composition' || c.schema_version !== '2') E.push('schema_name must be "guide-composition", schema_version "2" (COMPOSITION.md 6)');
   const t = String(c.title || '').trim();
   if (c.product != null && (typeof c.product !== 'string' || c.product.length > 60)) E.push('product: optional, the product name as the guide shows it (at most 60 characters)');
@@ -54,9 +54,9 @@ function checkComposition(c, seq) {
 
 (async () => {
   const a = process.argv.slice(2), check = a.includes('--check'), fast = a.includes('--fast'), arg = a.find(x => !x.startsWith('--'));
-  if (!arg) die('usage: build-composed.js <outputs/guides/<owner>/<guide>> [--check [--fast]]');
+  if (!arg) die('usage: build-composed.js <guide output folder: ' + PATHS.outputHint('guides') + '> [--check [--fast]]');
   if (fast && !check) die('--fast is a check (--check --fast): a build always runs the full validation');
-  const dir = path.resolve(arg), C = path.join(dir, '_internal', 'compose');
+  const dir = path.resolve(arg), C = PATHS.internal(dir, 'compose');
 
   // 1. approved plan, its pins, and references unchanged since pinning
   const v = COMPOSE.validate(dir);
@@ -82,7 +82,7 @@ function checkComposition(c, seq) {
   const cxW = [];
   // F1: recordings whose business worlds are one general world (same product and organization; world.js --check keeps
   // their shared values identical) need no context to be coherent
-  const oneWorld = (() => { const W = v.recs.map(r => require('../intel/world.js').load(r)); return W.every(w => w) && new Set(W.map(w => w.product + '|' + w.organization)).size === 1; })();
+  const oneWorld = (() => { const W = v.recs.map(r => require('../content/world.js').load(r)); return W.every(w => w) && new Set(W.map(w => w.product + '|' + w.organization)).size === 1; })();
   if (!ctxJ && v.recs.length > 1 && !oneWorld) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
   if (ctxJ) { const r = CX.check(ctxJ, refs, v); if (r.E.length) die('context.json:\n- ' + r.E.join('\n- ') + (r.W.length ? '\nWarnings:\n- ' + r.W.join('\n- ') : '')); cxW.push(...r.W); }
   // C3 fast context tier: everything that needs no screens (schema, identities, business content, typed lengths,
@@ -113,11 +113,11 @@ function checkComposition(c, seq) {
   // 2. every reference validated as in its own build (read-only)
   // F1: tasks without a trusted stamp are validated first in parallel child processes (each writes its stamp; the pass
   // below reuses them and reports any error itself, so a failed child changes nothing but time)
-  { const BG = require('../build-guide.js'), cold = pins.pins.filter(p => !BG.stamped(PATHS.resolveStored(p.reference), derived.get(p.reference) || null));
+  { const BG = require('./build-guide.js'), cold = pins.pins.filter(p => !BG.stamped(PATHS.resolveStored(p.reference), derived.get(p.reference) || null));
     if (cold.length > 1) {
       const N = Math.min(cold.length, +process.env.FACTORY_TASK_JOBS || 4), tw = Date.now(); let k = 0;
       console.log('Validating ' + cold.length + ' tasks in parallel (' + N + ' at a time) …');
-      const one = p => new Promise(res => { const c = require('child_process').spawn(process.execPath, [path.join(__dirname, '..', 'build-guide.js'), '--guide', PATHS.resolveStored(p.reference), '--check', ...(derived.has(p.reference) ? ['--context', dir] : [])], { stdio: 'ignore', env: { ...process.env, FACTORY_RENDER_JOBS: process.env.FACTORY_RENDER_JOBS || '3' } }); c.on('exit', res); c.on('error', res); });
+      const one = p => new Promise(res => { const c = require('child_process').spawn(process.execPath, [path.join(__dirname, 'build-guide.js'), '--guide', PATHS.resolveStored(p.reference), '--check', ...(derived.has(p.reference) ? ['--context', dir] : [])], { stdio: 'ignore', env: { ...process.env, FACTORY_RENDER_JOBS: process.env.FACTORY_RENDER_JOBS || '3' } }); c.on('exit', res); c.on('error', res); });
       await Promise.all(Array.from({ length: N }, async () => { while (k < cold.length) await one(cold[k++]); }));
       M.phase('parallel task validation', Date.now() - tw);
     } }
@@ -166,7 +166,7 @@ function checkComposition(c, seq) {
   // C2.3: the guide teaches capabilities, not the scenarios: no sample values in its own text, and a guide title that
   // names the collective learning objective rather than stringing task titles together
   // F1: native product labels (an option such as the asset type "Data Set"; product concepts) are not sample content
-  const nativeOf = s => { const w = require('../intel/world.js').load(s.recording); return require('../intel/concepts.js').native(w && w.product); };
+  const nativeOf = s => { const w = require('../content/world.js').load(s.recording); return require('../knowledge/concepts.js').native(w && w.product); };
   const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || ''), samples = segs.flatMap(s => { const nat = nativeOf(s);
     // a kept option or setting (a security level, a role, a type) is configuration, not sample content
     return ((s.guide && s.guide.content_choices) || []).filter(c => !(kept(c) && /^(option|setting)$/.test(c.kind || '') && c.field && !/name|description|parent|asset|term|domain|system/i.test(c.field))).flatMap(c => [String(c.recorded || ''), kept(c) ? String(c.recorded) : String(c.chosen)]).filter(v => !nat.has(v.toLowerCase().replace(/\s+/g, ' ').trim())); });
@@ -230,7 +230,7 @@ function checkComposition(c, seq) {
   const tw = Date.now();
   const packed = PACK.pack(captures);
   const extraJs = '// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
-    '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'player', 'guide-runtime.js'), 'utf8');
+    '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8');
   const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };
   const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
     themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
@@ -243,13 +243,15 @@ function checkComposition(c, seq) {
     tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens, task_edits: pins.pins.filter(p => OUT.edits(dir, p.reference)).map(p => p.reference) }, null, 2) + '\n');
   // GLC: the artifacts that produced this validated build become a revision (deduplicated; rollback restores them)
   const rv = OUT.record(dir, { reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', references: pins.pins.map(p => p.reference + '@' + p.revision), learner_steps: nLearn, screens: built.screens });
-  console.log('Revision ' + rv.id + (rv.recorded ? ' recorded' : ' (artifacts unchanged)') + ': ' + PATHS.store(path.join(dir, '_internal', 'history', rv.id)));
+  try { require('../library/manifest.js').write(dir); } catch (e) { console.warn('manifest.json not written: ' + e.message); }   // Phase 2A-4: item manifest
+  console.log('Revision ' + rv.id + (rv.recorded ? ' recorded' : ' (artifacts unchanged)') + ': ' + PATHS.store(PATHS.internal(dir, 'history', rv.id)));
   // F1: a validated customer guide adds its new translations to the customer world (never changes existing ones);
   // GLC C: global values only (task_values belong to this guide's tasks)
   if (ctxJ && ctxJ.customer) {
-    const WD = require('../intel/world.js'), r = WD.recordCustomer(ctxJ.customer, CX.worldValues(ctxJ), v.at.slug);
+    const WD = require('../content/world.js'), IDS = require('../content/identity.js').ofReferences(pins.pins.map(p => p.reference));   // 2A-5: keyed by business identity
+    const r = WD.recordCustomer(ctxJ.customer, CX.worldValues(ctxJ).map(p => ({ ...p, identities: IDS.get(p.value) || [] })), v.at.slug);
     cxRes.customerWorld = r;
-    console.log('Customer world customers/' + ctxJ.customer + '/world.json: ' + r.added + ' new translation(s)' + (r.overrides.length ? '; ' + r.overrides.length + ' value(s) differ in this guide (kept here, shared world unchanged): ' + r.overrides.slice(0, 5).map(o => '"' + o.value.slice(0, 40) + '" → "' + o.guide.slice(0, 40) + '" (shared "' + o.shared.slice(0, 40) + '")').join('; ') : ''));
+    console.log('Customer world ' + PATHS.relPath(PATHS.customers(ctxJ.customer, 'world.json')) + ': ' + r.added + ' new translation(s)' + (r.overrides.length ? '; ' + r.overrides.length + ' value(s) differ in this guide (kept here, shared world unchanged): ' + r.overrides.slice(0, 5).map(o => '"' + o.value.slice(0, 40) + '" → "' + o.guide.slice(0, 40) + '" (shared "' + o.shared.slice(0, 40) + '")').join('; ') : ''));
   }
   if (ctxJ) { fs.writeFileSync(path.join(CX.dirOf(dir), 'report.md'), CX.reportText(ctxJ, v, segs, cxRes)); console.log('Context report: ' + PATHS.store(path.join(CX.dirOf(dir), 'report.md'))); }
   console.log('Guide written: ' + PATHS.store(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB)');

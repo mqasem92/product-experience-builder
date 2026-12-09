@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "reference-story v1 — AI-authored story of a Reference Demo (validated by factory/intel/generate.js)",
+  "title": "reference-story v1 — AI-authored story of a Reference Demo (validated by factory/demos/generate.js)",
   "type": "object",
   "required": ["schema_name", "schema_version", "evidence_fingerprint", "title", "chapters"],
   "properties": {

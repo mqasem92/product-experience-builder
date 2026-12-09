@@ -3,7 +3,7 @@
 // Run: npm test   (node --test, built in; no browser)
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-const CX = require('../guides/context.js'), L = require('../library.js'), PATHS = require('../paths.js');
+const CX = require('../guides/context.js'), L = require('../library/library.js'), PATHS = require('../platform/paths.js');
 // fixed fixtures (authored JSON of three references, no screens): engine tests never depend on regenerable test assets (F1)
 const FX = 'factory/test/fixtures/guides/', POLICY = FX + 'cdgc-create-policy', SYSTEM = FX + 'cdgc-create-system', DOMAIN = FX + 'cdgc-create-domain';
 const ctx = (assets, extra = {}) => ({ schema_name: 'guide-context', schema_version: '1', customer: null, base: null, scenario: { organization: 'Example', summary: 'A test.' }, assets, limits: [], ...extra });
@@ -74,7 +74,7 @@ test('check: a context value that resembles private data replaced in the referen
 });
 
 test('business content: category phrases, restated names and policies without a requirement are refused; real content passes', () => {
-  const BC = require('../intel/business-content.js');
+  const BC = require('../content/business-content.js');
   assert.ok(BC.lint('Data quality rules for surveyed plot records.', { role: 'description', type: 'policy' }).errors.length >= 2);
   assert.ok(BC.lint('Business concepts for building permits.', { role: 'description', type: 'domain' }).errors.length);
   assert.ok(BC.lint('Plot data standard for plot data.', { role: 'description', type: 'policy', name: 'Plot Data Standard' }).errors.some(e => /restates/.test(e)));
@@ -85,13 +85,13 @@ test('business content: category phrases, restated names and policies without a 
 });
 
 test('business content: a comment with list-like commas is a comment; typed descriptions keep the example limit', () => {
-  const BC = require('../intel/business-content.js');
+  const BC = require('../content/business-content.js');
   assert.strictEqual(BC.role('I like it, thanks for this.'), 'comment');
   assert.strictEqual(BC.budget('description', 'x', true), 160);
 });
 
 test('learner screen cache key: changes only when an entry that applies to the screen changes', () => {
-  const { finalScreenKey: K } = require('../intel/guide.js');
+  const { finalScreenKey: K } = require('../guides/guide.js');
   const m = (ents, els = [], priv = false) => ({ file: priv ? 'private-map.json' : 'content-map.json', private: priv, map: { entities: ents, elements: els } });
   const base = [{ from: 'Alpha', to: 'A1' }, { from: 'Beta', to: 'B1', screens: ['n2'] }];
   const k0 = K([m(base)], 'n1', 'sha');
@@ -112,7 +112,7 @@ test('composed build: --fast is refused without --check (a build always validate
 });
 
 test('learner screen cache key: an unscoped entry counts only where its text can occur (screen or chained map output)', () => {
-  const { finalScreenKey: K, screenOccurs } = require('../intel/guide.js'), C = (use, n, html) => screenOccurs(use, n, () => html);
+  const { finalScreenKey: K, screenOccurs } = require('../guides/guide.js'), C = (use, n, html) => screenOccurs(use, n, () => html);
   const m = ents => ({ file: 'context', private: false, map: { entities: ents } });
   const use = to => [m([{ from: 'Snowflake warehouse', to }])];
   const html = '<p>Other text only</p>';

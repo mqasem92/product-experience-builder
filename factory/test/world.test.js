@@ -1,7 +1,7 @@
 'use strict';
-// Business worlds (factory/intel/world.js): effective map, customer world, technical-name shape; product concepts
+// Business worlds (factory/content/world.js): effective map, customer world, technical-name shape; product concepts
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const WD = require('../intel/world.js'), PATHS = require('../paths.js'), T = require('../customer/text.js');
+const WD = require('../content/world.js'), PATHS = require('../platform/paths.js'), T = require('../content/text.js');
 
 test('world: the reference overrides the world for the same string; the world fills the rest; keep lists merge', () => {
   const world = { entities: [{ from: 'HR Domain', to: 'People Domain', asset: 'domain:people' }, { from: 'Claims', to: 'Bookings', asset: 'domain:bookings' }], elements: [{ node_key: 'n1', id: 4, to: 'x' }], keep: [{ text: 'Actions', class: 'native' }] };
@@ -18,10 +18,11 @@ test('customer world: new translations are added, existing ones never change (re
     let r = WD.recordCustomer(slug, [{ value: 'People Domain', to: 'Crew Domain', asset: 'domain:people' }], 'g1');
     assert.strictEqual(r.added, 1);
     r = WD.recordCustomer(slug, [{ value: 'People Domain', to: 'Cabin Crew', asset: 'domain:people' }, { value: 'Bookings', to: 'Reservations' }], 'g2');
-    assert.strictEqual(r.added, 1); assert.deepStrictEqual(r.overrides, [{ value: 'People Domain', shared: 'Crew Domain', guide: 'Cabin Crew' }]);
-    assert.strictEqual(WD.customer(slug).values['People Domain'].to, 'Crew Domain');
+    assert.strictEqual(r.added, 1); assert.deepStrictEqual(r.overrides, [{ value: 'People Domain', shared: 'Crew Domain', guide: 'Cabin Crew', identity: null }]);
+    const cw = WD.customer(slug);   // v2 (Phase 2A-5): pairs without identities are kept with identity null, explicitly
+    assert.strictEqual(cw.schema_version, '2'); assert.strictEqual(cw.entries.find(e => e.value === 'People Domain').to, 'Crew Domain');
     assert.strictEqual(WD.recordCustomer('general', [{ value: 'a', to: 'b' }], 'g').added, 0);
-  } finally { fs.rmSync(path.dirname(f), { recursive: true, force: true }); }
+  } finally { fs.rmSync(PATHS.LAYOUT === 2 ? path.dirname(PATHS.customers(slug)) : PATHS.customers(slug), { recursive: true, force: true }); }   // the whole context folder (layout 2: experiences/<slug>/profile/)
 });
 
 test('world: technical names keep their naming convention', () => {

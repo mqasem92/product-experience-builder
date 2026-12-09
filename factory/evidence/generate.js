@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+'use strict';
+const PATHS = require('../platform/paths.js');
+
+/**
+ * Product Experience Builder — Reference generator (M05.1, deterministic)
+ *
+ * Validates an AI-authored story (story.json) and reference knowledge (knowledge.json) against the
+ * extracted evidence, then writes a generated Reference Demo folder that the existing player, themes
+ * and Studio use unchanged: _internal/flow.json + chapters.json (+ the original captures, copied), and
+ * the reusable intelligence under _internal/intelligence/. Shared by both paths (evidence layer): the caller builds
+ * the deliverable (a Reference Demo: factory.js reference --generate; a Guide Reference: guides/build-guide.js).
+ *
+ * Usage:
+ *   node factory/evidence/generate.js --input <reference-dir> --intel <dir with evidence.json, story.json, knowledge.json>
+ *                                  --output <generated-reference-dir>
+ *
+ * Guarantees (violations stop generation): every recorded screen visit appears in order; explanation
+ * targets exist on their screen; navigation targets only on the last step of a visit, only with recorded
+ * evidence for that transition; no invented screens or transitions; original captures untouched.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const C = require('./lookup.js');
+
+const args = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === '--no-build') { /* accepted for compatibility: generation never builds */ } else if (a === '--guide') args.guide = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
+}
+const die = m => { console.error('ERROR:', m); process.exit(1); };
+if (!args.input || !args.intel || !args.output) die('usage: generate.js --input <reference-dir> --intel <dir> --output <dir>');
+const src = path.resolve(args.input), intel = path.resolve(args.intel), out = path.resolve(args.output);
+if (out === src || out.startsWith(PATHS.internal(src))) die('output must be a separate folder (originals stay unchanged)');
+const readJSON = (f, what) => { try { return require('../platform/util.js').loadJSON(f, what); } catch (e) { die(e.message); } };
+const sha = require('../platform/util.js').sha256;
+
+const flow0 = readJSON(PATHS.internal(src, 'flow.json'));
+const evidence = readJSON(path.join(intel, 'evidence.json'));
+const story = readJSON(path.join(intel, 'story.json'));
+const knowledge = readJSON(path.join(intel, 'knowledge.json'));
+
+const bare = C.bare;
+for (const c of story.chapters || []) for (const st of c.steps || []) { st.explain = bare(st.explain); st.navigate = bare(st.navigate); }
+for (const sc of knowledge.screens || []) for (const kc of sc.key_content || []) kc.id = bare(kc.id);
+for (const p of knowledge.personalization_opportunities || []) for (const w of p.where || []) w.id = bare(w.id);
+
+const errors = [], warnings = [];
+const err = m => errors.push(m), warn = m => warnings.push(m);
+if (evidence.source_flow_id !== flow0.id) die('evidence was extracted from another reference (' + evidence.source_flow_id + ')');
+if (story.schema_name !== 'reference-story') err('story.json: schema_name must be reference-story');
+if (knowledge.schema_name !== 'reference-knowledge') err('knowledge.json: schema_name must be reference-knowledge');
+for (const [n, d] of [['story', story], ['knowledge', knowledge]]) if (d.evidence_fingerprint !== evidence.evidence_fingerprint) err(n + '.json was written for other evidence (' + d.evidence_fingerprint + '); re-author it from the current evidence');
+
+const visits = evidence.recorded_sequence;
+const screens = new Map(evidence.screens.map(s => [s.node_key, s]));
+const itemsOf = node => screens.get(node).items;
+const itemOf = (node, id) => C.itemOn(screens.get(node), id);
+const trans = new Map(evidence.transitions.map(t => [t.from_run, t]));
+// settled state (GUIDING.md 1.3): a visit without a recorded interaction may carry the previous visit's recorded control
+// when that control is on its screen (a typed value has no click, so the recording attached the click to the screen before)
+const REC = c => c.evidence.some(e => /^recorded-/.test(e));
+const carriedOf = v => { const t = trans.get(v), tp = trans.get(v - 1); if (!t || !tp || t.candidates.some(REC)) return null;
+  const c = tp.candidates.find(REC), id = c && C.twinOn(screens.get(visits[v - 1].node_key), c.id, screens.get(visits[v].node_key));   // ids differ per capture
+  return id ? { ...c, id, evidence: ['carried-recorded-click'] } : null; };
+const candidatesOf = v => { const t = trans.get(v), cc = carriedOf(v); return t ? (cc ? [...t.candidates, cc] : t.candidates) : []; };
+
+// ---- validate the story against the evidence ----
+const steps = [];
+(story.chapters || []).forEach((c, ci) => {
+  if (!c.title) err('chapter ' + (ci + 1) + ' has no title');
+  (c.steps || []).forEach(s => steps.push({ ...s, chapter: ci }));
+  if (!(c.steps || []).length) err('chapter "' + c.title + '" has no steps');
+});
+if (!steps.length) die('story has no steps');
+const ids = new Set();
+let prev = -1;
+steps.forEach((s, k) => {
+  const where = 'step ' + (k + 1) + ' (' + s.id + ')';
+  if (!s.id || ids.has(s.id)) err(where + ': id missing or duplicated'); ids.add(s.id);
+  if (!Number.isInteger(s.visit) || s.visit < 0 || s.visit >= visits.length) { err(where + ': visit ' + s.visit + ' is not a recorded visit'); return; }
+  if (s.visit < prev) err(where + ': goes back to visit ' + s.visit + ' (recorded order must be kept)');
+  if (s.visit > prev + 1) err(where + ': skips visit ' + (prev + 1) + ' (every recorded screen visit must appear)');
+  prev = Math.max(prev, s.visit);
+  const node = visits[s.visit].node_key;
+  if (!['MODAL', 'TOOLTIP', 'INVISIBLE'].includes(s.type)) err(where + ': type must be MODAL, TOOLTIP or INVISIBLE');
+  if (!s.title) err(where + ': title missing'); else if (s.title.length > 70) warn(where + ': title longer than 70 characters');
+  const words = C.wordCount(s.narration);
+  if (s.type !== 'INVISIBLE' && !words) err(where + ': narration missing');
+  for (const n of C.narrationNotes({ type: s.type, title: s.title, paras: s.narration }, { guide: args.guide })) warn(where + ': ' + n);   // NARRATION.md guidelines
+  if (C.EMAIL.test((s.narration || []).join(' ') + s.title)) err(where + ': contains an e-mail address');
+  if (s.type === 'TOOLTIP' && !s.explain) err(where + ': TOOLTIP needs an explanation target');
+  if (s.type === 'MODAL' && s.explain) warn(where + ': MODAL ignores its explanation target');
+  if (s.explain && s.type !== 'MODAL' && !itemOf(node, s.explain)) err(where + ': explanation target #' + s.explain + ' is not on screen ' + node);
+  if (s.type === 'INVISIBLE' && !s.navigate) err(where + ': INVISIBLE needs a navigation target');
+});
+if (prev !== visits.length - 1) err('story ends at visit ' + prev + '; the recording continues to visit ' + (visits.length - 1));
+// navigation targets: last step of a visit, with evidence for that transition
+steps.forEach((s, k) => {
+  if (!s.navigate) return;
+  const where = 'step ' + (k + 1) + ' (' + s.id + ')';
+  const lastOfVisit = !steps[k + 1] || steps[k + 1].visit !== s.visit;
+  if (!lastOfVisit) { err(where + ': navigation target on a step that is not the last of its screen visit would skip explanations'); return; }
+  const t = trans.get(s.visit);
+  if (!t) { err(where + ': no next screen visit to navigate to'); return; }
+  if (!candidatesOf(s.visit).some(c => c.id === String(s.navigate))) err(where + ': #' + s.navigate + ' is not a navigation candidate for visit ' + s.visit + ' → ' + (s.visit + 1));
+});
+for (const t of evidence.transitions) {
+  const last = steps.filter(s => s.visit === t.from_run).pop();
+  const best = t.candidates[0];
+  if (last && !last.navigate && best?.confidence === 'high') warn('visit ' + t.from_run + ' → ' + t.to_run + ': high-confidence target #' + best.id + ' "' + best.label + '" not used (presenter gets no click cue)');
+}
+if (steps[0]?.type !== 'MODAL') warn('first step is not a MODAL introduction');
+if (steps[steps.length - 1]?.type !== 'MODAL') warn('last step is not a MODAL summary');
+// knowledge references
+for (const c of knowledge.capabilities || []) for (const sid of c.steps || []) if (!ids.has(sid)) warn('knowledge capability "' + c.name + '" refers to unknown step ' + sid);
+for (const sc of knowledge.screens || []) {
+  if (!screens.has(sc.node_key)) { err('knowledge screen ' + sc.node_key + ' is not a captured screen'); continue; }
+  for (const kc of sc.key_content || []) if (!itemOf(sc.node_key, kc.id)) warn('knowledge key content #' + kc.id + ' not on screen ' + sc.node_key);
+}
+for (const p of knowledge.personalization_opportunities || []) for (const w of p.where || []) if (!screens.has(w.node_key) || !itemOf(w.node_key, w.id)) warn('personalization "' + p.label + '": #' + w.id + ' not on screen ' + w.node_key);
+
+if (errors.length) { console.error('Story rejected (' + errors.length + ' problem' + (errors.length > 1 ? 's' : '') + '):\n  - ' + errors.join('\n  - ')); if (warnings.length) console.error('Warnings:\n  - ' + warnings.join('\n  - ')); process.exit(1); }
+
+// ---- beacon placement: on the target's edge, where it covers the least text ----
+const PREF = C.BEACON_PREF;
+const beaconPosition = (node, item) => C.beaconPosition(screens.get(node), item);
+
+// ---- generated flow (stable ids derived from the story's step ids) ----
+const caps = readJSON(PATHS.internal(src, 'captures-manifest.json'));
+const capId = new Map(caps.captures.map(c => [c.node_key, c.id]));
+const storyHash = sha(JSON.stringify(story)).slice(0, 16);
+const gid = (p, s) => p + '-' + sha(flow0.id + ':' + s).slice(0, 20);
+const sel = (node, item) => C.selectorFor(screens.get(node), item);
+const tiptap = paras => JSON.stringify(C.tiptapDoc(paras));
+const positions = {};
+const flow = {
+  schema_version: flow0.schema_version, schema_name: flow0.schema_name,
+  id: flow0.id + '-ref', title: story.title || flow0.title,
+  source_fingerprint: sha(evidence.evidence_fingerprint + storyHash).slice(0, 32),
+  settings: flow0.settings,
+  generated: { by: 'factory/intel/generate.js', from_reference: evidence.reference, source_flow_id: flow0.id, evidence_fingerprint: evidence.evidence_fingerprint, story_fingerprint: storyHash, mode: evidence.mode },
+  steps: steps.map((s, k) => {
+    const node = visits[s.visit].node_key;
+    const ex = s.explain && s.type !== 'MODAL' ? itemOf(node, s.explain) : null;
+    const nav = s.navigate ? itemOf(node, s.navigate) : null;
+    const beacons = [];
+    if (nav) {
+      const pos = s.beacon_position && PREF.includes(s.beacon_position) ? s.beacon_position : beaconPosition(node, nav);
+      positions[pos] = (positions[pos] || 0) + 1;
+      beacons.push({ id: gid('gb', s.id), selector: sel(node, nav), actions: [{ type: 'next' }], show_highlight: false, hide_beacon: false, ...(pos !== 'center' ? { beacon_position: pos } : {}) });
+    }
+    return {
+      id: gid('gs', s.id), order: k, capture_id: capId.get(node) || 'cap-' + node, node_key: node,
+      title: s.title, appearance: s.type, narration: [{ language: 'en', content: tiptap(s.narration) }],
+      selector: ex ? sel(node, ex) : null, beacons, settings: { backdrop: !!s.spotlight && !!ex }, patches: [],
+    };
+  }),
+};
+const chapterStarts = []; let n = 0;
+(story.chapters || []).forEach(c => { chapterStarts.push({ title: c.title, from_step: n + 1 }); n += c.steps.length; });
+
+// ---- reusable reference knowledge: AI semantics + deterministic facts ----
+const used = (from_run, s) => s && s.navigate ? String(s.navigate) : null;
+const transitions = evidence.transitions.map(t => {
+  const last = steps.filter(s => s.visit === t.from_run).pop();
+  const chosen = used(t.from_run, last);
+  const c = candidatesOf(t.from_run).find(x => x.id === chosen);
+  return { from: t.from, to: t.to, from_visit: t.from_run, to_visit: t.to_run, in_page: t.same_url, navigation_target: c ? { id: c.id, label: c.label, kind: c.kind, confidence: c.confidence, evidence: c.evidence } : null, fallback: c ? null : 'next', candidates: t.candidates.length };
+});
+const refKnowledge = {
+  ...knowledge, schema_name: 'reference-knowledge', schema_version: '1',
+  reference: evidence.reference, generated_flow_id: flow.id, source_flow_id: flow0.id, source_fingerprint: flow0.source_fingerprint || null,
+  evidence_fingerprint: evidence.evidence_fingerprint, story_fingerprint: storyHash, mode: evidence.mode,
+  recorded_sequence: visits.map(v => ({ visit: v.run, node_key: v.node_key, screen: screens.get(v.node_key).name, steps: steps.filter(s => s.visit === v.run).map(s => s.id) })),
+  transitions,
+  chapters: (story.chapters || []).map(c => ({ id: c.id, title: c.title, steps: c.steps.map(s => s.id) })),
+};
+
+// ---- write the generated reference (originals untouched; captures copied) ----
+const oi = PATHS.internal(out);
+fs.mkdirSync(path.join(oi, 'previews'), { recursive: true });
+fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
+for (const f of fs.readdirSync(PATHS.internal(src, 'previews'))) fs.copyFileSync(PATHS.internal(src, 'previews', f), path.join(oi, 'previews', f));
+// skeleton previews (packed screen store): their parts resolve through the same pointer (factory/platform/store.js)
+if (fs.existsSync(PATHS.internal(src, 'parts.json'))) fs.copyFileSync(PATHS.internal(src, 'parts.json'), path.join(oi, 'parts.json'));
+fs.copyFileSync(PATHS.internal(src, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
+fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
+fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from story.json (factory/evidence/generate.js). from_step is 1-based.', chapters: chapterStarts }, null, 2));
+for (const f of ['evidence.json', 'evidence.md', 'story.json', 'knowledge.json']) if (path.resolve(intel, f) !== path.resolve(oi, 'intelligence', f)) fs.copyFileSync(path.join(intel, f), path.join(oi, 'intelligence', f));
+fs.writeFileSync(path.join(oi, 'intelligence', 'reference-knowledge.json'), JSON.stringify(refKnowledge, null, 1));
+
+// ---- report ----
+const types = steps.reduce((a, s) => ((a[s.type] = (a[s.type] || 0) + 1), a), {});
+const words = steps.map(s => C.wordCount(s.narration));
+const navUsed = transitions.filter(t => t.navigation_target);
+const agree = navUsed.filter(t => t.navigation_target.evidence.some(e => e.startsWith('recorded'))).length;
+const report = [
+  '# Generation report — ' + evidence.reference, '',
+  '- Generated flow: `' + flow.id + '` · ' + flow.steps.length + ' steps · ' + chapterStarts.length + ' chapters · ' + visits.length + ' recorded screen visits covered (' + screens.size + ' screens)',
+  '- Evidence: ' + evidence.mode + ' · fingerprint `' + evidence.evidence_fingerprint + '` · story `' + storyHash + '`',
+  '- Step types: ' + Object.entries(types).map(([k, v]) => k + ' ' + v).join(', '),
+  '- Explanation targets: ' + steps.filter(s => s.explain && s.type !== 'MODAL').length + ' · spotlight on ' + steps.filter(s => s.spotlight).length,
+  '- Navigation beacons: ' + navUsed.length + ' of ' + transitions.length + ' transitions (' + agree + ' match the recorded interaction; others by link/label evidence) · Next fallback on ' + (transitions.length - navUsed.length) + ' · positions ' + Object.entries(positions).map(([k, v]) => k + ' ' + v).join(', '),
+  '- Narration: ' + Math.min(...words) + '–' + Math.max(...words) + ' words per step (median ' + words.slice().sort((a, b) => a - b)[Math.floor(words.length / 2)] + ')',
+  '', '## Transitions', '',
+  ...transitions.map(t => '- visit ' + t.from_visit + ' → ' + t.to_visit + ': ' + (t.navigation_target ? '#' + t.navigation_target.id + ' "' + t.navigation_target.label + '" (' + t.navigation_target.confidence + ': ' + t.navigation_target.evidence.join('+') + ')' : 'Next (' + (t.candidates ? 'candidate not used' : 'no reliable target') + ')')),
+  '', '## Warnings', '', ...(warnings.length ? warnings.map(w => '- ' + w) : ['- none']), '',
+];
+fs.writeFileSync(path.join(oi, 'intelligence', 'generation-report.md'), report.join('\n'));
+console.log(report.slice(2, 8).join('\n'));
+if (warnings.length) console.log('Warnings: ' + warnings.length + ' (see _internal/intelligence/generation-report.md)');
+console.log('Generated reference: ' + path.relative(process.cwd(), out));

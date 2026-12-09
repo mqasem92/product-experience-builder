@@ -1,7 +1,7 @@
 'use strict';
 // common.js twinOn: the same control on another capture of the page (capture ids are renumbered per capture)
 const test = require('node:test'), assert = require('node:assert');
-const { twinOn } = require('../intel/common.js');
+const { twinOn } = require('../evidence/lookup.js');
 
 const it = (id, kind, label, x, y, w, h) => ({ id, kind, label, rect: { x, y, w, h } });
 const before = { items: [it('930', 'button', 'Asset Picker', 361, 293, 800, 42), it('932', 'button', '', 1161, 304, 28, 19), it('933', 'element', 'Asset Picker', 1161, 307, 12, 12)] };

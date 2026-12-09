@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/factory/metrics.js\" hook",
+            "command": "node \"$CLAUDE_PROJECT_DIR/factory/platform/metrics.js\" hook",
             "timeout": 15
           }
         ]

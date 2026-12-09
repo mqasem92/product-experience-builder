@@ -3,7 +3,7 @@
 // discovery (library.js), on temporary folders and fixed fixtures; no browser, no references changed. Run: npm test
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), os = require('os');
-const OUT = require('../guides/outputs.js'), CX = require('../guides/context.js'), COMPOSE = require('../guides/compose.js'), L = require('../library.js');
+const OUT = require('../guides/outputs.js'), CX = require('../guides/context.js'), COMPOSE = require('../guides/compose.js'), L = require('../library/library.js');
 const POLICY = 'factory/test/fixtures/guides/cdgc-create-policy';
 const put = (dir, f, j) => { fs.mkdirSync(path.dirname(path.join(dir, '_internal', f)), { recursive: true }); fs.writeFileSync(path.join(dir, '_internal', f), typeof j === 'string' ? j : JSON.stringify(j)); };
 const tmpOut = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'glc-out-')); put(d, 'compose/request.json', { request: 'r' }); put(d, 'compose/composition.json', { title: 'A' }); return d; };
@@ -139,9 +139,9 @@ test('refinement without any change still stops with "nothing to apply"', () => 
   finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test('archive: the whole output moves to archive/<date>/outputs/guides/…, restore puts it back; refused while pending; nothing overwritten', () => {
-  const ROOT = path.resolve(__dirname, '..', '..'), owner = 'zz-test-' + process.pid, day = '1999-01-01', AR = path.join(ROOT, 'archive', day), existed = fs.existsSync(AR);
-  const mk = slug => { const d = path.join(ROOT, 'outputs', 'guides', owner, slug); put(d, 'compose/request.json', { request: 'r' }); put(d, 'compose/composition.json', { title: slug }); fs.writeFileSync(path.join(d, 'guide.html'), 'x'); return d; };
+test('archive: the whole output moves to archive/<date>/<its workspace path>, restore puts it back; refused while pending; nothing overwritten', () => {
+  const PATHS = require('../platform/paths.js'), ROOT = PATHS.ROOT, owner = 'zz-test-' + process.pid, rel = p => path.relative(ROOT, p).split(path.sep).join('/'), day = '1999-01-01', AR = path.join(ROOT, 'archive', day), existed = fs.existsSync(AR);
+  const mk = slug => { const d = PATHS.outputs('guides', owner, slug); put(d, 'compose/request.json', { request: 'r' }); put(d, 'compose/composition.json', { title: slug }); fs.writeFileSync(path.join(d, 'guide.html'), 'x'); return d; };
   try {
     const d = mk('g');
     built(d); OUT.refinePrepare(d, 'x', [], null);
@@ -149,7 +149,7 @@ test('archive: the whole output moves to archive/<date>/outputs/guides/…, rest
     assert.ok(fs.existsSync(d), 'refused: untouched');
     OUT.refineDiscard(d);
     const a = OUT.archiveOutput(d, day), A = path.join(ROOT, a.to);
-    assert.strictEqual(a.to, 'archive/' + day + '/outputs/guides/' + owner + '/g');
+    assert.strictEqual(a.to, 'archive/' + day + '/' + rel(d));
     assert.ok(!fs.existsSync(d) && fs.existsSync(path.join(A, 'guide.html')) && fs.existsSync(path.join(A, '_internal', 'archived.json')));
     assert.ok(!OUT.outputs().some(o => o.slug === 'g' && o.owner === owner), 'no longer listed');
     const d2 = mk('g'), b = OUT.archiveOutput(d2, day);   // same name again: suffix, nothing overwritten
@@ -158,8 +158,8 @@ test('archive: the whole output moves to archive/<date>/outputs/guides/…, rest
     assert.throws(() => OUT.restoreOutput(A), /exists again/); assert.ok(fs.existsSync(A));
     fs.rmSync(d3, { recursive: true });
     const r = OUT.restoreOutput(A);
-    assert.strictEqual(r.to, 'outputs/guides/' + owner + '/g'); assert.ok(fs.existsSync(path.join(d, 'guide.html')) && !fs.existsSync(A) && !fs.existsSync(path.join(d, '_internal', 'archived.json')));
+    assert.strictEqual(r.to, PATHS.store(d)); assert.ok(fs.existsSync(path.join(d, 'guide.html')) && !fs.existsSync(A) && !fs.existsSync(path.join(d, '_internal', 'archived.json')));
     assert.throws(() => OUT.restoreOutput(d), /not an archived guide output/);
     assert.throws(() => OUT.archiveOutput(fs.mkdtempSync(path.join(os.tmpdir(), 'x-')), day), /not a guide output/);
-  } finally { fs.rmSync(path.join(ROOT, 'outputs', 'guides', owner), { recursive: true, force: true }); fs.rmSync(path.join(AR, 'outputs', 'guides', owner), { recursive: true, force: true }); if (!existed) fs.rmSync(AR, { recursive: true, force: true }); }
+  } finally { const od = path.dirname(PATHS.outputs('guides', owner, 'g')); fs.rmSync(od, { recursive: true, force: true }); if (PATHS.LAYOUT === 2) fs.rmSync(path.join(ROOT, 'experiences', owner), { recursive: true, force: true }); fs.rmSync(path.join(AR, path.relative(ROOT, od)), { recursive: true, force: true }); if (PATHS.LAYOUT === 2) fs.rmSync(path.join(AR, 'experiences', owner), { recursive: true, force: true }); if (!existed) fs.rmSync(AR, { recursive: true, force: true }); }
 });

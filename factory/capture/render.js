@@ -13,22 +13,14 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const NESTING = require('./nesting.js');
-const M = require('../metrics.js');
+const M = require('../platform/metrics.js');
 
-const ROOT = path.resolve(__dirname, '..', '..');
-const DIR = path.join(ROOT, '.cache', 'render');
+const DIR = require('../platform/paths.js').cache('render');
 const RENDER_VERSION = '1';   // page preparation below (load, unnest, settle time)
 const SETTLE_MS = 250;
-const MEMO = require('../memo.js'), sha = MEMO.sha;
+const MEMO = require('../platform/memo.js'), sha = MEMO.sha;
 
-function loadPlaywright() {
-  // the project's pinned devDependency (package.json, npm ci), else an npx cache: ~/.npm/_npx (macOS), %LOCALAPPDATA%\npm-cache\_npx (Windows)
-  const tries = [process.env.PLAYWRIGHT_MODULE, 'playwright'];
-  for (const npx of [path.join(os.homedir(), '.npm', '_npx'), ...(process.env.LOCALAPPDATA ? [path.join(process.env.LOCALAPPDATA, 'npm-cache', '_npx')] : [])])
-    if (fs.existsSync(npx)) for (const d of fs.readdirSync(npx)) tries.push(path.join(npx, d, 'node_modules', 'playwright'));
-  for (const t of tries.filter(Boolean)) { try { return require(t); } catch {} }
-  throw new Error('Playwright is required for offline rendering (npm i -D playwright, or set PLAYWRIGHT_MODULE).');
-}
+const { launch } = require('../platform/browser.js');
 
 const PREP = sha(RENDER_VERSION + SETTLE_MS + NESTING.unnest.toString() + (process.env.CHROME || 'playwright-default'));
 const keyOf = (hh, vp, fn, arg) => sha(PREP + '|' + vp.width + 'x' + vp.height + '|' + sha(fn.toString()) + '|' + JSON.stringify(arg === undefined ? null : arg) + '|' + hh);
@@ -61,8 +53,7 @@ async function render(jobs, opts = {}) {
   });
   M.count('render.cached', out.reduce((s, o) => s + Object.keys(o).length, 0));
   if (!todo.length) return out;
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const browser = await launch();
   // F1: a small pool of pages in parallel (each page its own context; results and the cache are per page, so the order of
   // completion does not matter). FACTORY_RENDER_JOBS overrides the default (half the CPUs, at most 6).
   const JOBS = Math.max(1, Math.min(todo.length, +process.env.FACTORY_RENDER_JOBS || Math.min(6, Math.floor(os.cpus().length / 2) || 1)));
@@ -89,4 +80,4 @@ async function render(jobs, opts = {}) {
   return out;
 }
 
-module.exports = { render, loadPlaywright, CACHE_DIR: DIR };
+module.exports = { render, CACHE_DIR: DIR };

@@ -1,34 +1,37 @@
-# INFA Demo Factory: Git holds the Factory (code, docs, skills, configuration, Knowledge Engine source).
-# The workspace data is private and large; it moves between computers as a verified data bundle (docs/MIGRATION.md).
+# Product Experience Builder: Git holds the installation (engine code, docs, skills, configuration, product knowledge
+# and the Knowledge Engine source). The user content is private and large and is never versioned.
 
-# workspace data (recordings, deliverables, rollbacks, customer research)
+# the workspace (docs/contracts/workspace.md): user content, caches and telemetry; only the inbox folder guides are versioned
+/workspace/**
+!/workspace/
+!/workspace/inbox/
+!/workspace/inbox/README.md
+!/workspace/inbox/demos/
+!/workspace/inbox/demos/README.md
+!/workspace/inbox/guides/
+!/workspace/inbox/guides/README.md
+!/workspace/inbox/knowledge/
+!/workspace/inbox/knowledge/README.md
+# content of an installation from before Phase 2A, kept in the installation folder until `workspace migrate` moves it
 /recordings/
 /references/
 /outputs/
+/customers/
 /archive/
 /review/
-/customers/
+/inbox/
+/knowledge-updates/
 /.cache/
+/.metrics/
+/workspace.json
+/_migration/
+# machine-local: where this installation's workspace is (factory.js init --use)
+/factory.local.json
 
-# restored from the migration data bundle (docs/MIGRATION.md), never versioned
-/claude-memory/
-/migration-manifest.sha256
-/RESTORE-WINDOWS.txt
-
-# waiting items: only the folder guides are versioned
-/inbox/**
-!/inbox/README.md
-!/inbox/demos/
-!/inbox/guides/
-!/inbox/demos/README.md
-!/inbox/guides/README.md
-/knowledge-updates/*
-!/knowledge-updates/README.md
-
-# Knowledge Engine: index and model come with the data bundle or a knowledge package; .venv is rebuilt by uv sync
-/tools/informatica-kb/.venv/
-/tools/informatica-kb/index/
-/tools/informatica-kb/models/
+# installed Knowledge Engine: index and model come with a knowledge package; .venv is rebuilt by uv sync
+/knowledge/bases/*/.venv/
+/knowledge/bases/*/index/
+/knowledge/bases/*/models/
 __pycache__/
 
 # dependencies and local files
@@ -37,6 +40,3 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# run telemetry (factory/metrics.js), local workspace data
-/.metrics/

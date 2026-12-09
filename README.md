@@ -1,40 +1,49 @@
-# INFA Demo Factory — New Generation
+# Product Experience Builder
 
-A local, offline, capture-based demo factory: recorded product journeys become editable Reference Demos and
-personalized customer demos, each delivered as one offline `demo.html`, and interactive product guides
-(Guide References, one offline `guide.html` each). Folders follow the lifecycle `inbox/ → recordings/ → references/ →
-outputs/`, each split into `demos/` and `guides/` (QUICK-START.md).
+Type: reference
+
+An AI-powered product experience and enablement platform. It turns recorded product journeys into editable,
+offline-ready deliverables and keeps them accurate and personal:
+
+- **Presales Demos**: a faithful Reference Demo of each recorded journey, and customer-specific Presales Demos derived
+  from it.
+- **Interactive Product Guides**: task guides that teach a workflow on the recorded screens, generic or personalized for a
+  customer.
+- **Customer-specific product experiences**, **product knowledge** and **intelligent content generation** behind both.
+- Planned: combined Demo-to-Guide experiences, Learning Paths and Knowledge Assessments (see
+  [docs/project/ROADMAP.md](docs/project/ROADMAP.md); not built yet).
+
+Presales Demos and Interactive Guides are equally important capabilities. The platform is product-agnostic by design:
+**Informatica is the first supported ecosystem**, not its boundary. Other enterprise ecosystems are intended future
+additions and are not implemented or validated yet.
+
+Everything runs locally and offline. Each demo is one `demo.html`, each guide one `guide.html`; the **Factory Engine**
+(`node factory/factory.js …`) builds and checks them, and you drive it by talking to an AI assistant (Claude Code skills
+in `.claude/skills/`). Your content lives in a **workspace** (by default the `workspace/` folder of this installation; configurable) that is
+separate from the **installation** (the engine, updated with git).
 
 ## Start here
-| Guide | For |
+
+| Document | For |
 |---|---|
-| **[User Guide & Prompt Playbook](docs/USER-GUIDE.md)** | Every workflow step by step, with ready-to-use prompts, outputs, review points and troubleshooting |
-| **[Solution Architecture & Capabilities Guide](docs/SOLUTION-GUIDE.md)** | What the Factory is, how its parts work together, capabilities, validation, limitations and deferred ideas |
-| [QUICK-START.md](QUICK-START.md) | The two-minute version |
-| [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) | Checkpoint, commands and open decisions on one page |
+| **[QUICK-START.md](QUICK-START.md)** | First experience: where things are and the main journeys as requests to the assistant |
+| **[docs/user/INSTALL.md](docs/user/INSTALL.md)** | Requirements, installation, the workspace folder, verification, migrating an older layout, moving machines |
+| **[docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md)** | The User Guide and Prompt Playbook: every journey with prompts, commands, results and approvals |
+| **[docs/architecture/SOLUTION-GUIDE.md](docs/architecture/SOLUTION-GUIDE.md)** | Solution architecture, capabilities, validation, limitations and deferred ideas |
+| **[docs/README.md](docs/README.md)** | Map of all documentation by audience |
 
-Project rules: `CLAUDE.md`. Milestone history: `docs/ROADMAP.md`.
-The original development handover (README, START-HERE prompt, file manifest, fixtures notes and technical
-reference prototypes) is kept in `archive/2026-12-05/handover/`.
+Project rules for the AI assistant: `CLAUDE.md`. Current checkpoint: `docs/project/CURRENT-STATE.md`. How documents
+are organized and kept current: `docs/project/DOCS.md`.
 
-Design and history documents:
-
-| Document (`docs/`) | Purpose |
-|---|---|
-| PRODUCT-VISION | Product goal, scope and success |
-| PRINCIPLES | Product, engineering and design rules |
-| REQUIREMENTS | Functional capabilities and acceptance criteria |
-| ARCHITECTURE | Architecture and canonical data model |
-| CAPTURE-SPECIFICATION | Verified HAR structures and reconstruction lessons |
-| DEMO-STUDIO | Player, editing and design requirements |
-| AI-INTELLIGENCE | Reference/customer generation and personalization |
-| WORKFLOWS | Folder layout, workflows and commands |
-| DECISIONS | Agreed technical decisions |
-| LESSONS-LEARNED | Regressions, decisions and risks |
-| ROADMAP | Milestones, acceptance gates and current checkpoint |
-
-## Status language
-**Approved direction** = user agreed; **POC observed** = user or earlier browser test observed on a particular fixture; **proposed** = implementation choice open to Claude's assessment; **pending** = not yet proven. Do not conflate those levels. This does not certify all POC features, all products or legal permission to export Navattic captures.
+## Folders
+- `workspace/`: all your content, in three lifecycle stages: `inbox/` (incoming recordings and knowledge packages), `library/`
+  (reusable recordings, references and worlds) and `experiences/<context>/` (generated demos and guides, one folder per
+  customer, use case or learning objective), plus `archive/`.
+- `factory/`: the Factory Engine (code, standards, tests). `knowledge/`: the ecosystem registry, product concepts and the installed
+  Knowledge Engine (`knowledge/bases/`). `docs/`: documentation. `.claude/`: the assistant's skills.
 
 ## Local handling
-Recordings, captures and demos contain captured demonstration content and can contain personal data. Keep the workspace private and inspect recordings for confidential data before loading them anywhere. Do not upload raw HARs to external services. Do not execute untrusted scripts from capture files.
+Recordings, captures and demos contain captured demonstration content and can contain personal data. Keep the workspace
+private and inspect recordings for confidential data before loading them anywhere. Do not upload raw HARs to external
+services. Do not execute untrusted scripts from capture files. Only recordings you are authorized to use belong in the
+workspace.

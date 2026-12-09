@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * INFA Demo Factory — Guide Output Management and Refinement (GLC; docs/GLC-PLAN.md)
+ * Product Experience Builder — Guide Output Management and Refinement (GLC; docs/history/GLC-PLAN.md)
  *
- * A guide output (outputs/guides/<owner>/<guide>/) owns its editable artifacts; Guide References and shared customer
+ * A guide output (experiences/<context>/guides/<guide>/) owns its editable artifacts; Guide References and shared customer
  * worlds are never changed by it:
  *   _internal/compose/request.json      the plan (approved by the user, pinned to reference revisions)
  *   _internal/compose/pins.json         the pinned references (guide compose pack)
@@ -14,24 +14,25 @@
  * Every successful build records the artifacts that produced it as a revision in _internal/history/rNNN/ (deduplicated).
  *
  *   list ["<words>"] [--json]         every guide output, searchable, with its status
+ *   show <dir> [--json]               one guide output: plan, references, context, revisions (--json: with its history)
  *   show <dir>                        one output: plan, references (pinned vs current), context, task edits, revisions
  *   history <dir>                     its revisions
  *   rollback <dir> --to rNNN          restore that revision's artifacts (the caller rebuilds and validates)
  *   refine <dir> --request "…" [--task <n|ref-id>]… [--steps a..b]   prepare a refinement (work copies + brief)
  *   refine <dir> --apply [--check]    validate the work copies (full composed check); --apply promotes after a build
  *   refine <dir> --discard
- *   archive <dir>                     set the whole output aside: archive/<YYYY-MM-DD>/outputs/guides/<owner>/<guide>/ (nothing is
+ *   archive <dir>                     set the whole output aside: archive/<YYYY-MM-DD>/<its workspace path>/ (nothing is
  *                                     deleted or overwritten; refused while a refinement is pending); restore <archived dir> moves it back
  */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const PATHS = require('../paths.js');
+const PATHS = require('../platform/paths.js');
 
-const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const { readJSON } = require('../platform/util.js');
+const sha = require('../platform/util.js').sha256;
 const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/$/, '');
-const refId = p => norm(p).split('/').pop();
+const refId = p => { const s = norm(p).replace(/@.*$/, ''); return (PATHS.isId(s) ? s.slice(s.indexOf(':') + 1) : s).split('/').pop(); };   // id or path → the reference's name
 const subdirs = d => fs.existsSync(d) ? fs.readdirSync(d).filter(n => !n.startsWith('.') && fs.statSync(path.join(d, n)).isDirectory()).sort() : [];
-const I_ = dir => path.join(dir, '_internal');
+const I_ = dir => PATHS.internal(dir);
 const TASK_FILES = ['story.json', 'guide.json'];
 
 // ---- task edits (an output's own story / learner layer for one task) ----
@@ -72,7 +73,9 @@ function artifacts(dir) {
   for (const id of subdirs(tasksDir(dir))) for (const f of ['edit.json', ...TASK_FILES]) if (fs.existsSync(path.join(tasksDir(dir), id, f))) out.push('tasks/' + id + '/' + f);
   return out;
 }
-const artifactsHash = dir => sha(artifacts(dir).map(f => f + ':' + sha(fs.readFileSync(path.join(I_(dir), f)))).join(';')).slice(0, 12);
+// notation-independent: stored logical ids count as their layout 1 paths, so a workspace migration never marks an
+// accepted output as changed (unmigrated files hash exactly as before; Phase 2A-4)
+const artifactsHash = dir => sha(artifacts(dir).map(f => f + ':' + sha(PATHS.canonicalText(fs.readFileSync(path.join(I_(dir), f))))).join(';')).slice(0, 12);
 const histDir = dir => path.join(I_(dir), 'history');
 function history(dir) {
   return subdirs(histDir(dir)).filter(n => /^r\d{3}$/.test(n)).map(n => ({ id: n, ...(readJSON(path.join(histDir(dir), n, 'revision.json')) || {}) }));
@@ -101,14 +104,14 @@ function rollback(dir, to) {
 
 // ---- status ----
 function outputs() {
-  const root = PATHS.outputs('guides'), out = [];
-  for (const owner of subdirs(root)) for (const slug of subdirs(path.join(root, owner))) if (fs.existsSync(path.join(root, owner, slug, '_internal', 'compose', 'request.json'))) out.push(status(path.join(root, owner, slug)));
+  const out = [];
+  for (const { dir } of PATHS.owners('guides')) for (const slug of subdirs(dir)) if (fs.existsSync(PATHS.internal(path.join(dir, slug), 'compose', 'request.json'))) out.push(status(path.join(dir, slug)));
   return out;
 }
 function status(dir) {
-  const L = require('../library.js'), I = I_(dir), q = readJSON(path.join(I, 'compose', 'request.json')) || {}, pins = (readJSON(path.join(I, 'compose', 'pins.json')) || {}).pins || [];
+  const L = require('../library/library.js'), I = I_(dir), q = readJSON(path.join(I, 'compose', 'request.json')) || {}, pins = (readJSON(path.join(I, 'compose', 'pins.json')) || {}).pins || [];
   const comp = readJSON(path.join(I, 'compose', 'composition.json')), ctx = readJSON(path.join(I, 'context', 'context.json')), build = readJSON(path.join(I, 'compose', 'build.json'));
-  const refs = pins.map(p => { const d = PATHS.resolveStored(p.reference), now = fs.existsSync(path.join(d, '_internal', 'source.json')) ? L.guideRevision(d) : null, e = L.entries('guides').find(x => x.path === norm(p.reference));
+  const refs = pins.map(p => { const d = PATHS.resolveStored(p.reference), now = fs.existsSync(PATHS.internal(d, 'source.json')) ? L.guideRevision(d) : null, e = L.entries('guides').find(x => x.path === norm(p.reference));
     return { reference: norm(p.reference), pinned: p.revision, current: now, state: !now ? 'missing' : e && e.superseded_by ? 'superseded by ' + e.superseded_by : now === p.revision ? 'current' : 'changed (re-approval needed)', edited: !!edits(dir, p.reference) }; });
   const h = history(dir), hash = artifactsHash(dir), built = fs.existsSync(path.join(dir, 'guide.html'));
   const st = !built ? 'not built' : !h.length ? (build ? 'built (no revision recorded yet)' : 'built') : h[h.length - 1].artifacts === hash ? 'validated' : 'changed since the last build';
@@ -119,7 +122,7 @@ function status(dir) {
     pending_refinement: fs.existsSync(path.join(I, 'refine', 'base.json')), attention: refs.filter(r => r.state !== 'current').map(r => r.reference + ': ' + r.state) };
 }
 function find(list, words) {
-  const WR = require('../intel/writing.js'), w = WR.stems(words || '');
+  const WR = require('../content/writing.js'), w = WR.stems(words || '');
   if (!w.length) return list;
   return list.map(o => { const have = new Set(WR.stems([o.title, o.slug, o.owner, o.customer, o.request, ...o.references.map(r => r.reference)].join(' ').replace(/[-/_]/g, ' '))); return { o, n: w.filter(t => have.has(t)).length }; })
     .filter(x => x.n).sort((a, b) => b.n - a.n).map(x => x.o);
@@ -161,7 +164,7 @@ function refinePrepare(dir, request, tasks, steps) {
   fs.mkdirSync(W, { recursive: true });
   for (const f of OWN) if (fs.existsSync(path.join(I_(dir), f))) { fs.mkdirSync(path.dirname(path.join(W, f)), { recursive: true }); fs.copyFileSync(path.join(I_(dir), f), path.join(W, f)); }
   for (const p of picks) {   // the task's current story and learner layer: its task edits, else the reference's own
-    const id = refId(p.reference), T = path.join(W, 'tasks', id), e = edits(dir, p.reference), RI = path.join(PATHS.resolveStored(p.reference), '_internal');
+    const id = refId(p.reference), T = path.join(W, 'tasks', id), e = edits(dir, p.reference), RI = PATHS.internal(PATHS.resolveStored(p.reference));
     fs.mkdirSync(T, { recursive: true });
     for (const f of TASK_FILES) { const src = e && e[f.replace('.json', '')] ? path.join(tasksDir(dir), id, f) : path.join(RI, f); fs.copyFileSync(src, path.join(T, f)); }
     fs.writeFileSync(path.join(T, 'edit.json'), JSON.stringify({ reference: norm(p.reference), base_revision: p.revision }, null, 2) + '\n');
@@ -172,7 +175,7 @@ function refinePrepare(dir, request, tasks, steps) {
 }
 function refineBrief(dir, request, picks, steps) {
   const s = status(dir), o = ['# Guide output refinement: ' + s.path, '', '- Request: ' + request, '- Base: ' + (s.revision || 'unrecorded') + ' (artifacts ' + artifactsHash(dir) + ')', '',
-    'Edit only the files in `work/` (factory/intel/GUIDING.md "Refinement"; COMPOSITION.md "Refining a guide output"): `compose/composition.json` (guide, task and chapter titles, introduction, transitions, completion), `context/context.json` (business context and personalization) and, for the tasks in scope, `tasks/<reference>/story.json` (faithful story: step narration, explanations, chapters) and `guide.json` (learner layer: instructions, targets, highlights, cursor, examples, learning insights). Never edit the Guide References or customers/. Task selection and order are a plan change (COMPOSITION.md "Updating a guide"), not a refinement.',
+    'Edit only the files in `work/` (factory/standards/guides/GUIDING.md "Refinement"; COMPOSITION.md "Refining a guide output"): `compose/composition.json` (guide, task and chapter titles, introduction, transitions, completion), `context/context.json` (business context and personalization) and, for the tasks in scope, `tasks/<reference>/story.json` (faithful story: step narration, explanations, chapters) and `guide.json` (learner layer: instructions, targets, highlights, cursor, examples, learning insights). Never edit the Guide References or customers/. Task selection and order are a plan change (COMPOSITION.md "Updating a guide"), not a refinement.',
     'Iterate `factory.js guide output refine ' + s.path + ' --apply --check` (full composed validation, files restored afterwards), then `--apply` (validated build; the previous revision stays in history).', ''];
   o.push('## Tasks', ...s.references.map((r, k) => '- ' + (k + 1) + '. `' + r.reference + '`' + (picks.some(p => norm(p.reference) === r.reference) ? ' · in scope (work/tasks/' + refId(r.reference) + ')' : '') + (r.edited ? ' · has task edits' : '')), '');
   for (const p of picks) {
@@ -199,7 +202,7 @@ function refineApply(dir, check) {
   walk(W, '');
   const changed = files.filter(f => !fs.existsSync(path.join(I_(dir), f)) || fs.readFileSync(path.join(W, f), 'utf8') !== fs.readFileSync(path.join(I_(dir), f), 'utf8'));
   // a task whose story and guide equal the reference's own needs no task edit
-  const same = f => { const m = f.match(/^tasks\/([^/]+)\/(story|guide)\.json$/); if (!m) return false; const ref = readJSON(path.join(W, 'tasks', m[1], 'edit.json')); return ref && fs.readFileSync(path.join(W, f), 'utf8') === fs.readFileSync(path.join(PATHS.resolveStored(ref.reference), '_internal', m[2] + '.json'), 'utf8'); };
+  const same = f => { const m = f.match(/^tasks\/([^/]+)\/(story|guide)\.json$/); if (!m) return false; const ref = readJSON(path.join(W, 'tasks', m[1], 'edit.json')); return ref && fs.readFileSync(path.join(W, f), 'utf8') === fs.readFileSync(PATHS.internal(PATHS.resolveStored(ref.reference), m[2] + '.json'), 'utf8'); };
   // a re-base (edit.json of a task that already has task edits, now written for the newer pinned revision) is a real change even when the content is unchanged
   const rebase = f => /^tasks\/[^/]+\/edit\.json$/.test(f) && fs.existsSync(path.join(I_(dir), f)) && (readJSON(path.join(W, f)) || {}).base_revision !== (readJSON(path.join(I_(dir), f)) || {}).base_revision && TASK_FILES.some(t => fs.existsSync(path.join(I_(dir), path.dirname(f), t)));
   const real = changed.filter(f => /edit\.json$/.test(f) ? rebase(f) : !same(f));
@@ -230,10 +233,10 @@ function restoreSwap(dir) {
 // ---- archive and restore of a whole output (the customer world and the references are not touched) ----
 const isoDay = () => new Date().toISOString().slice(0, 10);
 function archiveOutput(dir, day) {
-  const rel = PATHS.store(dir), parts = rel.split('/');
-  if (parts[0] !== 'outputs' || parts[1] !== 'guides' || parts.length !== 4) throw new Error(rel + ' is not a guide output (outputs/guides/<owner>/<guide>)');
+  const rel = PATHS.store(dir), k = PATHS.kindOf(dir), parts = k && k.stage === 'outputs' && k.kind === 'guides' && k.owner && k.id ? ['outputs', 'guides', k.owner, k.id] : [];
+  if (!parts.length) throw new Error(rel + ' is not a guide output');
   if (fs.existsSync(path.join(R_(dir), 'base.json'))) throw new Error('a refinement is pending for ' + rel + ': discard it first (guide output refine ' + rel + ' --discard), then archive');
-  const base = path.join(PATHS.ROOT, 'archive', day || isoDay(), 'outputs', 'guides', parts[2]);
+  const base = path.join(PATHS.ROOT, 'archive', day || isoDay(), path.relative(PATHS.ROOT, path.dirname(dir)));   // mirrors the workspace (layout 1: outputs/guides/<owner>; layout 2: customers/<owner>/guides or general/guides)
   let t = path.join(base, parts[3]), n = 1;
   while (fs.existsSync(t)) t = path.join(base, parts[3] + '-' + ++n);
   fs.writeFileSync(path.join(I_(dir), 'archived.json'), JSON.stringify({ from: rel, at: new Date().toISOString() }, null, 2) + '\n');
@@ -244,7 +247,7 @@ function archiveOutput(dir, day) {
 }
 function restoreOutput(dir) {
   const meta = readJSON(path.join(I_(dir), 'archived.json')), rel = PATHS.store(dir);
-  if (!meta || !/^archive\//.test(rel)) throw new Error(rel + ' is not an archived guide output (archive/<date>/outputs/guides/<owner>/<guide>)');
+  if (!meta || !/^archive\//.test(rel)) throw new Error(rel + ' is not an archived guide output (archive/<date>/…/<guide>)');
   const t = PATHS.resolveStored(meta.from);
   if (fs.existsSync(t)) throw new Error(meta.from + ' exists again: nothing was restored (nothing is overwritten); archive or rename it first');
   fs.rmSync(path.join(I_(dir), 'archived.json'));
@@ -259,10 +262,10 @@ module.exports = { edits, overlay, editProblems, artifacts, artifactsHash, histo
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0], val = k => a[a.indexOf('--' + k) + 1], dirArg = a[1] && !a[1].startsWith('--') ? path.resolve(a[1]) : null;
   const die = m => { console.error('ERROR: ' + m); process.exit(1); };
-  const need = () => { if (!dirArg || !fs.existsSync(path.join(dirArg, '_internal', 'compose', 'request.json'))) die('give a guide output folder (outputs/guides/<owner>/<guide>): factory.js guide outputs'); restoreSwap(dirArg); return dirArg; };
+  const need = () => { if (!dirArg || !fs.existsSync(PATHS.internal(dirArg, 'compose', 'request.json'))) die('give a guide output folder (' + PATHS.outputHint('guides') + '): factory.js guide outputs'); restoreSwap(dirArg); return dirArg; };
   try {
     if (cmd === 'list') { const all = outputs(), words = a.slice(1).filter(x => !x.startsWith('--')).join(' '), l = find(all, words); console.log(a.includes('--json') ? JSON.stringify(l, null, 1) : render(l)); }
-    else if (cmd === 'show') console.log(show(need()));
+    else if (cmd === 'show') { const d = need(); console.log(a.includes('--json') ? JSON.stringify({ ...status(d), history: history(d) }, null, 1) : show(d)); }
     else if (cmd === 'history') { const d = need(), h = history(d); console.log(h.length ? h.map(x => x.id + ' · ' + (x.at || '') + ' · artifacts ' + x.artifacts + (x.reason ? ' · ' + x.reason : '')).join('\n') : 'No revision recorded yet.'); }
     else if (cmd === 'rollback') {   // restore, then rebuild with full validation; a failed build puts the previous files back
       const d = need(), keep = fs.mkdtempSync(path.join(require('os').tmpdir(), 'glc-rollback-')), cur = artifacts(d);
@@ -275,7 +278,7 @@ if (require.main === module) {
       finally { fs.rmSync(keep, { recursive: true, force: true }); }
     }
     else if (cmd === 'archive') { const r = archiveOutput(need()); console.log('Archived ' + r.from + ' → ' + r.to + ' (the whole output, nothing deleted). It no longer appears in guide outputs or library uses.\nRestore: factory.js guide output restore ' + r.to); }
-    else if (cmd === 'restore') { const r = restoreOutput(dirArg && fs.existsSync(dirArg) ? dirArg : die('give the archived output folder (archive/<date>/outputs/guides/<owner>/<guide>)')); console.log('Restored ' + r.from + ' → ' + r.to + '.'); }
+    else if (cmd === 'restore') { const r = restoreOutput(dirArg && fs.existsSync(dirArg) ? dirArg : die('give the archived output folder (archive/<date>/…/<owner>/<guide>)')); console.log('Restored ' + r.from + ' → ' + r.to + '.'); }
     else if (cmd === 'refine') {
       const d = need();
       if (a.includes('--discard')) { refineDiscard(d); console.log('Discarded the pending refinement.'); }

@@ -1,0 +1,278 @@
+# Agreed decisions log
+
+Type: record
+
+Records explicit product and technical decisions made during development. Each entry is `### D-<id>: <title>` with
+**Decision**, **Why**, **Rules out** and **Status** (accepted, or superseded by another id). Ids are unique. A decision
+that constrains future work is also stated in the relevant standard or in CLAUDE.md. Verified facts, schemas and design
+notes that are not decisions are in docs/history/DECISIONS-notes-2026-12-09.md.
+
+---
+
+## Phase 2 — 2026-12-09
+
+### D-P2: Phase 2 approved
+**Decision:** the user approved Phase 2 on 2026-12-09. Scope (docs/project/PHASE2-PLAN.md): 2A consolidation and 2B demo
+capability adoption, with three user checkpoints. Nothing is committed or pushed without the user's approval, and Phase 3
+does not start without it.
+**Why:** the roadmap (D-R1) places Engine Consolidation after the Guide Lifecycle Completion; the user reviewed and
+approved the plan before work began.
+**Rules out:** committing or pushing without approval; starting Phase 3 before the user approves it; work outside the 2A
+and 2B scope of the plan.
+**Status:** accepted.
+
+### D-P3: Product Experience Builder identity and vision (2026-12-09)
+**Decision:** the official name is **Product Experience Builder**: an AI-powered product experience and enablement platform for
+Presales Demos, Interactive Product Guides, customer-specific product experiences, product knowledge and intelligent content
+generation, and (future) combined Demo-to-Guide experiences, Learning Paths and Knowledge Assessments. Presales Demos and
+Interactive Guides are equally important. It is product-agnostic: Informatica is the first supported ecosystem, not the boundary;
+Salesforce, MuleSoft and other enterprise products are intended future ecosystems (not implemented, not validated). "INFA Demo
+Factory" and "Demo Factory" were the proof-of-concept names. The engine keeps its internal name, **Factory Engine**: the `factory/`
+folder, `factory.js`, commands, schemas, the package name `infa-demo-factory` and every persisted identifier are not renamed. Built
+pages carry `<meta name="generator" content="Product Experience Builder">` from their next build. No logo, visual rebranding or template
+redesign.
+**Why:** the user's direction at the Phase 2A closure: the product outgrew the demo-only POC identity, and naming one vendor in the
+identity contradicted the product-agnostic goal.
+**Rules out:** renaming internal modules, commands or identifiers for branding; rewriting historical records (docs/history, earlier
+decisions and lessons) to the new name; presenting Salesforce or MuleSoft support as available; treating either deliverable as secondary.
+**Status:** accepted.
+
+### D-P4: Tenant isolation: a shared host is no evidence (2026-12-09)
+**Decision:** a shared or regional application host is never evidence of one organization (captures record no organization id).
+Business identities, private-data replacements (person placeholders) and template worlds are shared across recordings only within an
+organization scope the user declared (`factory.js recording organization <scope> --recordings a,b --statement "<the user's words>"`,
+stored in `organizations.json` with the statement and date). Without a declared scope every recording world is isolated; none is declared
+today. Existing private maps and customer-world translations are preserved. The tenant host is kept for information only.
+**Why:** two organizations on one regional host would otherwise share names, placeholders and worlds; isolation must follow the user's
+evidence, not an inference.
+**Rules out:** inferring an organization from the captured host; sharing replacements or template worlds across recordings without a
+declared scope. **Supersedes** the earlier rule that identities and private-data replacements were shared between recordings captured
+from the same tenant host (Phase 2A-5; lesson L-59).
+**Status:** accepted. Contract: docs/contracts/identity.md.
+
+### D-P5: Customer-centric layout is the default; the live workspace migrated (2026-12-09)
+**Decision:** layout 2 (`library/{recordings,references,worlds}`, `customers/<customer>/{profile,demos,guides}`, `general/guides`) is
+the default for new workspaces, and the live workspace was migrated to it on 2026-12-09 after a fresh, sha256-verified backup, with
+every stored reference rewritten exactly as journaled and all 50 deliverables byte-identical afterwards. The original (layout 1) content
+and the migration journal are kept outside the workspace until the user accepts the closure. Layout 1 stays readable and is moved only by
+`factory.js workspace migrate --apply`; a folder that holds layout 1 content is never silently treated as layout 2.
+**Why:** the customer is the unit presales work is organized around, and portability needs a layout without lifecycle folders at the root.
+**Rules out:** deleting the originals before acceptance; rebuilding deliverables for the migration; guessing the layout of a folder.
+**Status:** accepted. **Supersedes** the folder layout of D-G3 (the lifecycle folders `inbox/`, `recordings/`, `references/` and
+`outputs/` at the workspace root). The folder layout is superseded by D-P8. Contract: docs/contracts/workspace.md.
+
+### D-P6: Ecosystems as data; the engine names no vendor (2026-12-09)
+**Decision:** which products belong to which ecosystem, the words in recorded product names that do not identify a product, the official
+sources and the optional Knowledge Engine (folder and MCP server) are data in `knowledge/ecosystems.json`, read through
+`factory/platform/ecosystems.js`. Engine code names no vendor; a test enforces it. Standards refer to the ecosystem's official sources and
+Knowledge Engine; Informatica names remain only as labelled examples. A new ecosystem or product is a registry entry plus product knowledge,
+not an engine change.
+**Why:** the product-agnostic direction of D-P3; the Knowledge Engine folder and vendor words had been hardcoded in several files.
+**Rules out:** vendor names in engine code; one hardcoded Knowledge Engine; implying that another ecosystem is supported before it is validated.
+**Status:** accepted. Contract: docs/contracts/ecosystems.md.
+
+### D-P7: Twin Pines sample descriptions left unchanged (2026-12-09)
+**Decision:** the two typed descriptions of the Twin Pines recording world that name the general world's organization are left unchanged. An
+accepted guide revision is not invalidated for a correction of sample text; such a correction waits for an unrelated change of that reference.
+**Why:** applying it would change one reference revision and force the re-approval of the guide outputs for a cosmetic sample-text issue.
+**Rules out:** invalidating accepted guide revisions to correct sample descriptions.
+**Status:** accepted.
+
+---
+
+### D-P8: Lifecycle-oriented workspace and knowledge organization (2026-12-09)
+**Decision:** all user content lives in `workspace/` (the default workspace, configurable) in the stages `inbox/` (incoming: `demos/`, `guides/`,
+`knowledge/`), `library/` (reusable recordings, references, worlds) and `experiences/<context>/` (generated deliverables: `profile/` for a
+customer context, `demos/`, `guides/`), with `archive/` and derived `.cache/` and `.metrics/`. A context is a customer, a use case, a product
+overview or a learning objective; no customer is required, and the separate customer and general folders are gone. A guide with a customer lives
+in the customer's context, a guide without one names its own context. `knowledge/` holds the registry, the product concepts and the installed
+knowledge bases (`knowledge/bases/informatica-kb/`); knowledge packages arrive in `workspace/inbox/knowledge/`. The live workspace was relocated
+once, journaled, after a verified backup.
+**Why:** the user's final Phase 2A organization request: clear lifecycle stages, no required customer, user content separated from the engine,
+documentation and infrastructure, and an uncluttered installation root.
+**Rules out:** treating the customer as the only organizing unit; user content at the installation root; a hand-copied knowledge index.
+**Status:** accepted. **Supersedes** the folder layout part of D-P5 (D-P5 stays as a record). Contract: docs/contracts/workspace.md.
+
+### D-P9: Phase 2A accepted (2026-12-09)
+**Decision:** the user fully approved Phase 2A: the visual review passed and the Knowledge Engine MCP server works after the restart.
+The approved changes are committed and pushed. The verified backups (`C:devdf-backup-phase2-2026-12-09`,
+`C:devdf-backup-migration-2026-12-09`, `C:devdf-backup-organize-2026-12-09`) are kept until Phase 2 is fully accepted.
+**Why:** the consolidation, the closure cycle and the final workspace organization are complete and reviewed by the user.
+**Rules out:** starting Phase 2B without the user's go-ahead; deleting the backups before the final Phase 2 acceptance.
+**Status:** accepted.
+
+## Roadmap reconciliation — 2026-12-09
+
+### D-R1: Revised overall roadmap and the guide lifecycle cycle
+**Decision:** after F1 (quality accepted 2026-12-09) the roadmap is consolidated into: F1 (closure), Phase 1 Interactive
+Guide Lifecycle Completion (GLC: Shared Intent & Discovery + Guide Output Refinement & Management in one cycle, then a
+separate user-led end-to-end acceptance test), Phase 2 Architecture & Capability Catalog and Engine Consolidation, Phase 3
+Presales Demo Lifecycle Reassessment, Phase 4 Multi-product & Production Readiness, Phase 5 Production Reference Library
+(docs/project/ROADMAP.md "Active roadmap"). G3.1c is recorded as implemented and accepted within F1.
+**Why:** W1, C3 and F1 delivered much of the older workstreams; the historical structure duplicated scope.
+**Rules out:** packaging, distribution, MCP platform architecture, browser-extension integration and web applications in
+the active roadmap; redesigning ingestion, task discovery, reference generation, worlds or concepts inside GLC; marking
+GLC accepted before the user-led test and visual review.
+**Status:** accepted.
+
+### D-R3: GLC accepted; scenario continuity across separately recorded tasks
+**Decision:** F1 and Phase 1 GLC, including its closure cycle, are accepted (user, 2026-12-09, after the end-to-end test
+and the visual review of the final Saudi Ministry of Sport guide r003). A composed guide establishes one business
+scenario across tasks that naturally build on each other, even when they were recorded separately, through the existing
+bindings: an entity plan (`parent`, `relates`) and task-scoped values (`task_values`) where a global value would
+duplicate a name on a task's screens; tasks are joined only when it is safe and otherwise stay independent.
+**Why:** recording independence should not by itself cause business isolation; the user reconsidered the earlier limit.
+**Rules out:** fabricated product behavior or rebuilt UI to force a link; changing recorded dates or counts; writing
+task-scoped values into shared customer worlds. Customer-world keying by asset and world identity, cross-world isolation
+and relations in recording worlds stay in Phase 2.
+**Status:** accepted.
+
+### D-R2: Guide outputs own their refinements
+**Decision:** a guide output is refined through its own artifacts (composition, context, task edits tied to the pinned
+reference revision), validated in full before it replaces the last validated guide, and recorded as revisions with
+rollback; task selection and order are plan changes approved by the user (docs/history/GLC-PLAN.md).
+**Why:** refinement must not change source references or shared customer worlds, and no Studio is developed.
+**Rules out:** editing Guide References or customer worlds from an output; silent re-pinning.
+**Status:** accepted.
+
+---
+
+## M00 decisions — 2026-12-04
+
+### D-M1: Asset storage format
+**Decision:** Binary asset files in `_internal/assets/<sha256>.<ext>` (not base64 in JSON).
+**Why:** Inspectable, diff-able, avoids inflating JSON files; assets can be opened directly for debugging.
+**Rules out:** Embedding raw asset bytes in the captures manifest or capture JSON files.
+**Status:** accepted.
+
+### D-M2: Target browser for renderer
+**Decision:** Modern Chrome/Edge (≥ 90) as primary target. Declarative Shadow DOM (`shadowrootmode="open"`) may be used without a programmatic fallback for M01/M02.
+**Why:** Demo presentation is on modern enterprise laptops; confirmed Chrome/Edge are standard; declarative shadow DOM is the cleanest approach and V4 proved it works.
+**Rules out:** Mandatory Firefox ≤ 122 or Safari ≤ 16.3 compatibility in the renderer for M01/M02. If broader support becomes a requirement, revisit with programmatic `attachShadow()` fallback.
+**Status:** accepted.
+
+### D-M3: Schema approval process
+**Decision:** Draft a minimal concrete JSON Schema before writing importer code; get explicit approval before implementation. Schemas reside in `factory/schema/`. Any schema change that affects the canonical format requires approval before the importer is updated.
+**Why:** Prevents schema churn across milestones; ensures importer/renderer/editor share one validated contract.
+**Rules out:** Implicitly evolving the schema through implementation without review.
+**Status:** accepted.
+
+### D-M4: HAR sanitization boundary
+**Decision:** Retain from HAR: snapshot JSON (`c.navattic.com/api/nk_*`), captures inventory, `projectFlowsWithDocuments` flow/steps, `themeOrDefault` — with user/account fields removed from JSON responses. Retain static assets (`nv_static/*`, `image-resize`). Discard entirely: `auth/session`, all `app.navattic.com/api/auth/*`, app JS bundles, ingest/analytics, workspace/CRM properties, scheduler fields in steps (Calendly, HubSpot, Marketo, Pardot, `enhancedForm*`, `videoAvatar`, `voiceover`, `transcript`).
+**Why:** These discarded fields carry no capture or flow data. Scheduler/CRM fields are vendor-specific live-service integrations irrelevant to our offline demo. Retaining them would be noise and a potential data hygiene risk.
+**Rules out:** Mapping scheduler/CRM step fields to our canonical model; re-using vendor auth responses in any form.
+**Status:** accepted.
+
+---
+
+## Interactive Guide presentation design — 2026-12-07
+
+### D-S1: Strategic direction: Engine first (2026-12-08)
+**Decision:** all existing recordings, references, demos and guides are development test assets. The priority is a
+reliable, intelligent, efficient and portable Factory Engine that supports a clean installation without recordings,
+references or outputs; the production reference library is built later across several Informatica products. Improve
+reusable intelligence over correcting individual outputs; prefer natural-language refinement to Studio editing. Guide
+Studio (G4) is deferred indefinitely; the Demo Studio is kept but not prioritized. Workstreams: docs/project/ROADMAP.md
+"Strategic direction and workstreams"; proposed next priority W1 Development & Validation Efficiency.
+**Why:** the user's direction at the close of C2.3, after observing the cost of output-by-output correction and of
+repeated validation cycles.
+**Rules out:** treating existing recordings, references and outputs as production assets; correcting one output at a
+time instead of the reusable cause; developing Guide Studio (G4).
+**Status:** accepted.
+
+### D-G5: Guide business context (C3, approved 2026-12-08)
+**Decision:** every guide tells one business story through a guide-owned context (`<output>/_internal/context/context.json`,
+COMPOSITION.md 7): assets with stable ids map the references' baseline values to context values; the Factory derives an
+overlay map for the learner screens and a derived story and learner layer, and re-validates every task on its
+personalized screens. References and evidence are never changed. The user's decisions: (1) reuse a coherent existing
+world without AI work (one recording world: no context; several: `base` keeps one); (2) consistent identities across
+tasks, without claiming unrecorded links; (3) concise scenario framing (task leads and the introduction may name the
+organization; summaries stay capability-oriented, never overstated); (4) customer profiles `customers/<slug>/customer.json`
+are reused across guides (and shared with demos), refreshed after about 90 days or on request; (5) the legacy Business
+Term reference is not repaired: the customer test uses Sign-in, Domain and Policy.
+**Why:** coherent, realistic guides without regenerating references, with validation reused from the reference checks.
+**Rules out:** editing references or their maps for a customer; calling the customer demo workflow; sharing one world
+with demos (deferred: Demo-to-Guide).
+**Status:** accepted (C3 accepted 2026-12-09).
+
+### D-G4: Educational intelligence (C2.3, accepted 2026-12-08)
+**Decision:** guides teach a product capability, not the recorded scenario. Instructions separate the mandatory action
+from the scenario's `example` (GUIDING.md 4a); the build classifies instruction labels from the evidence (`step.ui`)
+and the Coach renders data, not wording. Only evidenced learner input counts as entered (field present before, value
+changed, visibly rendered after); an example must be the action's own input or choice; incidental screen content is
+display content. Summaries (goal, outcome, 2–4 achievements, prerequisites, next steps, opening, transitions,
+completion) are concise, capability-oriented and free of sample content (WRITING.md "Summaries"); composed-guide titles
+name the collective learning objective. References get warnings, composed text errors.
+**Why:** the user's review of three regeneration rounds (C2.3 report and round 2).
+**Rules out:** teaching the recorded scenario instead of the capability; guessing emphasis from verbs; treating incidental
+screen content as learner input; sample content in summaries.
+**Status:** accepted.
+
+### D-G2: Coach template redesign (C2.2, accepted 2026-12-08)
+**Decision:** one unified Coach for single-task and composed guides, from the approved design playground (review only,
+removed after acceptance; the production template `factory/runtime/themes/coach/` is now the reference): full-page opening, task transitions and completion; a narrow learning panel on the left
+and the live screen on the right; a header with the current task, the active task's chapters and one compact progress;
+a Contents drawer for the whole hierarchy; a "Before you start" dialog; the learning panel of the user's reference
+screenshots (title, segmented action progress, one "Do this now" / "Check on the screen" card, "Also in this step", one
+Learning Insights flow with tips as a quiet callout); one highlight per instruction (the control), neutral chips for typed
+values; accents with computed contrast, Light/Dark/System; focus zoom, hide/show panel, fullscreen, keyboard, restart.
+**Supersedes in D-G1:** the layout (panel side and chapter tabs), the viewport controls (no resizable panel, compact panel
+or focus mode; hide/show panel instead), the learning panel and the copy-value buttons. The cursor and guidance of D-G1 stay.
+**Why:** the user reviewed the playground over several rounds and approved the final design; the learning panel follows
+the user's reference screenshots.
+**Rules out:** the D-G1 layout, viewport controls, learning panel and copy-value buttons listed above.
+**Status:** accepted.
+
+### D-G1: Approved guide presentation (design exploration closed)
+**Decision:**
+- **Layout:** Coach is the guide layout. The captured screen sits beside a dedicated learning panel, with horizontal chapter tabs that adapt automatically: full names, then compact, then horizontal scroll.
+- **Guidance:** a continuous Comet-arrow cursor. It holds its position during screen transitions, waits for a resolved and visible target, then glides with a fading trail, presses once, and pulses gently while waiting. Micro tooltips are off by default.
+- **Appearance:** Light, Dark or System, with preset or custom accent colours and automatic contrast. This styles the presentation shell only.
+- **Viewport:** the panel is resizable, with an optional compact panel, focus mode and focus zoom. The captured aspect ratio is always preserved.
+- **Learning panel:** only the instruction title, the instruction with its example values, the learning content, and Back and Next.
+
+The full specification and the reusable findings are in `docs/history/design/COACH-DESIGN-PLAYGROUND.md` (the playground itself was removed in the F1 closure, 2026-12-09); that specification is the design reference.
+**Why:** The user reviewed three layout concepts, seven guidance styles and six cursor designs in the playground, and approved this combination.
+**Rules out:**
+- Storyline or Keynote as the guide layout.
+- Floating tooltip boxes as the primary guidance.
+- A chapter switcher menu.
+- Progress checklists or summary cards in the learning panel.
+- Restyling the captured product UI.
+This decision sets the design only. The production Guide architecture, step grouping and player integration still need their own assessment and approval.
+**Status:** accepted; the layout, viewport controls and learning panel are superseded by D-G2 (the cursor, guidance and appearance stay).
+
+### D-G0: Guide architecture approved (2026-12-07)
+Formerly a second "D-G2"; renamed D-G0 on 2026-12-09 because the Coach redesign above is the D-G2 that other documents cite.
+
+**Decision:**
+- Guides are a third deliverable type, built on the shared player. The architecture is in docs/history/GUIDE-ARCHITECTURE-PROPOSAL.md, with the refinements in its section 0a.
+- **Two content layers:**
+  - a faithful `story.json`, validated by the unchanged reference generator;
+  - a learner layer `guide.json`, validated on its own.
+- **Coach** is a dedicated Guide Template (template family "guide"). Guide behaviour runs only through opt-in player extension points, and the runtime improvements are not applied to demo templates without separate approval.
+- **Transitional and loading screens** are skipped by default.
+- **Recordings:** ~~one shared `recordings/` directory with purpose labels~~ (superseded by D-G3: separate demo and guide recordings). Guides read screens from their recording; nothing is copied.
+- **Delivery:** phases G1–G5, each accepted before the next.
+
+**Why:** The user reviewed the proposal and approved it with these refinements.
+**Rules out:**
+- a separate guide engine;
+- screen copies per guide;
+- silent rebuilds against a changed source;
+- grouping by identical screens alone.
+**Status:** accepted; the shared recordings directory is superseded by D-G3.
+
+### D-G3: Guide References and lifecycle folders (G1.5, 2026-12-07)
+**Decision:**
+- **Guide References:** build once, validate once, reuse many times. A Guide Reference (`references/guides/<id>/`) holds the approved workflow, learning steps, educational content, anchors and sample configuration. Its `guide.html` plays directly, so general product guides have no duplicate output. Personalized guides, Presales Deep Dive and Learning Paths will reuse Guide References without repeating evidence analysis or AI authoring.
+- **Task catalogs** are discovery material, kept within their source guide recording (`_internal/catalog/`), and are distinct from validated Guide References.
+- **Folders by lifecycle:** `inbox/`, `recordings/`, `references/` and `outputs/`, each with `demos/` and `guides/`. Demo and guide recordings differ in purpose and content: there is no shared recordings folder. Customer demos stay organized by customer (`outputs/demos/<customer>/<demo>/`); customer-personalized guides will use `outputs/guides/<customer>/<guide>/`.
+- **One layout definition:** `factory/platform/paths.js`. No compatibility layer for the old paths; the one-time migration rewrote the stored paths.
+- **Kind on import:** from the inbox subfolder; a recording outside the inbox needs an explicit `--demo` or `--guide`, and the user is asked when it is unclear. Ids are unique across both kinds.
+- **Existing deliverables are not rebuilt** for the migration. Informational old paths inside their HTML stay until their next rebuild; nothing reads them.
+- `outputs/demo-with-guides/` and `outputs/learning-paths/` are future considerations only.
+
+**Why:** The user approved the assessment (docs/history/GUIDE-REFERENCES-AND-LAYOUT-PLAN.md) and its decisions.
+**Rules out:** a shared recordings folder; copies of general guides in `outputs/`; task catalogs as playable or selectable guides; reading the old layout.
+**Status:** accepted; the folder layout (lifecycle folders at the workspace root) is superseded by D-P5 (customer-centric layout 2). Guide References, task catalogs and the other rules stand.

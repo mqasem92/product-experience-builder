@@ -1,9 +1,9 @@
 'use strict';
-// Shared cache manager (factory/cache.js): budgets, least-recently-used eviction, active-operation protection
+// Shared cache manager (factory/platform/cache.js): budgets, least-recently-used eviction, active-operation protection
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const D = fs.mkdtempSync(path.join(os.tmpdir(), 'cache-')), S = path.join(D, 'settings.json');
 process.env.FACTORY_CACHE_DIR = path.join(D, 'c'); process.env.FACTORY_CACHE_SETTINGS = S;
-const CA = require('../cache.js');
+const CA = require('../platform/cache.js');
 const put = (type, name, kb, ageMin) => { const f = path.join(D, 'c', type, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.alloc(kb * 1024)); const t = new Date(Date.now() - ageMin * 60e3); fs.utimesSync(f, t, t); return f; };
 
 test('cache: report and least-recently-used eviction within the budget', () => {

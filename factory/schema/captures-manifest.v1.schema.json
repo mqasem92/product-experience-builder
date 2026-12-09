@@ -4,13 +4,32 @@
   "title": "Captures Manifest",
   "description": "Top-level index of all normalized captures and assets produced by one import run.",
   "type": "object",
-  "required": ["schema_version", "schema_name", "source_fingerprint", "adapter", "imported_at", "captures", "assets"],
+  "required": [
+    "schema_version",
+    "schema_name",
+    "source_fingerprint",
+    "adapter",
+    "imported_at",
+    "captures",
+    "assets"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema_version": { "type": "string", "const": "1" },
-    "schema_name":    { "type": "string", "const": "captures-manifest" },
-    "adapter":        { "type": "string", "description": "Source adapter identifier, e.g. navattic-har" },
-    "adapter_version":{ "type": "string" },
+    "schema_version": {
+      "type": "string",
+      "const": "1"
+    },
+    "schema_name": {
+      "type": "string",
+      "const": "captures-manifest"
+    },
+    "adapter": {
+      "type": "string",
+      "description": "Source adapter identifier, e.g. navattic-har"
+    },
+    "adapter_version": {
+      "type": "string"
+    },
     "source_fingerprint": {
       "type": "string",
       "description": "SHA-256 hex of the primary source file (HAR or ZIP); stable identifier for cache/refresh decisions"
@@ -20,43 +39,114 @@
       "description": "One entry per ingested source file (multiple for ZIP containing two HARs).",
       "items": {
         "type": "object",
-        "required": ["filename", "sha256", "size_bytes"],
+        "required": [
+          "filename",
+          "sha256",
+          "size_bytes"
+        ],
         "additionalProperties": false,
         "properties": {
-          "filename":   { "type": "string" },
-          "sha256":     { "type": "string" },
-          "size_bytes": { "type": "integer", "minimum": 0 }
+          "filename": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
-    "imported_at": { "type": "string", "format": "date-time" },
+    "imported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Optional (Phase 2A-3). How the recording may be used: the user's authorization statement for capture or import, recorded once. Never credentials or personal data.",
+      "additionalProperties": false,
+      "required": [
+        "authorization"
+      ],
+      "properties": {
+        "authorization": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recorded_at": {
+          "type": "string"
+        }
+      }
+    },
     "captures": {
       "type": "array",
       "description": "One entry per unique nodeKey in the source; order reflects discovery order, not flow order.",
       "items": {
         "type": "object",
-        "required": ["id", "node_key", "viewport", "file"],
+        "required": [
+          "id",
+          "node_key",
+          "viewport",
+          "file"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id":          { "type": "string", "description": "Stable local capture ID (kebab or slug, unique within library)" },
-          "node_key":    { "type": "string", "description": "Original source nodeKey (nk_xxx)" },
-          "source_name": { "type": ["string", "null"], "description": "Human-readable capture name from source" },
-          "original_url":{ "type": ["string", "null"], "description": "Original page URL from capture metadata (never resolved at playback)" },
+          "id": {
+            "type": "string",
+            "description": "Stable local capture ID (kebab or slug, unique within library)"
+          },
+          "node_key": {
+            "type": "string",
+            "description": "Original source nodeKey (nk_xxx)"
+          },
+          "source_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable capture name from source"
+          },
+          "original_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Original page URL from capture metadata (never resolved at playback)"
+          },
           "viewport": {
             "type": "object",
-            "required": ["width", "height"],
+            "required": [
+              "width",
+              "height"
+            ],
             "additionalProperties": false,
             "properties": {
-              "width":  { "type": "integer", "minimum": 1 },
-              "height": { "type": "integer", "minimum": 1 },
-              "dpr":    { "type": "number",  "minimum": 0.5 }
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "dpr": {
+                "type": "number",
+                "minimum": 0.5
+              }
             }
           },
-          "file":         { "type": "string", "description": "Path to capture JSON relative to captures-manifest.json" },
+          "file": {
+            "type": "string",
+            "description": "Path to capture JSON relative to captures-manifest.json"
+          },
           "asset_hashes": {
             "type": "array",
             "description": "SHA-256 hashes of assets referenced by this capture; lookup in assets[]",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
@@ -66,20 +156,49 @@
       "description": "Shared asset registry across all captures in this import.",
       "items": {
         "type": "object",
-        "required": ["hash", "media_type", "ext", "original_url", "size_bytes", "validation"],
+        "required": [
+          "hash",
+          "media_type",
+          "ext",
+          "original_url",
+          "size_bytes",
+          "validation"
+        ],
         "additionalProperties": false,
         "properties": {
-          "hash":         { "type": "string", "description": "SHA-256 hex of asset bytes" },
-          "media_type":   { "type": "string", "description": "MIME type, e.g. image/svg+xml" },
-          "ext":          { "type": "string", "description": "File extension without dot, e.g. svg" },
-          "original_url": { "type": "string", "description": "Original URL from HAR (never fetched at playback)" },
-          "size_bytes":   { "type": "integer", "minimum": 0 },
+          "hash": {
+            "type": "string",
+            "description": "SHA-256 hex of asset bytes"
+          },
+          "media_type": {
+            "type": "string",
+            "description": "MIME type, e.g. image/svg+xml"
+          },
+          "ext": {
+            "type": "string",
+            "description": "File extension without dot, e.g. svg"
+          },
+          "original_url": {
+            "type": "string",
+            "description": "Original URL from HAR (never fetched at playback)"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
           "validation": {
             "type": "string",
-            "enum": ["exact", "compatible-fallback", "unresolved"],
+            "enum": [
+              "exact",
+              "compatible-fallback",
+              "unresolved"
+            ],
             "description": "exact = bytes from same URL; compatible-fallback = same symbol from another sprite, geometry verified; unresolved = not found"
           },
-          "provenance":   { "type": "string", "description": "Which source file this asset came from" }
+          "provenance": {
+            "type": "string",
+            "description": "Which source file this asset came from"
+          }
         }
       }
     }

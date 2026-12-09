@@ -1,9 +1,9 @@
 'use strict';
-// GLC closure group B: private-data contexts and tenant scope (intel/tasks.js), world coverage of entered values,
-// organization names, product hints (intel/world.js). Synthetic data only; temporary recordings/worlds are removed.
+// GLC closure group B: private-data contexts and organization scope (guides/tasks.js), world coverage of entered values,
+// organization names, product hints (content/world.js). Synthetic data only; temporary recordings/worlds are removed.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const TK = require('../intel/tasks.js'), WD = require('../intel/world.js'), PATHS = require('../paths.js'), T = require('../customer/text.js');
-const STORE = require('../capture/store.js');
+const TK = require('../guides/tasks.js'), WD = require('../content/world.js'), PATHS = require('../platform/paths.js'), T = require('../content/text.js');
+const STORE = require('../platform/store.js');
 
 const rect = (x, y, w, h) => ({ x, y, w, h });
 const it = (id, kind, region, label, r) => ({ id: String(id), kind, region, label, rect: r });
@@ -58,23 +58,40 @@ function tmpRec(id, host, entities, titles) {
   if (entities) fs.writeFileSync(path.join(cat, 'private-map.json'), JSON.stringify({ entities }));
   return dir;
 }
-test('private map reuse: replacements are shared only between recordings of the same tenant; unknown tenants share nothing', () => {
-  const sfx = process.pid, a = 'zz-a-' + sfx, b = 'zz-b-' + sfx, c = 'zz-c-' + sfx, d = 'zz-d-' + sfx, dirs = [];
+// runs in a child process with its own temporary workspace (FACTORY_WORKSPACE): organizations.json is never written to the live workspace
+function isolated(fn) {
+  const os = require('os'), ws = fs.mkdtempSync(path.join(os.tmpdir(), 'org-'));
   try {
-    dirs.push(tmpRec(a, 't1.example.invalid', null));
-    dirs.push(tmpRec(b, 't1.example.invalid', [{ from: 'Pat Doe', to: 'Sam Reuse', match: 'words' }]));
-    dirs.push(tmpRec(c, 't2.example.invalid', [{ from: 'Kim Roe', to: 'Lee OtherTenant', match: 'words' }]));
-    dirs.push(tmpRec(d, 't1.example.invalid', null)); fs.rmSync(path.join(PATHS.recordings('guides', d), '_internal', 'captures-manifest.json'));   // unknown tenant
-    assert.strictEqual(TK.tenantOf(a), TK.tenantOf(b)); assert.notStrictEqual(TK.tenantOf(a), TK.tenantOf(c)); assert.strictEqual(TK.tenantOf(d), null);
-    const st = TK.sameTenant(a); assert.ok(st.same.includes(b) && !st.same.includes(c) && !st.same.includes(d));
-    assert.deepStrictEqual(TK.sameTenant(d).same, []);
-    const orig = console.log, said = []; console.log = m => said.push(m);
-    try { TK.fixMap(a, [{ label: 'Pat Doe', shape: 'person name', steps: [1], where: [] }, { label: 'Kim Roe', shape: 'person name', steps: [1], where: [] }], { map: null, ents: [] }); } finally { console.log = orig; }
-    const map = JSON.parse(fs.readFileSync(path.join(PATHS.recordings('guides', a), '_internal', 'catalog', 'private-map.json'), 'utf8')).entities;
-    assert.strictEqual(map.find(e => e.from === 'Pat Doe').to, 'Sam Reuse');   // same tenant: reused
-    assert.notStrictEqual(map.find(e => e.from === 'Kim Roe').to, 'Lee OtherTenant');   // other tenant: a fresh placeholder
-    assert.ok(said.some(m => /not reused/.test(m) && !/example\.invalid/.test(m)), 'a note, without the host: ' + said);
-  } finally { for (const x of dirs) fs.rmSync(x, { recursive: true, force: true }); }
+    const out = require('child_process').execFileSync(process.execPath, ['-e', 'const F = ' + JSON.stringify(path.resolve(__dirname, '..')) + '; (' + fn.toString() + ')(F)'],
+      { env: { ...process.env, FACTORY_WORKSPACE: ws }, encoding: 'utf8' });
+    return JSON.parse(out.trim().split(String.fromCharCode(10)).pop());
+  } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+}
+test('private map reuse: only between recordings of one DECLARED organization; a shared host alone shares nothing', () => {
+  const r = isolated(F => {
+    const fs = require('fs'), path = require('path'), PATHS = require(F + '/platform/paths.js'), TK = require(F + '/guides/tasks.js');
+    const rec = (id, host, entities) => { const dir = PATHS.recordings('guides', id), cat = path.join(dir, '_internal', 'catalog'); fs.mkdirSync(cat, { recursive: true });
+      fs.writeFileSync(path.join(dir, '_internal', 'flow.json'), JSON.stringify({ schema_name: 'flow', source_fingerprint: 'x' }));
+      fs.writeFileSync(path.join(dir, '_internal', 'captures-manifest.json'), JSON.stringify({ captures: [{ id: 'c0', original_url: 'https://' + host + '/area/0', source_name: 'Home | Demo Product' }] }));
+      if (entities) fs.writeFileSync(path.join(cat, 'private-map.json'), JSON.stringify({ entities })); };
+    rec('a', 'shared.example.invalid', null); rec('b', 'shared.example.invalid', [{ from: 'Pat Doe', to: 'Sam Reuse', match: 'words' }]);
+    rec('c', 'shared.example.invalid', [{ from: 'Kim Roe', to: 'Lee OtherOrg', match: 'words' }]);
+    const fix = () => { fs.rmSync(path.join(PATHS.recordings('guides', 'a'), '_internal', 'catalog', 'private-map.json'), { force: true }); const orig = console.log, said = []; console.log = m => said.push(m);
+      try { TK.fixMap('a', [{ label: 'Pat Doe', shape: 'person name', steps: [1], where: [] }, { label: 'Kim Roe', shape: 'person name', steps: [1], where: [] }], { map: null, ents: [] }); } finally { console.log = orig; }
+      const m = JSON.parse(fs.readFileSync(path.join(PATHS.recordings('guides', 'a'), '_internal', 'catalog', 'private-map.json'), 'utf8')).entities;
+      return { pat: m.find(e => e.from === 'Pat Doe').to, kim: m.find(e => e.from === 'Kim Roe').to, note: said.join(' ') }; };
+    const before = { host: TK.tenantOf('a') === TK.tenantOf('c'), same: TK.sameOrganization('a').same, ...fix() };
+    fs.mkdirSync(path.dirname(PATHS.organizations()), { recursive: true }); fs.writeFileSync(PATHS.organizations(), JSON.stringify({ schema_name: 'organizations', schema_version: '1', scopes: [{ id: 'org-1', recordings: ['a', 'b'], statement: 'test', at: '2026-12-09' }] }));
+    const after = { same: TK.sameOrganization('a').same, ...fix() };
+    console.log(JSON.stringify({ before, after }));
+  });
+  assert.strictEqual(r.before.host, true, 'all three share one application host');
+  assert.deepStrictEqual(r.before.same, [], 'no declaration: no recording shares replacements');
+  assert.notStrictEqual(r.before.pat, 'Sam Reuse'); assert.notStrictEqual(r.before.kim, 'Lee OtherOrg');
+  assert.ok(/not reused/.test(r.before.note) && !/example.invalid/.test(r.before.note), 'a note, without the host: ' + r.before.note);
+  assert.deepStrictEqual(r.after.same, ['b']);
+  assert.strictEqual(r.after.pat, 'Sam Reuse', 'declared organization: one person, one placeholder');
+  assert.notStrictEqual(r.after.kim, 'Lee OtherOrg', 'an undeclared recording on the same host stays isolated');
 });
 
 test('product hints: title segments and URL path areas, never the tenant host', () => {

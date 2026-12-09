@@ -1,0 +1,414 @@
+# Lessons log
+
+Type: record
+
+Each lesson is `### L-<n>: <title> (<date>)` with **Cause**, **Resolution** and either **Absorbed in** (the standard
+rule ids, checks or tests that now carry it) or **Status:** open (listed in docs/project/CURRENT-STATE.md). An absorbed lesson is
+closed: agents follow the rule or the check, not this record. Format: docs/project/DOCS.md. The earlier free-form entries, the
+POC evidence and the historical background are in docs/history/LESSONS-LEARNED-history-2026-12-09.md.
+
+## Continuous Intelligence Improvement (permanent workflow, demos and guides)
+User feedback is an input to the reusable layer, not only to one output. For each piece of feedback:
+1. **Fix the output** the user pointed at (safely: guide refine / demo refine; never overwrite the last validated version).
+2. **Classify the cause:** one-off content · gap in a standard (AUTHORING, NARRATION, GUIDING, TASKS, REFINING, PRODUCT-DOCS) ·
+   missing or weak deterministic check · knowledge gap (product-docs, knowledge).
+3. **Fix a reusable cause once.** Generalize or replace an existing rule before adding one; no scenario-, customer- or
+   product-specific rules in standards (those belong in `product-docs.md` or the reference knowledge); extend an existing
+   check instead of adding a script. Keep each standard short.
+4. **Check the other references** only by running the existing checks; do not regenerate validated references unless asked.
+5. **Log it** below as the next numbered lesson: `### L-<n>: <short title> (<date>)` with `**Cause:**` (cause class and
+   cause), `**Resolution:**` (what changed) and `**Absorbed in:**` (the rule ids, checks or tests that now carry the fix),
+   or `**Status:** open` when neither a rule nor a check or test carries it yet (then list it in docs/project/CURRENT-STATE.md
+   "Open lessons"). A one-off needs no lesson. Ids are never renumbered or reused.
+
+## Lessons
+
+### L-1: Guides taught custom roles as product features (2026-12-07)
+**Cause:** standard gap: nothing separated native, organization-defined and illustrative content.
+**Resolution:** the native / custom / illustrative classification became part of the guide standard.
+**Absorbed in:** GUIDING-47, GUIDING-48, GUIDING-53, TASKS-12
+
+### L-2: Library search matched any single word (2026-12-07)
+**Cause:** missing check: the search accepted a match on one word, and `--brief` swallowed the search words.
+**Resolution:** library `find` requires every word; the flag list of the CLI was corrected. Discovery later ranks by word stems.
+**Absorbed in:** `factory/library/library.js`, `factory/test/outputs.test.js` ("discovery: ranked by word stems")
+
+### L-3: The cursor did not move on overview screens (2026-12-07)
+**Cause:** build normalization and missing check: `explain` anchors carried a `#` prefix that the reads did not strip.
+**Resolution:** the guide reads strip `#`, `explain` is validated, the runtime falls back to the focus.
+**Absorbed in:** GUIDING-19, GUIDING-20, `factory/guides/guide.js`
+
+### L-4: One continuous workflow was split into several guides (2026-12-07)
+**Cause:** standard gap: no granularity rule, and sign-in and service navigation were left unassigned.
+**Resolution:** one task is one learning objective; orientation is a task too.
+**Absorbed in:** TASKS-13, TASKS-14
+
+### L-5: Junk and inconsistent sample values stayed on pre-existing assets, options and parents (2026-12-07)
+**Cause:** standard gap: sample content was judged only on the fields a task touched.
+**Resolution:** sample content standard with four dimensions, four classes and the recording world; the guide rule on sample content was rewritten.
+**Absorbed in:** SAMPLE-CONTENT-1, SAMPLE-CONTENT-2, SAMPLE-CONTENT-3, SAMPLE-CONTENT-4, SAMPLE-CONTENT-5, SAMPLE-CONTENT-6, GUIDING-41
+
+### L-6: False-positive warnings from imprecise guide checks (2026-12-07)
+**Cause:** weak check: preselected rows chosen on an earlier visit, labels in sibling cells, "describes clicks" on guide steps and inferred-action proof were flagged wrongly.
+**Resolution:** the guide checks were made precise without weakening a rule.
+**Absorbed in:** GUIDING-14, `factory/guides/guide.js`
+
+### L-7: Guide import built the recording's demo and studio needlessly (2026-12-07)
+**Cause:** avoidable work: the playback of a long guide recording ran out of memory and was never needed.
+**Resolution:** the import skips the playback for guide recordings; `rebuild <recording>` builds it on demand.
+**Absorbed in:** `factory/cli/demos.js`, `factory/cli/common.js`
+
+### L-8: Guides were generated without the user seeing the task plan (2026-12-07)
+**Cause:** missing checkpoint in the workflow.
+**Resolution:** a Task Discovery Review; `guide plan --confirm` gates `guide new`.
+**Absorbed in:** TASKS-19, TASKS-20, TASKS-22
+
+### L-9: An edit HAR recorded the flow request without its response body (2026-12-07)
+**Cause:** capture limit (Unity Retail CDGC): Chrome drops bodies in long DevTools sessions (296 bodies were missing). A view HAR alone carries every screen, so a short editor session is enough for the flow.
+**Resolution:** the importer names this cause and the re-export steps instead of only reporting "no flow".
+**Absorbed in:** `factory/capture/navattic/import-har.js`
+
+### L-10: The demo and studio build of a 138-step guide recording ran out of memory (2026-12-07)
+**Cause:** tool limit (end-to-end test).
+**Resolution:** child scripts get a 12 GB heap; the avoidable cause is L-7.
+**Absorbed in:** `factory/cli/common.js`
+
+### L-11: Task discovery rejected a header title that disappears under every dialog (2026-12-07)
+**Cause:** missing check (end-to-end test): a marker that returns each time a dialog closes was read as a progress marker.
+**Resolution:** `tasks.js` ignores such a marker.
+**Absorbed in:** `factory/guides/tasks.js`
+
+### L-12: `--private-check --fix` mapped product labels to people (2026-12-07)
+**Cause:** missing check (end-to-end test): column headers, the breadcrumb "Top Level" and an all-caps type were mapped as people. A role shown in a cell can still need a manual removal from the map.
+**Resolution:** `tasks.js` skips headers, breadcrumb and header labels and all-caps labels.
+**Absorbed in:** TASKS-6, `factory/test/tasks-world.test.js` ("private check: … native labels are not")
+
+### L-13: Discovery flagged a result term's breadcrumb as an active progress marker (2026-12-07)
+**Cause:** missing check (retest); the earlier gap that `--private-check` covered picker labels only was closed with L-14.
+**Resolution:** `tasks.js` skips markers found in the completion screen's breadcrumb.
+**Absorbed in:** `factory/guides/tasks.js`
+
+### L-14: A product label was mapped to a person in the private map (2026-12-07)
+**Cause:** missing check: the person-shape test accepted any two-word Title Case label, the label protection covered only table headers and breadcrumbs, and people outside picker tables were added by hand.
+**Resolution:** `--private-check` covers every screen (person columns, the header user menu, avatar initials, e-mail, mapped values still visible after the map), protects UI verbs, all-caps text, tabs, headings, column headers and repeated control labels from ever being mapped as people, and reports product labels already in the map.
+**Absorbed in:** TASKS-6, `factory/test/tasks-world.test.js` ("private check: a person-shaped value under a stakeholder / created-by label is a person")
+
+### L-15: The Parent field still showed a recorded value (66 per-element replacements) (2026-12-07)
+**Cause:** missing coverage and weak check: replacements did not reach field values, tooltips or option labels, and the guide check did not scan what the learner sees.
+**Resolution:** element entries also replace field values, tooltips and option labels; the guide check errors when a replaced recorded value is still shown; a header heading is native only unless the world or a content choice names it. The Data set guide went from 66 element entries to one entity.
+**Absorbed in:** SAMPLE-CONTENT-14, `factory/content/text.js`, `factory/guides/guide.js`, `factory/test/text.test.js`
+
+### L-16: Screen flashing on data-element selection (2026-12-07)
+**Cause:** runtime: every new screen replayed the product's 400 ms entrance animation.
+**Resolution:** `still()` in the guide runtime finishes one-off animations (spinners keep running).
+**Absorbed in:** `factory/runtime/player/guide-runtime.js`, `factory/runtime/check.js` (guide runtime checks)
+
+### L-17: Abrupt scroll jumps in pickers (2026-12-07)
+**Cause:** runtime: captures load at scroll 0, so a scrolled panel snapped back on the next screen of the same page. Dashboard scrolling was verified unchanged; nested scrolling is not covered.
+**Resolution:** the panel keeps its position (matched by capture id, else tag, class and position) and any further scroll eases in.
+**Absorbed in:** `factory/runtime/player/guide-runtime.js`, `factory/runtime/check.js` (a panel scrolled on the previous screen does not jump back)
+
+### L-18: Green completion markers over the product UI (2026-12-07)
+**Cause:** design: markers drawn over the captured product.
+**Resolution:** removed with their CSS; the learning-panel checkmarks stay.
+**Absorbed in:** `factory/runtime/check.js` (nothing but the cursor over the product on completion), docs/project/DECISIONS.md D-G1 (no restyling of the product UI)
+
+### L-19: The customer pack listed raw names when a baseline map exists (2026-12-07)
+**Cause:** missing coverage.
+**Resolution:** `customize.js` maps evidence labels through the baseline.
+**Absorbed in:** `factory/demos/customize.js`
+
+### L-20: Validation gaps: inferred effects, lone-option menus, "Selected" and avatar rows, date formats, half-typed values, capped inventory, hidden control names (2026-12-07)
+**Cause:** weak checks.
+**Resolution:** `guide.js` made precise without weakening rules; the brief inventory ranks and summarises instead of dropping.
+**Absorbed in:** GUIDING-7, GUIDING-14, `factory/guides/guide.js`
+
+### L-21: Calibration leftovers after the 2026-12-07 check fixes (2026-12-07)
+**Cause:** weak checks. Resolved: inferred-action proof, the preselected-row check, the "describes clicks" warning on guide steps, bare focus ids and sample data that exists before the task (recording world). Still open: the "Users" label warning on cdgc-create-business-term and a "wfm" placeholder hint (dialog text nothing maps or keeps); customer outputs are not rebuilt with the widened `text.js` attribute coverage.
+**Resolution:** the resolved items are absorbed (GUIDING-14, GUIDING-20, SAMPLE-CONTENT-1); the open ones were not changed.
+**Status:** open
+
+### L-22: Windows migration: all guide pins reported "source changed" on identical data (2026-12-08)
+**Cause:** platform-dependent fingerprint: compressed bytes were hashed, including the gzip OS byte; a cache that was not migrated hid it. The legacy cdgc-create-business-term pin stays (D-G5, decision 5).
+**Resolution:** `extract.js` hashes the canonical OS byte and stores a decompressed-content fingerprint; never fingerprint compressed bytes (docs/history/MIGRATION-windows-2026-12-08.md "Windows results").
+**Absorbed in:** PRINCIPLES 15, `factory/evidence/extract.js`, `factory/test/memo.test.js`
+
+### L-23: W1: validation rounds re-ran the whole browser regression after content-only changes (2026-12-08)
+**Cause:** missing process standard, avoidable work and missing telemetry: three separate browser walks over the same steps with fixed sleeps, test scripts rewritten in the scratchpad each session, no timing data. Telemetry corrected the baseline: a cached guide build check takes 1.7–51 s.
+**Resolution:** validation tiers; settle signals in the player and the guide runtime (timeouts fail); one parallel suite with template-supplied checks; the raw-bold check moved into the build; `factory.js metrics`.
+**Absorbed in:** PRINCIPLES 8, `factory/runtime/check.js`, `factory/runtime/themes/coach/check.js`, `factory/platform/metrics.js`
+
+### L-24: The composed Domain + Policy guide left out the sign-in task and used inconsistent title casing (2026-12-08)
+**Cause:** standard gap and missing check: selection matched requested tasks literally, and there was no naming standard.
+**Resolution:** foundational references (catalog relations, entry tasks found from recorded page titles) are included by default or left out with a reason, and `guide compose check` enforces it; the writing standard with checks (Guide References warn, composed titles error); composition schema 2 restates titles with the reference's own words. No product-specific rule.
+**Absorbed in:** COMPOSITION-10, COMPOSITION-22, WRITING-1, WRITING-2, WRITING-7, `factory/content/writing.js`
+
+### L-25: W1 Round 2: every check recomputed unchanged inputs (2026-12-08)
+**Cause:** avoidable work: evidence, signals and validation (30–60 s) and passing pages were recomputed; authoring subagents read whole evidence and story files for local edits. In-process caches of multi-MB screens exhausted the heap.
+**Resolution:** a content-addressed memo with an engine fingerprint and trusted stamps; `factory.js evidence`, `guide refine --steps`, the `factory-author` agent; memoize by file identity on disk, not in process.
+**Absorbed in:** PRINCIPLES 8, PRINCIPLES 14, `factory/platform/memo.js`, `factory/test/memo.test.js`
+
+### L-26: C2.2 learning panel: three creative variations were rejected (2026-12-08)
+**Cause:** process: the user supplied reference screenshots after exploration.
+**Resolution:** when the user gives a visual reference, reproduce it closely instead of exploring; ask for the reference when it is announced but missing.
+**Absorbed in:** PRINCIPLES 17
+
+### L-27: C2.2 production Coach: anything over the product needs its own layer (2026-12-08)
+**Cause:** architecture: the player keeps the live stage in its own layer over `#stage-slot`, above the template; a moved iframe reloads.
+**Resolution:** anything drawn over the product (popovers, drawers, dialogs, floating bars) belongs in a top layer above the stage; the stage is never moved in the DOM, only the slot.
+**Absorbed in:** PRINCIPLES 17
+
+### L-28: C2.3: the Coach guessed emphasis from verbs and instructions treated scenario values as requirements (2026-12-08)
+**Cause:** missing model.
+**Resolution:** instructions separate the action from the scenario's `example`, and the build classifies bold labels from the evidence (target control, sample value) so the template renders data, not wording.
+**Absorbed in:** GUIDING-27, GUIDING-28, GUIDING-29, GUIDING-31, `factory/guides/guide.js`
+
+### L-29: C2.3 refinement: `guide refine --apply` promoted on the first passing build (2026-12-08)
+**Cause:** tool gap: warnings could not be iterated. The "no bold" warning also fired when the example itself is the click target.
+**Resolution:** `--apply --check` validates without promoting; the warning is skipped when the step has an example or a content choice.
+**Absorbed in:** COMPOSITION-67, `factory/test/outputs.test.js` ("failing refine --apply: the last validated guide … stay unchanged")
+
+### L-30: C2.3 round 2: an incidental restored search stayed in a guide through three regenerations (2026-12-08)
+**Cause:** evidence and check gap: an early brief counted any changed field value as learner input (no visibility or field-presence test); the first author linked it as a content choice; the validator required every linked choice in the step's text without checking the step enters it, and refinements kept the choice values.
+**Resolution:** evidence-filtered "Entered" values, examples must be the action's own input or choice, unsupported linked choices warn, display content kind.
+**Absorbed in:** GUIDING-5, GUIDING-6, GUIDING-7, GUIDING-31, `factory/guides/guide.js`
+
+### L-31: C2.3 round 2: summaries described the recorded scenario and composed text narrated composition decisions (2026-12-08)
+**Cause:** missing standard and check.
+**Resolution:** "Summaries" and "Guide titles" in the writing standard; shared checks in `writing.js` for sample content, length and making-of narration.
+**Absorbed in:** WRITING-11, WRITING-12, WRITING-13, `factory/content/writing.js`
+
+### L-32: C2.3 session: validation rounds were slow and shell-escaping mistakes cost fix cycles (2026-12-08)
+**Cause:** process: about 10 of 12 minutes per round re-ran template regression after content-only changes; patch scripts quoted in the shell broke.
+**Resolution:** validate by change scope; write patch scripts as files; check a new rule against the whole library before making it an error.
+**Absorbed in:** PRINCIPLES 8, PRINCIPLES 16
+
+### L-33: C3: short parts of list examples stayed unpersonalized and both authors rewrote them by hand (2026-12-08)
+**Cause:** engine gap: alias lists ("HR, Human Capital, HC") and initials were not substituted.
+**Resolution:** examples and content choices are substituted as whole values, list part by list part (any length); prose keeps whole words of 3+ characters.
+**Absorbed in:** `factory/test/context.test.js` ("values as a whole: short parts of a list example or choice follow the context")
+
+### L-34: C3: the standard let task leads name the organization but the check flagged it as a sample value (2026-12-08)
+**Cause:** standard and check mismatch.
+**Resolution:** leads may name the organization (decision 3), never an asset; the check exempts the organization only.
+**Absorbed in:** COMPOSITION-60, `factory/guides/context.js`
+
+### L-35: C3: the bind check required values that the context pack did not show (2026-12-08)
+**Cause:** check gap: map entries absent from the task's screens were required.
+**Resolution:** a bound asset's value is required only where a screen of the task shows it; the pack lists shown values and the room left in each step's learning content.
+**Absorbed in:** COMPOSITION-44, `factory/test/continuity.test.js` ("effective bindings: the validation key keeps only values that can occur in the task")
+
+### L-36: C3: a customer persona reused a family name of real people replaced by the private map (2026-12-08)
+**Cause:** missing check: a recorded family name inside a fictional username escaped the exact-string private check.
+**Resolution:** context values and personas must not contain a word (5+ letters) of the private data the references replace, also as a username without its initial; the Riyadh personas were renamed.
+**Absorbed in:** COMPOSITION-49, `factory/test/context.test.js` ("check: a context value that resembles private data replaced in the references is refused")
+
+### L-37: C3 session: inline comments and shell-quoted patch scripts broke code twice (2026-12-08)
+**Cause:** process.
+**Resolution:** edit code with the Edit tool; never append a `//` comment after code on a shared line.
+**Absorbed in:** PRINCIPLES 16
+
+### L-38: C3 review: generated descriptions copied the shape of the baseline placeholders (2026-12-08)
+**Cause:** missing standard and check: "Data quality rules for …", "Business concepts for …"; a policy description stated no requirement.
+**Resolution:** the business content standard (asset type by field semantics, purpose first, the baseline is never a template) with the `business-content.js` lint (errors: category phrases, restated names, policies without a requirement); the pack labels each value with its field and budget; kept base-world values are linted too.
+**Absorbed in:** BUSINESS-CONTENT-2, BUSINESS-CONTENT-3, BUSINESS-CONTENT-9, BUSINESS-CONTENT-10, BUSINESS-CONTENT-11, `factory/content/business-content.js`, `factory/test/context.test.js` ("business content: category phrases, restated names and policies without a requirement are refused")
+
+### L-39: Saudia guide test: six check gaps proposed to the user (2026-12-09)
+**Cause:** check gaps: (1) a context value that still contains its own baseline value as a whole word ("Agent" → "Travel Agent") passed the fast tier and failed only in the full check (about 4–9 minutes each); (2) the composition-text sample check flags native asset type names and case-insensitive column names ("Data Set", "NAME"); (3) task leads naming the context organization are warned although COMPOSITION-60 allows it; (4) a value shared by fields with different budgets gets the larger one; (5) the prerequisite-overlap warning fires on an existing asset a "relate to" task needs; (6) the author kept a recorded business-named option from another fictional world and no check flagged a kept value naming the baseline organization.
+**Resolution:** none recorded as complete; item 6 was addressed by the world check of the F1 closure (SAMPLE-CONTENT-12); the others were not confirmed fixed.
+**Status:** open
+
+### L-40: C3 efficiency: a one-value context change re-derived every learner screen (2026-12-09)
+**Cause:** cache design: the learner-screen cache key covered the whole map, and the overlay emits values absent from a task's baseline unscoped ("wherever shown"), so per-screen scoping alone still invalidated every screen of the other tasks.
+**Resolution:** per-screen keys with an occurrence test (memoized per screen; a first unmemoized version cost 46 s and was replaced), verified byte-identical outputs; the fast context tier catches context errors in under a second. No Factory code change while authoring agents run.
+**Absorbed in:** PRINCIPLES 16, `factory/test/context.test.js` ("learner screen cache key: changes only when an entry that applies to the screen changes")
+
+### L-41: C3 revision: checks that ran only in the slow task validation (2026-12-09)
+**Cause:** check gaps: a typed description over 160 characters (the example cap) failed only there; a comment with commas was read as a list; the making-of rule fired on "recorded" in a business definition; unchanged names had no rule.
+**Resolution:** the typed-length limit is checked with the context, comments are classified before lists, values are not tested for making-of narration, unchanged names go to `keep`.
+**Absorbed in:** COMPOSITION-46, COMPOSITION-51, `factory/test/context.test.js` ("business content: a comment with list-like commas is a comment; typed descriptions keep the example limit")
+
+### L-42: cdgc-create-subdomain import: the private check passed while the signed-in user's name was still visible (2026-12-09)
+**Cause:** check gap: the user's display name (a button in the Overview stakeholder/owner area), its short form and avatar initials stayed visible; `--fix` mapped only the header name and a user name; the tenant's earlier recordings had these entries added by hand.
+**Resolution:** the check covers person values in stakeholder and owner buttons and `--fix` reuses the same tenant's mappings (GLC closure, L-66).
+**Absorbed in:** TASKS-6, `factory/test/tasks-world.test.js` ("private check: forms of a mapped person (initials, user name, short name) are flagged wherever they show")
+
+### L-43: cdgc-create-subdomain world: the typed subdomain name never appeared in world coverage (2026-12-09)
+**Cause:** check gap: the native filter treated header headings and dialog buttons (picker rows) as product labels, which also hid typed business names; the name was added by hand.
+**Resolution:** typed and entered values stay in coverage regardless of role, with each string's step range and adjacent field label (GLC closure, L-66).
+**Absorbed in:** SAMPLE-CONTENT-11, `factory/test/tasks-world.test.js` ("world coverage: an entered value is listed with its field and steps")
+
+### L-44: cdgc-create-subdomain guide: concepts described attribute concepts as business-term-only (2026-12-09)
+**Cause:** knowledge gap: Security Level, Examples and Business Logic are carried natively by subdomains too.
+**Resolution:** fixed in `concepts.json` from the Knowledge Engine asset reference; attribute concepts list every asset type that carries them.
+**Absorbed in:** PRODUCT-DOCS-20
+
+### L-45: cdgc-create-subdomain guide: a typed world description named the fictional organization (2026-12-09)
+**Cause:** check gap: the guide's example (which must match the screen) put the organization in learner text and no check flagged it.
+**Resolution:** typed values never name the organization, and the world check flags it (GLC closure).
+**Absorbed in:** SAMPLE-CONTENT-12, `factory/test/tasks-world.test.js` ("world check: typed values and business keeps never name the organization")
+
+### L-46: Subdomain guide visual review: the Name field was empty on "Open the parent picker" (2026-12-09)
+**Cause:** recording timing, evidence hint, rule gap and missing check: a typed value has no click, so the recording attached the next click to the screen captured before the value shows; the brief called the screen that shows it "still loading", the coverage rule pinned the click to its own visit, and no check compared a step's screen with earlier entries. The Domain alias issue is the same family (its variant has no settled screen; re-record). Task Discovery evidence of archived recordings also failed (previews removed by the archive).
+**Resolution:** settled-state signal (control matched by kind, label and box, because capture ids are renumbered per capture), the interaction may be carried on its settled visit, a stale-state check (error when a settled screen exists, warning otherwise); `extract.js` reads archived previews from the archive store, read-only.
+**Absorbed in:** GUIDING-13, `factory/guides/guide.js`, `factory/test/twin.test.js`, `factory/test/archive.test.js`
+
+### L-47: F1 storage: 27.6 GB of cache and 4.7 GB of previews held about 1% distinct content (2026-12-09)
+**Cause:** storage design: each screen embeds its stylesheets and images.
+**Resolution:** the deliverable packer became the storage form (`platform/store.js`); guide screens are personalized and cached as skeletons (equivalence verified on 158 screens); a shared cache manager with budgets and eviction.
+**Absorbed in:** PRINCIPLES 14, `factory/test/store.test.js`, `factory/test/cache.test.js`
+
+### L-48: F1: evidence extraction and the private-data check ran out of memory on a 137-screen recording (2026-12-09)
+**Cause:** scaling bug: all previews were read at once.
+**Resolution:** `extract.js` hashes one page at a time and renders lazily; `render.js` releases lazy pages after hashing.
+**Absorbed in:** PRINCIPLES 14, `factory/evidence/extract.js`, `factory/capture/render.js`
+
+### L-49: F1: packing every screen of a recording at once ran out of memory (2026-12-09)
+**Cause:** implementation (137 screens of about 20 MB).
+**Resolution:** the store packs one screen at a time; the renderer reads each page's HTML only when it loads it.
+**Absorbed in:** PRINCIPLES 14, `factory/platform/store.js`, `factory/test/store.test.js`
+
+### L-50: F1: guide evidence pins hashed compressed preview bytes, so a lossless storage change "changed the source" (2026-12-09)
+**Cause:** identity design.
+**Resolution:** guide evidence is identified by content (`extract.js --content-id`); the Reference Demo path keeps its file identity.
+**Absorbed in:** PRINCIPLES 15, `factory/evidence/extract.js`
+
+### L-51: F1: tell-tale words were missed inside technical names such as TWIN_CUSTOMER (2026-12-09)
+**Cause:** check gap.
+**Resolution:** `tellTale` also reads identifier parts as words.
+**Absorbed in:** SAMPLE-CONTENT-18, `factory/guides/context.js`
+
+### L-52: F1 concepts author: the concepts check accepted any kind (2026-12-09)
+**Cause:** check gap.
+**Resolution:** the concepts check enforces the documented kinds and the id prefix.
+**Absorbed in:** `factory/knowledge/concepts.js`, `factory/test/library-concepts.test.js`
+
+### L-53: F1 Saudia review: insurance remnants and hybrids on a customer guide (2026-12-09)
+**Cause:** architecture and check gaps: pre-existing tenant content was never inventoried; the world was copied partially into references; learner fields outside a whitelist; a replacement inside an unknown string.
+**Resolution:** one business world per recording applied by every build (`references/worlds`, the world coverage check), customer worlds, every learner field walked, tell-tale terms checked on screens and text; Saudia gaps 1–6 fixed generically.
+**Absorbed in:** SAMPLE-CONTENT-17, SAMPLE-CONTENT-18, SAMPLE-CONTENT-20, `factory/test/world.test.js` ("context: every learner-visible field is walked …"), `factory/content/world.js`
+
+### L-54: F1 process: engine edits made with inline heredoc scripts lost regex backslashes and apostrophe escapes (2026-12-09)
+**Cause:** tooling.
+**Resolution:** use the Edit tool for code with regexes or quotes; heredoc scripts only for plain text.
+**Absorbed in:** PRINCIPLES 16
+
+### L-55: F1 closure: engine test fixtures carried real people, e-mail addresses and the tenant host into tracked files (2026-12-09)
+**Cause:** missing check: fixtures copied from live references (`references/` is not versioned, `factory/test/` is).
+**Resolution:** fixtures replaced by synthetic values; the fixtures test fails on non-example e-mail addresses, tenant or capture-service addresses and recorded e-mail fields; scan tracked files before a commit.
+**Absorbed in:** `factory/test/fixtures.test.js`, PRINCIPLES 18
+
+### L-56: F1 closure: authors added workaround keys to append-only customer worlds while engine gaps existed (2026-12-09)
+**Cause:** process: the worlds keep every key for later guides.
+**Resolution:** fix the engine first; remove a workaround only after the full check passes without it and the rebuilt output is byte-identical (Saudia verified).
+**Absorbed in:** PRINCIPLES 16
+
+### L-57: F1: engine tests read live test references, so regenerating them broke 4 tests (2026-12-09)
+**Cause:** test design.
+**Resolution:** `factory/test/fixtures/guides` (authored JSON only, 1 MB); engine tests never depend on regenerable assets.
+**Absorbed in:** PRINCIPLES 18, `factory/test/fixtures.test.js`
+
+### L-58: F1 world authors: weak coverage rules (2026-12-09)
+**Cause:** weak coverage rules: about 90 keep entries for dates and counters, frequent business strings never listed, one long item silently voiding a keep list, a short keep label covering any longer string, e-mail addresses reported as business content.
+**Resolution:** a wider date, relative-time and counter filter; strings on most screens listed and warned; a warning for a keep list read as one sentence; substring coverage only for phrases and technical fragments; e-mail addresses masked as the pipeline does.
+**Absorbed in:** SAMPLE-CONTENT-11, SAMPLE-CONTENT-17, `factory/content/world.js`, `factory/test/world.test.js`
+
+### L-59: F1: the same recorded person had different placeholders in two recordings of one tenant (2026-12-09)
+**Cause:** missing reuse.
+**Resolution:** `tasks.js --private-check --fix` reuses another recording's replacement for the same value and reports differences; the walkthrough map was aligned.
+**Absorbed in:** TASKS-6, `factory/test/tasks-world.test.js` ("private map reuse: replacements are shared only between recordings of the same tenant")
+
+### L-60: F1 reference authors (7): check and engine gaps (2026-12-09)
+**Cause:** check and engine gaps: the bold check could not be satisfied for controls without a label (person rows, unlabelled table inputs); kept native options counted as sample content; "Name" collided with the column NAME; the brief listed native labels as business content and showed no node keys; a world value ending in punctuation was not replaced in run-together text.
+**Resolution:** `guide.js` (unlabelled targets, native kept options, case-sensitive technical values, brief filters and node keys), the `text.js` whole-word pattern used everywhere, guide standard rules for kept options, long typed values, row targets and the word budget by task size, scratch subfolders for `factory-author`, the lifecycle concept corrected from the docs.
+**Absorbed in:** GUIDING-37, GUIDING-45, GUIDING-46, `factory/guides/guide.js`, `factory/test/text.test.js` ("a value ending in punctuation matches in run-together text")
+
+### L-61: F1 customer guides (Riyadh, Saudia): workaround keys entered the shared customer worlds (2026-12-09)
+**Cause:** engine and check gaps: authors added workaround keys ("Close <asset>" tab labels, table names inside catalog paths, asset ids in internal choice reasons); the leftover check ignored a value's exact match; the private-data resemblance rejected "Administration" and a vendor host; a generic guide from two recordings of one tenant warned about two worlds. The keys already saved in customers/riyadh-municipality and customers/saudia `world.json` remain (append-only; review with the user).
+**Resolution:** `text.js` (exact values behind UI verbs, technical names as tokens of technical strings), `context.js` (choice reasons are internal, the value's own match, e-mail domains and short username fragments excluded), `build-composed.js` (one general world needs no context; kept configuration options are not sample content).
+**Absorbed in:** COMPOSITION-34, COMPOSITION-46, `factory/test/text.test.js` ("an exact asset name also follows behind a product action label"), `factory/test/context.test.js`
+
+### L-62: GLC: product names recorded per reference vary, so a product-coherence check saw two products (2026-12-09)
+**Cause:** generalization: "Informatica Data Governance and Catalog" and "Data Governance and Catalog" were compared as different.
+**Resolution:** names are compared without vendor, deployment and abbreviation words (`compose.js`). A canonical product-name list belongs to Phase 2.
+**Absorbed in:** `factory/guides/compose.js`
+
+### L-63: GLC: `guide compose pack` rewrote pins.json with a new timestamp even when every pin was kept (2026-12-09)
+**Cause:** implementation: an unchanged guide read as "changed since the last build".
+**Resolution:** artifacts that define a revision are written only when their content changes.
+**Absorbed in:** `factory/test/outputs.test.js` ("revisions: a build records its artifacts once")
+
+### L-64: GLC closure: intake defaulted to a Demo and left authorization and product identity undefined (2026-12-09)
+**Cause:** standards gap: a bare recording URL defaulted to a Demo (`capture` kind `opt.guide ? guides : demos`), authorization "confirm" had no definition, product identity had no rule. A default may never stand in for a decision the user's intent makes.
+**Resolution:** the purpose is decided from the conversation and asked once together with a missing authorization; the product comes from evidence; `capture` requires `--guide` or `--demo`; `guide discover` prints product hints.
+**Absorbed in:** INTENT-5, INTENT-6, INTENT-7, INTENT-8, TASKS-3
+
+### L-65: GLC closure: business versus native values were classified from partial signals (2026-12-09)
+**Cause:** check gap, one cause with three symptoms (closes the three open cdgc-create-subdomain proposals L-42, L-43, L-45): evidence-based classification ignored signals the engine already records. Private check: a person in a stakeholder or owner button had no "person context", initials depended on an already-mapped full name, and `--fix` reused replacements across all recordings. World coverage: a typed asset name became "native" through its own breadcrumb (nav-region rule). Organization names: the world check's term loop was empty. The new check found a "Twin Pines" description in all three recording worlds (not changed: the user's decision, see L-73).
+**Resolution:** `tasks.js` (label-above and label-left person areas, derived forms of every mapped name, tenant-scoped reuse); `world.js` (entered values bypass the region rule but not concepts' native labels, technical identifiers or selected options; `ENTERED` and `LIKELY DEPENDENCY` markers; the organization in typed or kept business values is checked).
+**Absorbed in:** SAMPLE-CONTENT-11, SAMPLE-CONTENT-12, `factory/test/tasks-world.test.js`, `factory/test/native.test.js`
+
+### L-66: GLC closure: tasks recorded separately could not share one business scenario (2026-12-09)
+**Cause:** mechanism and standards gap: values were global per guide (`binds[].reference` documented as "one task only" but never applied), so a source string shared by tasks could not show the planned entity in one task without duplicating a name in another, and the composition standard told authors that tasks from different recordings never show each other's assets.
+**Resolution:** `task_values`, the `parent` and `relates` entity plan, pack continuity lines and collision hints, duplicate-display and plan-link checks (context tier), per-task validation keys. Demonstrated on the Ministry of Sport guide (r003, task-scoped values only, no customer-world change).
+**Absorbed in:** COMPOSITION-45, COMPOSITION-46, COMPOSITION-53, COMPOSITION-54, COMPOSITION-55, COMPOSITION-56, `factory/test/continuity.test.js`
+
+### L-67: GLC closure: efficiency measured on authoring runs (2026-12-09)
+**Cause:** avoidable work: 94–96 % of subagent tokens are cache re-reads; wall clock is Opus output and cold full checks; authors searched for paths and re-read standards; the engine fingerprint included tests, so test edits invalidated stamps.
+**Resolution:** paths and the template world printed for authors; the `factory-author` method (read once, paths given, no unnamed shared files, research only for missing facts); the `library meta` skeleton; the fingerprint excludes `factory/test/`; a changed-tasks-only context pack.
+**Absorbed in:** `factory/test/memo.test.js` ("engine: a change to any Factory runtime code or JSON file changes the fingerprint; tests and fixtures do not"), PRINCIPLES 8
+
+### L-68: GLC closure: a task edit re-based onto a new revision without content change was refused (2026-12-09)
+**Cause:** test gap and one defect in output management.
+**Resolution:** fixed; fixture tests for failed apply, rollback and re-base; `guide output archive|restore`.
+**Absorbed in:** COMPOSITION-64, COMPOSITION-65, COMPOSITION-75, `factory/test/outputs.test.js` ("re-base: …", "rollback: …", "archive: …")
+
+### L-69: GLC closure: three small checks are still missing (2026-12-09)
+**Cause:** check gaps, small and not fixed: the safe-merge rule "dates do not contradict" has no check (the pack could list displayed creation dates per task); a context asset that no task displays any longer is not reported; the existing private-check false positive on group names in the walkthrough recording (steps 78–80).
+**Resolution:** none yet.
+**Status:** open
+
+### L-70: Customer demo flow ids were derived from the folder path (2026-12-09)
+**Cause:** identity design: all 7 existing customer demos had flow ids that an earlier layout created, so a `customer build` re-run under the new layout would have re-keyed their steps and orphaned Studio edits.
+**Resolution:** an existing flow id is kept; the rule is one function (`factory/demos/identity.js`, used by `factory/demos/customize.js`). Phase 2A closure: regression test added; all 7 existing customer demos keep their flow ids.
+**Absorbed in:** `factory/test/demo-identity.test.js`, docs/contracts/addressing.md (stable identifiers)
+
+### L-71: Rewriting stored references in a workspace migration changed guide outputs' artifact hashes (2026-12-09)
+**Cause:** identity design: the artifact hash covered the stored notation, so guide outputs read "changed since the last build".
+**Resolution:** a notation-independent hash (`PATHS.canonicalText` in `factory/platform/paths.js`, used by `artifactsHash` in `factory/guides/outputs.js`).
+**Absorbed in:** PRINCIPLES 15, `factory/test/workspace.test.js` ("content hashes are notation-independent")
+
+### L-72: Identity by text alone: customer worlds keyed translations by the general value text (2026-12-09)
+**Cause:** identity design: one text can stand for two business objects.
+**Resolution:** business identity (`factory/content/identity.js`, customer world v2): product, world, asset and field.
+**Absorbed in:** `factory/test/identity.test.js`, docs/contracts/identity.md
+
+### L-73: A world correction can cascade into the reference guide (2026-12-09)
+**Cause:** design: the Twin Pines descriptions are repeated in an authored `guide.json`, so correcting a world also requires the reference's `guide.json`, which changes its revision and needs re-approval of every output that pins it.
+**Resolution:** user decision D-P7 (Phase 2A closure): the Twin Pines descriptions stay unchanged; accepted guide revisions are not invalidated for sample-text corrections. The cascade itself (text repeated in an authored guide.json) remains a design limitation to address with reference refinement in a later phase.
+**Status:** open (design limitation; no correction planned now)
+
+### L-74: A shared application host was treated as tenant evidence (2026-12-09)
+**Cause:** identity and privacy design: business identities, person placeholders (private-map reuse in `guide discover --private-check --fix`) and template worlds were shared between recordings captured from the same host, but a regional or shared host serves many unrelated organizations (user review, Phase 2A closure).
+**Resolution:** conservative recording-world isolation; sharing only within a user-declared organization scope (`factory.js recording organization <scope> --recordings a,b --statement "…"`, organizations.json). The host stays informational. Existing private maps and customer translations are preserved.
+**Absorbed in:** docs/contracts/identity.md, `factory/content/identity.js`, `factory/test/identity.test.js`, `factory/test/tasks-world.test.js` (private map reuse)
+
+### L-75: Tests wrote temporary items into the live workspace with fixed layout paths (2026-12-09)
+**Cause:** test gap: after the live workspace became layout 2, two tests built layout 1 paths by hand and their cleanup removed only the profile folder, leaving empty customer folders in the live workspace.
+**Resolution:** tests resolve paths through PATHS and remove the whole temporary owner; the organization test runs in its own temporary workspace (FACTORY_WORKSPACE). Live content verified unchanged after the suite (8178 files).
+**Absorbed in:** `factory/test/outputs.test.js`, `factory/test/world.test.js`, `factory/test/tasks-world.test.js`
+
+### L-76: Code embedded in built pages named documentation paths (2026-12-09)
+**Cause:** coupling: runtime comments cited docs/… paths, so reorganizing the documentation would have changed every deliverable or left stale paths inside them.
+**Resolution:** embedded comments cite decisions and contracts by name; a lint keeps doc paths out of embedded code.
+**Absorbed in:** `factory/test/docs.test.js` ("code embedded in built pages names no documentation path")
+
+### L-77: Vendor-specific knowledge lived in engine code (2026-12-09)
+**Cause:** product-agnostic design gap: the Knowledge Engine folder was hardcoded in four engine files and vendor words in the product-name comparison, so another ecosystem would have needed engine changes.
+**Resolution:** ecosystem registry as data (knowledge/ecosystems.json, `factory/platform/ecosystems.js`); the guide continuity check derives link nouns from the guide plan's asset types as well.
+**Absorbed in:** docs/contracts/ecosystems.md, `factory/test/ecosystems.test.js`
+
+### L-78: Code assumed the installation folder is the workspace (2026-12-09)
+**Cause:** coupling: the screen-asset cache (`platform/pack.js`, `platform/parts.js`) was hardcoded to `<installation>/.cache/pack`, and the engine tests resolved their fixtures against the workspace root, which only worked while the installation folder was also the workspace. Moving user content into `workspace/` exposed both.
+**Resolution:** the pack cache uses the workspace cache (`PATHS.cache('pack')`); every `npm test` run gets a temporary workspace root (`factory/test/env.js`, with a link to the engine's `factory/` for the fixtures), so no test reads or writes the user's workspace or leaves files in the installation folder (supersedes the partial fix of L-75).
+**Absorbed in:** `factory/test/env.js`, `factory/test/workspace.test.js` (default workspace root, context rule), package.json test script

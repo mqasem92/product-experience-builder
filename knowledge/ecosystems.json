@@ -1,0 +1,15 @@
+{
+ "schema_name": "ecosystems",
+ "schema_version": "1",
+ "note": "Product ecosystems the Product Experience Builder supports (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code.",
+ "ecosystems": [
+  {
+   "id": "informatica",
+   "title": "Informatica",
+   "products": ["cdgc"],
+   "product_name_words": ["informatica", "cloud", "idmc", "saas"],
+   "official_sources": ["the local Knowledge Engine (official Informatica documentation)", "docs.informatica.com", "the Informatica Knowledge Base"],
+   "knowledge_engine": { "dir": "knowledge/bases/informatica-kb", "mcp_server": "informatica-docs", "optional": true }
+  }
+ ]
+}

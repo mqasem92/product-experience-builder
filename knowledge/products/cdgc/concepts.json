@@ -1,0 +1,2326 @@
+{
+  "schema_name": "product-concepts",
+  "schema_version": "1",
+  "product": "cdgc",
+  "title": "Cloud Data Governance and Catalog",
+  "knowledge": {
+    "generation": 2,
+    "checked_at": "2026-12-09"
+  },
+  "concepts": [
+    {
+      "id": "asset-type:domain",
+      "name": "Domain",
+      "kind": "asset-type",
+      "definition": "A glossary asset for a subject-matter area that groups related business concepts; it sits at the top of a glossary hierarchy and organizes subdomains, business terms and metrics.",
+      "native": [
+        "Domain",
+        "Domains",
+        "Glossary Domain"
+      ],
+      "fields": [
+        "Name",
+        "Description",
+        "Reference ID",
+        "Alias Names",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "feature:glossary",
+          "label": "is part of"
+        },
+        {
+          "to": "asset-type:subdomain",
+          "label": "is the Parent of"
+        },
+        {
+          "to": "asset-type:business-term",
+          "label": "is the Parent of"
+        },
+        {
+          "to": "asset-type:metric",
+          "label": "is the Parent of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 51,
+          "chunk": "3041"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:subdomain",
+      "name": "Subdomain",
+      "kind": "asset-type",
+      "definition": "A glossary asset for a specific business function within a domain, used to organize business terms and metrics; its parent can be a Domain, a Subdomain, a Business Term or a Metric.",
+      "native": [
+        "Subdomain",
+        "Subdomains",
+        "Glossary Subdomain",
+        "SUB-DOMAIN"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Alias Names",
+        "Stakeholders",
+        "Security Level",
+        "Examples",
+        "Business Logic"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:domain",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:subdomain",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:business-term",
+          "label": "is the Parent of"
+        },
+        {
+          "to": "asset-type:metric",
+          "label": "is the Parent of"
+        },
+        {
+          "to": "feature:glossary",
+          "label": "is part of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 56,
+          "chunk": "3047"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 57,
+          "chunk": "3048"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 57,
+          "chunk": "3049"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:business-term",
+      "name": "Business Term",
+      "kind": "asset-type",
+      "definition": "A glossary asset that captures a business definition used in the organization; terms are typically realized by data elements, linking differently named columns to one concept.",
+      "native": [
+        "Business Term",
+        "Business Terms",
+        "BUSINESS TERM",
+        "Glossary Business Term"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Alias Names",
+        "Security Level",
+        "Business Logic",
+        "Examples",
+        "Format Type",
+        "Format Description",
+        "Critical Data Element",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:subdomain",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:domain",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:data-element",
+          "label": "is realized by"
+        },
+        {
+          "to": "feature:glossary",
+          "label": "is part of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 61,
+          "chunk": "3053"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:metric",
+      "name": "Metric",
+      "kind": "asset-type",
+      "definition": "A glossary asset that defines how a business result is measured, typically a numerical indicator of business success.",
+      "native": [
+        "Metric",
+        "Metrics",
+        "Glossary Metric"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Alias Names",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "feature:glossary",
+          "label": "is part of"
+        },
+        {
+          "to": "asset-type:subdomain",
+          "label": "has parent"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 66,
+          "chunk": "3060"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 89,
+          "chunk": "3280"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:policy",
+      "name": "Policy",
+      "kind": "asset-type",
+      "definition": "A business asset for an internal collection of rules and guidance on conducting business and managing data, often inspired by company goals, regulations or agreements.",
+      "native": [
+        "Policy",
+        "Policies"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Policy Type",
+        "Effective Date",
+        "End Date",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "relationship:is-regulating",
+          "label": "source of"
+        },
+        {
+          "to": "asset-type:regulation",
+          "label": "is related to"
+        },
+        {
+          "to": "attribute:policy-type",
+          "label": "has"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 83,
+          "chunk": "3081"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 84,
+          "chunk": "3082"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 108,
+          "chunk": "3310"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:regulation",
+      "name": "Regulation",
+      "kind": "asset-type",
+      "definition": "A business asset that documents the important clauses of a law or regulation that drives internal policies.",
+      "native": [
+        "Regulation",
+        "Regulations"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Long Name",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:policy",
+          "label": "is related to"
+        },
+        {
+          "to": "asset-type:geography",
+          "label": "is related to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 103,
+          "chunk": "3104"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 120,
+          "chunk": "2802"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:process",
+      "name": "Process",
+      "kind": "asset-type",
+      "definition": "A business asset that documents an important business activity, optionally broken into child processes, so it can be put in context through relationships.",
+      "native": [
+        "Process",
+        "Processes"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Duration",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:policy",
+          "label": "is Compliant with"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 88,
+          "chunk": "3087"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 116,
+          "chunk": "2798"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:project",
+      "name": "Project",
+      "kind": "asset-type",
+      "definition": "A business asset for a planned set of activities organized to achieve specific objectives, with start and end dates.",
+      "native": [
+        "Project",
+        "Projects"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Start Date",
+        "End Date",
+        "Stakeholders"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 95,
+          "chunk": "3094"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:business-area",
+      "name": "Business Area",
+      "kind": "asset-type",
+      "definition": "A business asset that represents a department or business function with assigned responsibilities in the organization.",
+      "native": [
+        "Business Area",
+        "Business Areas"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:system",
+          "label": "is related to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 25,
+          "chunk": "3006"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:legal-entity",
+      "name": "Legal Entity",
+      "kind": "asset-type",
+      "definition": "A business asset that captures a corporate entity, such as a group company, partner or vendor, to give context to other assets.",
+      "native": [
+        "Legal Entity",
+        "Legal Entities"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Long Name",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:geography",
+          "label": "is related to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 72,
+          "chunk": "3067"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:geography",
+      "name": "Geography",
+      "kind": "asset-type",
+      "definition": "A business asset for an area, region or country where the organization operates, showing where other assets are relevant.",
+      "native": [
+        "Geography",
+        "Geographies"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:legal-entity",
+          "label": "is related to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 47,
+          "chunk": "3036"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:system",
+      "name": "System",
+      "kind": "asset-type",
+      "definition": "A business asset for a recognizable location or application that can contain several data sets, named in business-friendly terms; it can be associated with the catalog sources that hold its technical metadata.",
+      "native": [
+        "System",
+        "Systems",
+        "System and Data Set"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "System Type",
+        "System Purpose",
+        "Long Name",
+        "Asset ID",
+        "Stakeholders",
+        "Catalog Sources"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:data-set",
+          "label": "is the Parent of"
+        },
+        {
+          "to": "asset-type:catalog-source",
+          "label": "is associated with"
+        },
+        {
+          "to": "relationship:is-a-strategic-source-for",
+          "label": "source of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3113"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 41,
+          "chunk": "2892"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:data-set",
+      "name": "Data Set",
+      "kind": "asset-type",
+      "definition": "A business asset that groups data for a particular purpose, a business-friendly representation of technical assets such as tables and files; it belongs to a parent system and lists its data elements.",
+      "native": [
+        "Data Set",
+        "Data Sets",
+        "DATA SET"
+      ],
+      "fields": [
+        "Name",
+        "Parent",
+        "Description",
+        "Reference ID",
+        "Data Elements",
+        "Technical Reference",
+        "Associated Technical Data Sets",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:system",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:data-element",
+          "label": "contains"
+        },
+        {
+          "to": "asset-type:technical-data-set",
+          "label": "is associated with"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 41,
+          "chunk": "3028"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 43,
+          "chunk": "3030"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 40,
+          "chunk": "2890"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:data-element",
+      "name": "Data Element",
+      "kind": "asset-type",
+      "definition": "The smallest unit of data in a source system, such as a column, field or file, extracted as a technical asset from a catalog source.",
+      "native": [
+        "Data Element",
+        "Data Elements",
+        "Column",
+        "COLUMN",
+        "Flat Field"
+      ],
+      "fields": [
+        "Name",
+        "Business Name",
+        "Type",
+        "Glossaries",
+        "Data Element Classifications"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:technical-data-set",
+          "label": "is part of"
+        },
+        {
+          "to": "asset-type:business-term",
+          "label": "realizes"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 37,
+          "chunk": "2886"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 123,
+          "chunk": "3128"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:manual-data-element",
+      "name": "Manual Data Element",
+      "kind": "asset-type",
+      "definition": "A business representation of data that is not in the catalog but must be governed, created inside one business data set.",
+      "native": [
+        "Manual Data Element",
+        "Manual Data Elements"
+      ],
+      "fields": [
+        "Name",
+        "Data Set",
+        "Description",
+        "Reference ID",
+        "Glossaries",
+        "Data Element Classifications",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:data-set",
+          "label": "belongs to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 76,
+          "chunk": "3072"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:technical-data-set",
+      "name": "Technical Data Set",
+      "kind": "asset-type",
+      "definition": "A technical asset that is a collection of data elements, such as a table made of columns.",
+      "native": [
+        "Table",
+        "TABLE",
+        "Tables",
+        "Technical Data Set",
+        "Associated Technical Data Sets"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:data-element",
+          "label": "contains"
+        },
+        {
+          "to": "asset-type:catalog-source",
+          "label": "is part of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 37,
+          "chunk": "2886"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:catalog-source",
+      "name": "Catalog Source",
+      "kind": "asset-type",
+      "definition": "An object that represents a source system from which metadata is extracted; it is created and scanned in Metadata Command Center and its technical assets appear in the catalog.",
+      "native": [
+        "Catalog Source",
+        "Catalog Sources",
+        "Catalog Source Name",
+        "Catalog Source Type",
+        "Reference Catalog Source"
+      ],
+      "relations": [
+        {
+          "to": "feature:metadata-command-center",
+          "label": "is configured in"
+        },
+        {
+          "to": "asset-type:system",
+          "label": "is associated with"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 37,
+          "chunk": "2886"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 117,
+          "chunk": "3120"
+        },
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 11,
+          "chunk": "2419"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:ai-system",
+      "name": "AI System",
+      "kind": "asset-type",
+      "definition": "A business asset for a machine-learning based system that uses AI models to produce predictions, content, recommendations or actions; it can be the parent of data sets.",
+      "native": [
+        "AI System",
+        "AI Systems",
+        "AI System Type"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:ai-model",
+          "label": "uses"
+        },
+        {
+          "to": "asset-type:data-set",
+          "label": "is the Parent of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 15,
+          "chunk": "2994"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 16,
+          "chunk": "2995"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:ai-model",
+      "name": "AI Model",
+      "kind": "asset-type",
+      "definition": "A business asset that records the essential parameters of an AI model, including its environment, inputs, outputs and business purpose.",
+      "native": [
+        "AI Model",
+        "AI Models"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 9,
+          "chunk": "2987"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:ai-agent",
+      "name": "AI Agent",
+      "kind": "asset-type",
+      "definition": "A business asset for an AI-powered autonomous entity that uses a model and tools to make decisions and act toward a goal.",
+      "native": [
+        "AI Agent",
+        "AI Agents"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 5,
+          "chunk": "2982"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:ai-use-case",
+      "name": "AI Use Case",
+      "kind": "asset-type",
+      "definition": "A business asset for an initiative that uses AI to solve a specific problem or produce measurable outcomes.",
+      "native": [
+        "AI Use Case",
+        "AI Use Cases"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 20,
+          "chunk": "3000"
+        }
+      ]
+    },
+    {
+      "id": "term:business-assets",
+      "name": "Business assets",
+      "kind": "term",
+      "definition": "Assets that describe why, where and how data is used for business decisions, such as business terms, domains, policies and systems; they carry attributes, relationships and stakeholders.",
+      "native": [
+        "Business Asset",
+        "Business Assets"
+      ],
+      "relations": [
+        {
+          "to": "term:technical-assets",
+          "label": "gives context to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 5,
+          "chunk": "2981"
+        }
+      ]
+    },
+    {
+      "id": "term:technical-assets",
+      "name": "Technical assets",
+      "kind": "term",
+      "definition": "Representations of data elements, technical data sets and catalog sources that Metadata Command Center extracts from source systems.",
+      "native": [
+        "Technical Asset",
+        "Technical Assets"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:catalog-source",
+          "label": "is extracted from"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 37,
+          "chunk": "2886"
+        }
+      ]
+    },
+    {
+      "id": "feature:glossary",
+      "name": "Glossary",
+      "kind": "feature",
+      "definition": "The business glossary: the Domain, Subdomain, Business Term and Metric assets, browsed on the Glossary tab and created from the Business Glossary tab of the New menu.",
+      "native": [
+        "Glossary",
+        "Glossaries",
+        "Business Glossary",
+        "Associated Glossaries"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:domain",
+          "label": "contains"
+        },
+        {
+          "to": "asset-type:subdomain",
+          "label": "contains"
+        },
+        {
+          "to": "asset-type:business-term",
+          "label": "contains"
+        },
+        {
+          "to": "asset-type:metric",
+          "label": "contains"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 52,
+          "chunk": "2738"
+        },
+        {
+          "doc": "DGC_July2026_MetadataAccessControlHandbook_en.pdf",
+          "page": 27,
+          "chunk": "2671"
+        }
+      ]
+    },
+    {
+      "id": "feature:home-page",
+      "name": "Home page",
+      "kind": "feature",
+      "definition": "The entry page of Data Governance and Catalog with the search box, dashboard widgets and a side panel to create (New), browse and open saved searches.",
+      "native": [
+        "Home",
+        "Home page",
+        "My Dashboard"
+      ],
+      "relations": [
+        {
+          "to": "feature:new-menu",
+          "label": "opens"
+        },
+        {
+          "to": "feature:browse",
+          "label": "opens"
+        },
+        {
+          "to": "feature:search",
+          "label": "opens"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 9,
+          "chunk": "2416"
+        }
+      ]
+    },
+    {
+      "id": "feature:new-menu",
+      "name": "New menu",
+      "kind": "feature",
+      "definition": "The side-panel option to choose the business asset type to create, import assets or create a workflow ticket.",
+      "native": [
+        "New",
+        "Create"
+      ],
+      "relations": [
+        {
+          "to": "term:business-assets",
+          "label": "creates"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 9,
+          "chunk": "2416"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "feature:browse",
+      "name": "Browse",
+      "kind": "feature",
+      "definition": "The page to explore catalog assets by asset-type tabs (for example Glossary, Data Catalog, System and Data Set) and drill down from top-level assets to their children.",
+      "native": [
+        "Browse",
+        "All Assets",
+        "Top-Level Assets",
+        "Data Catalog",
+        "System and Data Set"
+      ],
+      "relations": [
+        {
+          "to": "feature:glossary",
+          "label": "has tab"
+        },
+        {
+          "to": "feature:hierarchy",
+          "label": "shows"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 52,
+          "chunk": "2738"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 53,
+          "chunk": "2740"
+        }
+      ]
+    },
+    {
+      "id": "feature:search",
+      "name": "Search",
+      "kind": "feature",
+      "definition": "Keyword or query search over business and technical assets, with a Filters pane (asset type, lifecycle, dates and dynamic attribute filters such as Critical Data Element) to narrow results.",
+      "native": [
+        "Search",
+        "Search Results",
+        "Filters",
+        "Additional Filters",
+        "Asset Type",
+        "Save Search",
+        "AI Search",
+        "Clear Filters"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 11,
+          "chunk": "2688"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 14,
+          "chunk": "2691"
+        }
+      ]
+    },
+    {
+      "id": "feature:asset-picker",
+      "name": "Asset Picker",
+      "kind": "feature",
+      "definition": "The dialog for choosing a related asset, such as the parent, that lists only applicable asset types and can be filtered by type before Select.",
+      "native": [
+        "Asset Picker",
+        "Select an asset type"
+      ],
+      "relations": [
+        {
+          "to": "attribute:parent",
+          "label": "sets"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "feature:stakeholders",
+      "name": "Stakeholders",
+      "kind": "feature",
+      "definition": "Users or user groups responsible for or interested in an asset, each assigned through a stakeholder role; assigning them requires the Manage Access permission.",
+      "native": [
+        "Stakeholders",
+        "Stakeholder",
+        "Add Stakeholders",
+        "Modify Stakeholders",
+        "Assigned",
+        "Inherited"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "are assigned through"
+        },
+        {
+          "to": "feature:stakeholder-propagation",
+          "label": "can be inherited by"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 51,
+          "chunk": "3041"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 9,
+          "chunk": "2848"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "feature:stakeholder-propagation",
+      "name": "Stakeholder propagation",
+      "kind": "feature",
+      "definition": "A parent-asset setting: Propagate Stakeholders lets child assets without stakeholders inherit the parent's stakeholders, and Append Stakeholders also adds them to children that already have assigned stakeholders.",
+      "native": [
+        "Propagate Stakeholders",
+        "Propagate stakeholders",
+        "Append Stakeholders",
+        "Propagation disabled"
+      ],
+      "relations": [
+        {
+          "to": "feature:hierarchy",
+          "label": "applies along"
+        },
+        {
+          "to": "feature:stakeholders",
+          "label": "propagates"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 46,
+          "chunk": "2896"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "feature:lifecycle",
+      "name": "Lifecycle",
+      "kind": "feature",
+      "definition": "The status of a business asset: Draft, In Review, Published or Obsolete. Where an approval workflow applies, a new asset starts in Draft and is published through the workflow; without a configured workflow it is published as soon as it is created.",
+      "native": [
+        "Lifecycle",
+        "Draft",
+        "In Review",
+        "Published",
+        "Obsolete",
+        "Publish",
+        "Submit"
+      ],
+      "relations": [
+        {
+          "to": "feature:workflow",
+          "label": "is advanced by"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 120,
+          "chunk": "3328"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 90,
+          "chunk": "2948"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 51,
+          "chunk": "2905"
+        },
+        {
+          "document": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": "108-109",
+          "chunk": "3310",
+          "note": "default status Published"
+        },
+        {
+          "document": "DGC_2026October_DataAccessManagement_en.pdf",
+          "page": "18",
+          "chunk": "2446",
+          "note": "published versus draft depending on the workflow"
+        }
+      ]
+    },
+    {
+      "id": "feature:workflow",
+      "name": "Workflow",
+      "kind": "feature",
+      "definition": "An approval process configured in Metadata Command Center that routes an asset change through its stakeholders by means of tickets.",
+      "native": [
+        "Workflow",
+        "Ticket",
+        "Ticket Manager",
+        "Workflow Inbox",
+        "Open Tickets"
+      ],
+      "relations": [
+        {
+          "to": "feature:lifecycle",
+          "label": "changes"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 90,
+          "chunk": "2948"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 110,
+          "chunk": "2970"
+        }
+      ]
+    },
+    {
+      "id": "feature:relationships",
+      "name": "Relationships",
+      "kind": "feature",
+      "definition": "Typed links between an asset and other business or technical assets, shown on the Relationships tab and added with Add Relationships.",
+      "native": [
+        "Relationships",
+        "Relationship",
+        "Add Relationships",
+        "How It Is Related",
+        "Related Assets"
+      ],
+      "relations": [
+        {
+          "to": "feature:graph-view",
+          "label": "shown in"
+        },
+        {
+          "to": "feature:grid-view",
+          "label": "shown in"
+        },
+        {
+          "to": "relationship:is-regulating",
+          "label": "includes"
+        },
+        {
+          "to": "relationship:is-the-parent-of",
+          "label": "includes"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 98,
+          "chunk": "2782"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 101,
+          "chunk": "2784"
+        }
+      ]
+    },
+    {
+      "id": "feature:graph-view",
+      "name": "Graph view",
+      "kind": "feature",
+      "definition": "The Relationships tab layout that places the open asset at the center with related asset types around it, expandable down to individual assets and downstream paths.",
+      "native": [
+        "Graph View",
+        "graph",
+        "Expand",
+        "Expand All Downstream Paths"
+      ],
+      "relations": [
+        {
+          "to": "feature:relationships",
+          "label": "displays"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 98,
+          "chunk": "2782"
+        }
+      ]
+    },
+    {
+      "id": "feature:grid-view",
+      "name": "Grid view",
+      "kind": "feature",
+      "definition": "The Relationships tab layout that lists related assets in a table, with a How It Is Related column giving each relationship type.",
+      "native": [
+        "Grid View",
+        "grid",
+        "How It Is Related"
+      ],
+      "relations": [
+        {
+          "to": "feature:relationships",
+          "label": "displays"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 98,
+          "chunk": "2782"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 30,
+          "chunk": "3012"
+        }
+      ]
+    },
+    {
+      "id": "feature:hierarchy",
+      "name": "Hierarchy",
+      "kind": "feature",
+      "definition": "The parent-child structure of assets, set by the Parent field; the Hierarchy tab shows the asset's parent, its children and their siblings.",
+      "native": [
+        "Hierarchy",
+        "Hierarchy:",
+        "Content",
+        "Contains"
+      ],
+      "relations": [
+        {
+          "to": "relationship:is-the-parent-of",
+          "label": "is built from"
+        },
+        {
+          "to": "attribute:parent",
+          "label": "is set by"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        }
+      ]
+    },
+    {
+      "id": "feature:data-quality",
+      "name": "Data quality",
+      "kind": "feature",
+      "definition": "Data quality scores from a data quality tool shown on an asset, by dimension and against target (Good, Acceptable, Not Acceptable), with the rule occurrences behind them.",
+      "native": [
+        "Data Quality",
+        "Data Quality Dimension",
+        "Latest Data Quality Score",
+        "Rules Against Target",
+        "Data Quality Rule Occurrence",
+        "Data Quality Rule Template",
+        "Good",
+        "Acceptable",
+        "Not Acceptable"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 131,
+          "chunk": "3137"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 53,
+          "chunk": "3044"
+        }
+      ]
+    },
+    {
+      "id": "feature:data-classification",
+      "name": "Data classification",
+      "kind": "feature",
+      "definition": "Classifications associated with data elements to identify the kind of data they hold, shown as Data Element Classifications on technical assets.",
+      "native": [
+        "Data Element Classifications",
+        "Data Element Classification",
+        "Data Entity Classifications",
+        "Classifications",
+        "Data Classifications"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:data-element",
+          "label": "applies to"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 76,
+          "chunk": "3072"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 52,
+          "chunk": "2738"
+        }
+      ]
+    },
+    {
+      "id": "feature:data-marketplace",
+      "name": "Data Marketplace",
+      "kind": "feature",
+      "definition": "A connected service where governed assets are published in data collections for consumers to find and request; an asset page shows its data collection or offers Create Data Collection.",
+      "native": [
+        "Data Marketplace",
+        "Create Data Collection",
+        "Data Collection",
+        "Not associated to a Data Collection."
+      ],
+      "sources": [
+        {
+          "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+          "page": 6,
+          "chunk": "3583"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 84,
+          "chunk": "3082"
+        }
+      ]
+    },
+    {
+      "id": "feature:claire-description",
+      "name": "Generate with CLAIRE",
+      "kind": "feature",
+      "definition": "An optional AI action that drafts a glossary asset's description from its name, when the administrator enabled CLAIRE generative AI services.",
+      "native": [
+        "Generate with CLAIRE",
+        "CLAIRE"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "feature:metadata-command-center",
+      "name": "Metadata Command Center",
+      "kind": "feature",
+      "definition": "The administration service where catalog sources are configured and scanned and where access policies, stakeholder roles and workflows are defined.",
+      "native": [
+        "Metadata Command Center"
+      ],
+      "relations": [
+        {
+          "to": "feature:access-policies",
+          "label": "defines"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 11,
+          "chunk": "2419"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 9,
+          "chunk": "2848"
+        }
+      ]
+    },
+    {
+      "id": "feature:access-policies",
+      "name": "Access policies",
+      "kind": "feature",
+      "definition": "Rules in Metadata Command Center that grant permissions (such as Create, Read and Manage Access) on asset types to user roles, user groups or stakeholder roles.",
+      "native": [
+        "Access Policies",
+        "Access Policy",
+        "Manage Access",
+        "Create permission"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "can target"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 21,
+          "chunk": "2863"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 25,
+          "chunk": "2866"
+        }
+      ]
+    },
+    {
+      "id": "feature:asset-groups",
+      "name": "Asset groups",
+      "kind": "feature",
+      "definition": "Groupings assigned to assets to give users access to a set of assets in the organization.",
+      "native": [
+        "Asset Groups",
+        "Asset Group"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        }
+      ]
+    },
+    {
+      "id": "feature:technical-reference",
+      "name": "Technical Reference",
+      "kind": "feature",
+      "definition": "The Data Set section that shows an associated mapplet and the catalog source of the parent system, used to map mapplet output ports to data elements.",
+      "native": [
+        "Technical Reference",
+        "Mapplet",
+        "Select Mapplet"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:data-set",
+          "label": "is a section of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 42,
+          "chunk": "3029"
+        }
+      ]
+    },
+    {
+      "id": "feature:sign-in",
+      "name": "Sign-in and My Services",
+      "kind": "feature",
+      "definition": "Users sign in to Informatica Intelligent Cloud Services (or use single sign-on) and open a licensed service, such as Data Governance and Catalog, from the My Services page or service switcher.",
+      "native": [
+        "Log In",
+        "Log in using Single Sign-On (SSO)",
+        "My Services",
+        "Informatica Intelligent Cloud Services",
+        "Log Out"
+      ],
+      "sources": [
+        {
+          "doc": "Ref360_October2026_Reference360_en.pdf",
+          "page": 41,
+          "chunk": "8566"
+        },
+        {
+          "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+          "page": 6,
+          "chunk": "3584"
+        }
+      ]
+    },
+    {
+      "id": "relationship:is-the-parent-of",
+      "name": "is the Parent of",
+      "kind": "relationship",
+      "definition": "The parent-child relationship that builds an asset hierarchy, for example a domain that is the parent of a subdomain; only defined parent types are allowed.",
+      "native": [
+        "is the Parent of",
+        "Parent"
+      ],
+      "relations": [
+        {
+          "to": "feature:hierarchy",
+          "label": "forms"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 120,
+          "chunk": "2802"
+        }
+      ]
+    },
+    {
+      "id": "relationship:is-regulating",
+      "name": "is Regulating",
+      "kind": "relationship",
+      "definition": "The relationship from a policy to an asset it influences, such as a business term, domain, data set or system.",
+      "native": [
+        "is Regulating",
+        "Regulating",
+        "is Regulated by"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:policy",
+          "label": "starts at"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 116,
+          "chunk": "2798"
+        }
+      ]
+    },
+    {
+      "id": "relationship:is-a-strategic-source-for",
+      "name": "is a Strategic Source for",
+      "kind": "relationship",
+      "definition": "The relationship from a system to a data set for which it is the strategic source.",
+      "native": [
+        "is a Strategic Source for",
+        "Strategic Source"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:system",
+          "label": "starts at"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 122,
+          "chunk": "2804"
+        }
+      ]
+    },
+    {
+      "id": "relationship:is-related-to",
+      "name": "is Related to",
+      "kind": "relationship",
+      "definition": "The general relationship between business assets, for example a policy related to a geography or legal entity.",
+      "native": [
+        "is Related to"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 116,
+          "chunk": "2798"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 120,
+          "chunk": "2802"
+        }
+      ]
+    },
+    {
+      "id": "attribute:name",
+      "name": "Name",
+      "kind": "attribute",
+      "definition": "The required, unique name of an asset.",
+      "native": [
+        "Name"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 82,
+          "chunk": "3269"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "attribute:description",
+      "name": "Description",
+      "kind": "attribute",
+      "definition": "The definition of an asset in formatted text, up to 1 MB, optionally drafted with CLAIRE.",
+      "native": [
+        "Description"
+      ],
+      "relations": [
+        {
+          "to": "feature:claire-description",
+          "label": "can use"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 61,
+          "chunk": "3053"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "attribute:reference-id",
+      "name": "Reference ID",
+      "kind": "attribute",
+      "definition": "A unique identifier of an asset; when left empty the system generates one in the format prefix-number.",
+      "native": [
+        "Reference ID",
+        "Asset ID"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 82,
+          "chunk": "3269"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "attribute:alias-names",
+      "name": "Alias Names",
+      "kind": "attribute",
+      "definition": "Synonyms or alternative names of an asset that help people in different departments find it.",
+      "native": [
+        "Alias Names",
+        "Alias Name"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 51,
+          "chunk": "3041"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 82,
+          "chunk": "3270"
+        }
+      ]
+    },
+    {
+      "id": "attribute:parent",
+      "name": "Parent",
+      "kind": "attribute",
+      "definition": "The asset under which an asset fits in its hierarchy; only valid parent types can be chosen, and a parent with propagation passes its stakeholders on.",
+      "native": [
+        "Parent"
+      ],
+      "relations": [
+        {
+          "to": "feature:asset-picker",
+          "label": "is chosen in"
+        },
+        {
+          "to": "relationship:is-the-parent-of",
+          "label": "creates"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 124,
+          "chunk": "2806"
+        }
+      ]
+    },
+    {
+      "id": "attribute:security-level",
+      "name": "Security Level",
+      "kind": "attribute",
+      "definition": "The sensitivity of a business term's or subdomain's information, set manually at creation as a governance record only; it does not restrict access.",
+      "native": [
+        "Security Level",
+        "Public",
+        "Internal",
+        "Confidential",
+        "Restricted"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 57,
+          "chunk": "3048"
+        }
+      ]
+    },
+    {
+      "id": "attribute:business-logic",
+      "name": "Business Logic",
+      "kind": "attribute",
+      "definition": "The business logic or calculation that applies when a business term or subdomain is a number.",
+      "native": [
+        "Business Logic"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 57,
+          "chunk": "3048"
+        }
+      ]
+    },
+    {
+      "id": "attribute:examples",
+      "name": "Examples",
+      "kind": "attribute",
+      "definition": "Representative examples that clarify how a business term or subdomain is used.",
+      "native": [
+        "Examples"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 82,
+          "chunk": "3270"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 57,
+          "chunk": "3048"
+        }
+      ]
+    },
+    {
+      "id": "attribute:format-type",
+      "name": "Format Type",
+      "kind": "attribute",
+      "definition": "The format of a business term's values: Text (default), Number, Decimal, Percentage, Fraction, Date, Time or Date and time.",
+      "native": [
+        "Format Type",
+        "Text",
+        "Number",
+        "Decimal",
+        "Percentage",
+        "Fraction",
+        "Date",
+        "Time",
+        "Datetime",
+        "Date and time"
+      ],
+      "relations": [
+        {
+          "to": "attribute:format-description",
+          "label": "is explained by"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        }
+      ]
+    },
+    {
+      "id": "attribute:format-description",
+      "name": "Format Description",
+      "kind": "attribute",
+      "definition": "A description of the selected format type of a business term.",
+      "native": [
+        "Format Description"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        }
+      ]
+    },
+    {
+      "id": "attribute:critical-data-element",
+      "name": "Critical Data Element",
+      "kind": "attribute",
+      "definition": "A flag marking a business term as critical to the business, used to calculate key metrics or produce key reports; searchable as a filter.",
+      "native": [
+        "Critical Data Element",
+        "CDE"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 62,
+          "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 82,
+          "chunk": "3270"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 11,
+          "chunk": "2688"
+        }
+      ]
+    },
+    {
+      "id": "attribute:policy-type",
+      "name": "Policy Type",
+      "kind": "attribute",
+      "definition": "The area a policy governs: Conduct Standards, Data Standards, Technical Standards, Business Rule (default) or AI Guardrail.",
+      "native": [
+        "Policy Type",
+        "Conduct Standards",
+        "Data Standards",
+        "Technical Standards",
+        "Business Rule",
+        "AI Guardrail"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 84,
+          "chunk": "3082"
+        }
+      ]
+    },
+    {
+      "id": "attribute:effective-date",
+      "name": "Effective Date",
+      "kind": "attribute",
+      "definition": "The optional date from which a policy applies; its End Date must come later.",
+      "native": [
+        "Effective Date",
+        "End Date"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 108,
+          "chunk": "3310"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 39,
+          "chunk": "2727"
+        }
+      ]
+    },
+    {
+      "id": "attribute:system-type",
+      "name": "System Type",
+      "kind": "attribute",
+      "definition": "The type of a system, chosen from a predefined list.",
+      "native": [
+        "System Type"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3113"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 41,
+          "chunk": "2892"
+        }
+      ]
+    },
+    {
+      "id": "attribute:system-purpose",
+      "name": "System Purpose",
+      "kind": "attribute",
+      "definition": "The predefined purpose that best describes a system's function.",
+      "native": [
+        "System Purpose",
+        "Purpose"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 41,
+          "chunk": "2892"
+        }
+      ]
+    },
+    {
+      "id": "attribute:long-name",
+      "name": "Long Name",
+      "kind": "attribute",
+      "definition": "A longer name that makes a system, legal entity or regulation identifiable in a business context.",
+      "native": [
+        "Long Name"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 72,
+          "chunk": "3067"
+        }
+      ]
+    },
+    {
+      "id": "attribute:catalog-sources",
+      "name": "Catalog Sources section",
+      "kind": "attribute",
+      "definition": "The section of a system that lists the catalog sources associated with it, which decide the data elements its data sets can use.",
+      "native": [
+        "Catalog Sources"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:catalog-source",
+          "label": "lists"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 111,
+          "chunk": "3114"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 43,
+          "chunk": "3030"
+        }
+      ]
+    },
+    {
+      "id": "attribute:review-dates",
+      "name": "Review dates",
+      "kind": "attribute",
+      "definition": "The last review date and next review date shown on assets, which can also be used to search and browse assets.",
+      "native": [
+        "Last Review Date",
+        "Next Review Date"
+      ],
+      "sources": [
+        {
+          "url": "https://docs.informatica.com/release-information/what-s-new-in-idmc/current-version/what-s-new/data-governance-and-catalog/new-features-and-enhancements.html",
+          "retrieved": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "term:custom-attributes",
+      "name": "Custom attributes",
+      "kind": "term",
+      "definition": "Asset properties that the administrator configures in Metadata Command Center, alongside the predefined system attributes; mandatory custom attributes have no default when an asset is created.",
+      "native": [
+        "Attributes",
+        "Custom Attributes",
+        "System Attributes"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 61,
+          "chunk": "3053"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 29,
+          "chunk": "2873"
+        }
+      ]
+    },
+    {
+      "id": "role:stakeholder-role",
+      "name": "Stakeholder role",
+      "kind": "role",
+      "definition": "An organizational responsibility declared on assets, created from a user role in Metadata Command Center and used in access policies to grant stakeholders only the permissions they need.",
+      "native": [
+        "Stakeholder Role",
+        "Stakeholder Roles"
+      ],
+      "relations": [
+        {
+          "to": "feature:stakeholders",
+          "label": "is assigned through"
+        },
+        {
+          "to": "feature:access-policies",
+          "label": "is used in"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 9,
+          "chunk": "2848"
+        },
+        {
+          "doc": "DGC_July2026_MetadataAccessControlHandbook_en.pdf",
+          "page": 26,
+          "chunk": "2670"
+        }
+      ]
+    },
+    {
+      "id": "role:governance-administrator",
+      "name": "Governance Administrator",
+      "kind": "role",
+      "definition": "A predefined role with all permissions on business and technical asset types and the ability to manage catalog source configuration.",
+      "native": [
+        "Governance Administrator"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "is also a"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 25,
+          "chunk": "2866"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 22,
+          "chunk": "2864"
+        }
+      ]
+    },
+    {
+      "id": "role:governance-owner",
+      "name": "Governance Owner",
+      "kind": "role",
+      "definition": "A predefined role with all permissions on business and technical asset types, also usable as a stakeholder role to manage assets.",
+      "native": [
+        "Governance Owner"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "is also a"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 25,
+          "chunk": "2866"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 22,
+          "chunk": "2864"
+        }
+      ]
+    },
+    {
+      "id": "role:governance-user",
+      "name": "Governance User",
+      "kind": "role",
+      "definition": "A predefined role with read permission on business and technical asset types.",
+      "native": [
+        "Governance User"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 25,
+          "chunk": "2866"
+        }
+      ]
+    },
+    {
+      "id": "role:data-access-owner",
+      "name": "Data Access Owner",
+      "kind": "role",
+      "definition": "A predefined role with permissions on data access controls.",
+      "native": [
+        "Data Access Owner"
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 21,
+          "chunk": "2863"
+        }
+      ]
+    },
+    {
+      "id": "role:data-owner",
+      "name": "Data owner",
+      "kind": "role",
+      "definition": "A business responsibility for an asset, such as a domain or system, assigned as a stakeholder; the product does not predefine it, so organizations model it as their own stakeholder role.",
+      "native": [
+        "Data Owner",
+        "Data Owner Group"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "is modelled as"
+        },
+        {
+          "to": "role:custom-role",
+          "label": "is often a"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 9,
+          "chunk": "2848"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        }
+      ]
+    },
+    {
+      "id": "role:data-steward",
+      "name": "Data steward",
+      "kind": "role",
+      "definition": "A business responsibility for maintaining glossary and business assets, such as defining business terms; organizations model it as their own user or stakeholder role with permissions granted by access policies.",
+      "native": [
+        "Data Steward",
+        "Data Steward Group",
+        "Glossary Steward"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "is modelled as"
+        },
+        {
+          "to": "role:custom-role",
+          "label": "is often a"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 27,
+          "chunk": "2868"
+        },
+        {
+          "doc": "DGC_July2026_MetadataAccessControlHandbook_en.pdf",
+          "page": 15,
+          "chunk": "2652"
+        }
+      ]
+    },
+    {
+      "id": "role:custom-role",
+      "name": "Organization-defined role",
+      "kind": "role",
+      "definition": "A user or stakeholder role created by the organization, unlike the predefined roles that cannot be renamed or deleted; names with a tenant prefix such as SR_cus_ are such custom roles, not standard features.",
+      "native": [
+        "Custom role",
+        "SR_cus_"
+      ],
+      "relations": [
+        {
+          "to": "role:stakeholder-role",
+          "label": "is a"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 15,
+          "chunk": "2856"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 9,
+          "chunk": "2848"
+        },
+        {
+          "doc": "DGC_July2026_MetadataAccessControlHandbook_en.pdf",
+          "page": 26,
+          "chunk": "2670"
+        }
+      ]
+    }
+  ]
+}

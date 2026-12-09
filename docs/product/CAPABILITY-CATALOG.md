@@ -1,0 +1,129 @@
+# Capability catalog
+
+Type: reference
+
+Every capability of the Product Experience Builder in one table per area. Details:
+[../architecture/SOLUTION-GUIDE.md](../architecture/SOLUTION-GUIDE.md); usage: [../user/USER-GUIDE.md](../user/USER-GUIDE.md).
+Update the row of a capability at each acceptance ([../project/DOCS.md](../project/DOCS.md)).
+
+**Scope:** *shared* = used by guides and demos; *guide* = Interactive Product Guides only; *demo* = Presales Demos only.
+**Maturity:** *accepted* = the user reviewed it; *built, awaiting acceptance* = implemented and tested, not yet reviewed;
+*planned* = not built. Commands are `node factory/factory.js <command>`. Presales Demos and Interactive Guides are equally
+important capabilities.
+
+## Capture and import
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Recording import | Turns a Navattic HAR, ZIP or folder into a self-contained, offline recording; removes live links and scripts | shared | accepted | `import`, `inbox` |
+| Capture Assistant | Captures an authorized Navattic flow from its URL (the user logs in; read-only) | shared | accepted | `capture login`, `capture "<url>"` |
+| Recording contract and validator | One normalized recording format; every import is validated before it reports success | shared | accepted | (inside `import`, `doctor`) |
+| Provider-independent preview writer | Writes screen previews for any capture provider | shared | accepted | (inside `import`) |
+| Authorization note | Records who permitted using a recording, in its provenance | shared | accepted | `import --authorization "…"` |
+| Original storage and archive | Lossless compression of originals; packed, verified recording archive and restore | shared | accepted | `tidy`, `recording archive` |
+
+## Evidence
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Screen evidence | Deterministic, fingerprinted account of what is visible on each screen, with stable ids and transitions | shared | accepted | `reference <id>`, `guide build` |
+| Selective evidence | Prints only some visits or matching lines for the AI | shared | accepted | `evidence` |
+| Shared reach model | One visibility and scroll model for player, Studio and evidence | shared | accepted | (inside `check`) |
+
+## Content, worlds and identity
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Text engine and personalization | Whole-word, scoped replacement of captured text and images, with checks | shared | accepted | `customer build`, `guide compose build` |
+| Business worlds (recording) | Maps every business value of a recording to one general world; consistency checks | guide | accepted | `world.js --recording <id> --check` |
+| Customer worlds and business context | A customer's translations of general values, reused across guides | guide | accepted | `guide compose context` |
+| Business identity and customer world v2 | Values keyed by product, world, asset and field (and organization scope); no reuse across identities | guide | accepted | `workspace migrate` (upgrade), `doctor` |
+| Tenant isolation and organization scopes | A shared host is no evidence of one organization; identities, person placeholders and template worlds are shared only within a declared scope | shared | accepted | `recording organization` |
+| Business content quality | Lints generated names and descriptions against the asset, field and purpose | guide | accepted | (inside `guide build --check`) |
+| Native-label rule | One rule for product-native labels, strict for guide validation, broad for classification | shared | accepted | (inside checks) |
+| Customer demo id stability | A customer demo keeps its flow and step ids across rebuilds, moves and migration | demo | accepted | `customer build` |
+
+## Knowledge and ecosystems
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Knowledge Engine (optional, independent) | Local search of an ecosystem's official documentation over MCP (Informatica installed) | shared | accepted | `knowledge` |
+| Ecosystem registry | Ecosystems, products, official sources and Knowledge Engines as data; the engine names no vendor | shared | accepted | `doctor` |
+| Product concepts | Product understanding kept as versioned data in the installation, cited and stamped | guide | accepted | `doctor` |
+| Product knowledge standard | How the AI combines the Knowledge Engine, web research and reasoning | shared | accepted | (skills) |
+
+## Library
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Reference Library | Searchable list of validated Demo and Guide References, with state and revision | shared | accepted | `library` |
+| Library metadata and uses | AI-written metadata; what depends on a recording or reference | shared | accepted | `library meta`, `library uses` |
+| Concept metadata | Optional concepts, creates, requires, roles per reference (fields exist; not yet filled) | guide | accepted | `library meta --check` |
+| Item manifests | `manifest.json` per reference and output: what it needs in a workspace | shared | accepted | `doctor --fix` |
+| Packed screen store and reference independence | Small lossless storage; a Guide Reference holds its own source | guide | accepted | `guide new`, `guide build` |
+
+## Runtime and player
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Demo player | Offline presentation runtime: tooltips, highlights, chapters, focus, themes, automatic scrolling | demo | accepted | `rebuild` |
+| Guide runtime (Coach) | Interactive learner runtime: click the highlighted control to continue | guide | accepted | `guide build` |
+| Studio | Visual editor inside `studio.html`; edits saved as a separate layer with history | demo | accepted | `rebuild` |
+| Deep link | `<page>.html#step=<step id>` opens a demo or guide at a step; data-driven guide page types | shared | accepted | (in built pages) |
+| Settle signals and incremental checks | Browser checks wait on the deliverable's own signals; stamps reuse passing results | shared | accepted | `check` |
+
+## Interactive Product Guides
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Task discovery and catalog | Finds the tasks and shared subtasks in a guide recording | guide | accepted | `guide discover`, `guide tasks` |
+| Guide References | Validated, playable guide for one task, built once | guide | accepted | `guide new`, `guide build` |
+| Guide intelligence | AI authoring of learning steps, content and anchors, with data-level checks | guide | accepted | `guide brief` |
+| Composition | One guide from several references, with the user's approval of the plan | guide | accepted | `guide compose …` |
+| Business context and scenario continuity | One business story across a guide's tasks | guide | accepted | `guide compose context` |
+| Guide lifecycle | Outputs list, refinement by plain words, history, rollback, archive (archive mirrors the workspace path) | guide | accepted | `guide outputs`, `guide output …` |
+| Engine-recorded approvals | The engine records the user's approval with the verified items and revisions | shared | accepted | `approve` |
+
+## Presales Demos
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Reference Demos | Full faithful editable journey from a recording; AI story and narration | demo | accepted | `reference <id>` |
+| AI refinement | Targeted narration and step improvements as a new edits revision | demo | accepted | `refine` |
+| Customer demos | Independent personalized derivative with its own story and content map | demo | accepted | `customer pack`, `customer build` |
+| Cross-reference composition | One demo from several references, with the user's approval | demo | accepted | `customer pack` |
+
+## Workspace and platform
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Two roots (installation and workspace) | Content is separate from the engine; updating the engine never touches it | shared | accepted | `init`, `FACTORY_WORKSPACE` |
+| Lifecycle workspace (layout 2), default, and live migration | `workspace/` with `inbox/`, `library/`, `experiences/<context>/` (a context needs no customer), `archive/`; knowledge in `knowledge/bases/`; the default for new workspaces; the live workspace migrated on 2026-12-09 with a verified backup | shared | accepted | `init`, `workspace migrate` |
+| Logical ids | Items named independently of folder and machine | shared | accepted | `doctor` |
+| Doctor | Checks layout, stored references, recordings, manifests, concepts | shared | accepted | `doctor` |
+| Layer rules and shared platform | Downward-only dependencies, one place for paths, caches, fingerprints | shared | accepted | `npm test` |
+| Cache manager and telemetry | Budgeted derived cache; per-command run and AI usage records | shared | accepted | `cache`, `metrics` |
+| Windows and macOS support | OS differences in one module | shared | accepted (2026-12-08) | `doctor` |
+
+## CLI, orchestration and documentation
+
+| Capability | What it does | Scope | Maturity | Main command |
+|---|---|---|---|---|
+| Single command line | `factory.js` is a thin dispatcher over command modules; `--json` on integration-facing commands | shared | accepted | `status --json` |
+| Portable workflow orchestration | Gates in engine commands and client-neutral standards; Claude Code skills are a thin adapter | shared | accepted | (all commands) |
+| Natural-language skills | new-recording, customer-demo, refine-demo, demo-library, interactive-guide | shared | accepted | (Claude Code) |
+| Documentation governance | Four document types, doc lint, documentation map by audience, lessons absorbed into rules | shared | accepted | `npm test` |
+
+## Planned (not built)
+
+| Capability | What it would do | Scope | Maturity | Phase |
+|---|---|---|---|---|
+| Presales Demo capability adoption | Studio on request, authoring brief and fast loop, signals and comfort scroll, concepts and business-content lint, customer worlds, demo chapter ids, output lifecycle, pilot regeneration | demo | planned | 2B |
+| Presales Demo validation and calibration | Fresh recordings; the demo lifecycle validated end to end | demo | planned | 3 |
+| Demo-to-Guide experiences | Customer-contextualized guides alongside demos; guide shortcuts from demo screens; return to the exact demo state | shared | planned | 4 |
+| Multi-product validation | A second product (Salesforce and MuleSoft as candidates); Knowledge Engine multi-product assessment; a second machine | shared | planned | 5 |
+| Production Reference Library | The production library across products | shared | planned | 6 |
+| Learning Paths | Guides organized by product, role, objective, sequence and prerequisites | guide | planned | backlog |
+| Knowledge Assessment | Optional end-of-guide questions with feedback and links back to steps | guide | planned | backlog |
+| Reference packages and shared libraries | Distributable bundles of references; libraries shared across workspaces | shared | planned | readiness only |
+| MCP server for the builder, web application, additional capture providers | Other clients and other recorders over the existing contracts | shared | planned | readiness only |

@@ -3,7 +3,7 @@
 // Run: npm test   (node --test, built in; no browser, a few seconds)
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const MEMO = require('../memo.js'), { excerpt } = require('../intel/excerpt.js');
+const MEMO = require('../platform/memo.js'), { excerpt } = require('../evidence/excerpt.js');
 const ROOT = path.resolve(__dirname, '..', '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-test-'));
 test.after(() => { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(path.join(MEMO.DIR, 'test'), { recursive: true, force: true }); });
@@ -23,7 +23,7 @@ test('fileHash: a file whose content changes gets a new hash', () => {
 });
 
 test('engine: a change to any Factory runtime code or JSON file changes the fingerprint; tests and fixtures do not', () => {
-  const fp = () => execFileSync(process.execPath, ['-e', "process.stdout.write(require('./factory/memo.js').engine())"], { cwd: ROOT, encoding: 'utf8' });
+  const fp = () => execFileSync(process.execPath, ['-e', "process.stdout.write(require('./factory/platform/memo.js').engine())"], { cwd: ROOT, encoding: 'utf8' });
   const probe = path.join(ROOT, 'factory', 'guides', '.engine-probe.json'), testProbe = path.join(ROOT, 'factory', 'test', '.engine-probe.json');
   const before = fp();
   try { fs.writeFileSync(testProbe, '{}'); assert.strictEqual(fp(), before); }
@@ -31,6 +31,20 @@ test('engine: a change to any Factory runtime code or JSON file changes the fing
   try { fs.writeFileSync(probe, '{}'); assert.notStrictEqual(fp(), before); }
   finally { fs.rmSync(probe, { force: true }); }
   assert.strictEqual(fp(), before);
+});
+
+test('engine: a component fingerprint covers its own folder and lower layers only (guides ignore demos, not platform)', () => {
+  const script = path.join(ROOT, 'factory', 'guides', '.fp-probe.js');
+  const fp = () => execFileSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' });
+  const inDemos = path.join(ROOT, 'factory', 'demos', '.engine-probe.json'), inPlatform = path.join(ROOT, 'factory', 'platform', '.engine-probe.json');
+  try {
+    fs.writeFileSync(script, "process.stdout.write(require('../platform/memo.js').engine())");
+    const before = fp();
+    try { fs.writeFileSync(inDemos, '{}'); assert.strictEqual(fp(), before); } finally { fs.rmSync(inDemos, { force: true }); }
+    try { fs.writeFileSync(inPlatform, '{}'); assert.notStrictEqual(fp(), before); } finally { fs.rmSync(inPlatform, { force: true }); }
+    const css = path.join(ROOT, 'factory', 'runtime', '.engine-probe.css');   // templates and styles count too
+    try { fs.writeFileSync(css, 'a{}'); assert.notStrictEqual(fp(), before); } finally { fs.rmSync(css, { force: true }); }
+  } finally { fs.rmSync(script, { force: true }); }
 });
 
 test('get/put: a stored result round-trips; an unknown key is a miss', () => {

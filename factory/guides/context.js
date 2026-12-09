@@ -1,8 +1,8 @@
 'use strict';
 /**
- * INFA Demo Factory — Guide composition, C3: the shared business context of a guide (deterministic part).
- * Guide path only (docs/GUIDE-COMPOSITION-PLAN.md, factory/guides/COMPOSITION.md 7); it never calls the customer demo
- * workflow. It reuses the shared text engine (customer/text.js), the shared customer research (customers/<slug>/), and
+ * Product Experience Builder — Guide composition, C3: the shared business context of a guide (deterministic part).
+ * Guide path only (docs/history/GUIDE-COMPOSITION-PLAN.md, factory/standards/guides/COMPOSITION.md 7); it never calls the customer demo
+ * workflow. It reuses the shared text engine (content/text.js), the shared customer research (the customer's profile), and
  * the Guide Reference validation (build-guide.js prepare), which re-runs every check on the personalized screens.
  *
  * <output>/_internal/context/context.json (guide-context v1, written by the AI) names one business world: a scenario
@@ -28,12 +28,12 @@
  *   reportText(...)           _internal/context/report.md
  */
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const PATHS = require('../paths.js'), T = require('../customer/text.js'), WR = require('../intel/writing.js'), MEMO = require('../memo.js'), BC = require('../intel/business-content.js');
+const PATHS = require('../platform/paths.js'), T = require('../content/text.js'), WR = require('../content/writing.js'), MEMO = require('../platform/memo.js'), BC = require('../content/business-content.js');
 
-const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const { readJSON } = require('../platform/util.js');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const esc = require('../platform/util.js').reEscape;
 const wordRe = s => new RegExp(T.bounded(String(s)), 'u');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || '');
@@ -41,14 +41,14 @@ const chosenOf = c => kept(c) ? String(c.recorded) : String(c.chosen);
 const ID = /^[a-z][a-z0-9-]*:[a-z0-9]+(-[a-z0-9]+)*$/;
 const REFRESH_DAYS = 90;    // a customer profile older than this is offered for refresh (COMPOSITION.md 7)
 
-const dirOf = out => path.join(out, '_internal', 'context');
+const dirOf = out => PATHS.internal(out, 'context');
 const fileOf = out => path.join(dirOf(out), 'context.json');
 const load = out => fs.existsSync(fileOf(out)) ? readJSON(fileOf(out)) || { unreadable: true } : null;
 
 // ---- a reference's baseline sample content (what its own maps put on the learner screens) ----
 function baseline(refPath) {
-  const I = path.join(PATHS.resolveStored(refPath), '_internal'), src = readJSON(path.join(I, 'source.json')) || {};
-  const cm = require('../intel/world.js').referenceMap(I, src) || {}, pm = (src.maps || []).filter(m => m.private).map(m => readJSON(path.join(I, m.file))).filter(Boolean);
+  const I = PATHS.internal(PATHS.resolveStored(refPath)), src = readJSON(path.join(I, 'source.json')) || {};
+  const cm = require('../content/world.js').referenceMap(I, src) || {}, pm = (src.maps || []).filter(m => m.private).map(m => readJSON(path.join(I, m.file))).filter(Boolean);
   const by = new Map();
   // occ: where the value comes from on the recorded screens (a recorded string, with its screens, or an element's screen)
   const add = (value, o) => { const v = String(value || '').trim(); if (!v) return; const e = by.get(v) || { value: v, assets: new Set(), match: 'exact', screens: new Set(), unscoped: false, sources: new Set(), occ: [] };
@@ -60,7 +60,7 @@ function baseline(refPath) {
 }
 // the recording world's business values kept as recorded (they show unchanged on the learner screens)
 function worldKeep(recording) {
-  const w = require('../intel/world.js').load(recording);
+  const w = require('../content/world.js').load(recording);
   // a keep entry is one value or a list of short values ("Example Org, Jordan Lee, JL"); a sentence stays whole
   const parts = t => { const p = String(t).split(/,\s*/); return /[.!?]$/.test(String(t).trim()) || p.some(x => words(x) > 4) ? [String(t)] : p; };
   return ((w && w.keep) || []).filter(k => k.class === 'business').flatMap(k => parts(k.text)).map(s => s.trim()).filter(s => s.length >= 2);
@@ -72,7 +72,7 @@ function worldKeep(recording) {
 // Not checked for the base recording (its world is kept) or where the context's own values or keep list use the word.
 function tellTale(c, recording) {
   if (!c || (c.base && recording === c.base)) return [];
-  const w = require('../intel/world.js').load(recording), own = [...allTo(c), ...keptTexts(c), String((c.scenario || {}).organization || '')].join(' | ');
+  const w = require('../content/world.js').load(recording), own = [...allTo(c), ...keptTexts(c), String((c.scenario || {}).organization || '')].join(' | ');
   // F1: a term also counts inside technical names (TWIN_CUSTOMER, dw_twinPines): their parts are read as words too
   const parts = s => String(s).replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
   return ((w && w.terms) || []).filter(x => String(x).length >= 3 && !wordRe(x).test(own)).map(x => { const R = new RegExp(wordRe(x).source, 'iu'); return { term: x, re: { test: s => R.test(s) || R.test(parts(s)) } }; });
@@ -117,12 +117,12 @@ const keptTexts = c => new Set((c.keep || []).map(k => norm(k.text)));
 // The raw screen text test of the learner screen cache (guide.js screenOccurs, memoized per screen bytes and text
 // engine in .cache/guide-screens/occurs-*.json, shared with it). at(text) → the screens it occurs on, or null when a
 // screen of the task is not in the reference's store (unknown: never an error, always kept in the validation key).
-const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
+const sha256 = require('../platform/util.js').sha256;
 let TEXT_ENGINE = null;
 function rawIndex(refPath) {
-  const G = require('../intel/guide.js'), ST = require('../capture/store.js');
+  const G = require('./guide.js'), ST = require('../platform/store.js');
   let ctx, store; try { ctx = G.loadSource(PATHS.resolveStored(refPath), { write: false }); store = ST.open(ctx.storeDir); } catch { return null; }
-  TEXT_ENGINE = TEXT_ENGINE || sha256(fs.readFileSync(require.resolve('../customer/text.js'), 'utf8'));
+  TEXT_ENGINE = TEXT_ENGINE || sha256(fs.readFileSync(require.resolve('../content/text.js'), 'utf8'));
   const CACHE = PATHS.cache('guide-screens'), have = ctx.nodes.filter(n => store.has(n)), partial = have.length < ctx.nodes.length;
   fs.mkdirSync(CACHE, { recursive: true });
   const occ = new Map(have.map(n => [n, G.screenOccurs([], n, () => { const k = store.skeleton(n); return ST.isSkeleton(k) ? k.slice(ST.HEAD.length) : k; }, path.join(CACHE, 'occurs-' + sha256(store.sha(n) + TEXT_ENGINE) + '.json'))]));
@@ -228,7 +228,7 @@ function check(c, seq, v) {
   const recs = [...new Set(seq.map(s => s.recording))];
   if (c.base != null && !recs.includes(c.base)) E.push('base: one of the guide\'s recordings (' + recs.join(', ') + ') or null');
   if (cust && c.base) W.push('base: a customer guide normally rebinds every displayed baseline value (base keeps a recording\'s world as it is)');
-  if (cust && !(c.sources || []).length) E.push('sources: a customer context cites its research (customers/' + cust.slug + '/customer.json)');
+  if (cust && !(c.sources || []).length) E.push('sources: a customer context cites its research (' + PATHS.relPath(PATHS.customers(cust.slug, 'customer.json')) + ')');
   const ids = new Set(), froms = new Map(), seqPaths = seq.map(s => s.path), hintAll = hints(seq), hintOf = new Map();
   for (const [k, a] of (Array.isArray(c.assets) ? c.assets : []).entries()) {
     const w = 'assets[' + k + '] ' + (a.id || '');
@@ -267,7 +267,7 @@ function check(c, seq, v) {
   // context values never resemble the private data the references replace (a real name or username, also as part of a
   // fictional one: a recorded family name inside a fictional username); words of 5+ letters, and usernames without their first initial
   const priv = new Set();
-  for (const s of seq) { const I = path.join(PATHS.resolveStored(s.path), '_internal'), src = readJSON(path.join(I, 'source.json')) || {};
+  for (const s of seq) { const I = PATHS.internal(PATHS.resolveStored(s.path)), src = readJSON(path.join(I, 'source.json')) || {};
     for (const m of (src.maps || []).filter(m => m.private)) for (const e of ((readJSON(path.join(I, m.file)) || {}).entities || []))
       for (const w of String(e.from || '').replace(/@\S+/g, '').split(/[^\p{L}]+/u)) if (w.length >= 5) { priv.add(w.toLowerCase()); if (w === w.toLowerCase() && w.length >= 7) priv.add(w.slice(1)); } }   // e-mail domains are not people; a username without its initial counts from 6 letters (F1)
   // a parent chain without a cycle (domain → subdomain → term)
@@ -278,7 +278,7 @@ function check(c, seq, v) {
   for (const [k, t] of (c.text || []).entries()) {
     const w = 'text[' + k + '] (' + (t.reference || '?') + ' ' + (t.step || '?') + ')', s = seq.find(x => x.path === norm(t.reference).replace(/\/$/, ''));
     if (!s) { E.push(w + ': reference is not in the guide'); continue; }
-    const g = readJSON(path.join(PATHS.resolveStored(s.path), '_internal', 'guide.json')) || {};
+    const g = readJSON(PATHS.internal(PATHS.resolveStored(s.path), 'guide.json')) || {};
     if (!(g.steps || {})[t.step]) E.push(w + ': unknown step');
     if (t.example == null && !t.learn && !t.note) E.push(w + ': give example, learn or note');
     if (t.note && (words(t.note) > 45 || WR.sentenceCount(t.note) > 2)) E.push(w + ': note is one or two short sentences (at most 45 words)');
@@ -328,7 +328,13 @@ function roles(d) {
   return { creates: n ? one(n) : null, selects: ch.filter(c => c.kind === 'option' && LINK.test(c.field || '') && !NOT_LINK.test(c.field || '')).map(c => ({ ...one(c), link: /parent/i.test(c.field) ? 'parent' : 'relates' })) };
 }
 // text that claims a link to an earlier task's asset ("the term you created", "created earlier")
-const CLAIM = /\b(?:the|this|that|your)\s+((?:business\s+|glossary\s+)?(?:domain|subdomain|term|policy|system|data\s?set))\s+(?:that\s+)?you\s+(?:just\s+|have\s+|already\s+)*(?:created|defined|added|set up|made|built)\b|\b(?:created|defined|added)\s+(?:it\s+)?(?:earlier|before|in the (?:previous|last|first) task)\b/i;
+// The nouns: the first products' asset types, plus every asset type of the guide's own entity plan (any product: "account",
+// "opportunity" …), so a new product needs no change here. One optional qualifier word ("business term", "glossary domain").
+const CLAIM_NOUNS = ['domain', 'subdomain', 'term', 'policy', 'system', String.raw`data\s?set`];
+const claimRe = (types = []) => new RegExp(String.raw`\b(?:the|this|that|your)\s+((?:business\s+|glossary\s+)?(?:` + [...new Set([...CLAIM_NOUNS,
+  ...types.filter(x => /^[a-z][a-z0-9-]*$/.test(x)).map(x => x.replace(/-/g, String.raw`[\s-]?`))])].join('|')
+  + String.raw`))\s+(?:that\s+)?you\s+(?:just\s+|have\s+|already\s+)*(?:created|defined|added|set up|made|built)\b|\b(?:created|defined|added)\s+(?:it\s+)?(?:earlier|before|in the (?:previous|last|first) task)\b`, 'i');
+const CLAIM = claimRe();
 // segs: [{ ref, d }] in guide order (d: derive()); comp: composition.json (transitions) or null
 function continuity(c, segs, comp) {
   const E = [], W = [], A = new Map((c.assets || []).map(a => [a.id, a])), typeOf = id => String(id || '').split(':')[0];
@@ -357,9 +363,9 @@ function continuity(c, segs, comp) {
     }
     // (c) text that claims a link: backed when this task selects an asset an earlier task created (of the claimed type)
     const texts = [...((comp && comp.transitions) || []).filter(x => refKey(x.to) === s.ref).map(x => ['transition', x.text]), ...(c.tasks || []).filter(x => refKey(x.reference) === s.ref).map(x => ['task lead', x.lead]), ...(c.text || []).filter(x => refKey(x.reference) === s.ref).flatMap(x => [['note ' + x.step, x.note], ['learn ' + x.step, x.learn]])];
-    for (const [where, txt] of texts) { const m = CLAIM.exec(String(txt || '')); if (!m) continue;
+    for (const [where, txt] of texts) { const m = claimRe([...A.keys()].map(typeOf)).exec(String(txt || '')); if (!m) continue;
       const want = m[1] ? m[1].toLowerCase().replace(/^(business|glossary)\s+/, '').replace(/\s/g, '') : null;
-      const ok = r.selects.some(x => x.asset && (!want || typeOf(x.asset) === want) && R.slice(0, t).some(e => e.creates && e.creates.asset === x.asset));
+      const ok = r.selects.some(x => x.asset && (!want || typeOf(x.asset).replace(/-/g, '') === want) && R.slice(0, t).some(e => e.creates && e.creates.asset === x.asset));
       if (!ok) W.push(s.ref + ': ' + where + ' claims a link ("' + m[0] + '") that the task does not show: no asset it selects is the one an earlier task created (plan and bind it, or write "a … such as …")'); }
   });
   return { E, W };
@@ -373,7 +379,7 @@ function displayStrings(file) {
   MEMO.put('display-strings', k, r); return r;
 }
 function screenCheck(c, s, cust) {
-  const E = [], W = [], shown = [], d = s.d, dir = path.join(s.finDir, '_internal', 'previews');
+  const E = [], W = [], shown = [], d = s.d, dir = PATHS.internal(s.finDir, 'previews');
   const strs = new Map(s.ctx.nodes.filter(n => fs.existsSync(path.join(dir, n + '.html'))).map(n => [n, displayStrings(path.join(dir, n + '.html'))]));
   const where = (v, exact) => { const re = wordRe(v), at = []; for (const [n, ss] of strs) if (ss.some(t => exact ? t === v || T.truncOf(v, t) : re.test(t))) at.push(n); return at; };
   const ctxValues = new Set(allTo(c).map(norm));
@@ -429,8 +435,8 @@ function textCheck(c, s, cust) {
 
 // the reference's baseline learner screens (cached derived screens): is a value displayed?
 function shownOn(refPath) {
-  const G = require('../intel/guide.js'), ctx = G.loadSource(PATHS.resolveStored(refPath), { write: false }), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'context-'));
-  try { const fin = G.screens(ctx, tmp, 'final'), all = ctx.nodes.flatMap(n => displayStrings(path.join(fin.dir, '_internal', 'previews', n + '.html')));
+  const G = require('./guide.js'), ctx = G.loadSource(PATHS.resolveStored(refPath), { write: false }), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'context-'));
+  try { const fin = G.screens(ctx, tmp, 'final'), all = ctx.nodes.flatMap(n => displayStrings(PATHS.internal(fin.dir, 'previews', n + '.html')));
     return (v, exact) => { const re = wordRe(v); return all.some(t => exact ? t === v || T.truncOf(v, t) : re.test(t)); }; }
   finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
@@ -438,30 +444,30 @@ function shownOn(refPath) {
 // ---- the authoring input: compact, by reference and asset (no evidence, no screens) ----
 function pack(v, out, all) {   // all: every task in full (a whole-guide refinement such as scenario continuity)
   const seq = v.seq.map(s => s.x), cust = v.cust, o = [];
-  o.push('# Context pack: ' + PATHS.store(out), '', 'Input for `_internal/context/context.json` (factory/guides/COMPOSITION.md 7). The keys of `values`: the baseline values each task shows today, with the field each fills. References are never changed.', '',
-    '**The baseline wording is a placeholder, not a template.** Write every value from the asset type, the field it fills, the purpose of the asset and the organization (factory/intel/BUSINESS-CONTENT.md): a policy description states the requirement, a term description defines the concept, a domain description gives its scope. Budgets are in characters.', '');
+  o.push('# Context pack: ' + PATHS.store(out), '', 'Input for `_internal/context/context.json` (factory/standards/guides/COMPOSITION.md 7). The keys of `values`: the baseline values each task shows today, with the field each fills. References are never changed.', '',
+    '**The baseline wording is a placeholder, not a template.** Write every value from the asset type, the field it fills, the purpose of the asset and the organization (factory/standards/shared/BUSINESS-CONTENT.md): a policy description states the requirement, a term description defines the concept, a domain description gives its scope. Budgets are in characters.', '');
   o.push('## Request', '- Words: "' + v.q.request + '"', '- Objective: ' + (v.q.objective || '—'), '- Approved context sentence: ' + (v.q.context || '—'), '- Instructions: ' + (v.q.instructions || '—'));
   const recs = [...new Set(seq.map(x => x.recording))];
   if (cust) {
     const f = PATHS.customers(cust.slug, 'customer.json'), p = readJSON(f), age = p && p.researched_at ? Math.round((Date.now() - Date.parse(p.researched_at)) / 864e5) : null;
-    o.push('- Customer: ' + cust.name + ' · profile `customers/' + cust.slug + '/customer.json`: ' + (!p ? 'none yet: research the customer and write it (customer-context v1, factory/customer/CUSTOMER-DEMO.md section 2; shared with demos)' : 'researched ' + p.researched_at + ' (' + age + ' days)' + (age > REFRESH_DAYS ? ', older than ' + REFRESH_DAYS + ' days: refresh it unless the user declines' : ', reuse it (refresh only when the user asks or facts are missing)') + ' · ' + (p.facts || []).length + ' facts'));
+    o.push('- Customer: ' + cust.name + ' · profile `' + PATHS.relPath(f) + '`: ' + (!p ? 'none yet: research the customer and write it (customer-context v1, factory/standards/demos/CUSTOMER-DEMO.md section 2; shared with demos)' : 'researched ' + p.researched_at + ' (' + age + ' days)' + (age > REFRESH_DAYS ? ', older than ' + REFRESH_DAYS + ' days: refresh it unless the user declines' : ', reuse it (refresh only when the user asks or facts are missing)') + ' · ' + (p.facts || []).length + ' facts'));
   } else o.push('- Generic guide: one coherent fictional organization. ' + (recs.length > 1 ? 'The tasks come from ' + recs.length + ' recordings with different baseline worlds: rebind the minority world, or all of them; `base` may keep one recording\'s world as it is.' : 'One recording world: keep it (no context.json needed) unless the request asks for another scenario.'));
   // existing contexts of the same owner (reuse a world across guides; copy, never link)
   const own = PATHS.outputs('guides', v.at.owner), others = fs.existsSync(own) ? fs.readdirSync(own).filter(g => g !== v.at.slug && fs.existsSync(fileOf(path.join(own, g)))) : [];
-  o.push('- Existing contexts of `' + v.at.owner + '` (copy and adapt one to share its world): ' + (others.length ? others.map(g => '`outputs/guides/' + v.at.owner + '/' + g + '/_internal/context/context.json`').join(', ') : 'none'));
-  // F1: the customer's business world (customers/<slug>/world.json): translations earlier guides validated
-  const CW = cust ? require('../intel/world.js').customer(cust.slug) : null, known = CW ? CW.values : {};
-  if (cust) o.push('- Customer world `customers/' + cust.slug + '/world.json`: ' + Object.keys(known).length + ' validated translation(s) of general-world values (marked "known" below). Reuse them for one consistent customer world; a different value stays in this guide\'s context and is reported as an override (the shared world never changes silently).');
+  o.push('- Existing contexts of `' + v.at.owner + '` (copy and adapt one to share its world): ' + (others.length ? others.map(g => '`' + PATHS.relPath(fileOf(path.join(own, g))) + '`').join(', ') : 'none'));
+  // F1: the customer's business world (profile world.json): translations earlier guides validated
+  const WD = require('../content/world.js'), ID = require('../content/identity.js'), CW = cust ? WD.customer(cust.slug) : null, nKnown = CW ? CW.entries.length : 0;
+  if (cust) o.push('- Customer world `' + PATHS.relPath(PATHS.customers(cust.slug, 'world.json')) + '`: ' + nKnown + ' validated translation(s) of general-world values, keyed by business identity (marked "known" below)' + (CW && CW.v1 ? '; v1 file: its translations carry no identity (known by text only, never prefilled; factory.js workspace migrate adds them)' : '') + '. Reuse them for one consistent customer world; a different value stays in this guide\'s context and is reported as an override (the shared world never changes silently).');
   o.push('', '## Baseline worlds by recording');
   for (const r of recs) {
-    const w = require('../intel/world.js').load(r), ids = [...new Set(((w && w.entities) || []).map(e => e.asset).filter(Boolean))];
+    const w = require('../content/world.js').load(r), ids = [...new Set(((w && w.entities) || []).map(e => e.asset).filter(Boolean))];
     o.push('- `' + r + '`: ' + (w ? ids.length + ' asset identities (' + ids.join(', ') + ')' : 'no recording world (values without asset ids; bind them by value)') + ' · used by ' + seq.filter(x => x.recording === r).map(x => x.id).join(', '));
     const k = worldKeep(r); if (k.length) o.push('  - recorded business values kept as recorded (shown as is): ' + k.map(x => '"' + x + '"').join(', '));
   }
   // GLC C: an existing context (an extended guide) keeps its entity plan and bindings; tasks unchanged since its last
   // validated build are listed in one line, only new or changed tasks in full (and only those are rendered here)
   const exC = (() => { const e = load(out); return e && !e.unreadable && Array.isArray(e.assets) ? e : null; })();
-  const C0 = path.join(out, '_internal', 'compose'), built = (readJSON(path.join(C0, 'build.json')) || {}).references || [], pinned = (readJSON(path.join(C0, 'pins.json')) || {}).pins || [];
+  const C0 = PATHS.internal(out, 'compose'), built = (readJSON(path.join(C0, 'build.json')) || {}).references || [], pinned = (readJSON(path.join(C0, 'pins.json')) || {}).pins || [];
   const same = x => !!exC && !all && built.some(b => b.reference === x.path && pinned.some(p => p.reference === x.path && p.revision === b.revision));
   if (exC) {
     const plan = exC.assets.filter(a => a.parent || (a.relates || []).length), un = seq.filter(same);
@@ -485,7 +491,13 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
     const byType = new Map(); for (const e of B.entries) { const ty = ([...e.assets][0] || '').split(':')[0]; if (ty && !/^(person|organization)$/.test(ty) && BC.role(e.value, hint.get(e.value)) === 'name') (byType.get(ty) || byType.set(ty, []).get(ty)).push(e.value); }
     const coll = [...byType].filter(([, vs]) => vs.length > 1), now = v => { const p = P0.find(q => q.from === v); return p ? ' → "' + p.to + '"' : ''; };
     if (coll.length) o.push('- Shown together on this task\'s screens (collision hints: one displayed name per asset; bind a planned entity here with task_values when its global name would repeat one of these): ' + coll.map(([ty, vs]) => ty + ': ' + vs.slice(0, 14).map(v => '"' + v + '"' + now(v)).join(', ') + (vs.length > 14 ? ', … (' + vs.length + ')' : '')).join(' · '));
-    const kn = B.entries.filter(e => known[e.value]); if (kn.length) o.push('- Known in the customer world: ' + kn.map(e => '"' + e.value.slice(0, 60) + '" → "' + String(known[e.value].to).slice(0, 80) + '"').join('; '));
+    // F1 / 2A-5: a translation is known for this task's value only for the same business identity (content/identity.js)
+    const IDS = cust ? ID.ofReference(x.path) : new Map(), K = B.entries.map(e => ({ e, k: WD.known(CW, e.value, IDS.get(e.value)) }));
+    const q = (e, s) => '"' + e.value.slice(0, 60) + '" → "' + String(s.to).slice(0, 80) + '"';
+    const kn = K.filter(r => r.k.entry), tx = K.filter(r => !r.k.entry && r.k.text_only.length), ot = K.filter(r => !r.k.entry && r.k.other.length);
+    if (kn.length) o.push('- Known in the customer world: ' + kn.map(r => q(r.e, r.k.entry)).join('; '));
+    if (tx.length) o.push('- Known by text only (v1 translations without identity; confirm they mean the same asset before reusing): ' + tx.map(r => q(r.e, r.k.text_only[0])).join('; '));
+    if (ot.length) o.push('- Same text, another asset in the customer world (not the same value here; translate it for this asset): ' + ot.map(r => q(r.e, r.k.other[0]) + ' (' + r.k.other[0].identity.asset + ' ' + (r.k.other[0].identity.field || '') + ')').join('; '));
     const ch = (g.content_choices || []).filter(c => c.kind !== 'display');
     if (ch.length) { o.push('', 'What the learner enters or chooses (content choices; `option` = a value of a recorded list):'); for (const c of ch) o.push('- ' + c.field + ' (' + (c.kind || 'value') + ', step ' + (c.step || '—') + '): "' + chosenOf(c) + '"' + (kept(c) ? ' (recorded value kept)' : '')); }
     const disp = (g.content_choices || []).filter(c => c.kind === 'display');
@@ -505,9 +517,10 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
     '3. Join only when it is safe, otherwise keep the tasks independent (each its own entity, no claimed link): same asset type and hierarchy role; no duplicate name on any screen of that task (collision hints); the shown counts, children, dates, status and owner do not contradict the plan; the name fits the tightest budget; native labels, predefined options and SR_cus_ values stay as recorded.',
     '4. Text claims a link ("the term you created") only where the plan links the assets and the task selects the earlier task\'s asset; otherwise "a business term such as …".');
   // F1: a customer world prefills a draft (known translations of the values these tasks show, grouped by asset)
-  if (cust && Object.keys(known).length && !fs.existsSync(fileOf(out))) {
-    const shown = new Set(seq.flatMap(x => { const B0 = baseline(x.path), on = shownOn(x.path); return B0.entries.filter(e => on(e.value, e.match === 'exact')).map(e => e.value); }));
-    const by = new Map(); for (const [v, k] of Object.entries(known)) if (shown.has(v)) { const id = k.asset || 'asset:' + v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); const a = by.get(id) || by.set(id, { id, type: k.type || id.split(':')[0], name: '', purpose: '', values: {} }).get(id); a.values[v] = k.to; if (!a.name) a.name = k.to; }
+  if (cust && nKnown && !fs.existsSync(fileOf(out))) {
+    const shown = new Map(); for (const x of seq) { const B0 = baseline(x.path), on = shownOn(x.path), IDS = ID.ofReference(x.path); for (const e of B0.entries) if (on(e.value, e.match === 'exact')) shown.set(e.value, [...(shown.get(e.value) || []), ...(IDS.get(e.value) || [])]); }
+    const prefill = [...shown].map(([v, ids]) => [v, WD.known(CW, v, ids).entry]).filter(([, k]) => k).map(([v, k]) => [v, { to: k.to, asset: k.customer_asset, type: k.type }]);
+    const by = new Map(); for (const [v, k] of prefill) { const id = k.asset || 'asset:' + v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); const a = by.get(id) || by.set(id, { id, type: k.type || id.split(':')[0], name: '', purpose: '', values: {} }).get(id); a.values[v] = k.to; if (!a.name) a.name = k.to; }
     if (by.size) {
       fs.mkdirSync(dirOf(out), { recursive: true });
       fs.writeFileSync(path.join(dirOf(out), 'context.draft.json'), JSON.stringify({ schema_name: 'guide-context', schema_version: '1', customer: cust.slug, base: null, scenario: { organization: cust.name, summary: '' }, assets: [...by.values()], keep: [], text: [], tasks: [] }, null, 1) + '\n');
@@ -521,7 +534,7 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
 
 // ---- the context report (internal; reviewed with the guide) ----
 function reportText(c, v, segs, res) {
-  const L = ['# Context report: outputs/guides/' + v.at.owner + '/' + v.at.slug, '', new Date().toISOString().slice(0, 10) + ' · ' + (v.cust ? 'customer guide for ' + v.cust.name : 'generic guide') + (c.base ? ' · base world: `' + c.base + '`' : ''), ''];
+  const L = ['# Context report: ' + PATHS.relPath(PATHS.outputs('guides', v.at.owner, v.at.slug)), '', new Date().toISOString().slice(0, 10) + ' · ' + (v.cust ? 'customer guide for ' + v.cust.name : 'generic guide') + (c.base ? ' · base world: `' + c.base + '`' : ''), ''];
   const sc = c.scenario || {};
   L.push('## Scenario', '', '- Organization: ' + sc.organization + (sc.industry ? ' · ' + sc.industry : '') + (sc.unit ? ' · ' + sc.unit : ''), '- ' + sc.summary);
   if ((sc.personas || []).length) L.push('- Personas: ' + sc.personas.map(p => p.name + ' (' + p.role + ')').join(', '));

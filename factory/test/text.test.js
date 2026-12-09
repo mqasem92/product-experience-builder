@@ -1,8 +1,8 @@
 'use strict';
-// F1: personalization rules of factory/customer/text.js that customer guides depend on (no files, no browser).
+// F1: personalization rules of factory/content/text.js that customer guides depend on (no files, no browser).
 // Run: npm test
 const test = require('node:test'), assert = require('node:assert');
-const T = require('../customer/text.js');
+const T = require('../content/text.js');
 const run = (html, entities) => T.personalize(html, T.compile({ entities }, 'n'), 'n').html;
 
 test('a value ending in punctuation matches in run-together text', () => {
