@@ -164,3 +164,58 @@ Reliability: both guides rebuilt after the change are byte-identical to the buil
 composed guide and the cdgc-create-policy reference pass their checks; tests cover the key (scoped, unscoped, elements,
 private maps, encoded text, chained maps, no occurrence test). A first version that decoded every screen for the
 occurrence test cost 46 s per run; occurrence is now memoized per screen.
+
+### Saudia comprehensive customer guide (2026-12-09, actual; no extra benchmarks)
+6 tasks from 2 recordings, 132 learner steps (139 in the browser), 128 screens, 17 context assets, 270 value bindings.
+| Stage | Time | Notes |
+|---|---|---|
+| Plan, check, approval | about 2 min | main session; includes the user's answer |
+| `guide compose pack` | 169 s | reference verification 28 s; the rest is unphased (context pack) |
+| Authoring agent (Opus): profile research, context, composition text | 18.6 min | 28 requests · peak context 126k · output 25.8k · 3.02M processed (91% cache reads) |
+| of which full `--check` runs | 836 s (75%) | 258 s and 527 s (both failed late), then 3 × 17 s |
+| Main-session fix (one recorded option rebound) | 0.3 s fast + 219 s full | learner screens 99 s, validate 87 s |
+| Build | 45 s | 26.5 MB |
+| Browser check | 241 s | 139 steps, journey 26/26, no issues |
+| Total wall time | about 33 min | |
+
+## F1 Factory Foundation measurements (2026-12-09, actual)
+Machine: the user's Windows workstation; Node 24; Playwright Chromium. All runs below with the guide recordings
+unavailable (renamed away) and, for cold runs, the shared cache cleared first (`factory.js cache --clear`).
+
+| Run | Result |
+|---|---|
+| 7 Guide References, cold (sequential `guide build`, evidence + learner screens + validation + write) | 325 s (8–87 s each), 0 warnings |
+| 7 Guide References, warm (nothing changed) | 8 s total (1–2 s each) |
+| Composed generic guide (7 tasks, references validated) check + build | 6 s cold, 5 s warm |
+| Composed Riyadh guide (4 tasks under a context) check + build | 85 s cold (tasks validated in parallel), 5 s warm |
+| Composed Saudia guide (7 tasks under a context) check + build | 142 s cold (tasks validated in parallel), 8 s warm |
+| Everything above in one run | cold 559 s, warm 28 s |
+| Before F1 (same 7 references, cold, cache present) | 637 s for the references alone (validation), 415 s after the render pool |
+| Cache after the cold and warm runs | 118 MB (was 27.3 GB of guide screens before F1) |
+
+Storage:
+
+| Item | Before | After |
+|---|---|---|
+| Guide recordings (2) | 5.2 GB | 160 MB archives (verified by full restoration) + 9 MB active metadata and catalogs |
+| Recorded screens as stores (433 screens, 8 recordings; lossless round trip) | 4.66 GB | 105 MB |
+| Set-aside archive folders (17) | 4.52 GB | 438 MB (`.packed`, verified) |
+| Guide screen cache | 27.3 GB | 53 MB (skeletons) |
+| A Guide Reference with its own recorded source | (depended on the recording) | 12–17 MB of screens + 0.1–0.4 MB recording slice |
+
+AI usage (subagent hook, F1 authoring): concepts, 2 worlds, 7 references, 3 compositions/contexts, library metadata:
+14 subagents, 45.2 M tokens processed (mostly cache reads), about 107 subagent-minutes (parallel runs overlap). A
+reference author used 3.2–6.6 M tokens and 2.5–8.5 min; a customer context author 4.6–5.4 M tokens and 12–14 min of
+authoring (the Riyadh figure of 31.7 min includes a resumed follow-up after an engine fix).
+
+Targets of the F1 brief and the measured position (build and validation time; AI authoring time is listed separately):
+- general guide from existing references ≤ 2 min: 6 s (plus about 1.3 min for the connecting text author) · met;
+- existing customer ≤ 5 min: 85–142 s of Factory time (contexts reused from the customer world; the context author's
+  time comes on top when new values are needed) · Factory part met;
+- new customer ≤ 10 min: 85–142 s Factory time + 12–14 min context authoring for 4–7 tasks · not met for 7 tasks
+  (authoring dominates; see recommendations in the F1 report);
+- Factory processing ≤ 2 min cold: 7 tasks validated cold in parallel under a context in 135 s; 7 separate reference
+  builds sequentially 325 s · close for a composed guide, not met for sequential reference builds;
+- ≤ 30 s warm: 28 s for all 7 references and 3 guides · met.
+"Build completed" and "fully validated" are the same event here: every number includes the full validation (no
+validation was skipped to improve a time); browser checks are listed separately.

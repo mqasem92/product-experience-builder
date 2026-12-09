@@ -30,15 +30,17 @@ const GENERAL = 'general';
 const plain = s => String(s || '').replace(/\*\*/g, '');
 
 // ---- the composition view of one Guide Reference ----
-function catalogTask(src) {
-  const c = TK.loadCatalog(src.recording); if (!c) return { task: null, catalog: null };
+// F1: the recording's catalog when it is available; otherwise the task snapshot the reference keeps (recording.json)
+function catalogTask(src, I) {
+  const c = TK.loadCatalog(src.recording);
+  if (!c) { const r = I && readJSON(path.join(I, 'recording.json')); return r && r.task ? { task: r.task, catalog: { catalog: { revision: r.task.catalog_revision } } } : { task: null, catalog: null }; }
   const id = src.catalog?.task, [a, b] = src.steps || [];
   const task = c.catalog.tasks.find(t => id ? t.id === id : t.steps[0] === a && t.steps[1] === b) || null;   // unpinned guides: same step range
   return { task, catalog: c };
 }
 // the application a task starts and ends in: the first part of the recorded page title of its first and last screen
 function where2(I, rec) {
-  const flow = readJSON(path.join(I, 'flow.json')), man = readJSON(PATHS.recordings('guides', rec || '', '_internal', 'captures-manifest.json'));
+  const flow = readJSON(path.join(I, 'flow.json')), man = (readJSON(path.join(I, 'recording.json')) || {}).manifest || readJSON(PATHS.recordings('guides', rec || '', '_internal', 'captures-manifest.json'));
   if (!flow || !man || !flow.steps.length) return { starts: null, ends: null };
   const app = k => String((man.captures.find(c => c.node_key === k) || {}).source_name || '').split(' | ')[0].trim() || null;
   return { starts: app(flow.steps[0].node_key), ends: app(flow.steps[flow.steps.length - 1].node_key) };
@@ -49,7 +51,7 @@ function info(e) {
   const role = id => g.steps?.[id]?.role || 'action';
   const chapters = (story.chapters || []).map(c => ({ title: c.title, steps: c.steps.map(s => ({ id: s.id, role: role(s.id), title: s.title, text: plain((s.narration || [])[0] || '') })) }));
   const learner = chapters.flatMap(c => c.steps).filter(s => /action|review/.test(s.role));
-  const { task, catalog } = catalogTask(src);
+  const { task, catalog } = catalogTask(src, I);
   return { id: e.id, path: e.path, title: e.title, state: e.state, revision: e.revision, superseded_by: e.superseded_by || null,
     summary: e.summary, products: e.products, capabilities: e.capabilities, also_known_as: e.also_known_as || [],
     product: g.task?.product || '', goal: g.task?.goal || '', minutes: g.task?.minutes || null, prerequisites: g.task?.prerequisites || [],
@@ -133,6 +135,11 @@ function validate(dir) {
   if (!KEBAB.test(at.slug)) E.push('guide folder name "' + at.slug + '" must be kebab-case');
   if (!String(q.request || '').trim()) E.push('request: the user\'s words are required');
   if (!String(q.objective || '').trim()) W.push('objective: one sentence on what the learner can do afterwards helps the next phases');
+  // GLC intent (factory/intel/INTENT.md): optional business area, stated assumptions, proposed separate deliverables
+  if (q.business_area != null && (typeof q.business_area !== 'string' || !q.business_area.trim() || q.business_area.length > 80)) E.push('business_area: optional, the business area or department in the user\'s words (at most 80 characters)');
+  if (q.assumptions != null && (!Array.isArray(q.assumptions) || q.assumptions.some(x => typeof x !== 'string' || !x.trim()))) E.push('assumptions: optional list of what the plan assumes because the user did not say it (shown for approval)');
+  for (const [k, s] of (Array.isArray(q.separate) ? q.separate : []).entries()) if (!String(s.title || '').trim() || !String(s.why || '').trim()) E.push('separate[' + k + ']: a proposed separate deliverable needs "title" and "why" (INTENT.md 5)');
+  for (const k of ['audience', 'experience', 'duration']) if (q[k] != null) E.push(k + ': guides do not ask for or use ' + k + ' (INTENT.md 3; the duration is estimated)');
   const cust = q.customer || null;
   if (cust) {
     if (!cust.name || !KEBAB.test(cust.slug || '') || cust.slug === GENERAL) E.push('customer: { "name", "slug" } with a kebab-case slug other than "general"');
@@ -177,6 +184,15 @@ function validate(dir) {
     if (r.how === 'mentioned') I.push('possible prerequisite: ' + s.x.path + ' needs ' + what + ', which ' + r.reference + ' may teach: decide by meaning');
     else E.push('foundational: ' + s.x.path + ' has ' + what + ' ' + r.reference + ' ("' + r.title + '"): include it (the default), or list it in prerequisites with include false, a reason (covered, unnecessary, excluded) and why');
   }
+  // GLC: tasks of several products form one guide only where they relate (INTENT.md 5): otherwise propose separate guides
+  // product names as recorded vary ("Informatica Data Governance and Catalog", "Cloud Data Governance and Catalog (CDGC)"):
+  // compared without vendor, deployment and abbreviation words
+  const pkey = p => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\b(informatica|cloud|idmc|saas)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const prods = [...new Map(seq.filter(s => s.x && s.x.product).map(s => [pkey(s.x.product), s.x.product])).values()];
+  if (prods.length > 1) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)?.product) !== pkey(s.x.product)));
+    (related ? I : W).push('the tasks span ' + prods.length + ' products (' + prods.join(', ') + ')' + (related ? ', joined by task relations' : ' with no relation between them: one guide only if they form one learning journey; otherwise propose separate guides ("separate", INTENT.md 5)')); }
+  // missing coverage: recorded tasks without a Guide Reference that may cover it (candidates for guide new, shown in the plan)
+  for (const r of req.filter(r => r.coverage === 'missing')) { const c = L.candidates(r.ask).slice(0, 3); if (c.length) r._candidates = c; }
   const recs = [...new Set(seq.map(s => s.x?.recording).filter(Boolean))];
   if (recs.length > 1) I.push('the tasks come from ' + recs.length + ' recordings (' + recs.join(', ') + '): no captured navigation joins them, so the guide joins them with explanatory transitions only');
   const single = seq.length === 1 && !cust && !String(q.instructions || '').trim();
@@ -198,7 +214,9 @@ function view(v) {
   o.push('Guide plan: outputs/guides/' + at.owner + '/' + at.slug, 'Request: "' + q.request + '"');
   if (q.objective) o.push('Objective: ' + q.objective);
   o.push('Kind: ' + (cust ? 'customer guide for ' + cust.name : 'generic guide (one shared sample business context)'));
+  if (q.business_area) o.push('Business area: ' + q.business_area);
   if (q.instructions) o.push('Instructions: ' + q.instructions);
+  if ((q.assumptions || []).length) { o.push('Assumptions (the request did not say; change any of them):'); for (const x of q.assumptions) o.push('  - ' + x); }
   o.push('', 'Requested tasks:');
   for (const r of req) { const x = v.seq.find(s => s.x && s.x.path === String(r.reference || '').replace(/\/$/, ''))?.x;
     o.push('  ' + ({ covered: '[covered]', partial: '[partial]', missing: '[missing]' }[r.coverage] || '[?]') + ' ' + r.ask + (x ? ' → ' + x.title + ' (' + x.id + ')' : '') + (r.note ? ' — ' + r.note : '')); }
@@ -207,16 +225,29 @@ function view(v) {
   for (const [k, s] of seq.entries()) { if (!s.x) { o.push('  ' + (k + 1) + '. ' + s.reference + ' (unknown)'); continue; } min += s.x.minutes || 0;
     o.push('  ' + (k + 1) + '. ' + s.x.title + ' · ' + s.x.learner_steps + ' learner steps · ' + s.x.chapters.length + ' chapters · ≈' + (s.x.minutes || '?') + ' min · revision ' + s.x.revision + (s.why ? '\n     why: ' + s.why : ''));
     o.push('     chapters: ' + s.x.chapters.map(c => c.title).join(' → ')); }
-  if (seq.length) o.push('  Estimated time: ≈' + min + ' min across ' + seq.length + ' task(s), ' + v.recs.length + ' recording(s)');
+  if (seq.length) o.push('  Estimated time (automatic, from the references): ≈' + min + ' min across ' + seq.length + ' task(s), ' + v.recs.length + ' recording(s)');
   if (pre.length) { o.push('', 'Prerequisites:'); for (const p of pre) o.push('  - ' + p.need + (p.reference ? ' (' + p.reference + ')' : '') + ': ' + (p.reference ? (p.include ? 'included' : 'not included') : 'learner prerequisite') + (p.why ? ' — ' + p.why : '')); }
   const lp = [...new Set(seq.flatMap(s => s.x?.prerequisites || []))];
   if (lp.length) { o.push('', 'Learner prerequisites from the references:'); for (const p of lp) o.push('  - ' + p); }
   const miss = req.filter(r => r.coverage === 'missing');
   o.push('', 'Missing coverage: ' + (miss.length ? '' : 'none'));
-  for (const r of miss) o.push('  - ' + r.ask + ': ' + r.note);
+  for (const r of miss) { o.push('  - ' + r.ask + ': ' + r.note); for (const c of r._candidates || []) o.push('    recorded, no Guide Reference yet: ' + c.recording + ' ' + c.task + ' "' + c.title + '" (factory.js guide new --task "' + c.title + '")'); }
+  if ((q.separate || []).length) { o.push('', 'Proposed separate deliverables (not in this guide):'); for (const s of q.separate) o.push('  - ' + s.title + ': ' + s.why); }
   if (q.context) o.push('', 'Proposed shared business context: ' + q.context);
+  o.push(...planChanges(v));
   o.push('', 'Approval: ' + (v.approved ? 'approved on ' + q.approval.on : q.approval ? 'invalid (see errors)' : 'pending (ask the user once)'));
   return o.join('\n');
+}
+// GLC: what changed since the approved plan (an update of an existing guide): the user approves exactly these changes
+function planChanges(v) {
+  const ap = v.q.approval; if (!ap || !Array.isArray(ap.references)) return [];
+  const was = ap.references.map(p => String(p).replace(/\/$/, '')), now = v.seq.map(s => s.x ? s.x.path : String(s.reference)), o = [];
+  for (const p of now) if (!was.includes(p)) o.push('  + added: ' + p);
+  for (const p of was) if (!now.includes(p)) o.push('  - removed: ' + p);
+  const common = now.filter(p => was.includes(p));
+  if (JSON.stringify(common) !== JSON.stringify(was.filter(p => now.includes(p)))) o.push('  ~ order: ' + was.map(p => p.split('/').pop()).join(' → ') + '  ⇒  ' + now.map(p => p.split('/').pop()).join(' → '));
+  for (const s of v.seq) if (s.x && was.includes(s.x.path) && ap.revisions && ap.revisions[s.x.path] && ap.revisions[s.x.path] !== s.x.revision) o.push('  ~ revision: ' + s.x.path + ' ' + ap.revisions[s.x.path] + ' → ' + s.x.revision + ' (the reference changed: review it, then approve)');
+  return o.length ? ['', 'Changes since the plan approved on ' + ap.on + ' (approve these explicitly):', ...o] : [];
 }
 function report(v) {
   if (v.I.length) console.log('\nNotes:\n- ' + v.I.join('\n- '));
@@ -238,7 +269,7 @@ function contextPack(dir) {
   const v = validate(dir);
   if (!report(v)) die('the plan is not valid (factory.js guide compose check ' + PATHS.store(dir) + ')');
   if (!v.approved || !fs.existsSync(path.join(dir, '_internal', 'compose', 'pins.json'))) die('approve and pack the plan first (factory.js guide compose pack ' + PATHS.store(dir) + ')');
-  console.log('Context pack: ' + PATHS.store(require('./context.js').pack(v, dir)) + '\nNext: write _internal/context/context.json (COMPOSITION.md 7), then factory.js guide compose build ' + PATHS.store(dir) + ' --check.');
+  console.log('Context pack: ' + PATHS.store(require('./context.js').pack(v, dir, process.argv.includes('--all'))) + '\nNext: write _internal/context/context.json (COMPOSITION.md 7), then factory.js guide compose build ' + PATHS.store(dir) + ' --check.');
 }
 
 // ---- pins and the authoring pack (approved plans only) ----
@@ -257,8 +288,12 @@ function pack(dir) {
   if (!report(v)) die('the plan is not valid (factory.js guide compose check ' + PATHS.store(dir) + ')');
   if (!v.approved) die('the plan is not approved: present it (guide compose check) and record the user\'s approval first');
   if (v.single) die('one unchanged reference: use ' + v.seq[0].x.path + '/guide.html directly; nothing to generate');
-  const pins = [];
+  const pins = [], old = ((readJSON(path.join(dir, '_internal', 'compose', 'pins.json')) || {}).pins || []);
   for (const s of v.seq) {
+    // GLC: an update keeps the pin of a reference unchanged since it was pinned (same revision and evidence); the build
+    // validates every task again in any case
+    const keep = old.find(p => p.reference === s.x.path && p.revision === s.x.revision && p.evidence_fingerprint === s.x.evidence_fingerprint);
+    if (keep) { console.log('Keeping ' + s.x.path + ' (unchanged since pinned: revision ' + keep.revision + ')'); pins.push(keep); continue; }
     process.stdout.write('Verifying ' + s.x.path + ' … ');
     const r = M.time('reference verification', () => verify(s.x));
     if (!r.ok) { console.log('refused'); die(s.x.path + ': ' + r.why + '. Nothing was pinned; the reference is unchanged.'); }
@@ -266,7 +301,8 @@ function pack(dir) {
     pins.push({ reference: s.x.path, revision: s.x.revision, evidence_fingerprint: s.x.evidence_fingerprint, recording: s.x.recording, recording_fingerprint: r.recording_fingerprint, steps: s.x.steps, task: s.x.task ? s.x.task.id : null });
   }
   const C = path.join(dir, '_internal', 'compose');
-  fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
+  // GLC: unchanged pins leave pins.json as it is (the guide's artifacts, and so its revision, do not change)
+  if (JSON.stringify(pins) !== JSON.stringify(old)) fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
   fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
   const cp = require('./context.js').pack(v, dir);
   console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nContext pack: ' + PATHS.store(cp) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6) and, for a customer or several recording worlds, _internal/context/context.json (COMPOSITION.md 7); then factory.js guide compose build <this folder> --check.');
@@ -308,12 +344,12 @@ function packText(v) {
   return o.join('\n') + '\n';
 }
 
-module.exports = { where, validate, report };   // used by the composed guide build (build-composed.js)
+module.exports = { where, validate, report, planChanges };   // used by the composed guide build (build-composed.js)
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === 'list') list();
   else if (cmd === 'check' && arg) check(path.resolve(arg));
   else if (cmd === 'pack' && arg) pack(path.resolve(arg));
   else if (cmd === 'context' && arg) contextPack(path.resolve(arg));
-  else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder> | context <guide folder>');
+  else die('usage: compose.js list [--json] | check <guide folder> | pack <guide folder> | context <guide folder> [--all]');
 }

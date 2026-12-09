@@ -1,0 +1,38 @@
+{
+  "schema_name": "reference-knowledge",
+  "schema_version": "1",
+  "evidence_fingerprint": "539510fbf17a9cfcd03109c98a1fac67",
+  "products": [
+    { "name": "Data Governance and Catalog", "role_in_journey": "Creates the Policy asset, its relationship to a business term and its stakeholder.", "evidence": ["nk_cmxdhy6yd00003b6rg1wi55m6", "nk_cmxdi8wcj00fr3b6rnyir6kfk"] }
+  ],
+  "scenario": {
+    "title": "Create a governance policy",
+    "summary": "A governance user documents a data standard for licensed agent records as a Policy asset, sets its validity period, relates it to the business term Agent and assigns an accountable stakeholder.",
+    "business_problem": "Internal data rules that live in documents are hard to find where the data is used and often have no clear owner.",
+    "personas": ["Data governance lead", "Data steward"],
+    "outcome": "A published policy that is connected to the term it regulates and owned by a stakeholder."
+  },
+  "capabilities": [
+    { "id": "cap-policy-asset", "name": "Policy assets", "what": "A business asset for an internal collection of rules and guidance, with a required policy type and optional effective and end dates.", "why_it_matters": "Rules become searchable governed assets instead of documents.", "value": "Users find the applicable rules in the catalog.", "screens": ["nk_cmxdhyx6x000i3b6rt79vw56y", "nk_cmxdhzudt001g3b6r6rk180b6", "nk_cmxdi3cpa003o3b6rku7v277u"], "steps": ["choose-policy", "choose-data-standards", "save-policy"] },
+    { "id": "cap-relationships", "name": "Asset relationships", "what": "Predefined, directional relationship types between asset types; a policy is Regulating a business term.", "why_it_matters": "Connects the rule to the vocabulary and data it governs.", "value": "Anyone reading the term can find the standard that governs it.", "screens": ["nk_cmxdi5yvs00b23b6rzk8axwbr", "nk_cmxdi6fmh00cg3b6rd4b7ladz"], "steps": ["choose-is-regulating", "expand-downstream"] },
+    { "id": "cap-stakeholders", "name": "Stakeholder assignment", "what": "Users or user groups are assigned to an asset under a stakeholder role, with optional propagation to child assets.", "why_it_matters": "Makes accountability for the policy explicit.", "value": "Users know whom to ask about the rules.", "screens": ["nk_cmxdi838500ea3b6rxoz2gd3q", "nk_cmxdi8b1j00f03b6rh54f369s"], "steps": ["choose-governance-administrator", "confirm-stakeholders"] }
+  ],
+  "business_value": [
+    "Internal data rules are documented as governed, searchable assets.",
+    "Policies are linked to the business terms they regulate.",
+    "Each policy has an accountable stakeholder."
+  ],
+  "screens": [
+    { "node_key": "nk_cmxdhzudt001g3b6r6rk180b6", "purpose": "Choose the policy type on the new policy form.", "key_content": [{ "id": "1278", "label": "Data Standards", "meaning": "Native policy types; Business Rule is the default." }] },
+    { "node_key": "nk_cmxdi5yvs00b23b6rzk8axwbr", "purpose": "Assign the relationship type to the selected term.", "key_content": [{ "id": "3072", "label": "is Regulating", "meaning": "Predefined Policy to Business Term relationship." }] },
+    { "node_key": "nk_cmxdi838500ea3b6rxoz2gd3q", "purpose": "Choose a stakeholder role.", "key_content": [{ "id": "2198", "label": "Governance Administrator", "meaning": "Predefined role; SR_cus_ roles are organization-defined." }] },
+    { "node_key": "nk_cmxdi8wcj00fr3b6rnyir6kfk", "purpose": "Overview of the created policy.", "key_content": [{ "id": "1090", "label": "Attributes", "meaning": "Policy type, effective and end dates, Reference ID." }, { "id": "1155", "label": "Stakeholders", "meaning": "Assigned stakeholder with role." }] }
+  ],
+  "personalization_opportunities": [
+    { "kind": "other", "label": "Agent Data Standard", "where": [{ "node_key": "nk_cmxdi8wcj00fr3b6rnyir6kfk", "id": "926" }], "note": "Policy name; keep the description, policy type and regulated term consistent with it." },
+    { "kind": "business term", "label": "Agent", "where": [{ "node_key": "nk_cmxdi5t5i00ao3b6rtnh01nwu", "id": "3030" }], "note": "Pre-existing term selected from the glossary list; a change needs the list, details panel and graph to agree." }
+  ],
+  "open_questions": [
+    "The unlabeled preselected control before Finish in Add Relationships could not be identified from the screens."
+  ]
+}

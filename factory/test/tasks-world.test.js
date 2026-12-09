@@ -1,0 +1,134 @@
+'use strict';
+// GLC closure group B: private-data contexts and tenant scope (intel/tasks.js), world coverage of entered values,
+// organization names, product hints (intel/world.js). Synthetic data only; temporary recordings/worlds are removed.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const TK = require('../intel/tasks.js'), WD = require('../intel/world.js'), PATHS = require('../paths.js'), T = require('../customer/text.js');
+const STORE = require('../capture/store.js');
+
+const rect = (x, y, w, h) => ({ x, y, w, h });
+const it = (id, kind, region, label, r) => ({ id: String(id), kind, region, label, rect: r });
+const screen = (key, items) => ({ node_key: key, name: key, url_path: '/' + key, viewport: { width: 1440 }, items });
+const evOf = screens => ({ screens, recorded_sequence: screens.map(s => ({ node_key: s.node_key })), transitions: screens.map(() => ({ candidates: [] })) });
+const P = ents => ({ ents, clean: s => T.personalizeText(String(s), { entities: ents }) });
+
+// A stakeholder area: heading, then an avatar button and a short name below it; "Info Tip" sits beside the heading on every screen
+function area(key, who) {
+  return screen(key, [
+    it(1, 'heading', 'main', 'Stakeholders', rect(100, 100, 400, 24)),
+    it(2, 'button', 'main', 'Info Tip', rect(220, 104, 15, 15)),
+    it(3, 'button', 'main', who, rect(100, 150, 35, 35)),
+    it(4, 'text', 'main', 'Created By', rect(100, 300, 69, 17)),
+    it(5, 'button', 'main', who + ' Zedman', rect(100, 325, 35, 35)),
+    it(6, 'button', 'main', 'View All', rect(380, 190, 46, 15)),
+  ]);
+}
+
+test('private check: a person-shaped value under a stakeholder / created-by label is a person; native labels are not', () => {
+  const ev = evOf([area('a', 'Riley'), area('b', 'Riley')]);
+  const found = TK.uncovered(ev, P([]));
+  const labels = found.map(f => f.label);
+  assert.ok(labels.includes('Riley Zedman'), 'the name under "Created By" is found: ' + labels);   // directly below the label
+  assert.ok(!labels.includes('Info Tip') && !labels.includes('View All') && !labels.includes('Created By'), 'native labels are never flagged: ' + labels);
+});
+
+test('private check: a list option under a label-like option is not a person (same kind and left edge)', () => {
+  const ev = evOf([screen('a', [it(1, 'text', 'main', 'Governance Owner', rect(300, 200, 118, 17)), it(2, 'text', 'main', 'Governance Auditor', rect(300, 240, 162, 17))])]);
+  assert.deepStrictEqual(TK.uncovered(ev, P([])), []);
+});
+
+test('private check: forms of a mapped person (initials, user name, short name) are flagged wherever they show', () => {
+  const ev = evOf([screen('a', [
+    it(1, 'text', 'header', 'RZ', rect(10, 10, 30, 30)),   // avatar initials: also persistent chrome
+    it(2, 'button', 'table', 'rzedman', rect(10, 80, 60, 20)),
+    it(3, 'button', 'main', 'Riley Z.', rect(10, 120, 60, 20)),
+    it(4, 'button', 'main', 'Create', rect(10, 160, 60, 20)),
+    it(5, 'text', 'main', 'Some text', rect(10, 200, 60, 20)),
+  ])]);
+  const found = TK.uncovered(ev, P([{ from: 'Riley Zedman', to: 'Alex Rivera', match: 'words' }]));
+  assert.deepStrictEqual(found.map(f => f.shape + ':' + f.label).sort(), ['initials:RZ', 'person name:Riley Z.', 'user name:rzedman']);
+  assert.deepStrictEqual(TK.formsOf('Riley Zedman').filter(([s]) => s === 'initials').map(x => x[1]).includes('RZ'), true);
+});
+
+// ---- temporary guide recordings: tenant scope of fixMap and product hints ----
+function tmpRec(id, host, entities, titles) {
+  const dir = PATHS.recordings('guides', id), cat = path.join(dir, '_internal', 'catalog');
+  fs.mkdirSync(cat, { recursive: true });
+  fs.writeFileSync(path.join(dir, '_internal', 'flow.json'), JSON.stringify({ schema_name: 'flow', source_fingerprint: 'x' }));
+  fs.writeFileSync(path.join(dir, '_internal', 'captures-manifest.json'), JSON.stringify({ captures: (titles || ['Home | Demo Product']).map((t, i) => ({ id: 'c' + i, original_url: 'https://' + host + '/area/' + i, source_name: t })) }));
+  if (entities) fs.writeFileSync(path.join(cat, 'private-map.json'), JSON.stringify({ entities }));
+  return dir;
+}
+test('private map reuse: replacements are shared only between recordings of the same tenant; unknown tenants share nothing', () => {
+  const sfx = process.pid, a = 'zz-a-' + sfx, b = 'zz-b-' + sfx, c = 'zz-c-' + sfx, d = 'zz-d-' + sfx, dirs = [];
+  try {
+    dirs.push(tmpRec(a, 't1.example.invalid', null));
+    dirs.push(tmpRec(b, 't1.example.invalid', [{ from: 'Pat Doe', to: 'Sam Reuse', match: 'words' }]));
+    dirs.push(tmpRec(c, 't2.example.invalid', [{ from: 'Kim Roe', to: 'Lee OtherTenant', match: 'words' }]));
+    dirs.push(tmpRec(d, 't1.example.invalid', null)); fs.rmSync(path.join(PATHS.recordings('guides', d), '_internal', 'captures-manifest.json'));   // unknown tenant
+    assert.strictEqual(TK.tenantOf(a), TK.tenantOf(b)); assert.notStrictEqual(TK.tenantOf(a), TK.tenantOf(c)); assert.strictEqual(TK.tenantOf(d), null);
+    const st = TK.sameTenant(a); assert.ok(st.same.includes(b) && !st.same.includes(c) && !st.same.includes(d));
+    assert.deepStrictEqual(TK.sameTenant(d).same, []);
+    const orig = console.log, said = []; console.log = m => said.push(m);
+    try { TK.fixMap(a, [{ label: 'Pat Doe', shape: 'person name', steps: [1], where: [] }, { label: 'Kim Roe', shape: 'person name', steps: [1], where: [] }], { map: null, ents: [] }); } finally { console.log = orig; }
+    const map = JSON.parse(fs.readFileSync(path.join(PATHS.recordings('guides', a), '_internal', 'catalog', 'private-map.json'), 'utf8')).entities;
+    assert.strictEqual(map.find(e => e.from === 'Pat Doe').to, 'Sam Reuse');   // same tenant: reused
+    assert.notStrictEqual(map.find(e => e.from === 'Kim Roe').to, 'Lee OtherTenant');   // other tenant: a fresh placeholder
+    assert.ok(said.some(m => /not reused/.test(m) && !/example\.invalid/.test(m)), 'a note, without the host: ' + said);
+  } finally { for (const x of dirs) fs.rmSync(x, { recursive: true, force: true }); }
+});
+
+test('product hints: title segments and URL path areas, never the tenant host', () => {
+  const id = 'zz-h-' + process.pid, dir = tmpRec(id, 'tenant.example.invalid', null, ['Cloud Catalog | Home | Dashboard', 'Cloud Catalog | Asset | Overview', 'Cloud Catalog | Asset | Overview']);
+  try {
+    const ev = evOf([screen('a', [it(1, 'heading', 'header', 'Cloud Catalog', rect(0, 0, 100, 20)), it(2, 'button', 'header', 'Help', rect(0, 0, 10, 10))])]);
+    const H = TK.productHints(id, ev, { clean: s => s }, TK.facts(ev));
+    assert.deepStrictEqual(H.header, ['"Cloud Catalog" (1 screens)']);
+    assert.ok(H.first[0].startsWith('"Cloud Catalog"') && H.last[0].startsWith('"Overview"'), JSON.stringify(H));
+    assert.ok(H.paths[0].startsWith('/area') && !JSON.stringify(H).includes('example.invalid'));
+    assert.strictEqual(H.hosts, 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- world: organization names, entered values in coverage ----
+const wfile = rec => PATHS.worlds(rec, 'world.json');
+function tmpWorld(rec, w) { fs.mkdirSync(path.dirname(wfile(rec)), { recursive: true }); fs.writeFileSync(wfile(rec), JSON.stringify({ schema_name: 'business-world', schema_version: '1', recording: rec, product: 'zz-prod', industry: 'Retail', terms: ['retail'], keep: [], elements: [], ...w })); }
+test('world check: typed values and business keeps never name the organization (own or another world of the product)', () => {
+  const a = 'zz-wa-' + process.pid, b = 'zz-wb-' + process.pid;
+  try {
+    tmpWorld(a, { organization: 'Maple Court', entities: [
+      { from: 'Old description', to: 'Serves Maple Court shoppers', asset: 'domain:one', field: 'description' },
+      { from: 'Old name', to: 'Maple_Court Ledger', asset: 'domain:two', field: 'name' },
+      { from: 'Other', to: 'Used by Birch Hill staff', asset: 'domain:three', field: 'description' },
+      { from: 'Tenant label', to: 'Tenant label', asset: 'domain:four', field: 'name' },
+      { from: 'Clean', to: 'Stores and orders', asset: 'domain:five', field: 'description' }],
+    keep: [{ text: 'MapleCourt Warehouse', class: 'business' }, { text: 'MapleCourt Warehouse (system)', class: 'technical' }] });
+    tmpWorld(b, { organization: 'Birch Hill', entities: [] });
+    const r = WD.check(a, { coverage: false }), org = r.E.filter(e => /organization/.test(e));
+    assert.strictEqual(org.length, 4, r.E.join('\n'));
+    assert.ok(org.some(e => /another world/.test(e) && /Birch Hill/.test(e)) && org.some(e => /Maple_Court Ledger/.test(e)) && org.some(e => /keep/.test(e)));
+    assert.ok(!org.some(e => /Tenant label|Stores and orders/.test(e)));
+    assert.strictEqual(WD.orgIn('The Mapleton store', WD.orgNames({ recording: 'x', product: 'zz-prod', organization: 'Maple Court' })), null);   // a partial word is no match
+  } finally { for (const x of [a, b]) fs.rmSync(path.dirname(wfile(x)), { recursive: true, force: true }); }
+});
+
+test('world coverage: an entered value is listed with its field and steps even when navigation also shows it; dependencies are marked', () => {
+  const rec = 'zz-wc-' + process.pid, dir = PATHS.recordings('guides', rec), prev = path.join(dir, '_internal', 'previews'), ev = path.join(dir, '_internal', 'catalog', 'evidence');
+  const page = html => '<html><script>const DATA = "' + STORE.gz(html) + '";</script></html>';
+  try {
+    fs.mkdirSync(prev, { recursive: true }); fs.mkdirSync(ev, { recursive: true });
+    const s1 = '<main><label>Search</label><input aria-label="Find assets" data-testid="search" value="orders"><table><tr><td>Orders table</td></tr></table></main>';
+    const s2 = '<main><nav><a>Zeta Warehouse</a></nav><input aria-label="Name" value="Zeta Warehouse"><select><option selected>Draft status</option></select><p>Orders table</p></main>';
+    const s3 = '<main><nav><a>Zeta Warehouse</a></nav><h1>Zeta Warehouse</h1></main>';
+    ['n1', 'n2', 'n3'].forEach((k, i) => fs.writeFileSync(path.join(prev, k + '.html'), page([s1, s2, s3][i])));
+    const evd = evOf([screen('n1', [it(1, 'input', 'main', 'orders', rect(0, 0, 10, 10)), it(2, 'text', 'table', 'Orders table', rect(0, 50, 10, 10))]),
+      screen('n2', [it(1, 'link', 'nav', 'Zeta Warehouse', rect(0, 0, 10, 10)), it(2, 'text', 'main', 'Orders table', rect(0, 50, 10, 10))]), screen('n3', [it(1, 'link', 'nav', 'Zeta Warehouse', rect(0, 0, 10, 10))])]);
+    fs.writeFileSync(path.join(ev, 'evidence.json'), JSON.stringify(evd));
+    tmpWorld(rec, { organization: 'Zed Corp', entities: [], keep: [] });
+    const cv = WD.coverage(rec), by = new Map(cv.items.map(i => [i.text, i]));
+    const z = by.get('Zeta Warehouse'); assert.ok(z && z.entered, 'listed: ' + JSON.stringify(cv.items.map(i => i.text)));
+    assert.strictEqual(z.entered.field, 'Name'); assert.strictEqual(z.entered.steps, '2'); assert.strictEqual(z.frequent, false);
+    const o = by.get('orders'); assert.ok(o && o.entered && o.entered.kind === 'search query', 'search text listed');
+    assert.deepStrictEqual(o.entered.dep, null);   // the result row says "Orders table", not the search text itself
+    assert.ok(!by.has('Draft status'), 'a selected option (a native list choice) is kept');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(path.dirname(wfile(rec)), { recursive: true, force: true }); }
+});

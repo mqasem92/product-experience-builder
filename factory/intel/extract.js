@@ -34,7 +34,7 @@ const main = require.main === module;
 const args = {};
 if (main) for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
-  if (a === '--blind' || a === '--force') args[a.slice(2)] = true;
+  if (a === '--blind' || a === '--force' || a === '--content-id') args[a.slice(2)] = true;
   else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
 }
 const die = m => { console.error('ERROR:', m); process.exit(1); };
@@ -259,13 +259,33 @@ if (main) (async () => {
 
   const recorded = runs.map((r, k) => ({ run: k, node_key: r.node_key, recorded_steps: r.steps.length }));
   // Analyse once: unchanged captures, recorded sequence, mode and extractor → reuse the evidence
-  const pages = screens.map(node => fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8'));
   const id = hashes => sha(JSON.stringify({ v: EXTRACTOR_VERSION, blind: !!args.blind, recorded, fileHashes: hashes, ctx: sourceContext })).slice(0, 32);
-  // evidence_fingerprint (kept as before; pins refer to it): the preview files with the gzip OS byte canonical
-  const fingerprint = id(pages.map(p => sha(canonicalPreview(p))));
+  // evidence_fingerprint of Reference Demos: the preview files with the gzip OS byte canonical (their pins refer to it)
   // content_fingerprint: the same identity measured on each page with its screen decompressed, so it does not depend on
   // how the screen was compressed (operating system, zlib version, level). Stored with new evidence and used when present.
-  const contentFingerprint = id(pages.map(p => sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(zlib.gunzipSync(Buffer.from(d, 'base64')).toString('utf8'))))));
+  // A skeleton screen (packed screen store, factory/capture/store.js) is measured expanded, so the content fingerprint
+  // does not depend on the storage form either. One page at a time (F1: a long recording's previews exceed the heap).
+  const ST = require('../capture/store.js'); ST.forPreviews(path.join(internal, 'previews'));
+  // an archived recording (factory/capture/archive.js) keeps its screens in the packed archive: read them there, read-only,
+  // instead of restoring the previews into the workspace
+  const arch = (() => {
+    const a = path.join(dir, 'ARCHIVED.json');
+    if (fs.existsSync(path.join(internal, 'previews')) || !fs.existsSync(a)) return null;
+    const root = path.join(require('../paths.js').ROOT, JSON.parse(fs.readFileSync(a, 'utf8')).archive);
+    const e = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).files.find(f => f.stored === 'screens' && f.path.startsWith('_internal/previews/'));
+    return e ? ST.open(path.join(root, 'screens', e.store)) : null;
+  })();
+  const previewPage = node => arch ? arch.file(node, ST.gz(arch.html(node))) : fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8');
+  const screenOf = node => arch ? arch.html(node) : ST.readScreen(path.join(internal, 'previews', node + '.html')).html;
+  const full = d => { const h = zlib.gunzipSync(Buffer.from(d, 'base64')).toString('utf8'); return ST.isSkeleton(h) ? ST.expand(h) : h; };
+  const fileH = [], contentH = [];
+  for (const node of screens) { const p = previewPage(node);
+    fileH.push(sha(canonicalPreview(p))); contentH.push(sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(full(d))))); }
+  let fingerprint = id(fileH);
+  const contentFingerprint = id(contentH);
+  // --content-id (Guide References, F1): the evidence is identified by content alone, whatever the screens' storage form
+  // (recorded previews or packed skeletons) or compression; the Reference Demo path keeps the file-based identity
+  if (args['content-id']) fingerprint = contentFingerprint;
   const prevFile = path.join(out, 'evidence.json');
   if (!args.force && fs.existsSync(prevFile)) {
     try {
@@ -276,7 +296,7 @@ if (main) (async () => {
   // one page load per screen, cached by content (factory/capture/render.js): unchanged screens are not rendered again
   const stats = {};
   const res = await RENDER.render(screens.map(node => ({
-    html: zlib.gunzipSync(Buffer.from(fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8').match(/const DATA = "([^"]+)"/)[1], 'base64')).toString('utf8'),
+    id: 'screen:' + contentH[screens.indexOf(node)], html: () => screenOf(node),
     viewport: caps.get(node)?.viewport, scans: { inventory: [inventoryScan, recordedIds(flow, node)] },
   })), { progress: true, stats });
   const inv = {};

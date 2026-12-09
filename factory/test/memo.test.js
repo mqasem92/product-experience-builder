@@ -22,10 +22,12 @@ test('fileHash: a file whose content changes gets a new hash', () => {
   assert.strictEqual(h2, MEMO.sha('two!'));
 });
 
-test('engine: a change to any Factory code or JSON file changes the fingerprint (so every stamp is invalidated)', () => {
+test('engine: a change to any Factory runtime code or JSON file changes the fingerprint; tests and fixtures do not', () => {
   const fp = () => execFileSync(process.execPath, ['-e', "process.stdout.write(require('./factory/memo.js').engine())"], { cwd: ROOT, encoding: 'utf8' });
-  const probe = path.join(ROOT, 'factory', 'test', '.engine-probe.json');
+  const probe = path.join(ROOT, 'factory', 'guides', '.engine-probe.json'), testProbe = path.join(ROOT, 'factory', 'test', '.engine-probe.json');
   const before = fp();
+  try { fs.writeFileSync(testProbe, '{}'); assert.strictEqual(fp(), before); }
+  finally { fs.rmSync(testProbe, { force: true }); }
   try { fs.writeFileSync(probe, '{}'); assert.notStrictEqual(fp(), before); }
   finally { fs.rmSync(probe, { force: true }); }
   assert.strictEqual(fp(), before);

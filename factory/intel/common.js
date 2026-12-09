@@ -6,6 +6,12 @@ const bare = v => (v === null || v === undefined || v === '' ? null : String(v).
 
 // Visible, measurable item with this capture id on an evidence screen
 const itemOn = (screen, id) => screen && screen.items.find(i => i.id === String(id) && !/^(missing|hidden)$/.test(i.kind));
+// the same control on another capture of the page: capture ids are renumbered per capture, so match kind, label and box
+// (within a few pixels; as the runtime's twin()) → its id on screen b, or null
+const twinOn = (a, id, b) => { const x = itemOn(a, id); if (!x || !x.rect || !b) return null;
+  const near = i => i.rect && Math.abs(i.rect.x - x.rect.x) + Math.abs(i.rect.y - x.rect.y) + Math.abs(i.rect.w - x.rect.w) + Math.abs(i.rect.h - x.rect.h) < 8;
+  const m = b.items.filter(i => i.kind === x.kind && (i.label || '') === (x.label || '') && near(i) && !/^(missing|hidden)$/.test(i.kind));
+  return m.length === 1 ? m[0].id : null; };
 
 // Narration paragraphs (with **bold**) ⇄ TipTap document (the player's and Studio's narration form)
 const tiptapDoc = paras => ({ type: 'doc', content: (paras || []).filter(Boolean).map(p => ({ type: 'paragraph', content: String(p).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(t => (/^\*\*.+\*\*$/.test(t) ? { type: 'text', text: t.slice(2, -2), marks: [{ type: 'bold' }] } : { type: 'text', text: t })) })) });
@@ -67,4 +73,4 @@ function personaNotes(steps, personaName) {
 const STEP_SECONDS = { TOOLTIP: 25, MODAL: 40, INVISIBLE: 8 };
 const stepSeconds = (type, beacons) => (STEP_SECONDS[type] ?? 25) + 2 * (beacons || 0);
 
-module.exports = { bare, itemOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };
+module.exports = { bare, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };

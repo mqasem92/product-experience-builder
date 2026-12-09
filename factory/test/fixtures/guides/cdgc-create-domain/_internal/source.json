@@ -1,0 +1,35 @@
+{
+  "schema_name": "guide-source",
+  "schema_version": "2",
+  "recording": "cdgc-implementation-walkthrough",
+  "steps": [
+    1,
+    13
+  ],
+  "maps": [
+    {
+      "file": "private-map.json",
+      "private": true,
+      "note": "people and organization on the recorded screens (copied from the task catalog)"
+    },
+    {
+      "file": "content-map.json",
+      "note": "the guide's sample values"
+    }
+  ],
+  "catalog": {
+    "recording": "cdgc-implementation-walkthrough",
+    "revision": "a581d0c4b0a1",
+    "task": "T1",
+    "steps": [
+      1,
+      13
+    ]
+  },
+  "created": "G3 from the task catalog (2026-12-07)",
+  "evidence_fingerprint": "6a898f41a810bcdc724385c3cc051a4d",
+  "validated": {
+    "revision": "5bbf0e042f92",
+    "at": "2026-12-09"
+  }
+}

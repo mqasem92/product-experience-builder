@@ -34,8 +34,9 @@ grouping, the instructions, the explanations and a coherent, realistic sample co
 - `factory/intel/NARRATION.md` (no invention, claims and figures; the guide voice below replaces its storytelling),
   `factory/intel/PRODUCT-DOCS.md` (product knowledge), `factory/intel/WRITING.md` (naming and capitalization), `factory/intel/SAMPLE-CONTENT.md` (sample content), and the
   section "`content-map.json`" of `factory/customer/CUSTOMER-DEMO.md` (the map format).
-- The **recording world** (the recording's `_internal/catalog/content-map.json`, shown in the brief with the business
-  content on this guide's screens): the shared sample values of every guide from this recording.
+- The **business world** of the recording (`references/worlds/<recording>/world.json`, shown in the brief): applied to
+  this guide automatically by every build (SAMPLE-CONTENT.md). The **product concepts**
+  (`references/knowledge/<product>/concepts.json`, shown in the brief): shared, cited product understanding.
 - Do not read other guides, earlier versions of this guide, demos or review folders: the guide stands on its evidence.
 - The screens show the **recorded values** (improve them per section 5). Private data is already replaced by placeholders (people, organization);
   never name a person or organization in learner text.
@@ -43,9 +44,9 @@ grouping, the instructions, the explanations and a coherent, realistic sample co
 ## Product knowledge
 Combine the local Knowledge Engine (MCP `informatica-docs`, or `uv run --frozen --directory tools/informatica-kb rag
 search "<query>" -k 4`), reliable web sources (docs.informatica.com, the Informatica Knowledge Base) and your
-reasoning (PRODUCT-DOCS.md). Look up what a field or option means, its documented effect and the permissions the task
-needs. The evidence stays the source of truth for screens, elements and interactions. Record the sources in
-`product-docs.md`; never cite them in learner text.
+reasoning (PRODUCT-DOCS.md). Reuse the product concepts in the brief first; look up only what is missing, its documented
+effect and the permissions the task needs, and add what you learned to the shared concepts file (PRODUCT-DOCS.md 5).
+The evidence stays the source of truth for screens, elements and interactions. Never cite sources in learner text.
 
 ## 1. Understand the task, then design the learner steps
 1. Read the outline. Name the task's goal and its 3–4 phases (chapters), e.g. start → define → assign → review.
@@ -54,6 +55,12 @@ needs. The evidence stays the source of truth for screens, elements and interact
    its visit. An incidental one gets `"incidental": "<reason>"` on a transition step of that visit.
 3. **Transitions**: a visit without a learner action (loading, a dialog opening after the previous click, a list
    loading) is one `TOOLTIP` step with `role: "transition"` (never MODAL). The learner never sees it.
+   **Settled state** (brief hint "settled"): a visit without a recorded interaction that shows the value entered on the
+   previous visit, with the previous visit's recorded control still on it. A typed value has no click, so the recording
+   attached the next click to the screen captured before the value appears. Keep the entry on the previous visit (the
+   empty field), and put the learner action of the previous visit's recorded interaction **on the settled visit**, after
+   the entry (`target` defaults to that control). Never hide a settled visit as a transition. The build rejects a step
+   shown on a screen captured before a value an earlier step entered when the next screen shows it.
 4. **Actions without a recorded click**: when the screens show the effect (a newly selected state, a dialog that
    opens) but no click was recorded, add the action with `"inferred": "<reason: which screens show the effect>"`.
    The build accepts it only when the target is visible and the effect is visible on the recorded screens. Prefer
@@ -138,7 +145,7 @@ Separate what every learner must do from what this scenario happened to use.
     shown as terms with descriptions), `### Best practices`, `### Important considerations`, or a short heading of your
     own; `- ` bullets; at most one `Tip: …` line (a practical shortcut or pitfall). Bold sparingly: an option or
     concept name, not emphasis.
-  - Up to about 100 words per step (130 at most), about 1,000–1,300 words for the guide. Never repeat content.
+  - Up to about 100 words per step (130 at most), about 1,000–1,300 words for a guide of 25–40 actions, proportionally less for a shorter task (never pad). Never repeat content.
   - **Groups:** `learn` on a group is the context shown across all its actions (what the sub-task achieves); the
     steps add only what is specific to them.
 - `task` (guide.json), written as capabilities without sample content (WRITING.md "Summaries"): `product`, `goal`
@@ -153,18 +160,23 @@ Separate what every learner must do from what this scenario happened to use.
 ## 5. Sample content and configuration (`content-map.json`)
 Follow `factory/intel/SAMPLE-CONTENT.md`: assess **all** business content on the guide's screens (brief: business
 content inventory), not only the fields the task touches, and classify each string (native, technical, configuration,
-business). Start from the recording world: copy the entries that apply to these screens, so an asset keeps the name
-it has in related guides, then add this task's scoping:
+business). The business world applies automatically, so an asset keeps the name it has in every guide of the recording.
+`content-map.json` holds only this task's values; a business string the world lacks goes into the world (and every guide
+of the recording gets it), never into this reference alone:
 - **Typed values** (names, ids, descriptions, rich text, chips) show the chosen value on every screen after they are
   entered (scope with `screens` or `elements`) and nowhere before. Keep similar lengths (fixed layout).
 - **Choosing a different option** (a native or organization-defined option, a type, a role): only one listed in the
   **same open list** on the screen where it is chosen (brief: "open list … options"); set it as the step's `target`,
   map the displayed value on the later screens, and give `behavior`: why the recorded screens stay valid for it (no
   extra fields, dialogs or validation appear). If the recorded option is the best choice, keep it. A business option
-  (a pre-existing asset such as a parent) is improved through the world's mapping instead, consistently everywhere.
+  (a pre-existing asset such as a parent) is improved through the world instead, consistently everywhere.
 - **Dependencies**: values that must agree (a format type and its format description, a name and its aliases) list
   each other in `depends_on`; choose them together.
 - Every choice is listed in `content_choices` (internal). Don't change a value you cannot make consistent; keep it.
+  A native or configuration option kept as recorded (a role, a type, a service; `option` or `setting`, "(kept)") is a
+  product label: name it exactly in bold in the instruction (5a); it is not sample content in summaries.
+- A typed value longer than an example allows (160 characters: business logic, long descriptions) is shortened through
+  a `content-map.json` entry for the typed text, so the example and the playback show the same value.
 
 ## 5a. Teach like a product instructor: native, organization-defined and sample content
 You teach the product and its business concepts. The learner never hears about recordings, captures, evidence, briefs or
@@ -216,10 +228,12 @@ How to write it:
       "depends_on": ["other field"], "behavior": "options only, when changed", "on_result": true } ] }
 ```
   `on_result: false` for a value the result screen does not show. `setting` = a check box or switch (its value as the
-  result screen shows it, e.g. "Yes"). For an option in a table, `chosen` is the option's name (the row's first cell).
+  result screen shows it, e.g. "Yes"). For an option in a table, `chosen` is the option's name (the row's first cell);
+  the step's click target stays the visible check box. A control without a label of its own (a check box in a person's
+  row) is described in plain words: never name the person.
   The last screen's recorded interaction leads out of the task: include it only when it serves the task's review.
 - `content-map.json` (the sample values), `knowledge.json` (reference-knowledge format, AUTHORING.md),
-  `product-docs.md` (sources and what each contributed).
+  and new product concepts in the shared concepts file (PRODUCT-DOCS.md 5).
 
 ## Check before you finish
 `node factory/factory.js guide build <id> --check` validates the faithful layer (generate.js) and the learner layer:
@@ -244,3 +258,4 @@ and shows the warnings without promoting anything); only then is the previous re
   does not support is answered, not forced into the guide.
 - Reusable cause: if the request exposes a gap in a standard, a check or the knowledge (not just this guide), say so in your
   reply; the improvement workflow (docs/LESSONS-LEARNED.md) fixes it once.
+- **Guide outputs (GLC):** a composed or customer guide is refined with `factory.js guide output refine <dir>` (factory/guides/COMPOSITION.md 8). The same rules apply to its work copies (`tasks/<id>/story.json`, `guide.json`, `composition.json`, `context.json`): they change that output only. A Guide Reference itself is refined only with `guide refine <id>`, and every output that pins it then needs the user's approval of the new revision.

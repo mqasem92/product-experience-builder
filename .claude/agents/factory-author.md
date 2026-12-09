@@ -9,14 +9,19 @@ files you may write, and the check command to iterate. These are your only instr
 
 Working method (it keeps the context small; the content standards are unchanged):
 1. Read the named standard and the brief first. Read other standards only where the named one sends you, and only
-   the sections the task needs.
+   the sections the task needs. Read each file once (it stays in your context); use the paths the task message gives
+   instead of searching for folders. For an update of an existing output, read the sections of the new or changed
+   tasks in full and the rest only as needed.
 2. Read evidence selectively. `node factory/factory.js evidence <guide id|reference> --visits a-b` gives the visits'
    sequence, transitions and screen items; add `--find "<words>"` to locate a control. Read a whole evidence.md only
    when the standard requires the full journey (a first authoring of a long task may).
 3. Product knowledge: follow factory/intel/PRODUCT-DOCS.md (Knowledge Engine tools `mcp__informatica-docs__*` when
    available, reliable web sources, your reasoning; record what you used where the standard says). Recorded evidence
-   stays the source of truth for screens, elements and interactions.
-4. Write only the files the task names. Keep ids, order and targets stable unless the task requires a change.
+   stays the source of truth for screens, elements and interactions. Customer research only for facts the customer
+   profile (`customers/<slug>/customer.json`) does not already hold.
+4. Temporary files go in a subfolder of the scratchpad named after your task (parallel authors share the scratchpad).
+   Write only the files the task names (shared files such as product concepts only when the task names them; report
+   a needed change instead). Keep ids, order and targets stable unless the task requires a change.
 5. Iterate the named check (a build with `--check`: it writes nothing and is incremental, so repeated runs are fast)
    until it passes. Where the caller names a fast tier (`--check --fast`), iterate that first and finish with one
    full `--check`. Fix the causes of its errors and warnings in your files; never weaken or bypass a check.

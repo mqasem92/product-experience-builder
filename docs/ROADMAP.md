@@ -1,6 +1,29 @@
 # Roadmap and milestone gates
 
-**Current checkpoint:** M01–M06 accepted and complete (M04 2026-12-04; M05.1, M05.2 and M06 2026-12-05). **M07.1 Factory Workflow Integration approved (2026-12-05); M08 Performance & Optimization complete (accepted 2026-12-06); M07.2 not started.** Short summary: docs/CURRENT-STATE.md. English only; Arabic and RTL are permanently out of scope.
+## Active roadmap (user decision 2026-12-09, after the F1 reconciliation)
+This section is authoritative. The milestone table, the workstreams W1–W6 and the summaries below are kept as records;
+each now points to the phase that carries its remaining scope. English only; Arabic and RTL are permanently out of scope.
+
+| Phase | Scope | Status |
+|---|---|---|
+| **F1 Factory Foundation** | packed screen store, Guide References independent of their recordings, business worlds, product concepts, customer worlds, shared cache manager, recording archive/restore, performance; G3.1c (automatic generation plan, decisions, `guide refine`, library metadata) recorded as implemented and accepted within F1 | **Accepted 2026-12-09** (quality accepted after visual review); closure done 2026-12-09 (docs/FOUNDATION-PLAN.md, CURRENT-STATE "F1 closure"). Fresh-recording lifecycle verification of G3.1c done in the accepted GLC test |
+| **Phase 1 Interactive Guide Lifecycle Completion (GLC)** | Shared Intent & Discovery Intelligence (SI) + Guide Output Refinement & Management (C4), one cycle (docs/GLC-PLAN.md) | **Accepted 2026-12-09** after the user-led end-to-end test (new CDGC Subdomain recording → Saudi Ministry of Sport guide → extend → refine → manage), the closure cycle and the user's visual review (final guide r003) |
+| **Phase 2 Factory Architecture & Capability Catalog, Engine Consolidation** | As-is inventory and lean capability catalog (W3); stable asset identity and cross-world isolation (customer worlds keyed by source strings today); product-concept placement and versioning (today under git-ignored `references/`); personalization rule set review (`customer/text.js`); per-component engine fingerprint; broader engine organization; Knowledge Engine traceability (W5) | Not started |
+| **Phase 3 Presales Demo Lifecycle Reassessment** | W4 with fresh recordings; demo reference independence and demo recording archiving (F1 mechanisms); business-content standard and worlds for demos; anchors and comfortable scrolling evaluated for demos; demo validation stamps; Knowledge Engine use verified on the demo path; old demo test assets reset only after a reviewed dependency audit | Not started (needs the user's fresh recordings) |
+| **Phase 4 Multi-product & Production Readiness** | a second product's recordings, cross-product worlds and concepts, clean installation from git plus data, portability (absorbs M07/M07.2 and the W6 portability items) | Not started |
+| **Phase 5 Production Reference Library** | the production library across products, only after Phases 2–4 are stable and validated | Not started |
+
+**Principles (unchanged):** Engine first; independent Presales Demo and Interactive Guide intelligence, shared mechanisms
+where genuinely reusable; the user reviews, never edits by hand; natural-language refinement of final outputs; no new
+Studio development (Guide Studio G4 deferred indefinitely); continuous performance improvement without compromising
+quality; production library only after sufficient stability. No phase starts without the user's go-ahead.
+
+**Outside the active roadmap:** packaging and distribution (reference bundles), MCP platform architecture,
+browser-extension integration, future web applications. Approved future guide enhancements stay in the backlog below.
+
+## Milestone records
+
+**Checkpoint before the reconciliation (record):** M01–M06 accepted and complete (M04 2026-12-04; M05.1, M05.2 and M06 2026-12-05). **M07.1 Factory Workflow Integration approved (2026-12-05); M08 Performance & Optimization complete (accepted 2026-12-06); M07.2 not started.** Short summary: docs/CURRENT-STATE.md. English only; Arabic and RTL are permanently out of scope.
 
 M07.1 summary (implemented, pending acceptance): one cohesive local workflow over the existing tools.
 - Everyday guide: `QUICK-START.md`. Skills `.claude/skills/{new-recording, customer-demo, refine-demo, demo-library}`. One command `node factory/factory.js` (status · inbox · import · reference · refine · customer · look · rebuild · tidy); it finds the local Chromium itself.
@@ -209,21 +232,22 @@ Earlier detail: M01 delivered: five engine bugs fixed (RC1–RC5), CSS mojibake 
 | M04 | Universal studio: steps/elements/settings, selection, content editing, persistence/export; both reference and customer round trip | **Complete (accepted 2026-12-04).** Content editing (EDIT-03), pacing/autoplay and advanced settings deferred (see DEMO-STUDIO.md backlog) |
 | M05 | Reference intelligence: capture-only and flow import, full faithful coverage, editable reference, reusable knowledge schema/registry | **Complete** (M05.1 reference intelligence & generation; M05.2 AI refinement & validation; accepted 2026-12-05) |
 | M06 | Customer intelligence: discovery, verified research, selection, coherent synthetic personalization and audience adaptation, independent export | **Complete** (accepted 2026-12-05) |
-| M07 | Factory workflows, clean workspace, multiple products and audience validation; no dependencies on old demos | Pending |
+| M07 | Factory workflows, clean workspace, multiple products and audience validation; no dependencies on old demos | M07.1 accepted; the rest **absorbed into Phase 4** |
 | M08 | Performance & optimization: fast checks, shared rendering and cache, technical check command, smaller AI briefs (English only) | **Complete (accepted 2026-12-06).** Remaining ideas in the M08 backlog below |
 | G1 | Interactive guides: production Coach runtime on the shared player, Guide Template family, guide build path (docs/GUIDE-ARCHITECTURE-PROPOSAL.md) | **Complete (accepted 2026-12-07).** G2 waits for G1.5 |
 | G1.5 | Reusable Guide References and lifecycle folders (`inbox/ recordings/ references/ outputs/` × `demos/ guides/`), `factory/paths.js`, one-time verified migration, housekeeping audit (docs/GUIDE-REFERENCES-AND-LAYOUT-PLAN.md, D-G3) | **Complete (accepted 2026-12-07).** Cleanup: about 7.4 GB reclaimed |
 | G2 | Guide intelligence: anchor intelligence (`intel/anchors.js`), signals, brief and validation (`intel/guide.js`), `GUIDING.md`, the Create Business Term Guide Reference regenerated (docs/G2-GUIDE-INTELLIGENCE-REPORT.md) | **Complete (accepted 2026-12-07, after visual and functional review).** Refinements: structured learning insights, explicit preselected choices, comfortable scroll positioning. G3 not started; checkpoint docs/G3-CHECKPOINT.md |
 | C1–C2.3 | Guide composition: request, selection and coverage (C1), composed build (C2), guide intelligence (C2.1), unified production Coach (C2.2), educational intelligence (C2.3) (docs/GUIDE-COMPOSITION-PLAN.md) | **Complete (all accepted 2026-12-08)** |
 | C3 | Contextualization and personalization (customer and shared business context), business content intelligence, fast context checks | **Complete (accepted 2026-12-09)** (D-G5) |
-| SI | Shared Intent & Discovery Intelligence (the next milestone after C3, before C4; scope to be assessed) | Not started |
-| C4 | Guide Output Refinement & Management | Not started |
-| G3.1b | Reference independence (Guide References rebuild without their recording) | Pending (deferred) |
+| F1 | Factory Foundation (docs/FOUNDATION-PLAN.md) | **Accepted 2026-12-09**; G3.1c accepted within F1 |
+| SI + C4 | Shared Intent & Discovery Intelligence + Guide Output Refinement & Management: **Phase 1 GLC** (docs/GLC-PLAN.md) | **Accepted 2026-12-09** |
+| G3.1b | Reference independence (Guide References rebuild without their recording) | **Superseded by F1** for guides; demo references: Phase 3 |
+| G3.1c | Automatic generation plan, decisions, safe refine, library metadata | **Implemented and accepted within F1** (2026-12-09); fresh-recording lifecycle verification pending (GLC acceptance test) |
 | G4 | Guide Studio | **Deferred indefinitely** (decision D-S1) |
 
 M01/M02 can use a minimal neutral harness; do not lock final UI/UX before M03. Scope each milestone narrowly and use one prompt at a time. Do not start implementing several milestones simultaneously. Technical reports must specify exact test inputs, results, unsupported cases and visual acceptance status; update docs after each approved change.
 
-## Strategic direction and workstreams (2026-12-08, decision D-S1)
+## Strategic direction and workstreams (2026-12-08, decision D-S1; record — remaining scope now in the active roadmap above)
 All current recordings, references, demos and guides are **development test assets**, not the production reference
 library. The priority is a reliable, intelligent, efficient and portable **Factory Engine** that installs cleanly without
 any recordings, references or outputs. The production library is built later, across several Informatica products, once
@@ -231,7 +255,7 @@ the Engine is stable. Improve reusable intelligence rather than correcting indiv
 refinement to manual Studio editing. Guide Studio (G4) is deferred indefinitely; the existing Demo Studio is kept but not
 prioritized. No workstream starts without the user's go-ahead.
 
-### W1 Development & Validation Efficiency (complete: Round 1 and Round 2 accepted 2026-12-08)
+### W1 Development & Validation Efficiency (complete: Round 1 and Round 2 accepted 2026-12-08; open optimizations → Phase 2 and continuous)
 - **Round 1 (E1 + E2, accepted 2026-12-08):** telemetry (`factory.js metrics`), validation tiers, settle signals
   (timeouts fail), one parallel browser suite in `factory.js check` (Coach checks in `factory/themes/coach/check.js`),
   data-level raw-bold check in the guide build, development standards (PRINCIPLES 8). Measurements:
@@ -268,7 +292,7 @@ prioritized. No workstream starts without the user's go-ahead.
 - **Dependencies:** none; touches build-guide, build-composed, check.js and the test scripts.
 - **Known limitations:** no timing or token telemetry exists yet; session totals were unavailable in the baseline.
 
-### W2 Remaining Guide milestones
+### W2 Remaining Guide milestones (SI + C4 → Phase 1 GLC; the deferred observations below stay a backlog)
 - **C3 efficiency (approved 2026-12-09):** (1) the fast context tier (`--check --fast`; a full check runs it first)
   and (2) per-screen learner cache keys are **implemented**; the process lesson (no Factory code change while authoring
   agents run) is adopted. **Backlog:** profile and memoize the learner validation per screen (a cold check is still
@@ -282,8 +306,11 @@ prioritized. No workstream starts without the user's go-ahead.
   **G3.1b** reference independence (pending); **G4** Guide Studio (deferred).
 - **Deferred C2.3 observations (not blockers):**
   - *Screen state fidelity:* in the Domain guide the alias values appear only after the stakeholder assignment, not right
-    after the alias-entry action; the alias chips are therefore not detected as entered. Root cause not verified
-    (recording state, content-map scoping or evidence).
+    after the alias-entry action. Same family as the Subdomain Name issue (2026-12-09): a typed value has no click, so
+    the next snapshot already shows the stakeholder dialog and no captured screen shows the aliases before it. The
+    settled-state rule and the stale-state check (SOLUTION-GUIDE 5.9, GUIDING.md 1.3) fix the variant where such a screen
+    exists; this variant can only be fixed by re-recording (click on neutral space after typing). Not investigated further
+    by the user's decision; the Domain reference is unchanged.
   - *Scope-aware educational writing:* don't overstate outcomes ("Your governance foundation is in place" after a few
     governance tasks). Needs a standard and possibly a check.
   - *Validation gaps* from the C2.3 reports: table-column controls are matched against the row's first cell; controls with
@@ -298,7 +325,7 @@ prioritized. No workstream starts without the user's go-ahead.
     screen; `cdgc-create-business-term` has an isolated legacy pin (source changed); other references keep pre-C2.3
     content until regenerated; `outputs/guides/general/glossary-domain-and-policy` needs a re-pin approval to rebuild.
 
-### W3 Factory Architecture & Capability Catalog
+### W3 Factory Architecture & Capability Catalog (→ Phase 2)
 - **Objective:** a coherent, documented Engine before the production library.
 - **Scope:** an actual As-Is architecture inventory first, then a To-Be proposal; a catalog of every intelligence and
   technical capability (purpose, responsibilities, inputs, outputs, dependencies, consumers, implementation files,
@@ -307,7 +334,7 @@ prioritized. No workstream starts without the user's go-ahead.
   path-specific decision logic; keep the Presales Demo and Interactive Guide business intelligence independent.
 - **Dependencies:** informs W4–W6; no refactoring before the inventory is reviewed.
 
-### W4 Presales Demo Lifecycle Reassessment
+### W4 Presales Demo Lifecycle Reassessment (→ Phase 3)
 - **Objective:** high-quality generated Demo References without manual Studio editing.
 - **Scope:** a clean reset of the old demo test recordings, references, customer outputs, catalog entries, fingerprints
   and related state, protecting the Engine, the Knowledge Engine, shared dependencies and Guide assets. **No deletion
@@ -320,7 +347,7 @@ prioritized. No workstream starts without the user's go-ahead.
   asset type and field semantics rather than adapted from recorded samples. Needs its own evaluation (demo behaviour).
 - **Dependencies:** W3 inventory recommended first; the user's recordings.
 
-### W5 Knowledge Engine
+### W5 Knowledge Engine (concept retention done in F1; traceability → Phase 2; demo-path verification → Phase 3)
 - Keep the knowledge-first, not knowledge-only approach (factory/intel/PRODUCT-DOCS.md).
 - **Observed utilization (C2.3):** every guide regeneration subagent queried the Knowledge Engine and recorded chunk
   references in step `refs`; findings made during a refinement could not be persisted to `product-docs.md` (work-copy
@@ -328,7 +355,11 @@ prioritized. No workstream starts without the user's go-ahead.
 - **Future:** retrieval traceability, source validation, knowledge reuse across references, retrieval performance and
   persistence of refinement findings; verify the demo path during W4.
 
-### W6 Storage, Reference Independence & Portability
+### W6 Storage, Reference Independence & Portability (guides done in F1; demos → Phase 3; clean installation and portability → Phase 4; bundles outside the roadmap)
+- **F1 Factory Foundation (accepted 2026-12-09; docs/FOUNDATION-PLAN.md):** packed screen store,
+  Guide References independent of their recordings, guide recording archive and restore, compacted archives, shared
+  cache manager with budgets; business worlds and product concepts. Remaining here: Demo Reference independence and
+  archiving of demo recordings (W4 scope), bundles and packaging (deferred by the user), clean-installation test.
 - A measured storage and duplication audit (2026-12-08: `archive/` 4.3 GB, `.cache/guide-screens` 33.5 GB derived).
 - Keep compressed original sources; archive processed recordings after reference approval where safe; make approved Demo
   and Guide References independently usable without raw recordings (G3.1b); assess compressed reference bundles, shared
@@ -356,7 +387,7 @@ These enhancements were approved by the user on 2026-12-07 as **requirements onl
 3. **Interactive Knowledge Assessment:** optional AI-generated end-of-guide quizzes, scenario-based questions, visual challenges, explanatory feedback, and links back to the relevant learning steps.
 4. **Shared customer context** (requirement recorded 2026-12-07, documentation only): Customer Guide Generation, Presales Deep Dive and multi-reference composition share **one customer context** (asset identities, terminology, synthetic data and relationships) across all personalized Demo and Guide References, whatever their baseline contexts. Baseline references stay preserved. The only measure taken now: content-map entries may carry an optional stable `asset` identity (factory/intel/SAMPLE-CONTENT.md), so today's format stays compatible. No composition is implemented.
 
-### Carried over to G5 (known limitations accepted with G2)
+### Carried over to G5 (known limitations accepted with G2; record — resolved since: the browser walk is `factory.js check`, step ranges come from task discovery; G5 itself is absorbed by F1 and GLC)
 - the browser walk with real clicks (session test script) becomes a `factory.js` guide check.
 - the "select the steward" label warning (a check box without a label).
 - long grouped action lists scroll inside the fixed action area.

@@ -506,7 +506,7 @@ async function build() {
   const reach = await D.discover(demoNodes.map(n => ({ node: n, file: path.join(oi, 'previews', n + '.html'), viewport: caps.captures.find(c => c.node_key === n)?.viewport })), f => T.readBaseline(f).html);
   lap('content check');
   const S = n => 'S' + (demoNodes.indexOf(n) + 1) + ' ' + (R.screens.get(n)?.name || n).split('|').slice(-1)[0].trim();
-  const wordRe = w => new RegExp('(?<![\\p{L}\\p{N}_])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'iu');
+  const wordRe = w => new RegExp(T.bounded(String(w)), 'iu');
   const remaining = [], sourceLeft = new Map(), terms = (map.source_terms || []).filter(Boolean).map(t => [t, wordRe(t)]);
   for (const [n, r] of reach) for (const x of r.texts) {
     for (const e of ents) {

@@ -38,7 +38,7 @@ const htmlOf = j => typeof j.html === 'function' ? (j.htmlNow = j.htmlNow || j.h
 function contentHash(j) {
   if (!j.id) return sha(htmlOf(j));
   let h = MEMO.get('content-sha', j.id);
-  if (!h) { h = sha(htmlOf(j)); MEMO.put('content-sha', j.id, h); }
+  if (!h) { h = sha(htmlOf(j)); MEMO.put('content-sha', j.id, h); if (typeof j.html === 'function') j.htmlNow = null; }   // lazy pages are read again when loaded: memory stays bounded
   return h;
 }
 const read = k => { try { return JSON.parse(fs.readFileSync(path.join(DIR, k.slice(0, 2), k + '.json'), 'utf8')); } catch { return undefined; } };
@@ -57,17 +57,21 @@ async function render(jobs, opts = {}) {
       const k = keyOf(hh, vp, fn, arg), v = read(k);
       if (v !== undefined) { out[i][name] = v; stats.cached++; } else missing.push({ name, fn, arg, k });
     }
-    if (missing.length) todo.push({ i, html: htmlOf(j), vp, missing });
+    if (missing.length) todo.push({ i, j, vp, missing });   // F1: HTML read when its page is loaded (not all at once)
   });
   M.count('render.cached', out.reduce((s, o) => s + Object.keys(o).length, 0));
   if (!todo.length) return out;
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  try {
-    for (const t of todo) {
+  // F1: a small pool of pages in parallel (each page its own context; results and the cache are per page, so the order of
+  // completion does not matter). FACTORY_RENDER_JOBS overrides the default (half the CPUs, at most 6).
+  const JOBS = Math.max(1, Math.min(todo.length, +process.env.FACTORY_RENDER_JOBS || Math.min(6, Math.floor(os.cpus().length / 2) || 1)));
+  let next = 0;
+  const one = async t => {
+      const html = htmlOf(t.j); t.j.htmlNow = null;
       const ctx = await browser.newContext({ viewport: { width: t.vp.width, height: t.vp.height }, javaScriptEnabled: true });
       const page = await ctx.newPage();
-      await page.route('**/*', r => (r.request().url() === 'http://capture.local/' ? r.fulfill({ status: 200, contentType: 'text/html', body: t.html }) : r.abort()));
+      await page.route('**/*', r => (r.request().url() === 'http://capture.local/' ? r.fulfill({ status: 200, contentType: 'text/html', body: html }) : r.abort()));
       await page.goto('http://capture.local/', { waitUntil: 'load' }).catch(() => {});
       await page.evaluate(NESTING.unnest).catch(() => {});   // elements the HTML parser cannot nest
       await page.waitForTimeout(SETTLE_MS);
@@ -78,7 +82,9 @@ async function render(jobs, opts = {}) {
       }
       await ctx.close();
       if (opts.progress) process.stdout.write('.');
-    }
+  };
+  try {
+    await Promise.all(Array.from({ length: JOBS }, async () => { while (next < todo.length) await one(todo[next++]); }));
   } finally { await browser.close(); if (opts.progress) process.stdout.write('\n'); M.count('render.rendered', todo.reduce((s, t) => s + t.missing.length, 0)); }
   return out;
 }

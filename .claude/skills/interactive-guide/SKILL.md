@@ -1,23 +1,26 @@
 ---
 name: interactive-guide
-description: Plan a standalone interactive guide from existing Guide References (one or several tasks, generic or for a customer). Use when the user asks for an interactive guide, tutorial or training covering tasks or a learning objective, e.g. "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a Data Governance Policy". Not for new Guide References from recordings (demo-library / guide new) or customer demos (customer-demo).
+description: Plan, refine and manage interactive guides from existing Guide References (one or several tasks, generic or for a customer). Use when the user asks for an interactive guide, tutorial or training covering tasks or a learning objective, e.g. "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a Data Governance Policy", and for changes to an existing guide output ("shorten the insight in step 4 of the Saudia guide", "add the data set task to it", "which guides use the policy reference?", "go back to the previous version"). Not for new Guide References from recordings (demo-library / guide new) or customer demos (customer-demo).
 ---
 
-# Interactive guide (composition C1–C3: plan, coverage, composed build, business context)
+# Interactive guide (composition C1–C3 and the guide lifecycle GLC: plan, build, refine, manage)
 
 The interactive-guide path is independent of customer demos. Follow `factory/guides/COMPOSITION.md` exactly. The plan is
 docs/GUIDE-COMPOSITION-PLAN.md.
 
-1. **Read the request.** It needs the tasks or a learning objective. A customer and other instructions are optional.
-   Don't ask about audience, experience level or duration, or anything the user already said. Ask only if neither tasks
-   nor an objective are given.
-2. **See what exists.** Run `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
+1. **Read the request** by the shared intake `factory/intel/INTENT.md`. It needs the tasks or a learning objective. A
+   customer, a business area and other instructions are optional. Don't ask about audience, experience level or
+   duration, or anything the user already said. Ask only if neither tasks nor an objective are given. No customer named:
+   a generic guide, listed in `assumptions`. A request about an existing guide output goes to "Existing guide outputs" below.
+2. **See what exists.** Run `node factory/factory.js library "<key words>" --guides` (ranked candidates, plus recorded
+   tasks without a Guide Reference) and `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
    by meaning: `covered`, `partial` (say what differs) or `missing` (say so plainly; a catalog task without a guide is
    only a candidate). Plan the whole learning journey (COMPOSITION.md 2–3):
    - include the foundational references that `list` names (catalog relations, entry tasks) by default;
    - leave one out only with a reason: `covered`, `unnecessary` or `excluded` (the user said so);
    - judge "mentioned" prerequisites by meaning;
-   - order foundational tasks first.
+   - order foundational tasks first;
+   - tasks of several products only when they form one journey; otherwise propose separate guides (`separate`).
 
    Names and text follow `factory/intel/WRITING.md`.
 3. **Write the plan** to `outputs/guides/general/<guide>/_internal/compose/request.json` (generic) or
@@ -33,8 +36,14 @@ docs/GUIDE-COMPOSITION-PLAN.md.
    - `_internal/context/context.json` from `_internal/context/context-pack.md`. It is required for a customer guide
      and for tasks from several recording worlds. A generic guide whose tasks share one coherent recording world needs
      none (no AI work).
-   - For a customer: reuse `customers/<slug>/customer.json` (shared with demos). Research and write it only when it is
+   - For a customer: reuse `customers/<slug>/customer.json` (shared with demos) and the customer world
+     `customers/<slug>/world.json` (translations earlier guides validated: marked "known" in the context pack; reuse them,
+     a different value stays in this guide's context and is reported; the build extends the world, never changes it). Research and write it only when it is
      missing, older than about 90 days, missing facts, or the user asks for a refresh.
+   - **Scenario continuity (COMPOSITION.md 7):** the context starts with the entity plan (`parent`, `relates` on its
+     assets) and binds each task's displayed instances of a planned entity to it, task-scoped (`task_values`) where a
+     global binding would repeat a name on a task's screens. Tasks join only when it is safe; otherwise they stay
+     independent and `limits` says so. The context pack lists what each task creates and selects and the collision hints.
    - The subagent also writes
    `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case, concise and freely rephrased where clearer (`factory/intel/WRITING.md` "Intelligent rephrasing"; the build lists restated titles: include them in the report),
    the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
@@ -52,6 +61,28 @@ docs/GUIDE-COMPOSITION-PLAN.md.
    Do not change Factory code while authoring subagents run: it invalidates their incremental checks (cold runs).
    Brief context authors to iterate `--check --fast` and finish with one full `--check`.
 
-Never change Guide References, recordings or demos. Never write `approval` without the user's answer.
+## Existing guide outputs (COMPOSITION.md 8)
+- **Find and inspect:** `node factory/factory.js guide outputs ["<words>"]`, `guide output show <dir>` (plan, pinned vs
+  current reference revisions, context, task edits, revisions), `guide output history <dir>`.
+- **Refine content** (targets, highlights, cursor, narration, instructions, insights, examples, titles, chapters, business
+  content, personalization): `guide output refine <dir> --request "<the user's words>" [--task <n|id>] [--steps a..b]`,
+  then one `factory-author` subagent (Opus) edits only `_internal/refine/work/` by `request.md` and iterates
+  `guide output refine <dir> --apply --check`; then `--apply` (validated build, new revision). A small, check-driven
+  change can be made in the main session. On failure the last validated guide stays unchanged.
+- **Update the plan** (add, remove or reorder tasks; accept a changed reference revision): edit `request.json`,
+  `guide compose check` lists the changes since the approved plan: ask once and record the new approval; then
+  `guide compose pack` (unchanged references keep their pins), update `composition.json` and the context for new tasks,
+  `--check`, build. The context pack then shows the existing entity plan and details only the new or changed tasks:
+  brief the author with the folder paths and ask it to bind only those tasks (existing text and values stay).
+- **Whole-guide business changes** (e.g. "connect the tasks into one scenario"): `guide compose context <dir> --all`
+  (every task in full) before `guide output refine`.
+- **Re-base a task edit** onto a changed reference revision: after the plan update, `guide output refine <dir> --task <id>`
+  (an edit whose only change is its new base revision is applied).
+- **Roll back:** `guide output rollback <dir> --to rNNN` (restores and rebuilds with full validation).
+- **Archive / restore** (the user's request, confirmed once): `guide output archive <dir>` moves the output to
+  `archive/<date>/outputs/guides/…` (refused while a refinement is pending; never overwrites); `guide output restore
+  <archived dir>` moves it back when its original place is free. Nothing is deleted; the customer world is unchanged.
+
+Never change Guide References, recordings, demos or the shared customer worlds directly. Never write `approval` without the user's answer.
 
 Efficiency (W1): validate by the scope of the change (docs/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/SOLUTION-GUIDE.md 8b).

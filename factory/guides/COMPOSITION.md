@@ -5,10 +5,13 @@ Guide References, the user approves it once, and the Factory pins it. The plan i
 This is the guide path. It does not use the customer demo workflow (`factory/customer/`).
 
 ## 1. Understand the request (task-oriented discovery)
+The shared intake standard `factory/intel/INTENT.md` applies first (deliverable type, discovery by meaning, one question
+at most, one editable plan). For guides:
 - **Required:** the tasks to learn, or a learning objective ("set up a business glossary"). Without either, ask once
   what the learner needs to do.
-- **Optional:** a customer (name), other instructions (examples to use, terminology, a language for sample data).
-  Use what the user gave you. Don't ask for them.
+- **Optional:** a customer (name), a business area or department (`business_area`), other instructions (examples to
+  use, terminology, a language for sample data). Use what the user gave you. Don't ask for them. No customer named: a
+  generic guide, listed in `assumptions` for the approval.
 - **Never ask by default** for audience, experience level or duration. Guides keep every essential recorded action;
   their length follows from the tasks.
 - Don't ask for anything the request already says. Ask only when a choice is genuinely the user's and changes the plan,
@@ -81,8 +84,14 @@ Write `<output>/_internal/compose/request.json`:
                        "reason": "covered | unnecessary | excluded (only when a reference is left out)", "why": "" } ],
   "sequence": [ { "reference": "references/guides/<id>", "why": "<why here>" } ],
   "context": "<optional: the shared business context you propose, one sentence>",
+  "business_area": "<optional: the business area or department the user named>",
+  "assumptions": [ "<optional: what the plan assumes because the request did not say it, e.g. a generic guide>" ],
+  "separate": [ { "title": "<optional: a separate deliverable proposed instead>", "why": "<not one journey>" } ],
   "approval": null }
 ```
+- The duration is estimated from the references (`check` prints it); `audience`, `experience` and `duration` are refused.
+- A missing task: `check` names recorded tasks without a Guide Reference that may cover it (candidates for `guide new`).
+- Tasks of several products: a note when task relations join them; a warning when nothing does (INTENT.md 4).
 - `customer`: `{ "name": "Riyadh Municipality", "slug": "riyadh-municipality" }` when the user names one.
 - `sequence` is the guide's order. It holds every covered or partial reference and every included prerequisite, once each.
 - An included foundational reference is listed in `prerequisites` with `include: true` and in `sequence`, with why it
@@ -176,16 +185,26 @@ recorded interactions and the approved educational content stay as they are. Cod
 ### Inputs (never the evidence or the screens)
 - `_internal/context/context-pack.md`, written by `guide compose pack`. To rewrite it later, use
   `guide compose context <folder>`. It lists, per task, the baseline values shown on its screens (by asset id), what
-  the learner enters or chooses, the examples, the steps with learning content, the recorded values kept as recorded,
-  the asset identities shared between tasks and the existing contexts of the same owner.
+  the learner enters or chooses, what it creates and selects (its parent and related assets), the other names it
+  shows by type (collision hints), the examples, the steps with learning content, the recorded values kept as
+  recorded, the asset identities shared between tasks, the existing contexts of the same owner and the scenario
+  continuity rules (below). For an existing context it shows the entity plan, lists the tasks unchanged since the last
+  validated build in one line each and details only the new or changed tasks.
 - **The customer profile** `customers/<slug>/customer.json` (customer-context v1, factory/customer/CUSTOMER-DEMO.md
   section 2). It is shared by this customer's guides and demos.
   - Reuse it as it is.
   - Research and write it only when it is missing, older than about 90 days (the pack says so), missing facts the
     scenario needs, or the user asks for a refresh.
   - Facts carry their source and date. Assumptions are marked as illustrative. Never name real staff.
-- The product knowledge already recorded in each reference's `product-docs.md`. Query the Knowledge Engine only for
-  a product fact the scenario raises (factory/intel/PRODUCT-DOCS.md).
+- The shared product concepts (`references/knowledge/<product>/concepts.json`, PRODUCT-DOCS.md 5). Query the
+  Knowledge Engine only for a product fact the scenario raises, and add it there.
+- **The customer world** `customers/<slug>/world.json` (F1): translations of general-world values that earlier guides
+  for this customer validated, marked "known" in the pack. Reuse them so the customer has one world across guides,
+  recordings and products. A different value is allowed when this guide needs it: it stays in this context and the build
+  reports it as an override. A validated build adds its new translations; it never changes existing ones.
+- The baseline values come from the recordings' business worlds (`references/worlds/<recording>/world.json`, applied to
+  every reference) and the references' own task values. Each world lists its `terms`: the words of the general world
+  (its industry, organization and brand names) that must not survive in another context.
 
 ### `_internal/context/context.json`
 ```json
@@ -197,7 +216,10 @@ recorded interactions and the approved educational content stay as they are. Cod
   "assets": [ { "id": "<type>:<kebab-name>", "type": "<type>", "name": "", "description": "",
                 "purpose": "<one sentence: why the organization has this asset (not for person, organization, comment)>",
                 "binds": [ { "asset": "<a baseline asset id>", "reference": "<optional: one task only>" } ],
-                "values": { "<baseline value exactly as listed>": "<context value>" } } ],
+                "values": { "<baseline value exactly as listed>": "<context value>" },
+                "task_values": { "references/guides/<id>": { "<baseline value>": "<context value>" } },
+                "parent": "<optional: the asset id of its planned parent>",
+                "relates": [ "<optional: asset ids it is planned to relate to, e.g. the term a policy governs>" ] } ],
   "text":  [ { "reference": "references/guides/<id>", "step": "<step id>", "example": "…", "learn": "…", "note": "…" } ],
   "tasks": [ { "reference": "references/guides/<id>", "lead": "<one or two sentences: this task in the scenario>" } ],
   "keep":  [ { "text": "<a shown value left as it is>", "why": "" } ],
@@ -213,10 +235,15 @@ recorded interactions and the approved educational content stay as they are. Cod
     and whole values in examples and content choices, including each part of a list ("HR, Human Capital, HC": give
     HR and HC their own keys; no example rewrite is needed).
 - **`binds`** name the baseline asset ids an asset stands for. The build then requires a value for every baseline
-  value of that id that a task's screens show. One context asset may bind assets of several tasks (decision 2,
-  below).
-- **One identity per value:** a baseline value belongs to one context asset only, and each asset has one name
-  everywhere. A bound value that stays as it is (a good name) is left out of `values` and listed in `keep`.
+  value of that id that a task's screens show (only in that task when the bind names a `reference`). One context
+  asset may bind assets of several tasks (decision 2, below).
+- **`task_values`** (optional) apply to one task only, before the global `values` of the same baseline string. Use
+  them when one global binding would be wrong somewhere: the same baseline string must show as a planned entity in
+  one task and keep its global name elsewhere, or a value fills a narrower slot in one task. Task-scoped values never
+  enter the customer world; global values do, as before.
+- **One identity per value:** a baseline value belongs to one context asset only in each task (globally, and once
+  more per task through `task_values`), and each asset has one name everywhere. A bound value that stays as it is (a
+  good name) is left out of `values` and listed in `keep`.
 
 ### Meaningful content, generated rather than adapted
 - **Follow factory/intel/BUSINESS-CONTENT.md for every business value.** The baseline values in the pack are
@@ -237,7 +264,8 @@ recorded interactions and the approved educational content stay as they are. Cod
   internal data, systems or decisions. Everything shown is illustrative sample content.
 - **Lengths:** the pack gives a budget per value. Names, codes and list items stay close to their baseline length
   (fixed headers, chips and lists). Descriptions, definitions and comments may take one or two full sentences (about
-  180 characters; a value the learner types is also the step's example: at most 160): their fields wrap. The browser check confirms the layout at acceptance.
+  180 characters; a value the learner types is also the step's example: at most 160): their fields wrap. A value that
+  fills a narrower slot in one task than in others gets that task its own shorter value in `task_values`. The browser check confirms the layout at acceptance.
 - **Never changed:**
   - native product labels, predefined options, relationship types and statuses;
   - configuration values the organization defined (`SR_cus_` roles, custom types);
@@ -246,13 +274,32 @@ recorded interactions and the approved educational content stay as they are. Cod
 
   List any shown value you deliberately keep in `keep`, with the reason.
 
-### Cross-task identities (decision 2)
-- One context asset may give the same name to assets **of the same type** in several tasks. Example: the domain
-  created in one task is the domain shown in another task's lists.
-- Each task still shows only what was recorded. Text never claims a recorded link that the screens don't show:
-  - Write "a business term such as Building Permit", not "the term you created earlier", unless both tasks' screens
-    show that asset in that role.
-  - The transitions follow section 6.
+### Cross-task identities and scenario continuity (decision 2)
+- Tasks from one recording may already show each other's assets (the term a policy selects can be the term created
+  in another task). Tasks from separate recordings can be joined by binding: one context asset gives the same name to
+  assets **of the same type and role** in several tasks. Example: the domain created in one task is the domain shown
+  in another task's lists, the parent a subdomain chooses, or the domain a selected term sits in.
+- **Entity plan first.** Name the scenario's entities as assets and link them with `parent` and `relates` (domain →
+  subdomain → term; a policy `relates` the term it governs). What each task creates and selects is derived from its
+  content choices (the pack lists it); it is not authored.
+- **Bind each task's displayed instance of a planned entity to it**: the created value, the chosen parent, the
+  related asset, and the parent chain shown with a selected asset. Use `task_values` where the global binding of
+  that baseline string would collide in another task.
+- **Join only when it is safe**, otherwise keep the tasks independent (each its own entity; no claimed link):
+  - same asset type and hierarchy role;
+  - no duplicate name on any screen of that task (the pack lists the other names each task shows by type);
+  - the shown counts, children, dates, status and owner do not contradict the plan;
+  - the name fits the tightest budget of every slot it fills;
+  - native labels, predefined options and `SR_cus_` values stay as recorded.
+- Each task still shows only what was recorded; binding renames, it never adds a relationship. Text claims a link
+  ("the term you created earlier") only where the plan links the entities and the task selects the earlier task's
+  asset; otherwise write "a business term such as Building Permit". The transitions follow section 6.
+- The checks (context tier, also in `--check --fast`):
+  - **error:** two different baseline strings shown in one task display under one name of the same type (persons
+    and organizations may share a persona);
+  - **error:** a task chooses a parent or related asset that is not the planned `parent` / `relates` of the asset it
+    creates; a **warning** when it links two planned assets the plan does not link;
+  - **warning:** a task lead, scenario note or transition claims a link that no earlier task's created asset backs.
 
 ### Educational enrichment
 - **Examples:** derived automatically. Rewrite one in `text[].example` only when substitution reads wrongly, for
@@ -276,7 +323,7 @@ recorded interactions and the approved educational content stay as they are. Cod
 
 ### Validation and iteration
 While writing or revising `context.json`, iterate `node factory/factory.js guide compose build <folder> --check --fast`
-until it passes (about a second): the context-level checks only (schema, ids, one identity per value, business
+until it passes (a few seconds): the context-level checks only (schema, ids, one identity per value, duplicate display, entity plan continuity, business
 content, lengths including the 160-character limit of typed values, private-data resemblance, the derived learner
 text, notes and task leads). Then run the full `--check` once; it must pass before delivery, and a build always runs
 it. Only the screens a changed value can appear on are re-derived. With a context the full check:
@@ -289,8 +336,66 @@ it. Only the screens a changed value can appear on are re-derived. With a contex
 - checks the whole guide:
   - no rebound value left on the screens or in the learner text;
   - every baseline value shown is bound, kept, or part of the `base` world (an error for customer guides);
-  - every baseline value of a bound asset id has a context value.
+  - every baseline value of a bound asset id has a context value;
+  - no tell-tale term of a recording's general world (world `terms`) is still shown or written, unless this context's
+    own values use the word: it catches remnants and hybrids ("Insurance Travel Agency") whatever produced them (an
+    error for customer guides).
+- substitutes and checks **every** learner-visible field of each task (titles, instructions, learning content,
+  examples, goal, outcome, achievements, next steps, prerequisites, objectives, group texts, content choice reasons).
 
 Fix the cause in `context.json`; never weaken a check. The build writes `_internal/context/report.md`: the scenario,
 every asset (baseline → context) per task, substitutions, rewrites, values kept and limits. Report the limits to the
 user.
+
+## 8. Guide outputs: refinement and management (GLC)
+A guide output owns its editable artifacts: `compose/request.json`, `pins.json`, `composition.json`,
+`context/context.json` and **task edits** `_internal/tasks/<reference-id>/` (`story.json` and/or `guide.json` replacing
+the reference's faithful story or learner layer **for this output only**, `edit.json` with the reference and the pinned
+revision it was written for). Guide References and `customers/` are never changed by an output. Every successful build
+records the artifacts that produced it as a revision (`_internal/history/rNNN/`, deduplicated).
+
+### Find and inspect
+`guide outputs ["<words>"]` lists every guide output with its state (validated, changed since the last build, not
+built), revision, customer, context and references (`[changed (re-approval needed)]`, `[superseded …]`, `(task edits)`).
+`guide output show <dir>` adds the plan, pinned versus current revisions and the revisions. `guide output history <dir>`.
+
+### Refining a guide output
+1. `guide output refine <dir> --request "<the user's words>" [--task <n|reference-id>]… [--steps a..b]` copies
+   `composition.json`, `context.json` and, for each task in scope, its current story and learner layer (its task edits,
+   else the reference's) into `_internal/refine/work/`, and writes `request.md` (the targeted brief: steps in scope
+   with their story and guide entries and the evidence command, the step index).
+2. Edit only the work files, with targeted changes (GUIDING.md "Refinement" for learner content; WRITING.md;
+   section 6 for titles and connecting text; section 7 for business content and personalization):
+   - interaction targets, highlights and cursor: the step's `focus`/targets in `tasks/<id>/guide.json` (evidence ids
+     only: `factory.js evidence <reference-id> --visits a-b --find "<words>"`);
+   - narration, instructions, explanations, learning insights, examples: `tasks/<id>/story.json` and `guide.json`;
+   - guide, task and chapter titles, introduction, transitions, completion: `compose/composition.json`;
+   - business content and personalization: `context/context.json` (a generic guide without a context may get one:
+     `guide compose context <dir>`, then section 7).
+3. Iterate `guide output refine <dir> --apply --check` (the full composed validation with the work files in place;
+   the files are restored afterwards), then `--apply`: a validated build, a new revision. If it fails, the last
+   validated guide and its files stay exactly as they were. `--discard` drops the pending refinement.
+- Task selection and order are not a refinement: they change the approved plan (below).
+- A customer guide's build adds new translations to the customer world and reports values that differ; it never
+  changes existing shared values.
+
+### Updating a guide (tasks added, removed or reordered; a changed reference revision)
+1. Edit `request.json` (`requested`, `prerequisites`, `sequence`) by sections 2–3.
+2. `guide compose check <dir>` lists the **changes since the approved plan** (added, removed, order, revision changes)
+   and refuses the old approval. Present them and ask once; record the new approval (section 4) with the revisions
+   `check` printed.
+3. `guide compose pack <dir>`: references unchanged since they were pinned keep their pins without re-verification;
+   new or changed ones are verified.
+4. Update `composition.json` (one title and chapters per task, one transition per later task) and, with a context,
+   bind the new task's values (`guide compose context <dir>` refreshes the context pack; the customer world prefills
+   known translations). The entity plan (`parent`, `relates`) and the existing bindings stay: bind the new task's
+   displayed instances of planned entities to them, with `task_values` where a global binding would collide, or keep
+   the new task independent when joining is not safe (section 7). A task edit written for an older revision must be re-based (`guide output refine … --task`):
+   the build refuses it until then.
+5. `guide compose build <dir> --check`, then build. Unchanged tasks reuse their validation: a task's validation key
+   holds only the values that can occur on its screens or in its learner text, so a value added for another task does
+   not re-validate it.
+
+### Rollback
+`guide output rollback <dir> --to rNNN` restores that revision's artifacts and rebuilds with full validation (a new
+revision). If the rebuild fails (for example a reference changed since), the guide and its files stay unchanged.

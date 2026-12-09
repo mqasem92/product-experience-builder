@@ -1,0 +1,380 @@
+{
+  "schema_name": "reference-story",
+  "schema_version": "1",
+  "evidence_fingerprint": "abba9c20302677e96347aa959173a7a8",
+  "title": "Create a system in Data Governance and Catalog",
+  "chapters": [
+    {
+      "id": "ch-start-describe",
+      "title": "Start and describe the system",
+      "steps": [
+        {
+          "id": "intro",
+          "visit": 0,
+          "type": "MODAL",
+          "title": "Register a data system",
+          "narration": [
+            "Create a **System** asset for the warehouse that holds policy and claims data, describe it, link its catalog source and assign its data owner."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-new",
+          "visit": 0,
+          "type": "TOOLTIP",
+          "title": "Open the New menu",
+          "narration": [
+            "In the navigation panel, click **New**."
+          ],
+          "explain": "255",
+          "spotlight": false,
+          "navigate": "255"
+        },
+        {
+          "id": "choose-business-data",
+          "visit": 1,
+          "type": "TOOLTIP",
+          "title": "Choose the Business Data category",
+          "narration": [
+            "In the **New** dialog, select **Business Data**."
+          ],
+          "explain": "4667",
+          "spotlight": false,
+          "navigate": "4667"
+        },
+        {
+          "id": "choose-system",
+          "visit": 2,
+          "type": "TOOLTIP",
+          "title": "Select the System asset type",
+          "narration": [
+            "Select **System**."
+          ],
+          "explain": "4734",
+          "spotlight": false,
+          "navigate": "4734"
+        },
+        {
+          "id": "open-new-system",
+          "visit": 3,
+          "type": "TOOLTIP",
+          "title": "Open the new system page",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "4746",
+          "spotlight": false,
+          "navigate": "4746"
+        },
+        {
+          "id": "enter-name",
+          "visit": 4,
+          "type": "TOOLTIP",
+          "title": "Name the system",
+          "narration": [
+            "In **Name**, type **Policy & Claims Warehouse**."
+          ],
+          "explain": "4686",
+          "spotlight": false,
+          "navigate": "4686"
+        },
+        {
+          "id": "enter-description",
+          "visit": 5,
+          "type": "TOOLTIP",
+          "title": "Describe the system",
+          "narration": [
+            "In **Description**, type **Snowflake warehouse for policy, claims and customer reporting.**"
+          ],
+          "explain": "4848",
+          "spotlight": false,
+          "navigate": "4848"
+        },
+        {
+          "id": "open-system-type",
+          "visit": 6,
+          "type": "TOOLTIP",
+          "title": "Open the System Type list",
+          "narration": [
+            "Open the **System Type** list."
+          ],
+          "explain": "4882",
+          "spotlight": false,
+          "navigate": "4881"
+        },
+        {
+          "id": "choose-system-type",
+          "visit": 7,
+          "type": "TOOLTIP",
+          "title": "Choose the system type",
+          "narration": [
+            "Select **Software Application**."
+          ],
+          "explain": "5113",
+          "spotlight": false,
+          "navigate": "5113"
+        },
+        {
+          "id": "open-system-purpose",
+          "visit": 8,
+          "type": "TOOLTIP",
+          "title": "Open the System Purpose list",
+          "narration": [
+            "Open the **System Purpose** list."
+          ],
+          "explain": "4906",
+          "spotlight": false,
+          "navigate": "4905"
+        },
+        {
+          "id": "choose-system-purpose",
+          "visit": 9,
+          "type": "TOOLTIP",
+          "title": "Choose the system purpose",
+          "narration": [
+            "Select **Warehouse & DataMart**."
+          ],
+          "explain": "5127",
+          "spotlight": false,
+          "navigate": "5127"
+        },
+        {
+          "id": "enter-long-name",
+          "visit": 10,
+          "type": "TOOLTIP",
+          "title": "Add the long name",
+          "narration": [
+            "In **Long Name**, type **Twin Pines Policy & Claims DW**."
+          ],
+          "explain": "4929",
+          "spotlight": false,
+          "navigate": "4929"
+        },
+        {
+          "id": "long-name-entered",
+          "visit": 11,
+          "type": "TOOLTIP",
+          "title": "Long name entered",
+          "narration": [
+            "The long name is entered."
+          ],
+          "explain": "4929",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "enter-asset-id",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Add the asset ID",
+          "narration": [
+            "In **Asset ID**, type **TPDW-01**."
+          ],
+          "explain": "4938",
+          "spotlight": false,
+          "navigate": "4938"
+        }
+      ]
+    },
+    {
+      "id": "ch-catalog-source",
+      "title": "Link the catalog source",
+      "steps": [
+        {
+          "id": "add-catalog-source",
+          "visit": 13,
+          "type": "TOOLTIP",
+          "title": "Add a catalog source",
+          "narration": [
+            "In **Catalog Sources**, click **Add**."
+          ],
+          "explain": "4951",
+          "spotlight": false,
+          "navigate": "4951"
+        },
+        {
+          "id": "select-snowflake-source",
+          "visit": 14,
+          "type": "TOOLTIP",
+          "title": "Select the Snowflake catalog source",
+          "narration": [
+            "Select the check box of **Snowflake TwinPines DataLake**."
+          ],
+          "explain": "5335",
+          "spotlight": false,
+          "navigate": "5338"
+        },
+        {
+          "id": "source-preview-loading",
+          "visit": 15,
+          "type": "TOOLTIP",
+          "title": "Catalog source details load",
+          "narration": [
+            "The details of the selected catalog source load."
+          ],
+          "explain": "5186",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "confirm-catalog-source",
+          "visit": 16,
+          "type": "TOOLTIP",
+          "title": "Confirm the catalog source",
+          "narration": [
+            "Click **Select**."
+          ],
+          "explain": "5696",
+          "spotlight": false,
+          "navigate": "5696"
+        }
+      ]
+    },
+    {
+      "id": "ch-owner-create",
+      "title": "Assign the data owner and create",
+      "steps": [
+        {
+          "id": "add-stakeholders",
+          "visit": 17,
+          "type": "TOOLTIP",
+          "title": "Open the stakeholder editor",
+          "narration": [
+            "In **Stakeholders**, click **Add Stakeholders**."
+          ],
+          "explain": "5044",
+          "spotlight": false,
+          "navigate": "5044"
+        },
+        {
+          "id": "open-roles",
+          "visit": 18,
+          "type": "TOOLTIP",
+          "title": "Open the role list",
+          "narration": [
+            "Open the **Select Roles** list."
+          ],
+          "explain": "5159",
+          "spotlight": false,
+          "navigate": "5159"
+        },
+        {
+          "id": "choose-owner-role",
+          "visit": 19,
+          "type": "TOOLTIP",
+          "title": "Choose the data owner role",
+          "narration": [
+            "Select **SR_cus_Data Owner**."
+          ],
+          "explain": "5410",
+          "spotlight": false,
+          "navigate": "5410"
+        },
+        {
+          "id": "select-owner-user",
+          "visit": 20,
+          "type": "TOOLTIP",
+          "title": "Select the data owner",
+          "narration": [
+            "Select the check box of the user who owns the data."
+          ],
+          "explain": "5258",
+          "spotlight": false,
+          "navigate": "5258"
+        },
+        {
+          "id": "confirm-stakeholders",
+          "visit": 21,
+          "type": "TOOLTIP",
+          "title": "Confirm the stakeholders",
+          "narration": [
+            "Click **OK**."
+          ],
+          "explain": "5428",
+          "spotlight": false,
+          "navigate": "5428"
+        },
+        {
+          "id": "create-system",
+          "visit": 22,
+          "type": "TOOLTIP",
+          "title": "Create the system",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "4648",
+          "spotlight": false,
+          "navigate": "4648"
+        }
+      ]
+    },
+    {
+      "id": "ch-review",
+      "title": "Review the new system",
+      "steps": [
+        {
+          "id": "review-description",
+          "visit": 23,
+          "type": "TOOLTIP",
+          "title": "Review the description",
+          "narration": [
+            "Check the **Description** of the new system."
+          ],
+          "explain": "4818",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-attributes",
+          "visit": 23,
+          "type": "TOOLTIP",
+          "title": "Review the attributes",
+          "narration": [
+            "Check the values in **Attributes**."
+          ],
+          "explain": "4844",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-stakeholders",
+          "visit": 23,
+          "type": "TOOLTIP",
+          "title": "Review the stakeholders",
+          "narration": [
+            "Check the data owner in **Stakeholders**."
+          ],
+          "explain": "4915",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-catalog-source",
+          "visit": 23,
+          "type": "TOOLTIP",
+          "title": "Review the catalog source",
+          "narration": [
+            "Check the linked source in **Catalog Sources**."
+          ],
+          "explain": "5013",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "done",
+          "visit": 23,
+          "type": "MODAL",
+          "title": "System created",
+          "narration": [
+            "The system is ready for data sets and governance."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        }
+      ]
+    }
+  ]
+}

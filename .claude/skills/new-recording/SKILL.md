@@ -3,15 +3,22 @@ name: new-recording
 description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents, or capture an authorized Navattic demo from its URL first (Capture Assistant). Use when the user says a new recording/HAR/ZIP is in the inbox, gives a Navattic demo or flow URL to capture, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
 ---
 
-# New recording → Reference Demo
+# New recording → Guide recording or Reference Demo
 
 All commands run from the project root. `factory.js` is `node factory/factory.js`.
 
+**Purpose first (factory/intel/INTENT.md 1a).** A recording becomes a guide recording (teaching tasks: Guide References)
+or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
+user's words); when nothing says it or the words fit both, ask once, together with a missing capture authorization.
+There is no default.
+
 **From a Navattic URL (optional Capture Assistant).** When the user gives a Navattic editor URL of a flow
 (`https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>`) instead of a HAR:
-- Confirm the user is authorized to use the demo, then choose the id as in step 2.
-- `node factory/factory.js capture "<url>" --id <id>` captures, validates and places `inbox/demos/<id>.har`. With
-  `--reference` it then also imports it and prepares the reference (steps 2 and 3): continue with step 4.
+- Authorization (INTENT.md 1a): a clear statement by the user counts; otherwise ask in the same single question as the
+  purpose. Never ask twice for the same workspace in the conversation. Then choose the id as in step 2.
+- `node factory/factory.js capture "<url>" --id <id> --guide|--demo` captures, validates and places
+  `inbox/guides/<id>.har` or `inbox/demos/<id>.har` (one of the two flags is required). With `--reference` (demos) it
+  then also imports it and prepares the reference (steps 2 and 3): continue with step 4.
 - "no Navattic session" or "session expired": run `node factory/factory.js capture login` in the background and ask the
   user to log in in that window, open the demo once and quit the browser (macOS: Cmd+Q; Windows: close all of its
   windows). Never ask for credentials, and never log in in an automated window. "The login browser is still open":
@@ -26,15 +33,19 @@ Guide References are created from a catalog task with `factory.js guide new --ta
 **Automatic generation for a newly imported guide recording (not for existing ones):** after the catalog is applied run
 `factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
 apply natural-language feedback (merge, split, add, redefine, skip) to catalog.json/decisions.json and `--apply` again, then
-`guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation write the recording world
-(factory/intel/SAMPLE-CONTENT.md, Opus) and continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
+`guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation, with Opus subagents: complete the product
+concepts the tasks need (`references/knowledge/<product>/concepts.json`, factory/intel/PRODUCT-DOCS.md 5; the product comes
+from the discovery's product hints, INTENT.md 1a), then write the business
+world `references/worlds/<id>/world.json` (factory/intel/SAMPLE-CONTENT.md; input `node factory/intel/world.js --recording <id>`,
+which prints the recording folder and the template world: put both in the subagent's task message;
+iterate `world.js --recording <id> --check` until it passes; a second recording of the same tenant gets the first world as input).`guide new` refuses without a world. Continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
 "candidate" by factory/intel/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
 something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one `factory-author` subagent (Opus)
 per guide (factory/intel/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
 is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
 in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
-a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import: ask the user when it is unclear,
-never guess. A capture goes to `inbox/demos/` unless `--guide` is given. Ids are unique across demos and guides.
+a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import, and `capture` always needs one of
+them: decide by INTENT.md 1a, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
 
 1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
    in ~/Downloads are installed automatically; report that in one line.

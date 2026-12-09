@@ -30,7 +30,7 @@ function engine() {
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) { if (!['node_modules', 'asset-library'].includes(e.name)) walk(p); }
+    if (e.isDirectory()) { if (!['node_modules', 'asset-library', 'test'].includes(e.name) || d !== __dirname) walk(p); }   // GLC: tests and fixtures are not runtime
     else if (/\.(js|json)$/.test(e.name)) files.push(p);
   } };
   walk(__dirname);

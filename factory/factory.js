@@ -41,10 +41,15 @@
  *   guide build <id> [--check] [--update-source]   Guide Reference references/guides/<id>/ → guide.html with the
  *                                  Coach Guide Template; screens read from its guide recording; validates the learner
  *                                  layer (coverage, groups, content choices, targets); a changed source stops the build
+ *   guide outputs ["<words>"] [--json]   guide outputs (outputs/guides/…): search, status, references, revision (GLC)
+ *   guide output show|history <dir> · rollback <dir> --to rNNN · refine <dir> --request "…" [--task n]… [--steps a..b]
+ *                                  | refine <dir> --apply [--check] | --discard   (factory/guides/outputs.js)
+ *   guide output archive <dir> | restore <archived dir>   set a whole output aside in archive/<date>/outputs/guides/…, or back
  *   capture login                  optional Capture Assistant: log in to Navattic yourself in a normal browser window
- *   capture "<editor URL>" --id x [--guide] [--reference]   authorized Navattic flow → validated HAR in
- *                                  inbox/demos/<id>.har (--guide: inbox/guides/); --reference (demos only): then import
- *                                  it and prepare the reference, as for any recording
+ *   capture "<editor URL>" --id x --demo|--guide [--reference]   authorized Navattic flow → validated HAR in
+ *                                  inbox/demos/<id>.har (--demo: showcase a capability) or inbox/guides/ (--guide: teach
+ *                                  a task); one of them is required; --reference (implies --demo): then import it and
+ *                                  prepare the reference, as for any recording
  *
  * <name> is any unique part of a demo's folder path, e.g. "stc", "emirates-nbd/steward", "ref-poc-15step".
  */
@@ -60,7 +65,7 @@ const rel = p => path.relative(ROOT, p) || '.';
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const [cmd, ...rest] = process.argv.slice(2);
 const pos = [], opt = {};
-for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
+for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
 const M = require('./metrics.js');
 if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record per command (W1); scripts add their phases
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
@@ -406,13 +411,16 @@ function tidy() {
   if (fs.existsSync(F('review'))) for (const e of fs.readdirSync(F('review'))) if (!e.startsWith('.')) found.push([F('review/' + e), 'review artifact']);
   // edits exported into a demo's edits/ folder (the Studio's own advice) are handled first, like the inbox does
   if (opt.apply) editsCopies(); else for (const d of demos()) { const ed = path.join(d.dir, 'edits'); if (fs.existsSync(ed)) for (const f of fs.readdirSync(ed)) if (/\.edits\.r\d+(\s*\(\d+\))?\.json$/.test(f)) found.push([path.join(ed, f), 'exported edits copy → installed if newer, then kept in edits/history']); }
-  // derived render results (factory/capture/render.js): always safe to clear, rebuilt on demand
-  const cache = F('.cache');
-  if (fs.existsSync(cache)) {
-    let bytes = 0, files = 0; const du = p => { for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); if (e.isDirectory()) du(q); else { bytes += fs.statSync(q).size; files++; } } }; du(cache);
-    if (opt['clear-cache']) { fs.rmSync(cache, { recursive: true, force: true }); console.log('Cleared .cache/ (' + (bytes / 1048576).toFixed(1) + ' MB, ' + files + ' files of derived render and validation results; rebuilt when needed).'); }
-    else console.log('.cache/: ' + (bytes / 1048576).toFixed(1) + ' MB in ' + files + ' files (derived render and validation results; --clear-cache removes them safely, the next build recomputes them).');
-  }
+  // F1: set-aside folders in archive/<date>/ packed losslessly (factory/capture/archive.js; verified before the folder is removed)
+  { const AR = require('./capture/archive.js'), A = F('archive'), items = [];
+    if (fs.existsSync(A)) for (const d of fs.readdirSync(A)) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) for (const e of fs.readdirSync(path.join(A, d), { withFileTypes: true })) if (e.isDirectory() && !e.name.endsWith('.packed')) items.push(path.join(A, d, e.name));
+    if (items.length && !opt.compact) console.log('archive/: ' + items.length + ' set-aside folder(s) not packed (--compact packs them losslessly, verified: ' + items.map(i => path.relative(F('archive'), i)).join(', ') + ')');
+    if (opt.compact) for (const i of items) { const r = AR.compact(i); console.log('Packed ' + path.relative(F(''), i) + ': ' + (r.before / 1048576).toFixed(1) + ' MB → ' + (r.after / 1048576).toFixed(1) + ' MB (' + r.files + ' files, ' + r.screens + ' screens; verified; restore: factory.js tidy --expand ' + path.relative(F(''), r.dest) + ')'); }
+    if (opt.expand) { const r = AR.expand(path.resolve(F(''), opt.expand)); console.log('Restored ' + r.files + ' files into ' + path.relative(F(''), r.to)); } }
+  // derived data (.cache/, shared cache manager factory/cache.js): reported; --clear-cache removes it safely
+  { const CA = require('./cache.js'), R = CA.report(), tot = R.reduce((a, x) => a + x.bytes, 0);
+    if (opt['clear-cache']) { CA.clear(); console.log('Cleared .cache/ (' + (tot / 1048576).toFixed(1) + ' MB of derived data; rebuilt when needed).'); }
+    else console.log('.cache/: ' + (tot / 1048576).toFixed(1) + ' MB (' + R.filter(x => x.files).map(x => x.type + ' ' + (x.bytes / 1048576).toFixed(0) + ' MB').join(', ') + '; factory.js cache for budgets; --clear-cache removes it safely).'); }
   // original HAR recordings not yet stored compressed (recorded before 2026-12-07): compressed losslessly with --apply
   // archived recordings (set-aside HARs in archive/) are originals too: same lossless, verified compression
   const archived = []; const scanA = d => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) scanA(q); else if (e.isFile() && /\.har$/i.test(e.name)) archived.push(q); } };
@@ -538,17 +546,22 @@ function metrics() {
 // and only then placed in inbox/ under a new name. A failed capture leaves inbox/ and recordings/ untouched.
 async function capture() {
   const CA = require('./capture-assistant/navattic.js');
-  const ch = chrome() || die('no local Chromium: run "npx playwright install chromium" once, or set CHROME');
+  const needChrome = () => chrome() || die('no local Chromium: run "npx playwright install chromium" once, or set CHROME');
   if (pos[0] === 'login') {
+    const ch = needChrome();
     console.log('A normal browser window opens (not automated). Log in to Navattic yourself, e.g. "Continue with Google", open your demo once, then QUIT the browser: ' + OS.QUIT_BROWSER + '.');
     await CA.login(ch);
     console.log('Browser closed. The session is kept in ' + CA.PROFILE + ' (private to your user; ' + OS.SESSION_PROTECTION + ').');
     return;
   }
-  const url = pos[0] || die('capture login | capture "<Navattic editor URL>" --id <name> [--guide] [--reference]');
+  const url = pos[0] || die('capture login | capture "<Navattic editor URL>" --id <name> --demo [--reference] | --guide');
   if (!CA.URL_RE.test(url)) die('give the Navattic editor URL of the flow: https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>');
   const id = kebab(opt.id || die('--id <name> is required (short kebab-case name of the journey)'));
-  if (opt.guide && opt.reference) die('--reference prepares a Reference Demo; it applies to demo recordings only');
+  // the purpose decides the kind (no silent default): teaching a task = guide recording; showcasing a capability = demo recording
+  if (opt.reference) opt.demo = true;   // --reference prepares a Reference Demo: it implies --demo
+  if (opt.guide && opt.demo) die(opt.reference ? '--reference prepares a Reference Demo; it applies to demo recordings only (not --guide)' : 'give --demo or --guide, not both');
+  if (!opt.guide && !opt.demo) die('say what the capture is for: --demo (showcase a capability: a Reference Demo journey) or --guide (teach a task: a guide recording). The purpose decides it; nothing is assumed and nothing was captured.');
+  const ch = needChrome();
   const kind = opt.guide ? 'guides' : 'demos', target = PATHS.inbox(kind, id + '.har');
   if (taken(id)) die(rel(taken(id)) + ' already exists: choose another --id (nothing is overwritten; ids are unique across demos and guides)');
   const stage = fs.mkdtempSync(path.join(require('os').tmpdir(), 'df-capture-'));   // mode 700
@@ -604,14 +617,18 @@ function guideNew() {
   const id = opt.id || kebab(e.title.replace(/\b(a|an|the|in|under|by|of)\b/gi, ' '));
   const dir = PATHS.references('guides', id);
   if (fs.existsSync(dir)) die(rel(dir) + ' exists: choose another --id (nothing is overwritten)');
+  // F1: references use the recording's business world (SAMPLE-CONTENT.md): it is written before the first reference
+  const WD = require('./intel/world.js'); if (!WD.load(e.recording)) die('no business world for ' + e.recording + ' yet: write ' + rel(WD.file(e.recording)) + ' first (factory/intel/SAMPLE-CONTENT.md; node factory/intel/world.js --recording ' + e.recording + ')');
   const cat = TK.catDirOf(e.recording), I = path.join(dir, '_internal'), copy = (f, to) => { if (fs.existsSync(path.join(cat, f))) fs.copyFileSync(path.join(cat, f), path.join(I, to || f)); return fs.existsSync(path.join(cat, f)); };
   fs.mkdirSync(I, { recursive: true });
-  const hasPrivate = copy('private-map.json'); copy('product-docs.md');
+  const hasPrivate = copy('private-map.json');
   fs.writeFileSync(path.join(I, 'content-map.json'), JSON.stringify({ schema_name: 'content-map', schema_version: '1', entities: [], elements: [], source_terms: [] }, null, 2) + '\n');
   fs.writeFileSync(path.join(I, 'source.json'), JSON.stringify({ schema_name: 'guide-source', schema_version: '2', recording: e.recording, steps: e.steps,
     maps: [...(hasPrivate ? [{ file: 'private-map.json', private: true, note: 'people and organization on the recorded screens (copied from the task catalog)' }] : []), { file: 'content-map.json', note: 'the guide\'s sample values' }],
     catalog: { recording: e.recording, revision: e.revision, task: e.id, steps: e.steps }, ...(dec ? { supersedes: dec.replaces } : {}), created: 'G3 from the task catalog (' + today() + ')' }, null, 2) + '\n');
-  console.log('Guide ' + id + ' created from ' + e.recording + ' · ' + TK.label(e) + '\n  ' + rel(dir) + '/_internal/ (source.json pinned to catalog revision ' + e.revision + ', ' + (hasPrivate ? 'private map, ' : 'no private map, ') + 'empty content-map.json, product-docs.md)\nNext: factory.js guide brief ' + id + ' → write the guide by factory/intel/GUIDING.md → factory.js guide build ' + id + ' [--check]');
+  // F1: the reference holds its recorded source from the start (recording.json, screens/): it builds without the recording
+  require('./intel/guide.js').loadSource(dir);
+  console.log('Guide ' + id + ' created from ' + e.recording + ' · ' + TK.label(e) + '\n  ' + rel(dir) + '/_internal/ (source.json pinned to catalog revision ' + e.revision + ', ' + (hasPrivate ? 'private map, ' : 'no private map, ') + 'empty content-map.json for task values, its recorded source recording.json and screens/; the business world references/worlds/' + e.recording + '/ applies)\nNext: factory.js guide brief ' + id + ' → write the guide by factory/intel/GUIDING.md → factory.js guide build ' + id + ' [--check]');
 }
 function guide() {
   const sub = pos[0];
@@ -623,10 +640,15 @@ function guide() {
   }
   if (sub === 'tasks') { try { node('intel/tasks.js', ['--list', pos.slice(1).join(' ') || '', ...(opt.from ? ['--recording', opt.from] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'new') return guideNew();
+  // GLC (factory/guides/outputs.js): guide outputs — list/search, show, history, rollback, refine
+  if (sub === 'outputs' || sub === 'output') {
+    const raw = process.argv.slice(process.argv.indexOf(sub) + 1);
+    try { node('guides/outputs.js', sub === 'outputs' ? ['list', ...raw] : raw); } catch { process.exit(1); } return;
+  }
   if (sub === 'compose') {   // guide composition C1–C2 (factory/guides/COMPOSITION.md): list | check <dir> | pack <dir> | build <dir> [--check]
     if (!['list', 'check', 'pack', 'context', 'build'].includes(pos[1]) || (pos[1] !== 'list' && !pos[2])) die('usage: factory.js guide compose list [--json] | check <guide folder> | pack <guide folder> | context <guide folder> | build <guide folder> [--check [--fast]]   (folders: outputs/guides/general/<guide> or outputs/guides/<customer>/<guide>)');
     try { if (pos[1] === 'build') node('guides/build-composed.js', [pos[2], ...(process.argv.includes('--check') ? ['--check'] : []), ...(process.argv.includes('--fast') ? ['--fast'] : [])]);
-      else node('guides/compose.js', [pos[1], ...(pos[2] ? [pos[2]] : []), ...(opt.json ? ['--json'] : [])]); } catch { process.exit(1); } return;
+      else node('guides/compose.js', [pos[1], ...(pos[2] ? [pos[2]] : []), ...(opt.json ? ['--json'] : []), ...(opt.all ? ['--all'] : [])]); } catch { process.exit(1); } return;
   }
   if (sub === 'plan') { if (!pos[1]) die('usage: factory.js guide plan <guide recording> [--json | --confirm [--by user]]'); try { node('intel/auto.js', ['plan', pos[1], ...(opt.json ? ['--json'] : []), ...(opt.confirm ? ['--confirm'] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'decide') { if (!pos[2]) die('usage: factory.js guide decide <recording> <task id> --skip | --keep-both | --replace <guide id> [--note "…"] [--by user]'); try { node('intel/auto.js', ['decide', pos[1], pos[2], ...(opt.skip ? ['--skip'] : opt['keep-both'] ? ['--keep-both'] : opt.replace ? ['--replace', opt.replace] : []), ...(opt.note ? ['--note', opt.note] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
@@ -643,6 +665,36 @@ function guide() {
 }
 
 const library = () => { try { node('library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...pos]); } catch { process.exit(1); } };
-const C = { library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, metrics, evidence, knowledge, tidy };
-if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
+// ---- recording: archive, restore, verify a processed recording (factory/capture/archive.js; F1) ----
+function recording() {
+  const AR = require('./capture/archive.js'), sub = pos[0], id = pos[1], kind = process.argv.includes('--demo') ? 'demos' : 'guides', mb = b => (b / 1048576).toFixed(1) + ' MB';
+  if (sub === 'list' || !sub) { for (const k of PATHS.KINDS) for (const r of subdirs(PATHS.recordings(k))) console.log('- ' + k + '/' + r + ': ' + AR.state(k, r)); return; }
+  if (!['archive', 'restore', 'verify'].includes(sub) || !id) die('usage: factory.js recording list | archive|restore|verify <id> [--demo]');
+  if (sub === 'verify') { const v = AR.verify(AR.archDir(kind, id)); console.log(v.ok ? 'Archive of ' + kind + '/' + id + ' verified: ' + v.files + ' files restore exactly.' : 'Archive problems:\n- ' + v.problems.join('\n- ')); if (!v.ok) process.exitCode = 1; return; }
+  if (sub === 'restore') { const r = AR.restore(kind, id); console.log('Restored ' + kind + '/' + id + ': ' + r.files + ' file(s) written back and verified.'); return; }
+  if (kind === 'guides') {   // every Guide Reference of the recording must hold its own recorded source first
+    const deps = subdirs(PATHS.references('guides')).filter(g => { try { return JSON.parse(fs.readFileSync(PATHS.references('guides', g, '_internal', 'source.json'), 'utf8')).recording === id; } catch (e) { return false; } });
+    const G = require('./intel/guide.js'); for (const g of deps) G.loadSource(PATHS.references('guides', g));
+    if (deps.length) console.log('Guide References with their own recorded source: ' + deps.join(', '));
+  }
+  const r = AR.archive(kind, id);
+  console.log('Archived ' + kind + '/' + id + ': ' + r.files + ' files (' + r.screens + ' screens) · ' + mb(r.before) + ' → archive ' + mb(r.after) + ' (verified by a full restoration) · ' + r.removed + ' active file(s) removed; metadata and catalog stay active. Restore: factory.js recording restore ' + id + (kind === 'demos' ? ' --demo' : ''));
+}
+
+// ---- cache: the shared cache manager (factory/cache.js) ----
+function cache() {
+  const CA = require('./cache.js'), mb = b => (b / 1048576).toFixed(1) + ' MB';
+  if (process.argv.includes('--clear')) { const l = CA.clear(pos.filter(p => CA.TYPES.includes(p))); console.log('Cleared: ' + (l.join(', ') || 'nothing') + ' (derived data; the next run recomputes it).'); return; }
+  if (process.argv.includes('--evict')) { const r = CA.enforce(); console.log('Evicted ' + r.removed + ' file(s), ' + mb(r.freed) + '.'); }
+  const R = CA.report();
+  console.log('Cache (.cache/, derived data; budgets in .cache-settings.json):');
+  for (const x of R) console.log('- ' + x.type.padEnd(14) + mb(x.bytes).padStart(11) + ' · ' + String(x.files).padStart(6) + ' files' + (x.budget ? ' · budget ' + x.budget + ' MB' : x.budget === 0 ? ' · no limit' : ''));
+  console.log('Total ' + mb(R.reduce((a, x) => a + x.bytes, 0)) + '. factory.js cache --evict | --clear [type…]');
+}
+
+const C = { recording, cache, library, guide, capture: () => capture().catch(e => die(e.message)), status, inbox, import: importRecording, reference, context, refine, customer, look, rebuild: () => { if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0])); }, check, metrics, evidence, knowledge, tidy };
+if (!C[cmd]) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x [--guide] [--reference]');
+if (cmd !== 'cache') { try { require('./cache.js').begin(); } catch (e) { /* cache protection is best effort */ } }   // active operation: never evicted under it
 C[cmd]();
+// shared cache manager: keep every cache type within its budget after any command (least recently used first)
+if (cmd !== 'cache') process.on('exit', () => { try { require('./cache.js').enforce(); } catch (e) { /* never fails a command */ } });

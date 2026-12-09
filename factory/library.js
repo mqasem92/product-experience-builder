@@ -64,16 +64,16 @@ function guideEntry(id) {
   const state = !built ? 'not built' : stamp === cur ? 'validated' : 'needs build';
   // provenance: where the guide came from. Upstream changes are information, never a state.
   const upstream = [], recDir = PATHS.recordings('guides', src.recording, '_internal');
-  if (!fs.existsSync(path.join(recDir, 'flow.json'))) upstream.push('recording missing');
+  if (!fs.existsSync(path.join(recDir, 'flow.json'))) { if (!fs.existsSync(path.join(I, 'recording.json'))) upstream.push('recording missing'); }   // F1: a reference with its own recorded source does not need it
   else {
     const cat = readJSON(path.join(recDir, 'catalog', 'catalog.json'));
     if (src.catalog && cat?.revision && cat.revision !== src.catalog.revision) upstream.push('Task Catalog revision ' + cat.revision + ' (pinned ' + src.catalog.revision + ')');
   }
   return { id, kind: 'guide', path: PATHS.store(dir), title: flow?.title || id, steps: (flow?.steps || []).length, products: names(k?.products), capabilities: names(k?.capabilities),
-    summary: '', revision: cur, state, validated_on: src.validated?.at || null,
+    summary: '', goal: readJSON(path.join(I, 'guide.json'))?.task?.goal || '', revision: cur, state, validated_on: src.validated?.at || null,
     provenance: { recording: src.recording, steps: src.steps, task: src.catalog?.task || null, task_catalog_revision: src.catalog?.revision || null, upstream },
     supersedes: src.supersedes || null,
-    depends_on: [PATHS.store(PATHS.recordings('guides', src.recording))] };   // active until a guide owns its screens (G3.1b)
+    depends_on: fs.existsSync(path.join(I, 'recording.json')) ? [] : [PATHS.store(PATHS.recordings('guides', src.recording))] };   // F1: a reference owns its screens (recording.json, screens/)
 }
 
 const metaFile = e => path.join(PATHS.resolveStored(e.path), '_internal', 'library.json');
@@ -116,12 +116,25 @@ function dependents(stored) {
   return found;
 }
 
-// every word must occur in title, id, products, capabilities or summary; an exact phrase ranks first (all entries when no words)
-function find(list, words) {
-  const w = String(words || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!w.length) return list;
-  const hay = e => [e.title, e.id, ...e.products, ...e.capabilities, e.summary, ...(e.also_known_as || [])].join(' | ').toLowerCase(), phrase = w.join(' ');
-  return list.map(e => ({ e, h: hay(e) })).filter(x => w.every(t => x.h.includes(t))).sort((a, b) => b.h.includes(phrase) - a.h.includes(phrase)).map(x => x.e);
+// GLC discovery (shared by both reference kinds): ranked by the share of the request's word stems (WRITING.md stems: plural,
+// inflection and generic words aside) found in the title, id, goal, products, capabilities, summary and also-known-as;
+// an exact phrase ranks first. A candidate list for the AI, which selects by meaning (factory/intel/INTENT.md); entries
+// that match no stem are left out (all entries when no words).
+const hayOf = e => [e.title, e.id, e.goal, ...e.products, ...e.capabilities, e.summary, ...(e.also_known_as || [])].filter(Boolean).join(' | ');
+function rank(list, words, hay = hayOf) {
+  const WR = require('./intel/writing.js'), w = [...new Set(WR.stems(String(words || '')))];
+  if (!w.length) return list.map(e => ({ e, score: 1, matched: [] }));
+  const phrase = String(words).toLowerCase().trim();
+  return list.map(e => { const h = hay(e), have = new Set(WR.stems(h)), matched = w.filter(t => have.has(t)); return { e, score: matched.length / w.length + (h.toLowerCase().includes(phrase) ? 1 : 0), matched }; })
+    .filter(x => x.matched.length).sort((a, b) => b.score - a.score);
+}
+const find = (list, words) => rank(list, words).map(x => x.e);
+// recorded tasks that no Guide Reference teaches yet (Task Catalogs): candidates for `guide new`, never composable
+function candidates(words) {
+  const TK = require('./intel/tasks.js'), refs = entries('guides'), out = [];
+  for (const rec of TK.guideRecordings()) { const c = TK.loadCatalog(rec); if (!c) continue;
+    for (const t of c.catalog.tasks) if (!refs.some(e => e.provenance && e.provenance.recording === rec && e.provenance.task === t.id)) out.push({ recording: rec, task: t.id, title: t.title, goal: t.goal || '', steps: t.steps }); }
+  return words ? rank(out, words, t => [t.title, t.goal].join(' | ')).map(x => ({ ...x.e, matched: x.matched })) : out;
 }
 
 function render(list, brief) {
@@ -152,7 +165,9 @@ function metaBrief(all) {
     out.push('## ' + e.path + ' · metadata ' + e.meta, '- Title: ' + m.title + (m.scenario ? '\n- Scenario: ' + m.scenario : ''),
       '- Products as recorded: ' + m.products.join('; '), '- Capabilities as recorded: ' + m.capabilities.map(c => c[0] + (c[1] ? ' (' + c[1] + ')' : '')).join('; '), '');
   }
-  return out.length ? out.join('\n') + 'Write <reference>/_internal/library.json WITHOUT "basis" (keep an unchanged summary/names where they still fit), then run: factory.js library meta --apply' : 'Every reference has current library metadata.';
+  return out.length ? out.join('\n') + 'Write <reference>/_internal/library.json WITHOUT "basis" (keep an unchanged summary/names where they still fit), exactly this shape:\n' +
+    '{"schema_name":"library-meta","summary":"…","products":["…"],"capabilities":["…"],"also_known_as":["…"]}\n' +
+    'basis and revision are added by --apply (do not write them). Then run: factory.js library meta --apply (validates each new file and stamps only the valid ones, listing the problems; afterwards factory.js library meta --check confirms every reference is current, read-only).' : 'Every reference has current library metadata.';
 }
 const metaProblems = m => {
   const bad = [];
@@ -188,7 +203,7 @@ function note(stored) {
   console.log('Reference Library metadata of ' + stored + ': ' + (!e ? 'n/a' : e.meta === 'current' ? 'current (unchanged semantic content: reused, no AI call)' : e.meta + ' → refresh it: factory.js library meta (AI), then library meta --apply'));
 }
 
-module.exports = { entries, find, dependents, guard, guideRevision, render, metaBrief, metaCheck, metaApply, note };
+module.exports = { entries, find, rank, candidates, dependents, guard, guideRevision, render, metaBrief, metaCheck, metaApply, note };
 
 if (require.main === module) {
   const a = process.argv.slice(2), flag = k => a.includes('--' + k), words = a.filter(x => !x.startsWith('--')).join(' ');
@@ -202,5 +217,6 @@ if (require.main === module) {
   const all = entries(flag('demos') ? 'demos' : flag('guides') ? 'guides' : null), hidden = flag('superseded') ? 0 : all.filter(e => e.superseded_by).length;
   const list = find(all.filter(e => flag('superseded') || !e.superseded_by), words);
   if (flag('json')) console.log(JSON.stringify(list, null, 2));
-  else console.log((list.length ? render(list, flag('brief')) : 'The Reference Library has no entry' + (words ? ' for "' + words + '"' : '') + '.') + (hidden ? '\n(' + hidden + ' superseded hidden: --superseded shows them; they stay in place and keep their dependents)' : ''));
+  const cand = words && !flag('demos') && !flag('json') ? candidates(words) : [], NL = '\n';
+  if (!flag('json')) console.log((list.length ? render(list, flag('brief')) : 'The Reference Library has no entry' + (words ? ' for "' + words + '"' : '') + '.') + (cand.length ? NL + '## Recorded tasks without a Guide Reference (candidates for guide new; not composable)' + NL + cand.map(c => '- ' + c.recording + ' ' + c.task + ': ' + c.title + ' (steps ' + c.steps.join('–') + ')').join(NL) + NL : '') + (hidden ? '\n(' + hidden + ' superseded hidden: --superseded shows them; they stay in place and keep their dependents)' : ''));
 }

@@ -11,7 +11,13 @@ needs, and which sequences repeat inside several tasks.
   one object, persistent markers) and candidate segments. Start here.
 - `... --steps a-b`: the evidence of those steps only (recorded interaction, items on screen). Read it **only** where a
   boundary, an action or a completion state is uncertain. Never read the whole recording's evidence.
-- The recording's `catalog/product-docs.md` and `factory/intel/PRODUCT-DOCS.md` (prerequisites, states, permissions).
+- The outline ends with **Product hints**: header product labels, page-title segments, the product areas of the captured URL
+  paths (never the tenant host) and the concepts already retained. Set the product from them and ask the user only when they
+  are ambiguous. For a product without a concepts file, create it (PRODUCT-DOCS.md 5). A recording that shows more than one
+  product (several header labels or path areas of different products) is flagged to the user: one catalog per product task, never
+  a silent mix.
+- The product concepts (`references/knowledge/<product>/concepts.json`) and `factory/intel/PRODUCT-DOCS.md` (prerequisites, states,
+  permissions); new findings go into the concepts file (PRODUCT-DOCS.md 5).
 - `factory/intel/NARRATION.md` rules apply (no invention, no unsupported claims).
 - **Never open `catalog/evidence/evidence.{json,md}` or the recording's screens directly: they hold the recorded
   people and organizations.** Everything the tool prints has `catalog/private-map.json` applied. Before the first
@@ -47,7 +53,7 @@ needs, and which sequences repeat inside several tasks.
   "tasks": [{
     "id": "T1", "title": "…", "goal": "one sentence: what the learner can do afterwards",
     "steps": [1, 13],                                   // 1-based recorded steps, ordered; the last one is the result screen
-    "requires": ["T0"], "prerequisites": ["permissions, data or state the task needs (from product-docs.md)"],
+    "requires": ["T0"], "prerequisites": ["permissions, data or state the task needs (from the product concepts)"],
     "completion": { "step": 13, "state": "what the screen shows when the task is done", "shows": ["text", "on", "screen"] },
     "overlaps": ["T2"]                                  // tasks that share a step with this one (declare once)
   }],
@@ -80,5 +86,6 @@ After `--apply`, `factory.js guide plan <id>` shows each task as covered, decide
 4. When the user confirms, run `guide plan <id> --confirm`: it stamps `confirmed: { revision, by, on }` in
    `decisions.json`. `guide new` refuses until the current catalog revision is confirmed; any later catalog change
    needs a new confirmation.
-5. After confirmation everything continues automatically: the recording world (SAMPLE-CONTENT.md), then `guide new`
+5. After confirmation everything continues automatically: the product concepts it needs (PRODUCT-DOCS.md 5), the
+   business world `references/worlds/<id>/world.json` (SAMPLE-CONTENT.md; `world.js --check` passes), then `guide new`
    for every task to generate, with no further approvals. Existing recordings are not generated retroactively.

@@ -86,7 +86,13 @@ Demo and guide recordings are different in purpose and content, and are kept apa
 **Prompts**
 > "Capture this Navattic demo into the inbox as `cdgc-lineage-review`: <URL>"
 > "Create a reference demo from this Navattic URL: <URL>" (capture, then the normal reference workflow)
+> "Capture this Navattic flow for the guide library: <URL>" (a guide recording: tasks become Guide References)
 > "Log in to Navattic for captures." (opens the login window)
+
+**What Claude asks, and when.** Claude decides from what you say whether the recording is for the guide library
+(teaching a task) or a demo (showing a capability), and confirms the product from the recorded screens. It asks only
+when your words fit both, the product is unclear, or you have not said that you may use the demo. These go in one
+question, and nothing is asked twice. There is no default: a URL alone, with nothing else said, gets that one question.
 
 **Log in (once, and when the session expires)**
 1. A normal browser window opens (`factory.js capture login`).
@@ -99,13 +105,13 @@ The Factory never sees or stores your password. The session is kept in `~/.demo-
 `%USERPROFILE%\.demo-factory\navattic-profile`). It is private to your user and encrypted by the operating system:
 the macOS Keychain, or Windows DPAPI. It is never copied to another computer; log in once on each computer.
 
-**What the Factory does** (`factory.js capture "<url>" --id <name> [--guide] [--reference]`, about 30–60 s)
+**What the Factory does** (`factory.js capture "<url>" --id <name> --guide|--demo [--reference]`, about 30–60 s)
 1. Opens the editor once, read-only, to read the flow and its screen list. There are no clicks, edits or publishes.
 2. Downloads every screen snapshot and asset from Navattic's CDN, the way the Navattic player does.
 3. Writes one HAR with only the flow, screens and assets: no cookies, headers or tokens, and account e-mail addresses
    replaced.
 4. Validates it in a private temporary folder: complete flow and screens, a sanitization check, and a trial import.
-5. Places it as `inbox/demos/<name>.har` (with `--guide`: `inbox/guides/<name>.har`), then continues as in section 1 (`--reference`), or waits for "process the inbox".
+5. Places it as `inbox/guides/<name>.har` (`--guide`) or `inbox/demos/<name>.har` (`--demo`), then continues as in section 1 (`--reference`), or waits for "process the inbox".
    Importing stores it as a compressed original (`.har.gz`), like any recording.
    A failed capture places nothing, and an existing recording or inbox file is never overwritten.
 
@@ -450,6 +456,10 @@ Factory code change validates again automatically; failures are never reused (So
 > "Clean up the workspace." (shows a list first, then moves items to `archive/` once you agree)
 > "How big is the render cache? Clear it."
 > "Compress the original recordings." (`tidy --originals` lists them, including HARs set aside in `archive/`; `tidy --apply --originals` compresses them)
+> "How much space does the cache use?" (`cache`: each cache type, its size and budget; `cache --clear` removes derived data safely)
+> "Archive the recording cdgc-guide-recording-2." (`recording archive <id>`: packed, verified by a full reconstruction, then the heavy files are removed; its Guide References keep working)
+> "Restore the recording cdgc-guide-recording-2." (`recording restore <id>`; needed only to create new Guide References from it)
+> "Pack the old archive folders." (`tidy --compact`: each `archive/<date>/<item>` becomes a verified, much smaller `.packed` folder)
 
 **Outputs**
 - `status`: demo and guide recordings, Reference Demos, Guide References and customer demos, with edits revision and whether it needs a rebuild.
@@ -457,6 +467,10 @@ Factory code change validates again automatically; failures are never reused (So
 - Tidy moves items to `archive/<date>/`. With `--apply` it also compresses any original HAR still stored
   uncompressed (lossless `.har.gz`, verified; ZIPs are left as they are); `--originals` limits it to that. Clearing the cache only deletes derived data, which is recreated on the next
   build.
+- The cache keeps itself within its budgets automatically (least recently used first; never under a running command).
+  Budgets (MB; defaults guide-screens 1000, pack 600, render 250, memo 150, about 10–20× the measured use): raise them in `.cache-settings.json` at the workspace root, e.g. `{ "budgets": { "guide-screens": 2000 } }`.
+- An archived recording: its Guide References build, check and compose without it. Restore it to create new Guide
+  References from it or to rediscover its tasks.
 
 ---
 
@@ -548,6 +562,14 @@ Claude asks when it is unclear.
     the subtasks shared by several tasks. It is never playable.
   - Everything the AI reads has recorded people and organizations replaced. If the recording changes later, the
     catalog is marked **stale** (shown in `status`) and is not regenerated automatically.
+- **The business world of a recording (once per recording, automatic after the plan is confirmed):** Claude writes
+  `references/worlds/<recording>/world.json`: every business value the recording shows (pre-existing domains and their
+  descriptions, search results, picker options, technical business names, the values entered) in one coherent fictional
+  world, or kept as a product label. Every Guide Reference of the recording uses it automatically, so a domain has the
+  same name and description in every guide. The product knowledge it needs is kept once per product in
+  `references/knowledge/<product>/concepts.json` (with sources) and reused by every guide.
+- **Guide References work without their recording:** each holds its recorded screens (packed, lossless) and its slice of
+  the recording, so the recording can be archived (`recording archive <id>`) once its guides exist.
 - **Review the task plan (mandatory, once per recording):** after discovery Claude shows one consolidated plan
   (`catalog/plan.md`): each task with its objective, steps, chapters or reused subtasks, duplicates or earlier versions and a
   recommended action, plus the steps left out. Answer in your own words ("merge T2 and T3", "split the login part", "skip the
@@ -640,6 +662,16 @@ every recorded click stay as recorded.
     about 90 days.
   - The screens and examples then use a realistic scenario for that customer. All of it is illustrative sample content,
     never the customer's real data, and no real staff are named.
+  - **Everything visible changes, consistently:** pre-existing assets of the recorded tenant (home-page domains, search
+    results, picker options, hierarchies, descriptions, technical business names) as well as the values the learner
+    enters, and every learning field (goals, outcomes, achievements, next steps, prerequisites). A word of the
+    recording's own fictional world left anywhere (for example its industry or organization name) stops the build, so
+    no remnants or half-translated names remain.
+  - **The customer's world is reused:** a validated customer guide saves its translations in
+    `customers/<slug>/world.json`. The next guide for the same customer (other tasks, other recordings) starts from them,
+    so the customer's domains and systems keep their names across guides. A guide that needs a different value keeps it
+    in its own context, and the build tells you; the shared world and earlier guides never change silently. Customer
+    preparation is not a separate step: it happens as part of the guide request.
 - **Realistic business content:** descriptions, definitions and comments are written for what each asset is and what
   each field means, not adapted from the recording's sample text. For example, a policy description states the actual
   requirement ("Every plot record must carry a verified survey number before a permit is approved"), a term gets a real
@@ -648,7 +680,13 @@ every recorded click stay as recorded.
   this matters here"). Each task's opening card is framed in the scenario. Goals, achievements and the completion
   stay about the capability, and the guide never overstates what was achieved.
 - **The same asset keeps the same name everywhere.** A context asset can give the same name to assets of the same type
-  in several tasks. Tasks from different recordings are still never claimed to be linked on screen.
+  in several tasks.
+- **One connected journey where it fits:** when the tasks naturally build on each other (create a domain, a subdomain
+  under it, a term under that subdomain, a policy for that term), Claude connects them into one scenario even when the
+  tasks were recorded separately: the subdomain's parent, the term's hierarchy and the policy's related term show the
+  assets the learner created earlier. Claude joins tasks only where the screens allow it (no duplicate names in a list,
+  no contradicting counts or dates); otherwise a task stays on its own and the report says why. The text claims exactly
+  the connections the screens show. Say "connect the tasks into one scenario" for an existing guide.
 - **Instructions you can add:** "use a building-permits scenario", "use these terms: …", "keep the original sample
   data". To change the scenario of an existing guide: "In the Riyadh guide, use municipal licensing instead of
   permits". Claude edits the context and rebuilds. The other tasks' validation is reused, so this takes seconds to
@@ -661,7 +699,33 @@ every recorded click stay as recorded.
   The report in `_internal/context/report.md` lists what was personalized, what was kept and why, and the limits.
 - Guide References are never changed. The personalization exists only in the guide output.
 
-**Not available yet** (next phase, after your approval): checks, refinement and status listing for composed guides (C4).
+### Refine, update and manage your guides (GLC, accepted)
+Ask in plain words; Claude finds the guide, prepares the change, validates it and keeps every version.
+
+> "Which guides do we have for Saudia?" · "Which guides use the policy reference?" (`guide outputs`)
+> "Show me the status of the Riyadh guide." (`guide output show`: plan, references pinned vs current, context, versions)
+> "In the Saudia guide, shorten the insight about asset types and point the highlight at the Policy option."
+> "Give the completion of the generic guide a warmer title." · "Use 'Crew Rostering' instead of 'Crew Qualifications'."
+> "Add the data set task to the Riyadh guide." · "Move the system task before the policy task." · "Remove the find task."
+> "Go back to the previous version of the Saudia guide."
+> "Connect the tasks of the Ministry of Sport guide into one scenario."
+> "Archive the old Riyadh guide." · "Bring back the archived Riyadh guide."
+
+- **Refinements** (targets, highlights, cursor, narration, instructions, insights, examples, titles, chapters,
+  business content, personalization) change only that guide: its own files, never the Guide References or the
+  customer's shared world. The change is validated in full before it replaces the guide; if it fails, the last
+  validated guide stays exactly as it was.
+- **Adding, removing or reordering tasks**, or accepting a newer revision of a reference, changes the plan: Claude shows
+  exactly what changes since the plan you approved and asks once. Unchanged tasks are reused, not regenerated.
+- **Versions:** every validated build is kept as a revision; "go back to …" restores one and validates it again.
+- **Archive:** "archive the … guide" moves the whole guide folder to `archive/<date>/outputs/guides/…` after you
+  confirm; nothing is deleted, and "bring back …" restores it (when its place is free). An archived guide no longer
+  appears in the guide list or in "which guides use …". The customer's shared world is not affected.
+- **Newer reference revisions:** when a Guide Reference was regenerated, `guide output show` marks the guide's pinned
+  revision as changed; accepting it is a plan update, and a refined task is carried onto the new revision.
+- Requests are understood the same way for guides and demos (factory/intel/INTENT.md): nothing you already said is asked
+  again; for guides only the tasks or the objective are essential (customer or generic, business area and duration are
+  optional or estimated); a request is never turned into another kind of deliverable without asking.
 
 ---
 
@@ -691,9 +755,11 @@ metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a
 evidence <guide id|reference> [--visits a-b] [--find "words"]   the evidence of some visits only (used by Claude's authoring agents)
 npm test                                 Factory engine tests (cache invalidation; < 1 s, no browser)
 capture login                            Capture Assistant: log in to Navattic in a normal browser window
-capture "<url>" --id <name> [--guide] [--reference]  authorized Navattic flow → validated inbox/demos/<name>.har (--guide: inbox/guides/) (+ import, evidence)
+capture "<url>" --id <name> --guide|--demo [--reference]  authorized Navattic flow → validated inbox/guides/ or inbox/demos/<name>.har (one flag required; --reference: demo + import, evidence)
 knowledge                                install / update product documentation from knowledge-updates/; else status
-tidy [--apply] [--clear-cache] [--originals]   list / archive leftovers, compress original HARs (recordings/, archive/); cache size
+tidy [--apply] [--clear-cache] [--originals] [--compact] [--expand <folder>.packed]   list / archive leftovers, compress original HARs, pack set-aside archive folders (verified); cache size
+cache [--evict | --clear [type…]]        shared cache: size and budget per type (guide-screens, pack, render, memo); evict to budget; clear
+recording list | archive|restore|verify <id> [--demo]   processed recordings: archive (packed, verified, heavy files removed), restore, verify
 guide discover <recording> [--steps a-b | --apply | --private-check [--fix]]   task outline, detail, catalog validation (G3)
 guide tasks ["<words>"] [--from <recording>]   list the catalog's tasks and shared subtasks, ranked by your words
 guide new --task "<words or id>" [--id <guide>] [--from <recording>]   create a Guide Reference from a catalog task
@@ -702,9 +768,16 @@ guide build <id> [--check] [--update-source]   validate and build references/gui
 guide compose list [--json]              composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
 guide compose check <outputs/guides/…/g> validate a guide plan (request.json) and print it for approval; writes nothing
 guide compose pack <outputs/guides/…/g>  approved plan: verify and pin its references, write the authoring and context packs
-guide compose context <outputs/guides/…/g>  rewrite the context pack (input of the business context) of a pinned plan
+guide compose context <outputs/guides/…/g> [--all]  rewrite the context pack (input of the business context) of a pinned plan (--all: every task in full; otherwise an existing context details only new or changed tasks)
 guide compose build <outputs/guides/…/g> [--check]   validate the pinned references and the connecting text, write the composed guide.html
 guide compose build <outputs/guides/…/g> --check --fast   the guide context checks only (about a second; while authoring; the full check is still required)
+guide outputs ["<words>"] [--json]      guide outputs: search, state, revision, customer, context, references (pinned vs current)
+guide output show|history <outputs/guides/…/g>   one guide output in detail / its revisions
+guide output refine <…/g> --request "…" [--task n|id]… [--steps a..b]   prepare a refinement of a guide output (work copies + brief)
+guide output refine <…/g> --apply [--check] | --discard   validate (--check, files restored) / promote after a validated build / drop
+guide output rollback <…/g> --to rNNN   restore a revision and rebuild it with full validation
+guide output archive <…/g> · guide output restore <archive/…/g>   move a guide output to archive/<date>/ (refused while a refinement is pending) / move it back
+library "<words>" [--guides|--demos]    ranked discovery over both reference kinds, plus recorded tasks without a Guide Reference
 ```
 Knowledge Engine (its own commands): `uv run --frozen --directory tools/informatica-kb rag verify | rollback | search "<query>"`.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
@@ -717,9 +790,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 - Interleaving several references in one composed demo (today: one segment per reference).
 - Recordings from tools other than Navattic. Languages other than English.
 - The M08 backlog (smaller files, parallel rendering, reuse of a customer world, personalization caching, branding).
-- Checks, refinement and status listing for composed guides (C4, docs/GUIDE-COMPOSITION-PLAN.md); one customer context
-  shared by guides and demos. Also Studio guide editing (G4), guide removal and protection of
-  recordings used by guides (G5).
+- One customer context shared by guides and demos (Demo-to-Guide). Studio guide editing (G4, deferred indefinitely;
+  guides are refined in plain words instead) and a command to remove a reference (guide outputs can be archived and restored).
 - Combined outputs such as demos with guides or learning paths (future considerations only; no folders exist).
 - Guide enhancements (approved for later, see ROADMAP.md): Presales Deep Dive (Demo-to-Guide), Intelligent Learning
   Paths, Interactive Knowledge Assessment.

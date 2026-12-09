@@ -1,0 +1,343 @@
+{
+  "schema_name": "guide",
+  "schema_version": "2",
+  "evidence_fingerprint": "abba9c20302677e96347aa959173a7a8",
+  "task": {
+    "product": "Data Governance and Catalog",
+    "goal": "Register a data warehouse as a System asset, describe it, link its catalog source and assign its data owner.",
+    "minutes": 5,
+    "prerequisites": [
+      "The Create permission for the System asset, granted by your organization administrator through access policies in Metadata Command Center.",
+      "The Manage Access permission on the asset to assign stakeholders.",
+      "A catalog source that already holds the warehouse's scanned metadata."
+    ],
+    "outcome": "A published System asset that gives the Snowflake warehouse a business name, context and an accountable owner, ready to be the parent of the data sets it holds.",
+    "achieved": [
+      "Created the **System** asset **Policy & Claims Warehouse**",
+      "Described it with a **System Type**, **System Purpose**, **Long Name** and **Asset ID**",
+      "Linked the **Snowflake TwinPines DataLake** catalog source",
+      "Assigned a **data owner** as stakeholder"
+    ],
+    "next": [
+      "Create a **Data Set** with this system as its parent and associate data elements from its catalog source.",
+      "Open the **Hierarchy** tab to see the system's parent and child assets.",
+      "Relate the system to other assets on the **Relationships** tab."
+    ]
+  },
+  "appearance": {
+    "mode": "light",
+    "accent": "orange"
+  },
+  "groups": [
+    {
+      "id": "start-system",
+      "title": "Start a new system",
+      "objective": "Open the New dialog and choose the System asset type to open its creation page.",
+      "learn": "The **New** dialog creates business assets by type. Choosing the type first matters, because each type brings its own attributes and its own place in the catalog.",
+      "steps": [
+        "open-new",
+        "choose-business-data",
+        "choose-system",
+        "open-new-system"
+      ]
+    },
+    {
+      "id": "set-system-type",
+      "title": "Set the system type",
+      "objective": "Classify what kind of system the asset represents.",
+      "learn": "**System Type** classifies the kind of system the asset stands for, so users can tell applications from file stores or paper records at a glance.",
+      "steps": [
+        "open-system-type",
+        "choose-system-type"
+      ]
+    },
+    {
+      "id": "set-system-purpose",
+      "title": "Set the system purpose",
+      "objective": "Describe the function the system serves.",
+      "learn": "**System Purpose** records the function that best describes the system, chosen from a list of predefined values. It helps users judge whether a system is the right source for their analysis.",
+      "steps": [
+        "open-system-purpose",
+        "choose-system-purpose"
+      ]
+    },
+    {
+      "id": "link-catalog-source",
+      "title": "Link the warehouse's catalog source",
+      "objective": "Associate the scanned Snowflake catalog source with the system.",
+      "learn": "A **catalog source** holds the technical metadata scanned from a data store: databases, schemas, tables and columns. Associating it with the system connects the business view of the warehouse to its technical content.\n\n### Why it matters\n- Data sets created under this system can only associate data elements from the catalog source linked to it.\n- Users who find the system can move straight to the scanned tables behind it.",
+      "steps": [
+        "add-catalog-source",
+        "select-snowflake-source",
+        "confirm-catalog-source"
+      ]
+    },
+    {
+      "id": "assign-data-owner",
+      "title": "Assign the data owner",
+      "objective": "Give the system an accountable data owner as stakeholder.",
+      "learn": "**Stakeholders** are the users responsible for an asset or interested in it, each under a stakeholder role. A named data owner tells everyone who decides about the system's data and whom to ask.\n\nTip: assigning stakeholders requires the Manage Access permission on the asset.",
+      "steps": [
+        "add-stakeholders",
+        "open-roles",
+        "choose-owner-role",
+        "select-owner-user",
+        "confirm-stakeholders"
+      ]
+    }
+  ],
+  "steps": {
+    "intro": {
+      "role": "intro",
+      "learn": "A **System** asset represents a recognizable location or application where data lives, such as a warehouse, a CRM or a file store.\n\n### Why it matters\n- It gives a technical platform a business name, a description and an owner.\n- It is the parent of the **Data Sets** that describe the information it holds.\n- Linked to its catalog source, it connects business context with scanned metadata.\n\n### In this task\nYou register the policy and claims warehouse of an insurer, which runs on Snowflake."
+    },
+    "open-new": {
+      "role": "action",
+      "learn": "**New** opens the dialog where you create any business asset you have permission for, from glossary terms to systems.",
+      "why": "Recorded click on the New menu; the next screen shows the New dialog."
+    },
+    "choose-business-data": {
+      "role": "action",
+      "focus": "4658",
+      "learn": "The dialog groups asset types by category. **Business Data** holds the assets that describe where data lives and what it contains, while **Business Glossary** holds the vocabulary that defines its meaning.",
+      "why": "Recorded click on the Business Data tab of the category list."
+    },
+    "choose-system": {
+      "role": "action",
+      "target": "4722",
+      "focus": "4722",
+      "learn": "### Understanding options\n- **System**: the platform or application that stores the data.\n- **Data Set**: an identifiable collection of data inside a system.\n\nCreate the system first: a data set needs a parent system.",
+      "why": "Recorded click on the System row text; the row cell is the meaningful control."
+    },
+    "open-new-system": {
+      "role": "action",
+      "learn": "**Create** opens the new system page. Nothing is saved yet: the asset exists only after you click Create in the page header.",
+      "why": "Recorded click on Create in the New dialog."
+    },
+    "enter-name": {
+      "role": "action",
+      "focus": "4673",
+      "learn": "**Name** is the only required field. It is how users find and recognize the system in search, hierarchies and lineage.\n\n### Best practices\n- Use the name the business knows, not a server or database name.\n- Keep it short; the long name can carry the full form.",
+      "why": "Recorded typing in Name."
+    },
+    "enter-description": {
+      "role": "action",
+      "target": "4847",
+      "focus": "4705",
+      "learn": "The **Description** explains what the system is for and what data it holds. A clear description helps users decide whether this is the right source before they request or use its data.",
+      "why": "Recorded click in the Description editor; the typed text appears on the next screen."
+    },
+    "open-system-type": {
+      "role": "action",
+      "focus": "4869",
+      "why": "Recorded click on the System Type input; the next screen shows its open list."
+    },
+    "choose-system-type": {
+      "role": "action",
+      "focus": "5112",
+      "learn": "### Understanding options\n- **Software Application**: a system users work with directly to perform functions, such as a database platform or business application.\n- **File System**: storage that organizes files and directories.\n- **Email**: messages exchanged between systems.\n- **Paper**: information kept in paper documents.\n- **User Specified**: a type tailored to your organization.\n\nA Snowflake warehouse is a **Software Application**.",
+      "why": "Recorded choice; the best fit for a Snowflake warehouse, kept."
+    },
+    "open-system-purpose": {
+      "role": "action",
+      "focus": "4893",
+      "why": "Recorded click on the System Purpose input; the next screen shows its open list."
+    },
+    "choose-system-purpose": {
+      "role": "action",
+      "focus": "5117",
+      "learn": "The list ranges from operational processing, such as **Core Client & Transaction Processing**, through **Master Data Management** and **Data Quality**, to analytical uses such as **Reporting Layer** and **Regulatory Reporting**.\n\nA warehouse that consolidates policy and claims data for reporting fits **Warehouse & DataMart**.",
+      "why": "Recorded choice; it matches a reporting warehouse, kept. Whether the values are product-delivered or organization-defined is not documented (open question), so the text teaches the concept without classifying them."
+    },
+    "enter-long-name": {
+      "role": "action",
+      "focus": "4917",
+      "learn": "**Long Name** is the full business name that makes the system identifiable to every team, while **Name** stays short. For example, a system named Sys_Gdw can carry the long name Global Data Warehouse System.",
+      "why": "Recorded typing in Long Name."
+    },
+    "long-name-entered": {
+      "role": "transition",
+      "why": "No recorded interaction; the screen shows the long name being typed after the previous step."
+    },
+    "enter-asset-id": {
+      "role": "action",
+      "focus": "4930",
+      "learn": "**Asset ID** records an identifier for the system, such as the code it carries in your application inventory. It is separate from **Reference ID**: when you leave Reference ID empty, the catalog generates one automatically.",
+      "why": "Recorded typing in Asset ID. Reference ID is left empty; the result screen shows a generated SYS-6."
+    },
+    "add-catalog-source": {
+      "role": "action",
+      "learn": "**Add** opens the list of catalog sources configured in your organization.",
+      "why": "Recorded click on Add in the Catalog Sources section."
+    },
+    "select-snowflake-source": {
+      "role": "action",
+      "focus": "5335",
+      "learn": "The dialog lists catalog sources of several types, such as ETL mappings, reports and databases. **Snowflake TwinPines DataLake** is the source that holds the warehouse's scanned metadata.",
+      "why": "Recorded click on the row check box of the Snowflake catalog source."
+    },
+    "source-preview-loading": {
+      "role": "transition",
+      "why": "No recorded interaction; the details pane of the selected source is still loading."
+    },
+    "confirm-catalog-source": {
+      "role": "action",
+      "learn": "The details pane shows the selected source's overview, such as its stakeholders and last update, so you can confirm it is the right one before you select it.",
+      "why": "Recorded click on Select. The preselected Snowflake row was selected by the learner's own action on the previous screen (select-snowflake-source), so no separate selection step is needed."
+    },
+    "add-stakeholders": {
+      "role": "action",
+      "why": "Recorded click on Add Stakeholders.",
+      "learn": "The section starts empty. When a system has a parent with stakeholder propagation enabled, it can inherit the parent's stakeholders; a top-level system like this one gets its owner here."
+    },
+    "open-roles": {
+      "role": "action",
+      "focus": "5154",
+      "learn": "Pick a role first. The dialog then lists the users and user groups that hold that role, so only people with the right role can be assigned under it.",
+      "why": "Recorded click on the Select Roles input."
+    },
+    "choose-owner-role": {
+      "role": "action",
+      "target": "5410",
+      "focus": "5397",
+      "learn": "**Governance Owner** and **Governance Administrator** are predefined roles. The other roles are defined by your organization, so their names vary. Here, **SR_cus_Data Owner** is the data owner role.",
+      "why": "Recorded choice of the organization-defined data owner role, kept."
+    },
+    "select-owner-user": {
+      "role": "action",
+      "target": "5260",
+      "focus": "5255",
+      "learn": "The **Users** list shows who holds the selected role. You can also assign a user group, which makes all of its members stakeholders.",
+      "why": "Recorded click on the user's row check box."
+    },
+    "confirm-stakeholders": {
+      "role": "action",
+      "learn": "### Understanding options\n- **Propagate stakeholders**: passes this asset's stakeholders to child assets that have none.\n- **Append Stakeholders**: adds them to child assets that already have stakeholders.\n\nBoth matter later, when data sets are created under this system.",
+      "why": "Recorded click on OK."
+    },
+    "create-system": {
+      "role": "action",
+      "learn": "**Create** saves the system with all its attributes, the catalog source and the stakeholder.",
+      "why": "Recorded click on Create in the page header."
+    },
+    "review-description": {
+      "role": "review",
+      "focus": "4814",
+      "why": "Review of the Description section.",
+      "learn": "The description now tells every user what the warehouse holds and what it serves, which also helps search find it."
+    },
+    "review-attributes": {
+      "role": "review",
+      "focus": "4840",
+      "learn": "The attributes show the values you entered, plus the **Reference ID** that the catalog generated.",
+      "why": "Review of the Attributes section."
+    },
+    "review-stakeholders": {
+      "role": "review",
+      "focus": "4911",
+      "learn": "The data owner now appears with the role, so users can see who is accountable for the system.",
+      "why": "Review of the Stakeholders section."
+    },
+    "review-catalog-source": {
+      "role": "review",
+      "focus": "4998",
+      "learn": "The linked catalog source leads from the system to its scanned metadata.",
+      "why": "Review of the Catalog Sources section (below the fold; the player scrolls it into view). The recorded Home click leads out of the task and is not part of the review."
+    },
+    "done": {
+      "role": "done"
+    }
+  },
+  "content_choices": [
+    {
+      "field": "Name",
+      "recorded": "jhkjhlkjh",
+      "chosen": "Policy & Claims Warehouse",
+      "why": "Recording world identity system:policy-claims-warehouse; a business name for an insurer's policy and claims warehouse.",
+      "kind": "text",
+      "step": "enter-name",
+      "on_result": true
+    },
+    {
+      "field": "Description",
+      "recorded": "jkhkjhk",
+      "chosen": "Snowflake warehouse for policy, claims and customer reporting.",
+      "why": "World description; says what the system holds and serves.",
+      "kind": "text",
+      "step": "enter-description",
+      "depends_on": [
+        "Name"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "System Type",
+      "recorded": "Software Application",
+      "chosen": "Software Application (kept)",
+      "why": "Documented native option; the right type for a Snowflake warehouse.",
+      "kind": "option",
+      "step": "choose-system-type",
+      "on_result": true
+    },
+    {
+      "field": "System Purpose",
+      "recorded": "Warehouse & DataMart",
+      "chosen": "Warehouse & DataMart (kept)",
+      "why": "Fits a reporting warehouse; class of the option values uncertain (world keep), so kept.",
+      "kind": "option",
+      "step": "choose-system-purpose",
+      "on_result": true
+    },
+    {
+      "field": "Long Name",
+      "recorded": "nb hgjhgjhg jhg jhgkjhg j",
+      "chosen": "Twin Pines Policy & Claims DW",
+      "why": "World long name; similar length; the partial typing on the next screen becomes \"Tw\".",
+      "kind": "text",
+      "step": "enter-long-name",
+      "depends_on": [
+        "Name"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "Asset ID",
+      "recorded": "xxdd22",
+      "chosen": "TPDW-01",
+      "why": "World asset id; a plausible inventory code of similar length.",
+      "kind": "text",
+      "step": "enter-asset-id",
+      "on_result": true
+    },
+    {
+      "field": "Catalog Sources",
+      "recorded": "Snowflake TwinPines DataLake",
+      "chosen": "Snowflake TwinPines DataLake (kept)",
+      "why": "Scanned technical source name (world keep); it is the warehouse's source and the parent link for the data set guide.",
+      "kind": "option",
+      "step": "select-snowflake-source",
+      "on_result": true
+    },
+    {
+      "field": "Select Roles",
+      "recorded": "SR_cus_Data Owner",
+      "chosen": "SR_cus_Data Owner (kept)",
+      "why": "Organization-defined data owner role (configuration, world keep); taught as organization-defined.",
+      "kind": "option",
+      "step": "choose-owner-role",
+      "on_result": true
+    },
+    {
+      "field": "Long Name (while typing)",
+      "recorded": "nb",
+      "chosen": "Tw",
+      "why": "The screen right after the Long Name entry shows the value still being typed; the world maps this partial value to the start of the chosen long name so the screens agree.",
+      "kind": "text",
+      "step": "enter-long-name",
+      "depends_on": [
+        "Long Name"
+      ],
+      "on_result": false
+    }
+  ]
+}

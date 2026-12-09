@@ -5,6 +5,11 @@ description: Generate a personalized customer demo from the reference library. U
 
 # Customer demo
 
+The shared intake `factory/intel/INTENT.md` applies first: read what the request already says, never redirect a demo
+request to another deliverable silently, never ask again for anything given, and propose separate deliverables when
+the capabilities do not form one story. `node factory/factory.js library "<key words>" --demos` ranks Demo References.
+The demo discovery itself is unchanged (audience, objectives, customer context, duration: CUSTOMER-DEMO.md 1).
+
 Follow `factory/customer/CUSTOMER-DEMO.md` exactly. It covers discovery questions (only missing inputs), public
 research, reference selection, the request, authoring and the report. Use these commands; they are the same tools:
 

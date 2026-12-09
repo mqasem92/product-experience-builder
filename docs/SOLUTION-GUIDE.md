@@ -1,6 +1,6 @@
 # Solution Architecture & Capabilities Guide
 
-A living document. It describes the Demo Factory **as implemented today** (checkpoint: M01–M06, M07.1 and M08 accepted;
+A living document. It describes the Demo Factory **as implemented today** (checkpoint: Presales Demos M01–M08, Interactive Guides G1–G3 and C1–C3, W1, F1 and Phase 1 GLC accepted;
 see [CURRENT-STATE.md](CURRENT-STATE.md)). Ideas that are not built are listed only in section 12, "Deferred".
 How to *use* the Factory is in the [User Guide & Prompt Playbook](USER-GUIDE.md).
 
@@ -136,7 +136,7 @@ model.
 ### 5.0 Capture Assistant (optional): from a Navattic URL to the inbox
 - **Three ways in:**
   1. A HAR you exported yourself goes into `inbox/demos/` (a guide recording into `inbox/guides/`).
-  2. `factory.js capture "<editor URL>" --id <name>` captures a demo into `inbox/demos/<name>.har` (`--guide`: `inbox/guides/`).
+  2. `factory.js capture "<editor URL>" --id <name> --guide|--demo` captures a flow into `inbox/guides/<name>.har` or `inbox/demos/<name>.har`. One of the two flags is required (no default): the purpose is decided by INTENT.md 1a from the conversation, asked once when unclear, together with a missing authorization statement.
   3. Adding `--reference` then imports it and prepares the reference. The rest of the reference workflow is unchanged.
 - **Method:**
   - It opens the flow's editor page once, read-only, and reads the two responses the editor loads (the flow and the
@@ -237,9 +237,11 @@ The AI combines several sources to understand and explain the product. The stand
 - Narration carries no citations.
 - **What it gives:** business audiences get capabilities explained precisely in plain words, and technical audiences
   get how they work.
-- **Reuse:** findings and their sources (`file p.N` and chunk id, or URL and date) are kept in `product-docs.md`, in a
-  reference's `_internal/intelligence/` or a customer demo's `_internal/customer/`. Later work reads them before
-  looking anything up again. Customer facts stay in `customers/<slug>/customer.json`.
+- **Reuse:** guides (F1): shared, cited product concepts per product in `references/knowledge/<product>/concepts.json`
+  (section 7a), read by every guide brief, world, validation and composition. Demos: findings and their sources (`file
+  p.N` and chunk id, or URL and date) in `product-docs.md`, in a reference's `_internal/intelligence/` or a customer
+  demo's `_internal/customer/`. Later work reads them before looking anything up again. Customer facts stay in
+  `customers/<slug>/customer.json`.
 
 ### 5.3b The Knowledge Engine: two independent projects
 The official documentation is prepared by a **separate Knowledge Base (KB) project**. The Demo Factory only
@@ -398,14 +400,16 @@ a validated Guide Reference (the library keeps the task as provenance).
   capabilities, `also_known_as` synonyms and acronyms), written once by an Opus subagent without touching the reference's own
   files, and valid while its `basis` (a hash of the reference's title, scenario, products and capabilities) is unchanged, so a rebuild,
   a text refinement or a new revision reuses it with no AI call; a semantic change makes it stale (the entry falls back to the knowledge, and the
-  build, generation or refinement prints the hint). The AI writes the file without `basis`; `library meta --apply` validates and stamps it.
+  build, generation or refinement prints the hint). The AI writes the file without `basis` and `revision` from the one-line skeleton `library meta` prints (`schema_name: "library-meta"`, summary, products, capabilities, also_known_as); `library meta --apply` validates and stamps it.
   Superseded guides are hidden from the default listing (`--superseded` shows them) and stay in place with their dependents. Discovery by meaning is the AI reading `library --brief` / `--json`; the keyword search stays simple (every word
   must occur; no search engine, database or model router). `library meta [--check]`, `library uses <path>`.
 - **Sample Content Intelligence (`factory/intel/SAMPLE-CONTENT.md`):** "Preserve the product. Improve the content." Four dimensions
   (clean, consistent, contextual, enriched) over all visible business content, four classes (native labels, technical identifiers,
-  configuration semantics, business sample values), decided by the AI in context. A recording-level world (`catalog/content-map.json`,
-  existing content-map format) is copied into each reference. Demos may carry a baseline `_internal/content-map.json`, applied by the
-  same engine before customer personalization (existing demos unchanged). Shared customer context across references: future, not implemented.
+  configuration semantics, business sample values), decided by the AI in context. Guides (F1): the recording's business
+  world (`references/worlds/<recording>/world.json`) is applied by every build of its references, never copied; customer
+  worlds (`customers/<slug>/world.json`) carry a customer's translations across guides (section 7a). Demos may carry a
+  baseline `_internal/content-map.json`, applied by the same engine before customer personalization (existing demos
+  unchanged). Customer worlds in customer demos: future, not implemented.
 - **Guide checks:** `factory.js check <guide id | folder> …` runs the whole technical and functional guide suite in one browser walk (section 8): runtime checks, the Coach's step and semantic checks and its interaction journey. Product-UI completion markers do not exist; the panel checkmarks do.
 - **Guide recordings build no playback on import** (the guide pipeline never uses it); `rebuild <recording>` builds it on demand.
 - **Automatic Guide References (new recordings only):** after `guide discover --apply`, `guide plan <recording>` classifies each
@@ -503,16 +507,22 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
   - **Private data is replaced before the AI sees it.**
     - Everything `tasks.js` prints has the recording's `catalog/private-map.json` applied (e-mails are masked).
     - `guide discover <recording> --private-check` checks every screen (person columns such as owner, steward and created/modified by, the header user menu,
-      avatar initials, e-mail addresses, and mapped values still visible after the map). It reports uncovered values
+      avatar initials, e-mail addresses, and mapped values still visible after the map). Since the GLC closure, a person-shaped button or text is also checked
+      when the label above it or to its left names a person role (stakeholder, owner, created by …; list siblings are not labels), and every
+      mapped or found full name yields its initials, user-name and short forms, flagged wherever they appear. It reports uncovered values
       **masked** and otherwise only counts and locations. Product labels such as Log Out, tabs or headers are never mapped as people.
-    - `--fix` adds synthetic replacements without printing them. Nothing else is printed until the map covers them.
+    - `--fix` adds synthetic replacements without printing them. Nothing else is printed until the map covers them. It reuses a replacement only
+      from recordings of the same tenant (the dominant captured host, compared in memory, never printed or stored); other tenants get their own.
+    - The discovery outline also prints **product hints** (header and service labels, page-title segments, URL path areas, the existing
+      product concepts); the catalog and world authors set the product from them and ask only when ambiguous (TASKS.md).
     - `guide new` copies the map into the guide, so the guide's screens, evidence and brief are sanitized as in G2.
   - **Selection in natural language.** `guide tasks ["<words>"]` ranks the tasks and shared subtasks of every catalog by
     words. `guide new --task "<words or id>" [--id x] [--from <recording>]` resolves the task. If several tasks fit, it
     lists them and writes nothing.
-  - `guide new` writes `source.json` (recording, the catalog's step range, maps, and the **catalog pin**), the private map,
-    an empty `content-map.json` and the catalog's `product-docs.md`. It writes **no sample values**: the author refines
-    them by `GUIDING.md` 5, as in G2.
+  - `guide new` requires the recording's business world, then writes `source.json` (recording, the catalog's step range,
+    maps, and the **catalog pin**), the private map, an empty `content-map.json` (task values only; the world applies
+    automatically) and the reference's own recorded source (`recording.json`, `screens/`; F1). The author adds task values
+    by `GUIDING.md` 5.
   - **Stale-source protection.** Every `guide brief` and `guide build` of a pinned guide checks the pin and stops, with
     the difference, when:
     - the catalog is stale against its recording;
@@ -543,9 +553,16 @@ A guide teaches one task on recorded screens; the learner clicks the highlighted
   - Signals also flag **preselected choices**: an option shown selected before a confirming click (Create, Select,
     OK). The default is not assumed to be right, and GUIDING.md asks for an explicit learner selection. The build
     warns when none is made, and also when learning content names terms that the step's screen does not show.
-  - Validation (in the build): every recorded interaction maps to exactly one learner action (or is incidental with a
-    reason; the last screen's interaction leads out of the task and is optional); every entered value appears in an
-    instruction; inferred actions need a visible target and a visible effect; no redundant steps; groups are
+  - Signals also flag a **settled state**: a visit without a recorded interaction that shows the value entered on the
+    previous visit, with that visit's recorded control still on screen (matched by kind, label and box, because
+    capture ids are renumbered per capture; `common.js` `twinOn`). A typed value has no click, so the recording
+    attached the next click to the screen captured before the value appears. The learner action for that click is
+    shown on the settled visit (its default target), never hidden as a transition (GUIDING.md 1.3).
+  - Validation (in the build): every recorded interaction maps to exactly one learner action on its visit or its
+    settled visit (or is incidental with a reason; the last screen's interaction leads out of the task and is optional); every entered value appears in an
+    instruction; **stale screen state:** a later step shown on a screen captured before an entered value appears, with
+    the field visible in the same dialog state, is an error when the next visit is its settled state, a warning
+    otherwise; inferred actions need a visible target and a visible effect; no redundant steps; groups are
     consecutive, one chapter, ≤ 6 actions, with an objective; content choices agree with the instruction, the open
     list (an option must be offered there and be the click target), dependent fields and the result screen, and the
     recorded value no longer shows; targets are visible, reachable and precise (≤ 25% of the screen); learner text
@@ -725,7 +742,7 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   - **Independence:** it uses only guide code and shared infrastructure (pack, reach, player assembly). Nothing in the
     Presales Demo workflow is called or changed.
 
-### 5.9b Guide business context and personalization (C3, built 2026-12-08, awaiting review)
+### 5.9b Guide business context and personalization (C3, accepted 2026-12-09)
 - **Purpose:** one coherent business story across a guide's tasks, generic or for a customer. The sample content on
   the screens and in the learning text belongs to one organization, one set of assets and one vocabulary. The product,
   its configuration, the recorded interactions and the approved educational content are unchanged.
@@ -787,8 +804,68 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   generic comments warnings. Values kept from a `base` world are linted too. The pack labels every value with its field
   and a length budget (names close to baseline; descriptions about 180 characters). Presales Demos do not use it yet
   (W4 evaluation).
+- **Scenario continuity (GLC closure, 2026-12-09):** tasks that naturally build on each other are joined into one
+  scenario even when they were recorded separately, using the same value bindings (no new identity system):
+  - **Entity plan:** optional `parent` and `relates` on context assets (existing asset ids, no loops), e.g. domain →
+    subdomain → term, policy relates term. What each task creates and selects is derived from its content choices.
+  - **Per-task scope:** `assets[].task_values: {"<reference>": {baseline: value}}` binds a value in that task only (it
+    comes first in that task's map); one identity per value holds per task. Task-scoped values never enter the customer
+    world (`worldValues` records global values only). `binds[].reference` now limits its bind rule to that task.
+  - **Pack:** per task a "Continuity" line (creates, selects, current binding) and collision hints (the other names of
+    each type on its screens); a "Scenario continuity" section (plan first, bind, safe-merge rules, stay independent when
+    unsafe); with an existing context, the entity plan and only the new or changed tasks in full (`--all`: every task).
+  - **Checks (context tier, also in `--check --fast`):** duplicate display (two baseline strings shown in one task under
+    one name of one type: error, using the cached per-screen text); plan links (a task's chosen parent or related asset
+    differs from the plan: error); text claims of a link no plan or earlier task backs (warning); a value that fills
+    slots of different widths warns and suggests `task_values`.
+  - **Validation key per task:** a task's derived key holds only the map entries that can occur in it, so a value added
+    for another task does not re-validate it.
+  - Safe to join: same asset type and hierarchy role, no duplicate name on that task's screens, no contradicting shown
+    counts, children, dates, status or owner, the name fits the tightest slot; native, predefined and `SR_cus_` values
+    stay as recorded. Otherwise the task stays independent and `limits` says so.
 - **Extensibility:** stable asset ids and the shared customer profile are the basis for a future shared customer
-  world (Demo-to-Guide, Presales Deep Dive). Nothing is shared with demos yet.
+  world (Demo-to-Guide, Presales Deep Dive). Nothing is shared with demos yet. Keying the customer world by asset and
+  world identity (instead of source strings), cross-world isolation and relation data in recording worlds are Phase 2.
+
+### 5.9c Guide lifecycle: shared intake, output refinement and management (GLC, accepted 2026-12-09 including its closure cycle)
+- **Shared intake** (`factory/intel/INTENT.md`, both deliverables): read what the request says, never redirect it to
+  another deliverable silently, discover references by meaning over the ranked library, ask at most once for genuinely
+  missing essentials, one editable plan approved once, separate deliverables proposed when capabilities do not form one
+  journey. Guides ask only for tasks or an objective (customer vs generic is an editable assumption; business area
+  optional; duration estimated). Demos keep their own discovery (CUSTOMER-DEMO.md 1). The business logic of both paths
+  stays independent.
+- **Discovery** (`library.js`, shared): ranked by the share of the request's word stems in title, id, goal, products,
+  capabilities, summary and also-known-as (inflections and generic words aside), plus recorded tasks without a Guide
+  Reference (`candidates`, from the Task Catalogs). The AI then selects by meaning.
+- **Plan** (`guides/compose.js`): optional `business_area`, `assumptions`, `separate`; `audience`, `experience`,
+  `duration` refused; candidates for missing tasks; a product-coherence note or warning (names compared without vendor
+  and deployment words); the changes since the approved plan (added, removed, order, revision) when a guide is updated;
+  incremental re-pinning (unchanged references keep their pins).
+- **Output-owned artifacts and task edits** (`guides/outputs.js`): request, pins, composition, context and
+  `_internal/tasks/<reference-id>/` (story.json and/or guide.json for this output only, tied to the pinned revision).
+  The composed build validates each task with the existing prepare overlay: task edits, then the guide context derived on
+  top (`context.derive(c, ref, edits)`); a task edit for another revision is refused until re-based. References and
+  shared customer worlds never change.
+- **Revisions and rollback:** every successful composed build records the artifacts that produced it in
+  `_internal/history/rNNN/` (deduplicated). `guide output rollback --to rNNN` restores and rebuilds with full validation;
+  a failed rebuild leaves everything unchanged.
+- **Refinement of outputs:** `guide output refine` prepares work copies (composition, context, tasks in scope) and a
+  targeted brief; `--apply --check` swaps the work files in, runs the full composed check and always restores them (an
+  interrupted swap is restored by the next command); `--apply` promotes only after a validated build. Task selection and
+  order are plan updates (approval), not refinements.
+- **Management:** `guide outputs ["<words>"]` and `guide output show|history`: state (validated, changed since the
+  last build, not built), revision, customer, context, references pinned vs current (changed, superseded), task edits,
+  pending refinement.
+- **Re-basing a task edit:** after a plan update accepts a new reference revision, `guide output refine --task <id>`
+  carries the edit over; an edit whose only change is its new `base_revision` is applied (it was refused as "nothing to
+  apply" before the GLC closure).
+- **Archive and restore:** `guide output archive <dir>` moves the whole output to `archive/<date>/outputs/guides/<owner>/<guide>`
+  (refused while a refinement is pending; a name clash gets a suffix, nothing is overwritten; `_internal/archived.json`
+  records the origin). `guide output restore <archived dir>` moves it back when the original path is free. Discovery and
+  `library uses` scan `outputs/`, so an archived output disappears from both; references and customer worlds are not
+  touched. An archive folder packed by `tidy --compact` is expanded first (`tidy --expand`).
+- **Recording intake (INTENT.md 1a):** a recording's purpose (guide or demo) is decided from the conversation, asked
+  once when unclear together with a missing capture authorization; the product comes from the evidence (product hints).
 
 ---
 
@@ -799,7 +876,7 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
 | Screen evidence (what is visible, ids, transitions) | code, once per recording (fingerprinted) | reference authoring, refinement, customer packs |
 | Reference knowledge (products, scenario, capabilities, value, screen purposes) | AI, at reference generation | library and selection, customer packs, refinement briefs |
 | Supporting context (document text, notes) | code + AI | reference authoring and refinement |
-| Product knowledge (local Knowledge Engine via MCP, web research, reasoning) | the independent KB project, web sources and the AI; findings retained per demo in `product-docs.md` | reference authoring, refinement, customer demos, composition plans, presales questions |
+| Product knowledge (local Knowledge Engine via MCP, web research, reasoning) | the independent KB project, web sources and the AI; retained per product for guides (`concepts.json`) and per demo in `product-docs.md` | reference authoring, refinement, customer demos, composition plans, presales questions |
 | Customer research (facts and assumptions) | AI, per customer (refresh after about 90 days) | every demo for that customer |
 | Customer story and content map | AI, per customer demo | that demo's builds, Studio and refinement |
 | Standards (narration, personalization, authoring, refining) | documents in `factory/` | every AI step, for consistency |
@@ -815,6 +892,8 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   - New evidence also stores `content_fingerprint`, measured on the decompressed screens, so it doesn't depend on how a
     screen was compressed (OS, zlib version, compression level).
   - Evidence is reused when either fingerprint matches. Any change to a screen's content changes both fingerprints.
+  - **Guide References (F1)** are identified by content alone (`extract.js --content-id`): the same screens give the
+    same pin whatever their storage form (recorded previews or packed skeletons) or compression.
 - **Shared rendering with a cache.** Each captured screen is opened once for all measurements. Results are stored under
   a key made of the content, the measurement code and the browser, so they never go stale. `.cache/` holds derived
   data only and can always be cleared (`tidy --clear-cache`).
@@ -890,6 +969,61 @@ Plan: [GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md).
   - Tests: `npm test` (built-in `node:test`, under 1 s) proves the invalidation rules: a changed input or a changed Factory
     file gives a new key.
 
+### 7a. Factory Foundation (F1): storage, reference independence, business worlds, cache, archives
+- **Packed screen store (`factory/capture/store.js`).** The storage form of captured screens, reusing the deliverable
+  packer (`capture/pack.js`): each screen is a small skeleton plus content-addressed parts (stylesheets, fonts, embedded
+  images), lossless (every screen expands byte-identically; verified on save). The 433 recorded screens of the eight
+  recordings: 4.66 GB as previews, 105 MB as stores. `readCapture`, `pack()` and the evidence extractor expand
+  skeletons transparently, so every consumer sees the recorded HTML. Skeleton preview files resolve their parts through
+  `_internal/parts.json`.
+- **Reference independence.** A Guide Reference holds its recorded source: `_internal/recording.json` (the recording's
+  flow and capture manifest sliced to its steps, and a snapshot of its catalog task) and `_internal/screens/` (packed
+  store). Builds, checks, composition and the library read only these; the recording is read to create them (`guide new`)
+  or with `--update-source`. The catalog pin is checked while the recording's catalog is available.
+- **Personalization on skeletons.** Guide screens are personalized and cached as skeletons (KB instead of MB per screen;
+  personalization never reads stylesheets or embedded images). Equivalence with personalizing the full HTML was
+  verified on all 158 screens of the 7 references (identical output and replacement counts). Each screen compiles only
+  the map entries that can occur on it (the same occurrence test as its cache key).
+- **Business worlds (single sources of truth, `factory/intel/world.js`).**
+  - `references/worlds/<recording>/world.json`: every business value of a recording, mapped to one general world or
+    kept with a class; asset identities, concept types and fields; tell-tale `terms`. Applied by every build of the
+    recording's references (world ⊕ the reference's own task values; no copies). `world.js --recording <id>` prints the
+    recording folder and the template world of the same tenant, then lists the business strings not yet covered: values
+    the recording shows typed into a field are listed with that field and their steps even where they also appear as
+    breadcrumbs or headings (marked `ENTERED`; a value shown before it was typed or found again as a result is marked
+    `LIKELY DEPENDENCY`), while the concepts' native labels, technical identifiers and selected options stay out.
+    `--check` validates schema, identities, technical-name form, consistency with the other worlds of the product,
+    coverage, and that no typed business value (name, description, alias, examples) or kept business value names the
+    world's own or another same-product world's organization (phrase and compact forms).
+  - `customers/<slug>/world.json`: a customer's translations of general-world values, offered as "known" to the next
+    guide's context and extended (never changed) by every validated customer guide; differences are reported.
+- **Product concepts (`factory/intel/concepts.js`).** `references/knowledge/<product>/concepts.json`: product
+  understanding retained from the Knowledge Base, cited and stamped with the index generation it was checked against;
+  used by world preparation, reference briefs, validation (native labels) and composition. The Knowledge Engine stays
+  independent (only its installed manifest is read).
+- **Shared cache manager (`factory/cache.js`).** `.cache/` holds derived data only (guide-screens, pack, render, memo);
+  the Factory works after deleting it. `factory.js cache` reports each type; budgets (MB, defaults guide-screens 1000,
+  pack 600, render 250, memo 150: about 10–20× the F1 measurement of 53/48/11/6 MB) can be raised in `.cache-settings.json`; after every command the least recently used
+  files of a type over budget are removed, never files used since the oldest running Factory command started.
+  `factory.js cache --evict | --clear [type…]`.
+- **Recording archive (`factory/capture/archive.js`).** `factory.js recording archive <id> [--demo]` packs a processed
+  recording into `archive/recordings/<kind>/<id>/` (screen stores, gzip, a sha256 manifest), verifies every file by
+  reconstruction, and only then removes the heavy active files (metadata and catalog stay). `recording restore` writes
+  them back (verified); `recording verify` checks an archive; `recording list` shows the states. Task Discovery
+  evidence (`guide discover`, `tasks.js --steps`) of an archived recording reads its screens from the archive's screen
+  store, read-only, without restoring them. Set-aside folders in
+  `archive/<date>/` are packed the same way with `tidy --compact` (`tidy --expand <folder>.packed` restores one).
+- **Personalization rules (F1, `customer/text.js`).** Whole-word matching puts a boundary only where a value starts or
+  ends with a letter or digit (a value ending in punctuation matches in run-together text). An exact value also follows
+  when the product shows it truncated (its first 24+ characters, optionally with an ellipsis; the displayed length is
+  kept) and behind the product's action labels ("Close <asset>", "Remove <asset>"). A technical name (UPPER_SNAKE or an
+  all-caps identifier) follows as a token of a technical string such as a catalog path, after whole values and words.
+  Checks use the same rules (`T.bounded`, `T.truncOf`). Engine tests use fixed fixtures (`factory/test/fixtures/`),
+  never regenerable test assets.
+- **Rendering.** The shared renderer loads pages in a small parallel pool (`FACTORY_RENDER_JOBS`, default half the CPUs,
+  at most 6); a composed build validates tasks without a trusted stamp in parallel child processes first
+  (`FACTORY_TASK_JOBS`, default 4) and then reuses their stamps.
+
 ## 8. Validation (what is checked, and what isn't)
 
 | When | Check | What it catches |
@@ -950,6 +1084,16 @@ The content standards and the Knowledge Engine strategy are unchanged; the AI re
   little wall-clock time.
 - **Measuring:** token savings are measured on the next real authoring task with the automatic hook data (no content is
   regenerated for benchmarking).
+- **Measured in the GLC test (2026-12-09, hook data):** 94–96 % of a subagent's tokens are cache re-reads of its growing
+  context (new input ≈ 0; output 18–35k; 25–35 requests; each agent starts at about 43k context). The wall clock is
+  dominated by Opus output (a few long writes of 4–12k tokens) and by the cold full check at the end; knowledge retrieval
+  took seconds and no browser was used. Cost drivers are therefore requests × context size and output length, not the
+  MCP or the validators. Changes from it: authors get paths and the template world instead of searching
+  (`world.js --recording` prints them), read each file once and only the sections of new or changed tasks
+  (changed-tasks-only context pack), research a customer only for missing facts, and do not edit unnamed shared files;
+  `library meta` prints the field skeleton; the engine fingerprint excludes `factory/test/`, so test edits no longer
+  invalidate stamps (a build after an identical passing check now reuses it: r003 of the Ministry of Sport guide built
+  in 7 s); a task's validation key holds only the bindings that can occur in it.
 
 ---
 
@@ -1076,19 +1220,16 @@ everything else is plain Node.js. Moving to another computer: docs/MIGRATION.md.
   - multi-select;
   - copying steps between demos.
 - **Composition:** interleaved segments across references.
-- **Interactive guides, G3–G5** ([GUIDE-ARCHITECTURE-PROPOSAL.md](GUIDE-ARCHITECTURE-PROPOSAL.md)):
-  - Known limitations accepted with G2, carried to G5 (ROADMAP.md): a Guide Reference's step range is written into
-    `source.json` by hand; option choices cannot be verified offline against fields the product would show; the
-    browser walk with real clicks is not yet a `factory.js` check; long grouped action lists scroll in the action area.
-  - Anchor Intelligence and Comfortable Scroll Positioning are used by guides only. Evaluating them for demos is a
-    separate decision (ROADMAP.md, "Reusable improvements");
-  - G3: task discovery and task catalogs (in the guide recording's `_internal/catalog/`);
-  - G4: Studio guide mode (guides have no `studio.html` yet);
-  - G5: the guide checks, refine and remove, and the `product-guide` skill.
-  - Guide composition C4 ([GUIDE-COMPOSITION-PLAN.md](GUIDE-COMPOSITION-PLAN.md)): read-only checks, natural-language
-    refinement and status listing for composed guides. C1–C2.3 are accepted; C3 (business context, 5.9b) is built.
-  - One customer context shared by guides and demos (Demo-to-Guide); guide contexts are designed for it (5.9b).
-  - G3.1b Reference Independence (self-contained Guide References, distributable Reference Bundles).
+- **Interactive guides** (task discovery, composition C1–C3, reference independence F1 and the guide lifecycle GLC
+  are implemented: 5.9–5.9c, 7a):
+  - Known limitations accepted with G2: option choices cannot be verified offline against fields the product would
+    show; long grouped action lists scroll in the action area.
+  - Anchor Intelligence and Comfortable Scroll Positioning are used by guides only. Evaluating them for demos belongs to
+    the Presales Demo reassessment (ROADMAP.md Phase 3);
+  - Studio guide mode (G4): deferred indefinitely (D-S1); guide outputs are refined in natural language (5.9c);
+  - removal of a guide output or reference as a command (today: by hand, with `library uses` / `guide outputs` first);
+  - one customer context shared by guides and demos (Demo-to-Guide); guide contexts are designed for it (5.9b);
+  - distributable Reference Bundles (packaging and distribution are outside the active roadmap).
   - Future considerations only (no folders, no code): combined demos with guides, learning paths.
   - Guide enhancement backlog (Presales Deep Dive, Learning Paths, Knowledge Assessment): [ROADMAP.md](ROADMAP.md).
 - **Planned recording:** a real Product 360 banking recording.

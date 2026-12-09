@@ -7,7 +7,7 @@
 //   - every data: URI of at least MIN characters (also inside style blocks) is replaced by a token (NUL + content hash
 //     + NUL) and stored once in `parts`; then each <style> block's content of at least MIN characters, which may now
 //     hold such tokens, is stored once the same way (two levels at most);
-//   - a packed screen starts with HEAD, so unpacked screens (legacy, or a screen that already contains NUL) still work.
+//   - a packed screen starts with HEAD, so a screen with nothing to share (or one that already contains NUL) stays unpacked.
 // Loading a screen puts the parts back: the result is byte-identical to the captured screen, and pack() verifies
 // this for every screen. Captures on disk (previews) are never changed. Results are cached by content in
 // .cache/pack/ (derived data; deleting it is always safe).
@@ -57,8 +57,13 @@ function pack(captureData) {
     try { entry = JSON.parse(fs.readFileSync(key, 'utf8')); if (!entry.uses.every(h => fs.existsSync(path.join(CACHE, 'parts', h)))) entry = null; } catch {}
     if (entry) stats.cached++;
     else {
-      const html = gunzip(b64), t = tokenize(html);
-      if (!t) entry = { screen: b64, uses: [] };
+      const html = gunzip(b64), t = html.slice(0, 4) === HEAD ? null : tokenize(html);
+      if (html.slice(0, 4) === HEAD) {   // already a skeleton (packed screen store): its parts come from the store
+        const ST = require('./store.js'), uses = ST.usesOf(html);
+        for (const h of uses) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, ST.partB64(h)); }
+        entry = { screen: b64, uses };
+      }
+      else if (!t) entry = { screen: b64, uses: [] };
       else {
         for (const [h, c] of t.parts) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, gz(c)); }
         if (expand(t.screen, h => t.parts.get(h)) !== html) throw new Error('packing would change screen ' + node);   // fidelity

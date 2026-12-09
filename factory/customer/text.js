@@ -22,14 +22,22 @@ const encText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g
 const encAttr = s => encText(s).replace(/"/g, '&quot;');
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, EMAILS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// whole-word pattern of a value: a boundary only on a side where the value starts or ends with a letter or digit, so a
+// value ending in punctuation still matches in run-together text ("requirements.Customer … growth.Effective"; F1)
+const WORDCH = /[\p{L}\p{N}_]/u;
+// the product's own action labels around an asset name (tabs, chips, buttons), and technical names (F1)
+const UI_VERB = /^((?:Close|Remove|Delete|Open|Edit|Expand|Collapse|Select|Deselect|Clear|View) )(.+)$/;
+const TECHNAME = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$|^[A-Z][A-Z0-9]{3,}$/;
+// a long value shown truncated by the product (a description in a list or card: "One row per … from DW_BENEF"): the
+// display is the value's start, at least 24 characters, optionally with an ellipsis (F1)
+const TRUNC_MIN = 24, LONG = 40;
+const truncCore = t => t.replace(/\s*(…|\.\.\.)$/, '');
+const truncOf = (v, t) => v.length >= LONG && t !== v && truncCore(t).length >= TRUNC_MIN && truncCore(t).length < v.length && v.startsWith(truncCore(t));
+const bounded = s => (WORDCH.test(s[0]) ? '(?<![\\p{L}\\p{N}_])' : '') + esc(s) + (WORDCH.test(s[s.length - 1]) ? '(?![\\p{L}\\p{N}_])' : '');
 
 // Capture preview file <-> HTML
-function readCapture(file) {
-  const page = fs.readFileSync(file, 'utf8');
-  const m = page.match(/const DATA = "([^"]+)"/);
-  if (!m) throw new Error('no capture DATA in ' + file);
-  return { page, html: zlib.gunzipSync(Buffer.from(m[1], 'base64')).toString('utf8') };
-}
+// a skeleton preview (packed screen store, factory/capture/store.js) is expanded: callers always get the recorded HTML
+function readCapture(file) { return require('../capture/store.js').readScreen(file); }
 function writeCapture(file, page, html) {
   const data = zlib.gzipSync(Buffer.from(html, 'utf8'), { level: 9 }).toString('base64');
   fs.writeFileSync(file, page.replace(/const DATA = "[^"]+"/, () => 'const DATA = "' + data + '"'));
@@ -94,10 +102,13 @@ function compile(map, node) {
   const ents = (map.entities || []).filter(e => e.from && e.to !== undefined && (!e.screens || e.screens.includes(node))).sort((a, b) => b.from.length - a.from.length);
   const exact = new Map(ents.filter(e => e.match === 'exact').map(e => [e.from, e]));
   const words = ents.filter(e => e.match !== 'exact');
-  const re = words.length ? new RegExp('(?<![\\p{L}\\p{N}_])(' + words.map(e => esc(e.from)).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu') : null;
+  const re = words.length ? new RegExp(words.map(e => bounded(e.from)).join('|'), 'gu') : null;
   const byFrom = new Map(words.map(e => [e.from, e]));
+  const longExact = new Map(); for (const e of exact.values()) if (e.from.length >= LONG) { const k = e.from.slice(0, TRUNC_MIN); (longExact.get(k) || longExact.set(k, []).get(k)).push(e); }
+  const tech = [...exact.keys()].filter(f => TECHNAME.test(f));
+  const techRe = tech.length ? new RegExp(tech.sort((a, b) => b.length - a.length).map(f => '(?<![\\p{L}\\p{N}_])' + esc(f) + '(?![\\p{L}\\p{N}_])').join('|'), 'gu') : null;
   const elements = new Map((map.elements || []).filter(e => e.node_key === node).map(e => [String(e.id).replace(/^#/, ''), e]));
-  return { exact, re, byFrom, elements, email: map.email || 'demo.user@example.com' };
+  return { exact, re, byFrom, techRe, longExact, elements, email: map.email || 'demo.user@example.com' };
 }
 
 // Apply a compiled map to one capture's HTML. Returns { html, hits: [{entity|element, id, where, before, after}] , problems }
@@ -127,14 +138,22 @@ function personalize(html, cm, node) {
     }
     const ex = cm.exact.get(core);
     if (ex && !(ex.except || []).some(x => c.ids.includes(String(x)))) { hits.push({ entity: ex.from, id: c.id, where, before: core, after: ex.to }); return lead + ex.to + trail; }
-    if (!cm.re) return undefined;
-    const used = [];
-    const r = t.replace(cm.re, (m0) => {
+    // F1: an exact value also behind a UI verb of the product's own labels ("Close Customers", "Remove Agent"), and a
+    // technical name (DW_CLAIMS, CUSTOMERS) as a token of a technical string (a catalog path "…/GPTS/DW_CLAIMS~com…")
+    if (core.length >= TRUNC_MIN) { const cands = cm.longExact.get(core.slice(0, TRUNC_MIN)) || [], et = cands.find(e => truncOf(e.from, core));
+      if (et && !(et.except || []).some(x => c.ids.includes(String(x)))) { const k = truncCore(core), to = et.to.slice(0, k.length).trimEnd() + core.slice(k.length); hits.push({ entity: et.from, id: c.id, where, before: core.slice(0, 90), after: to.slice(0, 90) }); return lead + to + trail; } }
+    const verb = core.match(UI_VERB), exv = verb && cm.exact.get(verb[2]);
+    if (exv && !(exv.except || []).some(x => c.ids.includes(String(x)))) { hits.push({ entity: exv.from, id: c.id, where, before: core, after: verb[1] + exv.to }); return lead + verb[1] + exv.to + trail; }
+    const used = []; let r = t;
+    if (cm.re) r = t.replace(cm.re, (m0) => {
       const e = cm.byFrom.get(m0);
       if (!e || (e.except || []).some(x => c.ids.includes(String(x)))) return m0;
       used.push(e.from);
       return e.to;
     });
+    // technical names as tokens of a technical string (a catalog path), after whole values and words: a sentence that
+    // contains a table name is replaced as a whole first (F1)
+    if (cm.techRe && /[/~:]/.test(r)) r = r.replace(cm.techRe, m0 => { const e = cm.exact.get(m0); if (!e || (e.except || []).some(x => c.ids.includes(String(x)))) return m0; used.push(e.from); return e.to; });
     if (!used.length) return undefined;
     const cut = v => (v.length > 90 ? v.slice(0, 90) + '…' : v);
     for (const f of used) hits.push({ entity: f, id: c.id, where, before: cut(core), after: cut(r.trim()) });
@@ -249,4 +268,4 @@ function readBaseline(file) {
   return map ? { page: c.page, html: baselineHtml(map, c.html, path.basename(file, '.html')) } : c;
 }
 
-module.exports = { baselineMap, baselineHtml, readBaseline, entered,  readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };
+module.exports = { bounded, truncOf, baselineMap, baselineHtml, readBaseline, entered,  readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };

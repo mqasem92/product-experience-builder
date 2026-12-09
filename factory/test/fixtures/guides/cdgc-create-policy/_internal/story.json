@@ -1,0 +1,632 @@
+{
+  "schema_name": "reference-story",
+  "schema_version": "1",
+  "evidence_fingerprint": "539510fbf17a9cfcd03109c98a1fac67",
+  "title": "Create a Governance Policy",
+  "chapters": [
+    {
+      "id": "ch-start",
+      "title": "Start a New Policy",
+      "steps": [
+        {
+          "id": "intro",
+          "visit": 0,
+          "type": "MODAL",
+          "title": "Create a governance policy",
+          "narration": [
+            "Learn to document an internal rule as a governance policy that users find next to the data it governs, with a clear validity period and an accountable owner."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-new",
+          "visit": 0,
+          "type": "TOOLTIP",
+          "title": "Open the New menu",
+          "narration": [
+            "Click **New**."
+          ],
+          "explain": "197",
+          "spotlight": false,
+          "navigate": "197"
+        },
+        {
+          "id": "choose-business-impact",
+          "visit": 1,
+          "type": "TOOLTIP",
+          "title": "Choose the Business Impact category",
+          "narration": [
+            "In the category list, select **Business Impact**."
+          ],
+          "explain": "872",
+          "spotlight": false,
+          "navigate": "872"
+        },
+        {
+          "id": "choose-policy",
+          "visit": 2,
+          "type": "TOOLTIP",
+          "title": "Choose the Policy asset type",
+          "narration": [
+            "Select **Policy**."
+          ],
+          "explain": "973",
+          "spotlight": false,
+          "navigate": "973"
+        },
+        {
+          "id": "create-policy-draft",
+          "visit": 3,
+          "type": "TOOLTIP",
+          "title": "Open the policy form",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "1042",
+          "spotlight": false,
+          "navigate": "1042"
+        }
+      ]
+    },
+    {
+      "id": "ch-define",
+      "title": "Define the Policy",
+      "steps": [
+        {
+          "id": "enter-name",
+          "visit": 4,
+          "type": "TOOLTIP",
+          "title": "Name the policy",
+          "narration": [
+            "In **Name**, enter a name that states the subject and the kind of rule."
+          ],
+          "explain": "914",
+          "spotlight": false,
+          "navigate": "914"
+        },
+        {
+          "id": "name-refocus",
+          "visit": 5,
+          "type": "TOOLTIP",
+          "title": "Name entered",
+          "narration": [
+            "The name is entered."
+          ],
+          "explain": "917",
+          "spotlight": false,
+          "navigate": "917"
+        },
+        {
+          "id": "enter-description",
+          "visit": 6,
+          "type": "TOOLTIP",
+          "title": "Describe the policy's scope",
+          "narration": [
+            "In **Description**, describe which data the policy governs and for whom."
+          ],
+          "explain": "1076",
+          "spotlight": false,
+          "navigate": "1076"
+        },
+        {
+          "id": "description-saved",
+          "visit": 7,
+          "type": "TOOLTIP",
+          "title": "Description entered",
+          "narration": [
+            "The description is entered."
+          ],
+          "explain": "917",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-policy-type",
+          "visit": 8,
+          "type": "TOOLTIP",
+          "title": "Open the policy type list",
+          "narration": [
+            "Click **Policy Type**."
+          ],
+          "explain": "1111",
+          "spotlight": false,
+          "navigate": "1110"
+        },
+        {
+          "id": "choose-data-standards",
+          "visit": 9,
+          "type": "TOOLTIP",
+          "title": "Choose the policy type",
+          "narration": [
+            "From the list, choose the policy type that matches your rule."
+          ],
+          "explain": "1278",
+          "spotlight": false,
+          "navigate": "1278"
+        },
+        {
+          "id": "effective-date-focus",
+          "visit": 10,
+          "type": "TOOLTIP",
+          "title": "Effective date field",
+          "narration": [
+            "The Effective Date field is active."
+          ],
+          "explain": "1135",
+          "spotlight": false,
+          "navigate": "1135"
+        },
+        {
+          "id": "open-effective-date",
+          "visit": 11,
+          "type": "TOOLTIP",
+          "title": "Open the effective date calendar",
+          "narration": [
+            "Click the **Effective Date** field."
+          ],
+          "explain": "1135",
+          "spotlight": false,
+          "navigate": "1135"
+        },
+        {
+          "id": "effective-picker-open",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Date picker open",
+          "narration": [
+            "The date picker is open."
+          ],
+          "explain": "1393",
+          "spotlight": false,
+          "navigate": "1393"
+        },
+        {
+          "id": "effective-calendar",
+          "visit": 13,
+          "type": "TOOLTIP",
+          "title": "Calendar shown",
+          "narration": [
+            "The calendar is shown."
+          ],
+          "explain": "1295",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "choose-effective-day",
+          "visit": 14,
+          "type": "TOOLTIP",
+          "title": "Choose the effective date",
+          "narration": [
+            "In the calendar, select the day the policy takes effect."
+          ],
+          "explain": "1318",
+          "spotlight": false,
+          "navigate": "1318"
+        },
+        {
+          "id": "confirm-effective-date",
+          "visit": 15,
+          "type": "TOOLTIP",
+          "title": "Confirm the effective date",
+          "narration": [
+            "Click **OK**."
+          ],
+          "explain": "1393",
+          "spotlight": false,
+          "navigate": "1393"
+        },
+        {
+          "id": "open-end-date",
+          "visit": 16,
+          "type": "TOOLTIP",
+          "title": "Open the end date calendar",
+          "narration": [
+            "Click the **End Date** field."
+          ],
+          "explain": "1155",
+          "spotlight": false,
+          "navigate": "1155"
+        },
+        {
+          "id": "switch-to-months",
+          "visit": 17,
+          "type": "TOOLTIP",
+          "title": "Switch to the month view",
+          "narration": [
+            "Click the month and year heading above the days."
+          ],
+          "explain": "1290",
+          "spotlight": false,
+          "navigate": "1290"
+        },
+        {
+          "id": "next-year",
+          "visit": 18,
+          "type": "TOOLTIP",
+          "title": "Move to the end year",
+          "narration": [
+            "Click the **Navigate forward** arrow until the end year shows."
+          ],
+          "explain": "1292",
+          "spotlight": false,
+          "navigate": "1292"
+        },
+        {
+          "id": "end-month-view",
+          "visit": 19,
+          "type": "TOOLTIP",
+          "title": "Month view shown",
+          "narration": [
+            "The month view is shown."
+          ],
+          "explain": "1295",
+          "spotlight": false,
+          "navigate": "1329"
+        },
+        {
+          "id": "choose-end-month",
+          "visit": 20,
+          "type": "TOOLTIP",
+          "title": "Choose the end month",
+          "narration": [
+            "Select the month in which the policy ends."
+          ],
+          "explain": "1322",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "choose-end-day",
+          "visit": 21,
+          "type": "TOOLTIP",
+          "title": "Choose the end date",
+          "narration": [
+            "In the calendar, select the day the policy ends."
+          ],
+          "explain": "1350",
+          "spotlight": false,
+          "navigate": "1350"
+        },
+        {
+          "id": "confirm-end-date",
+          "visit": 22,
+          "type": "TOOLTIP",
+          "title": "Confirm the end date",
+          "narration": [
+            "Click **OK**."
+          ],
+          "explain": "1393",
+          "spotlight": false,
+          "navigate": "1393"
+        },
+        {
+          "id": "save-policy",
+          "visit": 23,
+          "type": "TOOLTIP",
+          "title": "Create the policy",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "876",
+          "spotlight": false,
+          "navigate": "876"
+        }
+      ]
+    },
+    {
+      "id": "ch-relate",
+      "title": "Link the Governed Term",
+      "steps": [
+        {
+          "id": "open-relationships",
+          "visit": 24,
+          "type": "TOOLTIP",
+          "title": "Open the Relationships tab",
+          "narration": [
+            "Click the **Relationships** tab."
+          ],
+          "explain": "1016",
+          "spotlight": false,
+          "navigate": "1016"
+        },
+        {
+          "id": "add-relationships",
+          "visit": 25,
+          "type": "TOOLTIP",
+          "title": "Start a new relationship",
+          "narration": [
+            "Click **Add Relationships**."
+          ],
+          "explain": "1404",
+          "spotlight": false,
+          "navigate": "1404"
+        },
+        {
+          "id": "relationships-opening",
+          "visit": 26,
+          "type": "TOOLTIP",
+          "title": "Dialog opening",
+          "narration": [
+            "The Add Relationships dialog opens."
+          ],
+          "explain": "1380",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-asset-types",
+          "visit": 27,
+          "type": "TOOLTIP",
+          "title": "Filter by asset type",
+          "narration": [
+            "Click **Select an asset type**."
+          ],
+          "explain": "1608",
+          "spotlight": false,
+          "navigate": "1608"
+        },
+        {
+          "id": "choose-business-term-type",
+          "visit": 28,
+          "type": "TOOLTIP",
+          "title": "Show business terms only",
+          "narration": [
+            "Select **Business Term**."
+          ],
+          "explain": "1730",
+          "spotlight": false,
+          "navigate": "1730"
+        },
+        {
+          "id": "terms-loading",
+          "visit": 29,
+          "type": "TOOLTIP",
+          "title": "Business terms loading",
+          "narration": [
+            "The business terms load."
+          ],
+          "explain": "3598",
+          "spotlight": false,
+          "navigate": "3598"
+        },
+        {
+          "id": "select-agent",
+          "visit": 30,
+          "type": "TOOLTIP",
+          "title": "Select the governed term",
+          "narration": [
+            "Select the check box of the business term the policy governs."
+          ],
+          "explain": "2008",
+          "spotlight": false,
+          "navigate": "2011"
+        },
+        {
+          "id": "go-to-relationship",
+          "visit": 31,
+          "type": "TOOLTIP",
+          "title": "Continue to relationship types",
+          "narration": [
+            "Click **Next**."
+          ],
+          "explain": "3029",
+          "spotlight": false,
+          "navigate": "3029"
+        },
+        {
+          "id": "open-relationship-list",
+          "visit": 32,
+          "type": "TOOLTIP",
+          "title": "Open the relationship type list",
+          "narration": [
+            "In the **Relationship** column of the term's row, open the list."
+          ],
+          "explain": "3037",
+          "spotlight": false,
+          "navigate": "3036"
+        },
+        {
+          "id": "choose-is-regulating",
+          "visit": 33,
+          "type": "TOOLTIP",
+          "title": "Choose the relationship type",
+          "narration": [
+            "From the list, choose the type that describes how the policy affects the term."
+          ],
+          "explain": "3072",
+          "spotlight": false,
+          "navigate": "3072"
+        },
+        {
+          "id": "finish-relationships",
+          "visit": 34,
+          "type": "TOOLTIP",
+          "title": "Save the relationship",
+          "narration": [
+            "Click **Finish**."
+          ],
+          "explain": "3058",
+          "spotlight": false,
+          "navigate": "3058"
+        },
+        {
+          "id": "expand-graph-node",
+          "visit": 35,
+          "type": "TOOLTIP",
+          "title": "Expand the business term node",
+          "narration": [
+            "On the **Business Term** node of the graph, click **Expand**."
+          ],
+          "explain": "1824",
+          "spotlight": false,
+          "navigate": "1824"
+        },
+        {
+          "id": "expand-downstream",
+          "visit": 36,
+          "type": "TOOLTIP",
+          "title": "Show the downstream paths",
+          "narration": [
+            "Select **Expand All Downstream Paths**."
+          ],
+          "explain": "1908",
+          "spotlight": false,
+          "navigate": "1908"
+        }
+      ]
+    },
+    {
+      "id": "ch-stakeholders",
+      "title": "Assign a Stakeholder and Review",
+      "steps": [
+        {
+          "id": "open-stakeholders",
+          "visit": 37,
+          "type": "TOOLTIP",
+          "title": "Open the Stakeholders tab",
+          "narration": [
+            "Click the **Stakeholders** tab."
+          ],
+          "explain": "1037",
+          "spotlight": false,
+          "navigate": "1037"
+        },
+        {
+          "id": "stakeholders-heading",
+          "visit": 38,
+          "type": "TOOLTIP",
+          "title": "Stakeholders tab",
+          "narration": [
+            "The Stakeholders tab is open."
+          ],
+          "explain": "1832",
+          "spotlight": false,
+          "navigate": "1832"
+        },
+        {
+          "id": "add-stakeholders",
+          "visit": 39,
+          "type": "TOOLTIP",
+          "title": "Add a stakeholder",
+          "narration": [
+            "Click **Add Stakeholders**."
+          ],
+          "explain": "1840",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-role-list",
+          "visit": 40,
+          "type": "TOOLTIP",
+          "title": "Open the role list",
+          "narration": [
+            "Click the **Select Roles** field."
+          ],
+          "explain": "1955",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "choose-governance-administrator",
+          "visit": 41,
+          "type": "TOOLTIP",
+          "title": "Choose the stakeholder role",
+          "narration": [
+            "From the role list, choose the role the stakeholder holds for this policy."
+          ],
+          "explain": "2198",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "select-stakeholder-user",
+          "visit": 42,
+          "type": "TOOLTIP",
+          "title": "Select the stakeholder",
+          "narration": [
+            "Select the check box of the user who takes this role."
+          ],
+          "explain": "2011",
+          "spotlight": false,
+          "navigate": "2054"
+        },
+        {
+          "id": "confirm-stakeholders",
+          "visit": 43,
+          "type": "TOOLTIP",
+          "title": "Confirm the stakeholder",
+          "narration": [
+            "Click **OK**."
+          ],
+          "explain": "2248",
+          "spotlight": false,
+          "navigate": "2248"
+        },
+        {
+          "id": "return-to-overview",
+          "visit": 44,
+          "type": "TOOLTIP",
+          "title": "Return to the overview",
+          "narration": [
+            "Click the **Overview** tab."
+          ],
+          "explain": "1027",
+          "spotlight": false,
+          "navigate": "1027"
+        },
+        {
+          "id": "review-description",
+          "visit": 45,
+          "type": "TOOLTIP",
+          "title": "Review the description",
+          "narration": [
+            "Check the **Description** of the policy."
+          ],
+          "explain": "1063",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-attributes",
+          "visit": 45,
+          "type": "TOOLTIP",
+          "title": "Review the attributes",
+          "narration": [
+            "Check the policy type and validity dates in **Attributes**."
+          ],
+          "explain": "1090",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-stakeholders",
+          "visit": 45,
+          "type": "TOOLTIP",
+          "title": "Review the stakeholder",
+          "narration": [
+            "Check the assigned stakeholder in **Stakeholders**."
+          ],
+          "explain": "1155",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "done",
+          "visit": 45,
+          "type": "MODAL",
+          "title": "Policy created",
+          "narration": [
+            "You can now create, relate and assign accountability for governance policies."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        }
+      ]
+    }
+  ]
+}

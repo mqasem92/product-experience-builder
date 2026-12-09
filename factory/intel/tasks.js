@@ -12,7 +12,7 @@
  *   private-map.json people and organizations on the recorded screens; applied to everything this tool prints
  *   catalog.json     written by the AI (TASKS.md), validated and stamped by --apply
  *   catalog.md       readable list (generated)
- *   product-docs.md  Knowledge Engine findings for the recording (PRODUCT-DOCS.md)
+ *   (product concepts: references/knowledge/<product>/concepts.json; business world: references/worlds/<id>/world.json)
  *
  *   node factory/intel/tasks.js --recording <id>                    outline, signals, candidate segments
  *   node factory/intel/tasks.js --recording <id> --steps 8-11       detail of those recorded steps only
@@ -116,12 +116,23 @@ function analyze(ev, pv) {
 // the header user menu, the cells of a picker table, and avatar initials of a known person.
 // Product labels are protected and can never be mapped as people (see isProduct).
 const SHAPES = [['user name', /^[a-z][a-z0-9._-]{4,}$/], ['initials', /^[A-Z]{2}$/], ['person name', /^\p{Lu}[\p{L}'’-]+( \p{Lu}[\p{L}.'’-]*)+$/u]];
-const PERSON_COL = /^(user ?names?|e-?mails?( address)?|full names?|first names?|last names?|(created|modified|updated|last modified|last updated|approved|requested|reviewed|assigned)( by| to)?|owners?|stewards?|authors?|approvers?|reviewers?|requesters?|members?|users?|assignees?)$|\b(owner|steward)s?$/i;
+const PERSON_COL = /^(user ?names?|e-?mails?( address)?|full names?|first names?|last names?|(created|modified|updated|last modified|last updated|approved|requested|reviewed|assigned)( by| to)?|owned by|managed by|owners?|stewards?|stakeholders?|contacts?|authors?|approvers?|reviewers?|requesters?|members?|users?|assignees?)$|\b(owner|steward)s?$/i;
 const UI_WORDS = /^(log ?(out|in)|sign ?(in|out|up)|settings?|help|profile|my profile|preferences|account|my account|about|support|feedback|notifications?|home|search|cancel|save|close|ok|apply|next|back|done|submit|delete|edit|create|new|add|remove|export|import|upload|download|refresh|filter|sort|view|open|select|reset|clear|yes|no|more|menu|admin|administrator|documentation|release notes|switch .*|user menu)$/i;
 const ctl = i => /^(button|tab|link|nav|heading)$/.test(i.kind);
+// a value outside a table sits in a person area when the nearest label above it (same column) or to its left (same row) is a person label
+// (stakeholder, owner, steward, assignee, created by …). A sibling in a list (same kind and left edge: menu options) is no label.
+function inPersonArea(s, i) {
+  if (!i.rect || /^(table|header)$/.test(i.region || '')) return false;
+  const r = i.rect, lab = z => (z.label || '').trim();
+  const above = s.items.filter(z => z !== i && z.rect && z.region === i.region && /^(heading|text|element)$/.test(z.kind) && !(z.kind === i.kind && z.rect.x === r.x) && lab(z) && lab(z).length <= 40 && z.rect.y + z.rect.h <= r.y + 2 && r.y - (z.rect.y + z.rect.h) <= 40 && z.rect.x - 5 <= r.x && z.rect.x + z.rect.w + 5 >= r.x)
+    .sort((a, b) => b.rect.y - a.rect.y);
+  if (above.length && PERSON_COL.test(lab(above[0]))) return true;   // the label directly above (a nearer non-label item means the value belongs to something else)
+  return s.items.some(z => z !== i && z.rect && z.region === i.region && /^(heading|text|element)$/.test(z.kind) && PERSON_COL.test(lab(z)) && Math.abs(z.rect.y - r.y) < 12 && z.rect.x + z.rect.w <= r.x + 5 && r.x - (z.rect.x + z.rect.w) < 120);
+}
+const personShaped = l => !UI_WORDS.test(l) && !PERSON_COL.test(l) && SHAPES.some(([n, re]) => n !== 'initials' && re.test(l));
 // facts about the recording: labels that are product chrome, and labels seen in a person context
 function facts(ev) {
-  const prod = new Set(), chrome = new Set(), ctrlScreens = new Map(), person = new Map();   // person: label → [{screen, item}]
+  const prod = new Set(), chrome = new Set(), ctrlScreens = new Map(), person = new Map(), area = new Map();   // person: label → [{screen, item}]
   ev.screens.forEach((s, si) => {
     const W = (s.viewport && s.viewport.width) || 1440, heads = s.items.filter(i => i.region === 'table' && i.kind === 'button' && i.rect && PERSON_COL.test((i.label || '').trim()));
     const mark = (i, why) => { const l = (i.label || '').trim(); if (!l) return; if (!person.has(l)) person.set(l, []); person.get(l).push({ si, id: i.id, ctx: why }); };
@@ -130,12 +141,13 @@ function facts(ev) {
       if (i.kind === 'tab' || i.kind === 'heading' || i.region === 'breadcrumb' || (i.region === 'table' && i.kind === 'button' && i.rect && /^(name|asset name|description|type|status|date|created|modified|updated|actions?)$/i.test(l))) prod.add(l);
       if (/^(button|tab|link|nav)$/.test(i.kind) && i.region !== 'header') { if (!ctrlScreens.has(l)) ctrlScreens.set(l, new Set()); ctrlScreens.get(l).add(si); }
       if (i.region === 'table' && /^(text|button|value|link)$/.test(i.kind) && i.rect) { const cx = i.rect.x + i.rect.w / 2; if (heads.some(h => cx >= h.rect.x - 40 && cx <= h.rect.x + h.rect.w + 40 && i.rect.y >= h.rect.y + h.rect.h)) mark(i, 'person column'); }
+      if (/^(text|button|link)$/.test(i.kind) && l.length <= 60 && personShaped(l) && inPersonArea(s, i)) { const k = si + '#' + i.id; area.set(k, true); }
       if (i.region === 'header' && i.kind === 'text' && i.rect && i.rect.x >= W * 0.6 && !UI_WORDS.test(l) && SHAPES.some(([n, re]) => n !== 'initials' && re.test(l))) mark(i, 'user menu'); }
   });
   const nS = ev.screens.length, menu = new Map();   // the header user menu is persistent: it is on at least half of the screens
   for (const [l, a] of person) { const hs = new Set(a.filter(x => x.ctx === 'user menu').map(x => x.si)); if (hs.size) menu.set(l, hs.size); }
   for (const [l, n] of menu) if (n < nS * 0.5) { const keep = person.get(l).filter(x => x.ctx !== 'user menu'); if (keep.length) person.set(l, keep); else person.delete(l); }
-  return { prod, chrome, ctrlScreens, person };
+  return { prod, chrome, ctrlScreens, person, area };
 }
 // a product label (strict: only what the evidence proves; otherwise also a control label repeated across screens): UI verb, ALL-CAPS word(s), tab/heading/breadcrumb/column header, or a control label repeated across screens that is never seen as a person
 function isProduct(l, F, strict) {
@@ -146,12 +158,23 @@ function isProduct(l, F, strict) {
 }
 const stepsOf = (ev, si) => ev.recorded_sequence.map((r, k) => r.node_key === ev.screens[si].node_key ? k + 1 : 0).filter(Boolean);
 const initialsOf = n => n.replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean).map(z => z[0]).join('').toUpperCase().slice(0, 2);
+// the other forms of one person, derived from a full name: for each pair of its words (consecutive, and first + last) initials,
+// user names (initial + surname, first name + initial, dotted) and short names ("First L.", "First L")
+function formsOf(name) {
+  const parts = String(name).replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean), out = [];
+  if (parts.length < 2) return out;
+  const pairs = parts.slice(1).map((b, k) => [parts[k], b]); if (parts.length > 2) pairs.push([parts[0], parts[parts.length - 1]]);
+  out.push(['initials', initialsOf(name)]);
+  for (const [x, y] of pairs) out.push(['initials', (x[0] + y[0]).toUpperCase()], ['user name', (x[0] + y).toLowerCase()], ['user name', (x + y[0]).toLowerCase()], ['user name', (x + '.' + y).toLowerCase()], ['user name', (x + y).toLowerCase()], ['person name', x + ' ' + y[0] + '.'], ['person name', x + ' ' + y[0]]);
+  return out;
+}
 function uncovered(ev, P) {
   const F = facts(ev), out = new Map();
   const add = (l, shape, si, ctx, id) => { const e = out.get(l) || { label: l, shape, steps: [], where: [] }; for (const st of stepsOf(ev, si)) if (!e.steps.includes(st)) e.steps.push(st); e.where.push(ctx + ' #' + id); out.set(l, e); };
-  // a person-looking label in a person context (or a picker table) that the map doesn't replace yet
-  const known = new Set(P.ents.filter(e => SHAPES[2][1].test(e.from)).map(e => initialsOf(e.from)));
-  ev.screens.forEach((s, si) => {
+  // forms of every person already mapped (or found below): one mapped form makes the others (initials, user name, short name) visible wherever they appear
+  const derived = new Map(), derive = n => { for (const [sh, v] of formsOf(n)) derived.set(sh + ':' + (sh === 'user name' ? v.toLowerCase() : v), sh); };
+  for (const e of P.ents) if (SHAPES[2][1].test(e.from)) derive(e.from);
+  const scan = pass => ev.screens.forEach((s, si) => {
     const picker = s.items.some(i => i.region === 'table' && /user name|e-?mail/i.test(i.label || '') && words(i.label).length > 1);
     const heads = new Set(s.items.filter(i => (i.label || '').includes(' | ')).flatMap(i => i.label.split(' | ').map(z => z.trim())));   // column headers
     const colHeads = new Set(s.items.filter(i => i.region === 'table' && i.kind === 'button').map(i => (i.label || '').trim()));
@@ -159,13 +182,21 @@ function uncovered(ev, P) {
       const ctx = F.person.get(l) && F.person.get(l).find(x => x.si === si && x.id === i.id);
       const inPicker = picker && i.region === 'table' && /^(text|button|value|link)$/.test(i.kind) && !heads.has(l) && !colHeads.has(l) && s.items.some(z => z.label === l && /^(text|value)$/.test(z.kind));
       const sh = SHAPES.find(([, re]) => re.test(l));
-      const avatar = sh && sh[0] === 'initials' && /^(text|button)$/.test(i.kind) && known.has(l);
-      if (!sh || !(ctx || inPicker || avatar)) continue;
-      if (!ctx && F.chrome.has(l)) continue;   // product chrome (column header, breadcrumb, header label)
-      if (sh[0] !== 'initials' && isProduct(l, F)) continue;   // never a product label
-      if (sh[0] === 'initials' && !avatar && F.prod.has(l)) continue;
+      if (!sh) continue;
+      const inArea = F.area.has(si + '#' + i.id);
+      if (pass === 1) {
+        if (!(ctx || inPicker || inArea)) continue;
+        if (sh[0] === 'initials') continue;   // avatar initials: second pass (known after the names are)
+        if (!ctx && F.chrome.has(l)) continue;   // product chrome (column header, breadcrumb, header label)
+        if (isProduct(l, F)) continue;   // never a product label (a control label repeated across screens is chrome)
+        add(l, sh[0], si, i.region + '/' + i.kind, i.id); if (sh[0] === 'person name') derive(l); continue; }
+      // second pass: a derived form of a known person, wherever the evidence shows it (avatar initials sit in the header and tables too: no chrome exception)
+      if (!/^(text|button|link|value)$/.test(i.kind)) continue;
+      if (!derived.has(sh[0] + ':' + (sh[0] === 'user name' ? l.toLowerCase() : l))) continue;
+      if (sh[0] === 'initials' ? F.prod.has(l) && !F.chrome.has(l) : PERSON_COL.test(l) || isProduct(l, F, true)) continue;
       add(l, sh[0], si, i.region + '/' + i.kind, i.id); }
   });
+  scan(1); scan(2);
   return [...out.values()];
 }
 // post-map check: raw mapped values still visible after the map is applied, e-mail addresses, and product labels that the map treats as people
@@ -189,11 +220,41 @@ function rawEmails(id) {
   for (const f of fs.readdirSync(dir).filter(z => z.endsWith('.json'))) { try { walk(readJSON(path.join(dir, f)).dom, false); } catch (e) { /* unreadable capture: skipped */ } }
   return n;
 }
+// the tenant of a recording: the host most of its captured pages were served from (captures-manifest original_url). Only compared, never printed or stored.
+function captureUrls(id) {
+  const m = fs.existsSync(path.join(recDirOf(id), '_internal', 'captures-manifest.json')) ? readJSON(path.join(recDirOf(id), '_internal', 'captures-manifest.json')) : null;
+  return ((m && m.captures) || []).map(c => { try { return { u: new URL(c.original_url), title: c.source_name || '' }; } catch (e) { return null; } }).filter(Boolean);
+}
+function tenantOf(id) {
+  const n = new Map(); for (const { u } of captureUrls(id)) n.set(u.host, (n.get(u.host) || 0) + 1);
+  const top = [...n].sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : null;
+}
+// the other guide recordings of the same tenant (an unknown or different tenant never shares replacements); skipped = how many were left out
+function sameTenant(id) {
+  const mine = tenantOf(id), all = guideRecordings().filter(r => r !== id), same = mine ? all.filter(r => tenantOf(r) === mine) : [];
+  return { same, skipped: all.length - same.length, known: !!mine };
+}
+// product hints for the catalog author: deterministic, no tenant host
+function productHints(id, ev, P, F) {
+  const cnt = (arr) => { const m = new Map(); for (const x of arr) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const caps = captureUrls(id), N = ev.screens.length, q = z => '"' + P.clean(z) + '"';
+  const titleSegs = new Set(caps.flatMap(c => c.title.split(/\s+[|–—-]\s+/).map(z => z.trim())));   // a header button counts when its label is also a page-title segment
+  const hdr = new Map(); for (const sc of ev.screens) for (const l of new Set(sc.items.filter(i => i.region === 'header' && /^(heading|button|link)$/.test(i.kind) && (i.kind === 'heading' || titleSegs.has(i.label.trim())) && (i.label || '').trim() && words(i.label).length <= 6 && !(i.rect && i.rect.x >= ((sc.viewport && sc.viewport.width) || 1440) * 0.6 && personShaped(i.label.trim()))).map(i => i.label.trim()))) hdr.set(l, (hdr.get(l) || 0) + 1);
+  const heads = [...hdr].filter(([l, c]) => c >= N * 0.5 && !F.person.has(l) && !UI_WORDS.test(l) && /^\p{Lu}/u.test(l) && words(l).length >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const titles = caps.map(c => c.title.split(/\s+[|–—-]\s+/).map(z => z.trim()).filter(Boolean)), first = cnt(titles.map(t => t[0])).slice(0, 3), last = cnt(titles.map(t => t.length > 1 ? t[t.length - 1] : '')).filter(([, c]) => c >= 2).slice(0, 3);
+  const segs = cnt(caps.map(c => c.u.pathname.split('/').filter(Boolean)[0])).slice(0, 6);
+  let known = []; try { known = fs.readdirSync(PATHS.knowledge()).filter(d => fs.existsSync(PATHS.knowledge(d, 'concepts.json'))); } catch (e) { /* no knowledge folder yet */ }
+  return { header: heads.map(([l, c]) => q(l) + ' (' + c + ' screens)'), first: first.map(([l, c]) => q(l) + ' (' + c + ')'), last: last.map(([l, c]) => q(l) + ' (' + c + ')'), paths: segs.map(([l, c]) => '/' + l + ' (' + c + ')'), hosts: new Set(caps.map(c => c.u.host)).size, known };
+}
 const POOL = [['Alex Rivera', 'arivera', 'AR'], ['Morgan Chen', 'mchen', 'MC'], ['Riley Patel', 'rpatel', 'RP'], ['Casey Nguyen', 'cnguyen', 'CN'], ['Drew Moreno', 'dmoreno', 'DM'], ['Quinn Foster', 'qfoster', 'QF']];
 function fixMap(id, found, P) {
   const used = new Set(P.ents.map(e => e.to)), ents = [...P.ents];
   const pick = () => { const p = POOL.find(z => !z.some(v => used.has(v))) || ['Person ' + (used.size + 1), 'user' + (used.size + 1), 'U' + (used.size + 1)]; p.forEach(v => used.add(v)); return p; };
-  const add = (f, to, match) => ents.push({ from: f.label, to, match });
+  // F1: a person already replaced in another guide recording of the SAME tenant (host of its captured pages) keeps that replacement: one person, one placeholder.
+  // A different or unknown tenant never shares replacements (the same string can be another person there).
+  const tn = sameTenant(id); if (tn.skipped) console.log('Note: ' + tn.skipped + ' other guide recording(s) not reused (' + (tn.known ? 'different or unknown tenant' : 'the tenant of this recording is unknown') + ').');
+  const other = new Map(); for (const r of tn.same) { const f = mapFile(r); if (fs.existsSync(f)) for (const e of (readJSON(f).entities || [])) if (!other.has(e.from)) other.set(e.from, e.to); }
+  const add = (f, to, match) => { const t = other.get(f.label) || to; used.add(t); ents.push({ from: f.label, to: t, match }); };
   const left = new Set(found);
   // one person appears as full name, user name (initial + surname) and initials: they get one replacement set
   for (const n of found.filter(f => f.shape === 'person name')) {
@@ -213,6 +274,7 @@ function fixMap(id, found, P) {
 // ---- printing (always through the private map) ----
 const q = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 function outline(id, ev, P, A) {
+  const H = productHints(id, ev, P, facts(ev));
   const L = ['# Task outline: ' + id + ' (' + A.N + ' recorded steps; private data replaced by catalog/private-map.json)', '',
     'Steps are 1-based recorded steps. "target" is the control the recording clicked on that screen. Read `--steps a-b` only where a boundary, action or completion state is uncertain.', '',
     '| step | screen · dialog | URL family | breadcrumb | target | signals |', '|---|---|---|---|---|---|'];
@@ -224,6 +286,11 @@ function outline(id, ev, P, A) {
   L.push('- Tab changes on one object (review candidates): ' + (A.steps.filter(x => x.tags.some(t => t.startsWith('tab '))).map(x => x.step + ' (' + x.tags.find(t => t.startsWith('tab ')).slice(4) + ')').join('; ') || 'none'));
   L.push('- Persistent markers: ' + (A.markers.map(m => '"…' + P.clean(m.text) + '" steps ' + m.from + '–' + m.to + (m.gone ? ', gone at ' + m.gone : '')).join('; ') || 'none'));
   L.push('', '## Candidate segments (split only at returns to the start screen; a segment may hold several tasks)', '', ...A.segments.map(s => '- steps ' + s[0] + '–' + s[1]));
+  L.push('', '## Product hints (set the product from these; ask the user only when they are ambiguous)', '',
+    '- Header product labels (service switcher / app title, on most screens): ' + (H.header.join(', ') || 'none'),
+    '- Page-title first segment: ' + (H.first.join(', ') || 'none') + '; repeated last segment: ' + (H.last.join(', ') || 'none'),
+    '- URL path segments (product areas of the captured pages; ' + H.hosts + ' host(s), tenant host not shown): ' + (H.paths.join(', ') || 'none'),
+    '- Product concepts already retained (references/knowledge/<product>/): ' + (H.known.join(', ') || 'none'));
   return L.join('\n');
 }
 function detail(ev, P, A, a, b) {
@@ -327,7 +394,7 @@ function find(words, recId) {
 }
 const label = e => (e.kind === 'task' ? e.id + ' ' : '') + e.title + ' · ' + e.recording + ' steps ' + e.steps.join('–') + (e.stale ? ' · STALE' : '');
 
-module.exports = { loadCatalog, catDirOf, guideRecordings, entries, find, label, revisionOf };
+module.exports = { loadCatalog, catDirOf, guideRecordings, entries, find, label, revisionOf, uncovered, facts, fixMap, formsOf, tenantOf, sameTenant, productHints, captureUrls };
 
 // ---- CLI ----
 if (require.main === module) (() => {
@@ -344,6 +411,9 @@ if (require.main === module) (() => {
       if (!P.exists && !has('fix')) die('no catalog/private-map.json yet: run with --private-check --fix (or copy a map of this recording)');
       const au = audit(ev, P), raw = rawEmails(id), where = l => [...new Set(l.map(x => 'step ' + stepsOf(ev, x.si).slice(0, 4).join('/') + ' ' + x.ctx))].slice(0, 6).join('; ');
       console.log('Private-data check: ' + found.length + ' uncovered person value(s); ' + au.leaks.length + ' mapped value(s) still visible after the map; ' + au.mails.length + ' e-mail address(es) in the evidence text; ' + au.native.length + ' product label(s) mapped as people; e-mail addresses in the raw captures: ' + raw + ' (masked as [email] by the pipeline); map ' + P.ents.length + ' entries.');
+      { const mine = new Map(P.ents.map(e => [e.from, e.to])), diff = new Set();
+        for (const r of sameTenant(id).same) { const f = mapFile(r); if (fs.existsSync(f)) for (const e of (readJSON(f).entities || [])) if (mine.has(e.from) && mine.get(e.from) !== e.to) diff.add(mine.get(e.from) + ' (here) vs ' + e.to + ' (' + r + ')'); }
+        if (diff.size) console.log('- The same recorded value has another replacement in another recording (one person, one placeholder): ' + [...diff].join('; ')); }
       if (au.leaks.length) console.log('- Mapped value still visible after the map (counts, locations only): ' + au.leaks.length + ' at ' + where(au.leaks));
       if (au.mails.length) console.log('- E-mail address in the evidence text: ' + au.mails.length + ' at ' + where(au.mails));
       if (au.native.length) console.log('- Product label(s) mapped as people (--fix never adds these; remove the map entries by hand): ' + au.native.map(e => e.from.length + ' chars, starts "' + e.from[0] + '…"').join('; '));

@@ -1,0 +1,64 @@
+{
+  "entities": [
+    {
+      "from": "Avery Stone SubOrg",
+      "to": "Example Org",
+      "match": "words"
+    },
+    {
+      "from": "Avery Stone",
+      "to": "Jordan Lee",
+      "match": "words"
+    },
+    {
+      "from": "Riley K",
+      "to": "Jordan L.",
+      "match": "words"
+    },
+    {
+      "from": "AS",
+      "to": "JL",
+      "match": "exact"
+    },
+    {
+      "from": "TA",
+      "to": "AR",
+      "match": "exact"
+    },
+    {
+      "from": "test_as_cdgc",
+      "to": "arivera",
+      "match": "words"
+    },
+    {
+      "from": "Test Admin",
+      "to": "Alex Rivera",
+      "match": "words"
+    },
+    {
+      "from": "rkoval",
+      "to": "jlee",
+      "match": "words"
+    },
+    {
+      "from": "Dana Whitfield",
+      "to": "Morgan Chen",
+      "match": "words"
+    },
+    {
+      "from": "DW",
+      "to": "MC",
+      "match": "exact"
+    },
+    {
+      "from": "capture.user@example.net",
+      "to": "cnguyen@example.com",
+      "match": "words"
+    },
+    {
+      "from": "avery.stone@example.net",
+      "to": "rpatel@example.com",
+      "match": "words"
+    }
+  ]
+}

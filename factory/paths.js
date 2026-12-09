@@ -9,7 +9,9 @@
  *   outputs/demos/<customer>/<demo>/       customer demos
  *   outputs/guides/<customer>/<guide>/     customer guides; outputs/guides/general/<guide>/ generic composed guides
  *                                          (plans and pins since C1; the guide build is C2, not available yet)
- *   customers/<slug>/                      customer research, shared by demos and guides
+ *   customers/<slug>/                      customer research, shared by demos and guides; world.json = its business world (F1)
+ *   references/worlds/<recording>/         the business world of a guide recording (F1; shared by its Guide References)
+ *   references/knowledge/<product>/        product concepts retained from the Knowledge Base (F1; shared, cited, versioned)
  *
  * Stored references between items are repo-relative paths (pins) or ids (recording ids, demo ids).
  */
@@ -46,4 +48,6 @@ module.exports = {
   outputs: (kind, ...p) => at('outputs', kind, ...p),
   customers: (...p) => path.join(ROOT, 'customers', ...p),
   cache: (...p) => path.join(ROOT, '.cache', ...p),
+  worlds: (...p) => path.join(ROOT, 'references', 'worlds', ...p),
+  knowledge: (...p) => path.join(ROOT, 'references', 'knowledge', ...p),
 };

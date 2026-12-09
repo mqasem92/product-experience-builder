@@ -1,0 +1,36 @@
+{
+  "schema_name": "reference-knowledge",
+  "schema_version": "1",
+  "evidence_fingerprint": "abba9c20302677e96347aa959173a7a8",
+  "products": [
+    { "name": "Informatica Cloud Data Governance and Catalog", "role_in_journey": "Creates and describes the System asset, links its catalog source and assigns its stakeholders.", "evidence": ["nk_cmxdii1kw00vu3b6ry7j1b0rs", "nk_cmxdim9i401dn3b6ro8gui66i"] }
+  ],
+  "scenario": {
+    "title": "Register the policy and claims warehouse",
+    "summary": "A governance user at an insurer registers its Snowflake policy and claims warehouse as a System asset with business attributes, its catalog source and a data owner.",
+    "business_problem": "The warehouse exists only as scanned technical metadata, without a business name, purpose or accountable owner.",
+    "personas": ["Data governance analyst or data steward"],
+    "outcome": "A published system with context and an owner, ready to be the parent of the data sets it holds."
+  },
+  "capabilities": [
+    { "id": "cap-create-system", "name": "System asset creation", "what": "Create a System business asset from the New dialog and describe it with Name, Description, System Type, System Purpose, Long Name and Asset ID.", "why_it_matters": "Gives a technical platform a business identity that users can find and understand.", "value": "Clear, searchable context for where data lives.", "screens": ["nk_cmxdii8he00wm3b6rmy9lupee", "nk_cmxdiip1300yy3b6r25cwb4at", "nk_cmxdijb79012u3b6ry8gocn2d"], "steps": ["choose-system", "enter-name", "choose-system-type", "choose-system-purpose", "enter-long-name", "enter-asset-id"] },
+    { "id": "cap-catalog-source-link", "name": "Catalog source association", "what": "Associate a scanned catalog source with the system.", "why_it_matters": "Connects the business system to its technical metadata; data sets under the system can associate only data elements of that catalog source.", "value": "Business and technical views of the warehouse stay connected.", "screens": ["nk_cmxdijwta016o3b6rokg2petw", "nk_cmxdik21h01863b6rztnqv6u5"], "steps": ["add-catalog-source", "select-snowflake-source", "confirm-catalog-source"] },
+    { "id": "cap-stakeholders", "name": "Stakeholder assignment", "what": "Assign users or user groups under a stakeholder role, with options to propagate or append stakeholders to child assets.", "why_it_matters": "Makes accountability for the system visible.", "value": "Users know who owns the data and whom to ask.", "screens": ["nk_cmxdiku7801aj3b6r5kzn0tlz", "nk_cmxdil3jc01c33b6r6rev49c3"], "steps": ["choose-owner-role", "select-owner-user", "confirm-stakeholders"] }
+  ],
+  "business_value": [
+    "Business context and ownership for a technical data platform.",
+    "A governed parent for the data sets created later."
+  ],
+  "screens": [
+    { "node_key": "nk_cmxdii8he00wm3b6rmy9lupee", "purpose": "New dialog with asset type categories.", "key_content": [{ "id": "4667", "label": "Business Data", "meaning": "Category holding Data Set and System." }] },
+    { "node_key": "nk_cmxdijb79012u3b6ry8gocn2d", "purpose": "System Purpose list open on the new system page.", "key_content": [{ "id": "5127", "label": "Warehouse & DataMart", "meaning": "Purpose of a reporting warehouse." }] },
+    { "node_key": "nk_cmxdiku7801aj3b6r5kzn0tlz", "purpose": "Stakeholder role list.", "key_content": [{ "id": "5410", "label": "SR_cus_Data Owner", "meaning": "Organization-defined data owner role." }] },
+    { "node_key": "nk_cmxdim9i401dn3b6ro8gui66i", "purpose": "Overview of the created system.", "key_content": [{ "id": "4818", "label": "Description", "meaning": "Business description." }, { "id": "4844", "label": "Attributes", "meaning": "System attributes including the generated Reference ID." }, { "id": "5013", "label": "Snowflake TwinPines DataLake", "meaning": "Linked catalog source." }] }
+  ],
+  "personalization_opportunities": [
+    { "kind": "system", "label": "Policy & Claims Warehouse", "where": [{ "node_key": "nk_cmxdim9i401dn3b6ro8gui66i", "id": "4677" }], "note": "Name, long name, asset ID and description change together; the system is the parent in the data set guide, so keep the identity aligned across guides." }
+  ],
+  "open_questions": [
+    "Whether the System Purpose values (e.g. Warehouse & DataMart) are product-delivered or organization-defined is not documented; the guide teaches the concept without classifying them."
+  ]
+}

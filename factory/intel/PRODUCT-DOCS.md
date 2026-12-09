@@ -54,14 +54,31 @@ There is no search per step or per chapter. Look things up when it clearly impro
 Skip it when the evidence already makes the point clear, or for UI layout.
 
 ## 4. Efficient use
-- **Reuse first.** Read the demo's `product-docs.md` (section 5) and, for customer demos, the pinned reference's. Look
-  up only what is missing.
+- **Reuse first.** Guides: the product concepts (section 5, shown in the brief). Demos: the demo's `product-docs.md`
+  and, for customer demos, the pinned reference's. Look up only what is missing.
 - **Knowledge Engine:** specific product terms, with `collection` filters such as "Master Data", "Governance",
   "Marketplace" or "Integration Cloud", or `document` filters such as "C360". Use `k` 3–5 and `max_tokens` about 1500,
   and `read_chunk` only when a passage needs its context.
 - **Web:** a few targeted searches, and official pages first. Fetch a page only when its content matters.
 
-## 5. Retain findings for reuse: `product-docs.md`
+## 5. Retain findings for reuse
+**Guides (F1): shared product concepts, `references/knowledge/<product>/concepts.json`.** One file per product, reused by
+business-world preparation, Guide Reference authoring, validation and guide composition (no per-reference copies):
+```json
+{ "schema_name": "product-concepts", "schema_version": "1", "product": "cdgc", "title": "Cloud Data Governance and Catalog",
+  "knowledge": { "generation": 2, "checked_at": "2026-12-09" },
+  "concepts": [ { "id": "asset-type:business-term", "name": "Business Term", "kind": "asset-type | feature | role | attribute | relationship | term",
+                  "definition": "…", "native": ["Business Term", "Business Terms"], "fields": ["Name", "Description"],
+                  "relations": [{ "to": "asset-type:domain", "label": "is part of" }],
+                  "sources": [{ "doc": "CDGC_…pdf", "page": 12, "chunk": "7838" }, { "url": "https://docs.informatica.com/…", "retrieved": "2026-12-09" }] } ] }
+```
+- The Knowledge Base is the authority for official facts; web sources add what it lacks (with URL and date).
+- `native` lists the product's own labels for the concept: validators never treat them as business content.
+- `knowledge.generation`: the Knowledge Base index generation the concepts were checked against
+  (`factory.js knowledge`). A newer installed generation is reported, and concepts are reviewed when the product changed.
+- Add a concept when a task needs it; keep definitions short and in your own words. Learner text never cites sources.
+
+**Reference Demos and customer demos: `product-docs.md`** (unchanged):
 Write what you learned so later work reuses it instead of looking it up again:
 - reference authoring, and refinement of a reference: `<reference>/_internal/intelligence/product-docs.md`;
 - customer demos (authoring and refinement): `<demo>/_internal/customer/product-docs.md`. Customer facts still go

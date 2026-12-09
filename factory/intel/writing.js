@@ -66,7 +66,9 @@ const wordCount = s => plainText(s).split(/\s+/).filter(Boolean).length;
 // only values of 4+ characters, matched as a whole phrase
 function sampleHits(text, samples) {
   const t = ' ' + plainText(text).toLowerCase().replace(/[.,;:!?)](?=\s|$)/g, ' ').replace(/[^\p{L}\p{N}/.-]+/gu, ' ') + ' ';
-  return [...new Set(samples)].filter(v => { const n = String(v || '').toLowerCase().replace(/[^\p{L}\p{N}/.-]+/gu, ' ').trim(); return n.length >= 4 && t.includes(' ' + n + ' '); });
+  // an all-capitals sample (a technical or column name such as "NAME") matches only in capitals: "name" in prose is not it
+  const caps = ' ' + plainText(text).replace(/[^\p{L}\p{N}_/.-]+/gu, ' ') + ' ';
+  return [...new Set(samples)].filter(v => { const s = String(v || ''); if (/^[A-Z0-9_]{4,}$/.test(s)) return caps.includes(' ' + s + ' '); const n = s.toLowerCase().replace(/[^\p{L}\p{N}/.-]+/gu, ' ').trim(); return n.length >= 4 && t.includes(' ' + n + ' '); });
 }
 // narrating how the guide was made: recordings, references, examples kept apart, composition decisions
 const MAKING = /\b(recording|recorded|captured?|screenshots?|guide references?|this reference|its own example|separate examples?|example data|not (related|linked) to the \w+ you (just )?created|composed|composition)\b/i;

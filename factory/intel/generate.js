@@ -58,6 +58,13 @@ const screens = new Map(evidence.screens.map(s => [s.node_key, s]));
 const itemsOf = node => screens.get(node).items;
 const itemOf = (node, id) => C.itemOn(screens.get(node), id);
 const trans = new Map(evidence.transitions.map(t => [t.from_run, t]));
+// settled state (GUIDING.md 1.3): a visit without a recorded interaction may carry the previous visit's recorded control
+// when that control is on its screen (a typed value has no click, so the recording attached the click to the screen before)
+const REC = c => c.evidence.some(e => /^recorded-/.test(e));
+const carriedOf = v => { const t = trans.get(v), tp = trans.get(v - 1); if (!t || !tp || t.candidates.some(REC)) return null;
+  const c = tp.candidates.find(REC), id = c && C.twinOn(screens.get(visits[v - 1].node_key), c.id, screens.get(visits[v].node_key));   // ids differ per capture
+  return id ? { ...c, id, evidence: ['carried-recorded-click'] } : null; };
+const candidatesOf = v => { const t = trans.get(v), cc = carriedOf(v); return t ? (cc ? [...t.candidates, cc] : t.candidates) : []; };
 
 // ---- validate the story against the evidence ----
 const steps = [];
@@ -97,7 +104,7 @@ steps.forEach((s, k) => {
   if (!lastOfVisit) { err(where + ': navigation target on a step that is not the last of its screen visit would skip explanations'); return; }
   const t = trans.get(s.visit);
   if (!t) { err(where + ': no next screen visit to navigate to'); return; }
-  if (!t.candidates.some(c => c.id === String(s.navigate))) err(where + ': #' + s.navigate + ' is not a navigation candidate for visit ' + s.visit + ' → ' + (s.visit + 1));
+  if (!candidatesOf(s.visit).some(c => c.id === String(s.navigate))) err(where + ': #' + s.navigate + ' is not a navigation candidate for visit ' + s.visit + ' → ' + (s.visit + 1));
 });
 for (const t of evidence.transitions) {
   const last = steps.filter(s => s.visit === t.from_run).pop();
@@ -159,7 +166,7 @@ const used = (from_run, s) => s && s.navigate ? String(s.navigate) : null;
 const transitions = evidence.transitions.map(t => {
   const last = steps.filter(s => s.visit === t.from_run).pop();
   const chosen = used(t.from_run, last);
-  const c = t.candidates.find(x => x.id === chosen);
+  const c = candidatesOf(t.from_run).find(x => x.id === chosen);
   return { from: t.from, to: t.to, from_visit: t.from_run, to_visit: t.to_run, in_page: t.same_url, navigation_target: c ? { id: c.id, label: c.label, kind: c.kind, confidence: c.confidence, evidence: c.evidence } : null, fallback: c ? null : 'next', candidates: t.candidates.length };
 });
 const refKnowledge = {
@@ -176,6 +183,8 @@ const oi = path.join(out, '_internal');
 fs.mkdirSync(path.join(oi, 'previews'), { recursive: true });
 fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
 for (const f of fs.readdirSync(path.join(src, '_internal', 'previews'))) fs.copyFileSync(path.join(src, '_internal', 'previews', f), path.join(oi, 'previews', f));
+// skeleton previews (packed screen store): their parts resolve through the same pointer (factory/capture/store.js)
+if (fs.existsSync(path.join(src, '_internal', 'parts.json'))) fs.copyFileSync(path.join(src, '_internal', 'parts.json'), path.join(oi, 'parts.json'));
 fs.copyFileSync(path.join(src, '_internal', 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
 fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
 fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from story.json (factory/intel/generate.js). from_step is 1-based.', chapters: chapterStarts }, null, 2));

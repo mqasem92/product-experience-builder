@@ -27,10 +27,10 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const PACK = require('./capture/pack.js'), REACH = require('./capture/reach.js'), B = require('./build-demo.js'), { assembleDemo } = require('./player/assemble.js');
-const G = require('./intel/guide.js'), C = require('./intel/common.js'), M = require('./metrics.js'), MEMO = require('./memo.js');
+const PATHS = require('./paths.js'), G = require('./intel/guide.js'), C = require('./intel/common.js'), M = require('./metrics.js'), MEMO = require('./memo.js');
 
 // W1 E3 trusted validation stamp: everything prepare() reads (the guide's own files except its build outputs, the pinned
-// evidence, the recording's flow, manifest, catalog and the screens of this task) plus the engine fingerprint (every
+// evidence, its recorded source (recording.json, screen store) and the shared business world and product concepts it uses) plus the engine fingerprint (every
 // Factory code file). An unchanged reference is not validated again; any change to an input or to the code re-validates.
 const OUTPUTS = new Set(['report.md', 'flow.json', 'chapters.json', 'library.json']);
 function validationKey(ctx) {
@@ -39,9 +39,8 @@ function validationKey(ctx) {
   return MEMO.key('guide-validation', src,
     files(ctx.I).filter(f => !OUTPUTS.has(f) && f !== 'source.json').map(f => [f, MEMO.fileHash(path.join(ctx.I, f))]),
     files(path.join(ctx.I, 'evidence')).map(f => [f, MEMO.fileHash(path.join(ctx.I, 'evidence', f))]),
-    ['flow.json', 'captures-manifest.json'].map(f => MEMO.fileHash(path.join(ctx.recDir, f))),
-    files(path.join(ctx.recDir, 'catalog')).map(f => [f, MEMO.fileHash(path.join(ctx.recDir, 'catalog', f))]),
-    ctx.nodes.map(n => MEMO.fileHash(path.join(ctx.recDir, 'previews', n + '.html'))),
+    MEMO.fileHash(path.join(ctx.storeDir, 'screens.json')),   // F1: the reference's own screens (recording.json is in _internal)
+    G.sharedInputs(ctx).map(f => [path.relative(PATHS.ROOT, f), fs.existsSync(f) ? MEMO.fileHash(f) : null]),   // business world, product concepts
     ctx.overlay ? ctx.overlay.key : null);   // C3: a guide context's overlay (map, derived story and learner layer)
 }
 
@@ -128,6 +127,11 @@ async function prepare(dir, args = {}, log = console.log) {
 async function main(args) {
   if (!args.guide) die('usage: build-guide.js --guide references/guides/<id> [--check] [--update-source]');
   const dir = path.resolve(args.guide);
+  // F1: --context <composed guide folder>: validate this reference under that guide's context (read-only); the composed
+  // build runs these in parallel to warm the trusted stamps its own sequential pass then reuses
+  // GLC: the output's task edits for this reference are part of that overlay (guides/outputs.js)
+  if (args.context) { const CX = require('./guides/context.js'), OUT = require('./guides/outputs.js'), od = path.resolve(args.context), c = CX.load(od);
+    args.check = true; args.overlay = OUT.overlay(od, PATHS.store(dir), c); if (!args.overlay) die('no context.json and no task edits for this reference in ' + args.context); }
   const { ctx, I, tmp, out, story, guide, GD, reportText, inp } = await prepare(dir, args);
   if (args.check) { console.log('Check passed (nothing written).'); return; }
 
@@ -154,7 +158,9 @@ async function main(args) {
   console.log('Guide written: ' + rel(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB) · report: ' + rel(path.join(I, 'report.md')));
 }
 
-module.exports = { prepare };
+// is this reference's validation (optionally under an overlay) already stamped? (no screens, no rendering)
+function stamped(dir, overlay) { try { const ctx = G.loadSource(dir, { write: false }); if (overlay) ctx.overlay = overlay; return !!MEMO.get('guide-validation', validationKey(ctx)); } catch (e) { return false; } }
+module.exports = { prepare, stamped };
 if (require.main === module) {
   const args = {};
   for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a === '--check' || a === '--update-source') args[a.slice(2)] = true; else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i]; }

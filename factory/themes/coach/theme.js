@@ -95,12 +95,7 @@
   const uiText = (h, ui) => { const has = (l, t) => (l || []).some(x => x.toLowerCase() === t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim().toLowerCase());
     return String(h || '').replace(/<strong>(.+?)<\/strong>/g, (m, t) => has(ui.target, t) ? '<span class="tg">' + t + '</span>' : has(ui.value, t) ? '<span class="tv">' + t + '</span>' : t); };
   const example = (ui, cls) => ui && ui.example && ui.example.length ? '<div class="' + cls + '"><span class="exk">Example</span>' + ui.example.map(e => '<span class="exv">' + esc(e) + '</span>').join('') + '</div>' : '';
-  const instr = (h, ui) => ui ? uiText(h, ui) : legacy(h);
-  // guides built before C2.3 (no step.ui): emphasis from the wording
-  const legacy = h => String(h || '')
-    .replace(/\b(type|enter|add|Type|Enter)\s+((?:<strong>.+?<\/strong>(?:,\s*|\s+and\s+)?)+)/g, (m, v, list) => v + ' ' + list.replace(/<strong>(.+?)<\/strong>/g, '<span class="tv">$1</span>'))
-    .replace(/\b(click|select|choose|open|review|expand|check|clear|enable|press|switch to|Click|Select|Choose|Open|Review|Expand|Check|Clear|Enable|Press)\s+((?:the|on|your)\s+)?<strong>(.+?)<\/strong>/g, (m, v, a, t) => v + ' ' + (a || '') + '<span class="tg">' + t + '</span>')
-    .replace(/<\/?strong>/g, '');
+  const instr = (h, ui) => uiText(h, ui || {});   // every build classifies its labels (step.ui, C2.3)
   // educational content: sections typed by their heading or prefix (Why it matters, Understanding options, Best practices,
   // Important, Tip: …); rendered as one Learning Insights flow, tips as a quiet callout; only present content is shown
   const EDU = [['bp', /^(best|good) practices?\b/i], ['imp', /^(important|note|caution|warning|consider)/i], ['tip', /^tips?\b/i], ['opt', /^(understanding )?options\b/i], ['why', /^why it matters$/i]];

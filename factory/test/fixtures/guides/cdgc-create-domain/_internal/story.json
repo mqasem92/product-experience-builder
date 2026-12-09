@@ -1,0 +1,260 @@
+{
+  "schema_name": "reference-story",
+  "schema_version": "1",
+  "evidence_fingerprint": "6a898f41a810bcdc724385c3cc051a4d",
+  "title": "Create a Glossary Domain",
+  "chapters": [
+    {
+      "id": "ch-asset-type",
+      "title": "Start a New Domain",
+      "steps": [
+        {
+          "id": "intro",
+          "visit": 0,
+          "type": "MODAL",
+          "title": "Create a glossary domain",
+          "narration": [
+            "Learn to set up a glossary domain: the governed home for one business area's terms, with a clear scope and an accountable owner."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-new",
+          "visit": 0,
+          "type": "TOOLTIP",
+          "title": "Open New",
+          "narration": [
+            "In the navigation pane, click **New**."
+          ],
+          "explain": "197",
+          "spotlight": false,
+          "navigate": "197"
+        },
+        {
+          "id": "choose-glossary",
+          "visit": 1,
+          "type": "TOOLTIP",
+          "title": "Choose the Business Glossary category",
+          "narration": [
+            "Select **Business Glossary**."
+          ],
+          "explain": "864",
+          "spotlight": false,
+          "navigate": "864"
+        },
+        {
+          "id": "choose-domain",
+          "visit": 2,
+          "type": "TOOLTIP",
+          "title": "Choose the Domain asset type",
+          "narration": [
+            "Select **Domain**."
+          ],
+          "explain": "937",
+          "spotlight": false,
+          "navigate": "937"
+        },
+        {
+          "id": "confirm-type",
+          "visit": 3,
+          "type": "TOOLTIP",
+          "title": "Open the new domain page",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "985",
+          "spotlight": false,
+          "navigate": "985"
+        }
+      ]
+    },
+    {
+      "id": "ch-define",
+      "title": "Define the Domain",
+      "steps": [
+        {
+          "id": "enter-name",
+          "visit": 4,
+          "type": "TOOLTIP",
+          "title": "Name the domain",
+          "narration": [
+            "In **Name**, enter the business area the domain covers."
+          ],
+          "explain": "914",
+          "spotlight": false,
+          "navigate": "914"
+        },
+        {
+          "id": "enter-description",
+          "visit": 5,
+          "type": "TOOLTIP",
+          "title": "Describe the scope",
+          "narration": [
+            "In **Description**, state what the domain covers."
+          ],
+          "explain": "1061",
+          "spotlight": false,
+          "navigate": "1061"
+        },
+        {
+          "id": "add-aliases",
+          "visit": 6,
+          "type": "TOOLTIP",
+          "title": "Add alias names",
+          "narration": [
+            "In **Alias Names**, add the abbreviations and synonyms people use for this business area."
+          ],
+          "explain": "1096",
+          "spotlight": false,
+          "navigate": null
+        }
+      ]
+    },
+    {
+      "id": "ch-owner",
+      "title": "Assign a Data Owner",
+      "steps": [
+        {
+          "id": "add-stakeholders",
+          "visit": 6,
+          "type": "TOOLTIP",
+          "title": "Add a stakeholder",
+          "narration": [
+            "In the **Stakeholders** section, click **Add Stakeholders**."
+          ],
+          "explain": "1114",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "open-roles",
+          "visit": 7,
+          "type": "TOOLTIP",
+          "title": "Open the role list",
+          "narration": [
+            "Click **Select Roles**."
+          ],
+          "explain": "1278",
+          "spotlight": false,
+          "navigate": "1278"
+        },
+        {
+          "id": "choose-role",
+          "visit": 8,
+          "type": "TOOLTIP",
+          "title": "Choose the data owner role",
+          "narration": [
+            "Select the role your organization uses for data owners."
+          ],
+          "explain": "1529",
+          "spotlight": false,
+          "navigate": "1529"
+        },
+        {
+          "id": "select-user",
+          "visit": 9,
+          "type": "TOOLTIP",
+          "title": "Select the data owner",
+          "narration": [
+            "Select the check box of the user who is accountable for the domain."
+          ],
+          "explain": "1377",
+          "spotlight": false,
+          "navigate": "1377"
+        },
+        {
+          "id": "confirm-stakeholders",
+          "visit": 10,
+          "type": "TOOLTIP",
+          "title": "Confirm the assignment",
+          "narration": [
+            "Click **OK**."
+          ],
+          "explain": "1547",
+          "spotlight": false,
+          "navigate": "1547"
+        }
+      ]
+    },
+    {
+      "id": "ch-create",
+      "title": "Create and Review the Domain",
+      "steps": [
+        {
+          "id": "create-domain",
+          "visit": 11,
+          "type": "TOOLTIP",
+          "title": "Create the domain",
+          "narration": [
+            "Click **Create**."
+          ],
+          "explain": "876",
+          "spotlight": false,
+          "navigate": "876"
+        },
+        {
+          "id": "review-description",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Review the description",
+          "narration": [
+            "Under **Description**, check the scope you entered."
+          ],
+          "explain": "1050",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-attributes",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Review the reference ID and aliases",
+          "narration": [
+            "Under **Attributes**, check the generated reference ID and your alias names."
+          ],
+          "explain": "1078",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-stakeholders",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Review the data owner",
+          "narration": [
+            "Under **Stakeholders**, check that the data owner is listed with the role."
+          ],
+          "explain": "1117",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "review-status",
+          "visit": 12,
+          "type": "TOOLTIP",
+          "title": "Review the status",
+          "narration": [
+            "Under **Status**, see who created and last updated the domain."
+          ],
+          "explain": "1161",
+          "spotlight": false,
+          "navigate": null
+        },
+        {
+          "id": "done",
+          "visit": 12,
+          "type": "MODAL",
+          "title": "Your domain is ready",
+          "narration": [
+            "You can now create glossary domains and assign their owners."
+          ],
+          "explain": null,
+          "spotlight": false,
+          "navigate": null
+        }
+      ]
+    }
+  ]
+}

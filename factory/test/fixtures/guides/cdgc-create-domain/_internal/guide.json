@@ -1,0 +1,256 @@
+{
+  "schema_name": "guide",
+  "schema_version": "2",
+  "evidence_fingerprint": "6a898f41a810bcdc724385c3cc051a4d",
+  "task": {
+    "product": "Cloud Data Governance and Catalog",
+    "goal": "Create a business glossary domain and assign the stakeholder accountable for it.",
+    "minutes": 4,
+    "prerequisites": [
+      "Create permission for the Domain asset type, granted through access policies",
+      "Manage Access permission to assign stakeholders"
+    ],
+    "outcome": "You can set up a glossary domain with a clear scope and an accountable owner. It gives subdomains, business terms and metrics a governed home.",
+    "achieved": [
+      "Created a domain in the business glossary",
+      "Defined the domain's name, scope and alias names",
+      "Assigned an accountable data owner as stakeholder",
+      "Reviewed the new domain and its lifecycle status"
+    ],
+    "next": [
+      "Create subdomains to organize the domain by business function",
+      "Create business terms and metrics beneath the domain",
+      "Assign further stakeholder roles, such as a data steward"
+    ]
+  },
+  "appearance": {
+    "mode": "light",
+    "accent": "orange"
+  },
+  "groups": [
+    {
+      "id": "choose-type",
+      "title": "Choose the Domain asset type",
+      "objective": "Open a new Domain page by choosing the glossary category and the Domain asset type.",
+      "learn": "Every glossary asset starts from **New**: choose a category, then the asset type, then open its page. Which categories and types you see depends on the create permissions your organization grants you.",
+      "steps": [
+        "open-new",
+        "choose-glossary",
+        "choose-domain",
+        "confirm-type"
+      ]
+    },
+    {
+      "id": "define-domain",
+      "title": "Name and describe the domain",
+      "objective": "Give the domain a name, a scope statement and the alternative names people use.",
+      "learn": "These properties decide how people find and understand the domain. **Name** is the only required field; description and alias names make the domain recognizable in search and on its overview.",
+      "steps": [
+        "enter-name",
+        "enter-description",
+        "add-aliases"
+      ]
+    },
+    {
+      "id": "assign-owner",
+      "title": "Add the data owner as stakeholder",
+      "objective": "Assign the user accountable for the domain as stakeholder with the data owner role.",
+      "learn": "A **stakeholder** is a user or user group responsible for the asset, with a role such as owning or stewarding it. Stakeholders can approve or reject change requests for the asset, and your administrator links stakeholder roles to access policies that control what their holders can do.",
+      "steps": [
+        "add-stakeholders",
+        "open-roles",
+        "choose-role",
+        "select-user",
+        "confirm-stakeholders"
+      ]
+    }
+  ],
+  "steps": {
+    "intro": {
+      "role": "intro",
+      "learn": "A **domain** is a subject area of your business glossary, such as Finance or Sales. It sits at the top level and groups the subdomains, business terms and metrics of that area, so people find related definitions in one governed place.\n\nTip: Align domains with stable business areas rather than with systems or projects, so the structure lasts as systems change.",
+      "refs": [
+        "DGC_October2026_AssetReference_en.pdf p.51-52 (chunk 3041): Glossary Domain"
+      ]
+    },
+    "open-new": {
+      "role": "action"
+    },
+    "choose-glossary": {
+      "role": "action",
+      "focus": "859",
+      "learn": "**Business Glossary** holds your shared business vocabulary: the domains, subdomains, business terms and metrics that give data its business meaning."
+    },
+    "choose-domain": {
+      "role": "action",
+      "learn": "### Understanding options\n- **Domain**: a subject area at the top of the glossary hierarchy.\n- **Subdomain**: a specific business function within a domain, used to organize its terms and metrics.\n- **Business Term**: a business definition used in your organization.\n- **Metric**: the definition of how a business result is measured.\n\nTip: Create the domain first, so subdomains, terms and metrics can be placed beneath it.",
+      "refs": [
+        "DGC_October2026_AssetReference_en.pdf p.51-52 (chunk 3041), p.56-57 (3047), p.61-62 (3053), p.66-67 (3060): glossary asset types"
+      ]
+    },
+    "confirm-type": {
+      "role": "action",
+      "learn": "This opens an empty domain page. Nothing is saved until you click **Create** on that page."
+    },
+    "enter-name": {
+      "role": "action",
+      "target": "914",
+      "focus": "901",
+      "learn": "The name is how people find and refer to the domain in search and in the glossary hierarchy.\n\n### Best practices\n- Use the business name people already know, such as a department or subject area, and keep it unique.\n- Leave out the word Domain: the asset type is shown with the name.\n\n### Important considerations\nLeave **Reference ID** empty to get a generated identifier. If you enter your own, don't use the prefix your administrator reserved for generated IDs.",
+      "example": "Human Resources",
+      "refs": [
+        "DGC_October2026_BulkImportAssets_en.pdf p.76 (chunk 3260): unique name",
+        "DGC_October2026_AssetManagement_en.pdf p.31 (chunks 2875-2876): reference IDs and reserved prefix"
+      ]
+    },
+    "enter-description": {
+      "role": "action",
+      "target": "1060",
+      "focus": "918",
+      "learn": "The description tells readers what belongs in the domain and helps contributors decide where a new term fits.\n\n### Best practices\n- State the scope in one or two sentences: the business area and the main topics it covers.\n- Mention a boundary when two domains could overlap.\n\nTip: If your administrator has enabled CLAIRE generative AI services, you can generate a draft description from the name and then refine it.",
+      "example": "Business concepts for workforce, organization and payroll.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.29-30 (chunk 2873): Description, Generate with CLAIRE"
+      ]
+    },
+    "add-aliases": {
+      "role": "action",
+      "target": "1096",
+      "focus": "1082",
+      "learn": "Alias names are the synonyms and abbreviations your organization commonly uses for the domain. Search matches alias names as well as the name, so people from different departments find the domain with their own wording.\n\n### Best practices\n- Add common abbreviations and earlier or alternative names.\n- Avoid an alias that is the name of another domain: it makes search results ambiguous.",
+      "example": [
+        "HR",
+        "Human Capital",
+        "HC"
+      ],
+      "refs": [
+        "DGC_October2026_AssetReference_en.pdf p.51-52 (chunk 3041): Alias Names",
+        "DGC_October2026_AssetDiscovery_en.pdf p.19-22 (chunks 2696, 2700): search matches name and alias name"
+      ]
+    },
+    "add-stakeholders": {
+      "role": "action",
+      "target": "1114",
+      "focus": "1114",
+      "inferred": "The Add Stakeholders button is on the screen and the next screens show the Modify Stakeholders dialog open.",
+      "learn": "A domain sits at the top level, so it has no parent to inherit stakeholders from. The people you assign here can pass down to the subdomains and terms you create beneath it.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.29-30 (chunk 2873): parent propagation",
+        "DGC_October2026_AssetManagement_en.pdf p.46 (chunk 2896)"
+      ]
+    },
+    "open-roles": {
+      "role": "action",
+      "target": "1278",
+      "focus": "1273",
+      "learn": "The dialog works role first: after you choose a role, it lists the users and user groups who hold it."
+    },
+    "choose-role": {
+      "role": "action",
+      "target": "1529",
+      "focus": "1516",
+      "learn": "### Understanding options\n- **Governance Owner** and **Governance Administrator**: predefined roles of Data Governance and Catalog.\n- **SR_cus_Data Steward** and **SR_cus_Data Owner**: roles defined by your organization, so their names vary. Here, **SR_cus_Data Owner** is the data owner role.\n\nA **data owner** is accountable for the domain's content: the person who decides what belongs in it and answers for its definitions.",
+      "example": "SR_cus_Data Owner",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.15 (chunk 2856): predefined roles; SR_cus_ roles organization-defined (user confirmation 2026-12-07)"
+      ]
+    },
+    "select-user": {
+      "role": "action",
+      "target": "1379",
+      "focus": "1374",
+      "learn": "The list shows only the users who hold the role you chose. The **User Groups** tab lists the groups that hold it.\n\n### Best practices\n- Choose one accountable owner from the business area the domain covers.\n- Assign a user group when a team shares the responsibility, so the assignment stays valid when people change.\n\n### Important considerations\nA person appears here only after your administrator has assigned them the matching user role. If the owner you need is missing, ask your administrator to assign the role first.",
+      "example": "Jordan L.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.30-31 (chunk 2874): select users or user groups",
+        "DGC_October2026_BulkImportAssets_en.pdf p.73 (chunk 3256), p.144 (chunk 3364): stakeholders need the matching user role; stakeholders approve or reject change requests"
+      ]
+    },
+    "confirm-stakeholders": {
+      "role": "action",
+      "target": "1547",
+      "focus": "1547",
+      "learn": "The assigned stakeholder appears in the domain's stakeholder table when the dialog closes.\n\n### Important considerations\nThe propagation settings at the bottom of the dialog control inheritance: propagating lets child assets without stakeholders inherit this domain's stakeholders, and appending also adds them to children that already have their own. Appending requires propagation.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.46 (chunk 2896): Propagate Stakeholders, Append Stakeholders"
+      ]
+    },
+    "create-domain": {
+      "role": "action",
+      "target": "876",
+      "focus": "876",
+      "learn": "This saves the domain with its properties and stakeholders and opens its overview. Until then, the page shows that it has unsaved changes."
+    },
+    "review-description": {
+      "role": "review",
+      "focus": "1046"
+    },
+    "review-attributes": {
+      "role": "review",
+      "focus": "1072",
+      "learn": "The reference ID was generated from the prefix your administrator configured for domains. You can edit it later in **Attributes**. A bulk import file can refer to the domain as a parent by its reference ID or name.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.31-32 (chunks 2875-2876): generated and edited reference IDs",
+        "DGC_October2026_BulkImportAssets_en.pdf p.84-85 (chunk 3273): Parent: Domain column"
+      ]
+    },
+    "review-stakeholders": {
+      "role": "review",
+      "focus": "1111",
+      "learn": "The **Stakeholders** tab lists every stakeholder of the domain with their role.\n\nTip: Search for glossaries without stakeholders to find glossary assets that still have no owner.",
+      "refs": [
+        "DGC_October2026_AssetDiscovery_en.pdf p.25 (chunk 2705): glossaries without stakeholder"
+      ]
+    },
+    "review-status": {
+      "role": "review",
+      "focus": "1156",
+      "learn": "Here the **Lifecycle** is Published, so the domain is available to others. When your organization requires approval for domains, a new domain stays in Draft until you submit it and the workflow completes.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.30-31 (chunk 2874): created in Draft, Submit starts workflow",
+        "DGC_October2026_AssetManagement_en.pdf p.90-91 (chunk 2948): lifecycle Published"
+      ]
+    },
+    "done": {
+      "role": "done"
+    }
+  },
+  "content_choices": [
+    {
+      "field": "Name",
+      "recorded": "HR Domain",
+      "chosen": "Human Resources",
+      "why": "A glossary domain is named for the business area, not with the word Domain, which is already shown as the asset type.",
+      "kind": "text",
+      "step": "enter-name",
+      "depends_on": [
+        "Alias Names"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "Description",
+      "recorded": "This is HR domain",
+      "chosen": "Business concepts for workforce, organization and payroll.",
+      "why": "The recorded text only repeats the name; a scope statement helps readers.",
+      "kind": "text",
+      "step": "enter-description",
+      "depends_on": [
+        "Name"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "Alias Names",
+      "recorded": "HR, Humman Resourse, HC",
+      "chosen": "HR, Human Capital, HC",
+      "why": "Fixes the typo and makes the aliases realistic synonyms and abbreviations of Human Resources (HC abbreviates Human Capital).",
+      "kind": "text",
+      "step": "add-aliases",
+      "depends_on": [
+        "Name"
+      ],
+      "on_result": true
+    }
+  ]
+}

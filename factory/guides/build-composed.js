@@ -70,6 +70,9 @@ function checkComposition(c, seq) {
     const now = L.guideRevision(PATHS.resolveStored(p.reference));
     if (now !== p.revision) die(p.reference + ' changed since it was pinned (revision ' + now + ' ≠ ' + p.revision + '). Nothing was built: review the change, ask the user to approve again, then guide compose pack.');
   }
+  // GLC: the output's task edits (guides/outputs.js) must be written for the pinned revisions
+  const OUT = require('./outputs.js'), eP = OUT.editProblems(dir, pins.pins);
+  if (eP.length) die('task edits:\n- ' + eP.join('\n- '));
   const comp = readJSON(path.join(C, 'composition.json')), cE = checkComposition(comp, seq);
   if (cE.length) die('composition.json:\n- ' + cE.join('\n- '));
   // C3: the guide's shared business context (COMPOSITION.md 7). A customer guide needs one; a generic guide without one
@@ -77,7 +80,10 @@ function checkComposition(c, seq) {
   const ctxJ = CX.load(dir), refs = v.seq.map(s => s.x);
   if (!ctxJ && v.cust) die('a customer guide needs its business context: write _internal/context/context.json (COMPOSITION.md 7; input: factory.js guide compose context ' + PATHS.store(dir) + ')');
   const cxW = [];
-  if (!ctxJ && v.recs.length > 1) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
+  // F1: recordings whose business worlds are one general world (same product and organization; world.js --check keeps
+  // their shared values identical) need no context to be coherent
+  const oneWorld = (() => { const W = v.recs.map(r => require('../intel/world.js').load(r)); return W.every(w => w) && new Set(W.map(w => w.product + '|' + w.organization)).size === 1; })();
+  if (!ctxJ && v.recs.length > 1 && !oneWorld) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
   if (ctxJ) { const r = CX.check(ctxJ, refs, v); if (r.E.length) die('context.json:\n- ' + r.E.join('\n- ') + (r.W.length ? '\nWarnings:\n- ' + r.W.join('\n- ') : '')); cxW.push(...r.W); }
   // C3 fast context tier: everything that needs no screens (schema, identities, business content, typed lengths,
   // private-data resemblance, the derived learner text, task leads) runs first, in seconds. Its errors stop here, before
@@ -86,10 +92,14 @@ function checkComposition(c, seq) {
   const derived = new Map();
   if (ctxJ) {
     const E = [], W = [], org = String(ctxJ.scenario.organization || '').toLowerCase().trim();
-    for (const p of pins.pins) { const d = M.time('context derivation', () => CX.derive(ctxJ, p.reference)); derived.set(p.reference, d);
+    for (const p of pins.pins) { const d = M.time('context derivation', () => OUT.overlay(dir, p.reference, ctxJ)); derived.set(p.reference, d);
       const t = M.time('context text check', () => CX.textCheck(ctxJ, { ref: p.reference, recording: p.recording, d }, v.cust)); E.push(...t.E); W.push(...t.W); }
+    // GLC C: scenario continuity (duplicate display, the entity plan's links, text that claims a link)
+    const k = M.time('context continuity check', () => CX.continuity(ctxJ, pins.pins.map(p => ({ ref: p.reference, d: derived.get(p.reference) })), comp)); E.push(...k.E); W.push(...k.W);
     // the organization frames the scenario (decision 3); asset names stay in the steps
-    for (const t of ctxJ.tasks || []) { const hits = WR.sampleHits(t.lead, CX.pairs(ctxJ).map(p => p.to).filter(x => String(x).toLowerCase().trim() !== org)); if (hits.length) W.push('tasks lead (' + t.reference + ') names sample values (' + hits.join(', ') + '): frame the scenario; examples stay in the steps'); }
+    // F1: the organization and its own names (organization assets, values the organization's name contains) may frame a lead
+    const orgish = p => { const v = String(p.to).toLowerCase().trim(), a = (ctxJ.assets || []).find(x => x.id === p.asset); return v === org || (a && a.type === 'organization') || (v.length >= 4 && (org.includes(v) || v.includes(org))); };
+    for (const t of ctxJ.tasks || []) { const hits = WR.sampleHits(t.lead, CX.pairs(ctxJ, t.reference).filter(p => !orgish(p)).map(p => p.to)); if (hits.length) W.push('tasks lead (' + t.reference + ') names sample values (' + hits.join(', ') + '): frame the scenario; examples stay in the steps'); }
     cxW.push(...W);
     if (E.length) die('guide context (fast tier; the screens were not validated yet):\n- ' + E.join('\n- ') + (cxW.length ? '\nWarnings:\n- ' + cxW.join('\n- ') : ''));
     if (fast) {
@@ -98,13 +108,24 @@ function checkComposition(c, seq) {
       return;
     }
   } else if (fast) die('--fast checks a guide context: this guide has no _internal/context/context.json');
+  else for (const p of pins.pins) { const d = OUT.overlay(dir, p.reference, null); if (d) derived.set(p.reference, d); }   // GLC: task edits without a context
 
   // 2. every reference validated as in its own build (read-only)
+  // F1: tasks without a trusted stamp are validated first in parallel child processes (each writes its stamp; the pass
+  // below reuses them and reports any error itself, so a failed child changes nothing but time)
+  { const BG = require('../build-guide.js'), cold = pins.pins.filter(p => !BG.stamped(PATHS.resolveStored(p.reference), derived.get(p.reference) || null));
+    if (cold.length > 1) {
+      const N = Math.min(cold.length, +process.env.FACTORY_TASK_JOBS || 4), tw = Date.now(); let k = 0;
+      console.log('Validating ' + cold.length + ' tasks in parallel (' + N + ' at a time) …');
+      const one = p => new Promise(res => { const c = require('child_process').spawn(process.execPath, [path.join(__dirname, '..', 'build-guide.js'), '--guide', PATHS.resolveStored(p.reference), '--check', ...(derived.has(p.reference) ? ['--context', dir] : [])], { stdio: 'ignore', env: { ...process.env, FACTORY_RENDER_JOBS: process.env.FACTORY_RENDER_JOBS || '3' } }); c.on('exit', res); c.on('error', res); });
+      await Promise.all(Array.from({ length: N }, async () => { while (k < cold.length) await one(cold[k++]); }));
+      M.phase('parallel task validation', Date.now() - tw);
+    } }
   const segs = [];
   for (const p of pins.pins) {
     process.stdout.write('Validating ' + p.reference + ' … ');
     let r;
-    const d = ctxJ ? derived.get(p.reference) : null;
+    const d = derived.get(p.reference) || null;
     try { r = await M.time('reference validation', () => prepare(PATHS.resolveStored(p.reference), { check: true, overlay: d }, () => {})); }
     catch (e) { console.log('refused'); die(p.reference + ': ' + (e.plain ? e.message : e.stack || e.message) + '\nNothing was built; the reference is unchanged.'); }
     if (r.ctx.src.evidence_fingerprint !== p.evidence_fingerprint) { console.log('refused'); die(p.reference + ': its evidence ' + r.ctx.src.evidence_fingerprint + ' differs from the pinned ' + p.evidence_fingerprint + '. Nothing was built.'); }
@@ -144,7 +165,11 @@ function checkComposition(c, seq) {
   });
   // C2.3: the guide teaches capabilities, not the scenarios: no sample values in its own text, and a guide title that
   // names the collective learning objective rather than stringing task titles together
-  const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || ''), samples = segs.flatMap(s => ((s.guide && s.guide.content_choices) || []).flatMap(c => [String(c.recorded || ''), kept(c) ? String(c.recorded) : String(c.chosen)]));
+  // F1: native product labels (an option such as the asset type "Data Set"; product concepts) are not sample content
+  const nativeOf = s => { const w = require('../intel/world.js').load(s.recording); return require('../intel/concepts.js').native(w && w.product); };
+  const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || ''), samples = segs.flatMap(s => { const nat = nativeOf(s);
+    // a kept option or setting (a security level, a role, a type) is configuration, not sample content
+    return ((s.guide && s.guide.content_choices) || []).filter(c => !(kept(c) && /^(option|setting)$/.test(c.kind || '') && c.field && !/name|description|parent|asset|term|domain|system/i.test(c.field))).flatMap(c => [String(c.recorded || ''), kept(c) ? String(c.recorded) : String(c.chosen)]).filter(v => !nat.has(v.toLowerCase().replace(/\s+/g, ' ').trim())); });
   for (const [w, x] of [['title', comp.title], ['intro.lead', comp.intro.lead], ...comp.intro.prerequisites.map(p => ['intro.prerequisites', p]), ...(comp.transitions || []).map((x, k) => ['transitions[' + k + ']', x.text]), ['done.title', comp.done.title], ['done.lead', comp.done.lead], ...comp.done.next.map(x => ['done.next', x])]) {
     const h = WR.sampleHits(x, samples); if (h.length) tE.push(w + ' names sample content (' + h.map(v => '"' + v + '"').join(', ') + '): describe the capability; examples stay in the tasks');
   }
@@ -154,6 +179,7 @@ function checkComposition(c, seq) {
   const own = s => new Set(WR.stems(prodOf(s))), key = (s, title) => WR.stems(title).filter(w => !own(s).has(w));
   for (const p of comp.intro.prerequisites) {
     if (/\b(permission|privilege|role|access|licen[cs]e|account)/i.test(p)) continue;   // access the learner must have: never taught here
+    if (/\b(existing|already (exists?|created|available)|available in (the|your) (catalog|glossary|environment))\b/i.test(p)) continue;   // F1: an asset that must already exist (a task relates to it) is not what a task teaches
     const have = new Set(WR.stems(p));
     segs.forEach((s, t) => { const k = key(s, comp.tasks[t].title), hit = k.filter(w => have.has(w)).length; if (k.length && hit >= Math.min(2, k.length) && hit / k.length >= 2 / 3) tW.push('intro.prerequisites "' + p + '" may be what task ' + (t + 1) + ' "' + comp.tasks[t].title + '" teaches: list only what the learner must already have'); });
   }
@@ -214,7 +240,17 @@ function checkComposition(c, seq) {
   fs.writeFileSync(path.join(C, 'build.json'), JSON.stringify({ schema_name: 'guide-composed-build', schema_version: '1', built_at: new Date().toISOString(),
     references: pins.pins.map(p => ({ reference: p.reference, revision: p.revision, evidence_fingerprint: p.evidence_fingerprint })),
     context: ctxJ ? { organization: ctxJ.scenario.organization, assets: (ctxJ.assets || []).length, customer: ctxJ.customer || null, base: ctxJ.base || null } : null,
-    tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens }, null, 2) + '\n');
+    tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens, task_edits: pins.pins.filter(p => OUT.edits(dir, p.reference)).map(p => p.reference) }, null, 2) + '\n');
+  // GLC: the artifacts that produced this validated build become a revision (deduplicated; rollback restores them)
+  const rv = OUT.record(dir, { reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', references: pins.pins.map(p => p.reference + '@' + p.revision), learner_steps: nLearn, screens: built.screens });
+  console.log('Revision ' + rv.id + (rv.recorded ? ' recorded' : ' (artifacts unchanged)') + ': ' + PATHS.store(path.join(dir, '_internal', 'history', rv.id)));
+  // F1: a validated customer guide adds its new translations to the customer world (never changes existing ones);
+  // GLC C: global values only (task_values belong to this guide's tasks)
+  if (ctxJ && ctxJ.customer) {
+    const WD = require('../intel/world.js'), r = WD.recordCustomer(ctxJ.customer, CX.worldValues(ctxJ), v.at.slug);
+    cxRes.customerWorld = r;
+    console.log('Customer world customers/' + ctxJ.customer + '/world.json: ' + r.added + ' new translation(s)' + (r.overrides.length ? '; ' + r.overrides.length + ' value(s) differ in this guide (kept here, shared world unchanged): ' + r.overrides.slice(0, 5).map(o => '"' + o.value.slice(0, 40) + '" → "' + o.guide.slice(0, 40) + '" (shared "' + o.shared.slice(0, 40) + '")').join('; ') : ''));
+  }
   if (ctxJ) { fs.writeFileSync(path.join(CX.dirOf(dir), 'report.md'), CX.reportText(ctxJ, v, segs, cxRes)); console.log('Context report: ' + PATHS.store(path.join(CX.dirOf(dir), 'report.md'))); }
   console.log('Guide written: ' + PATHS.store(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB)');
 })().catch(e => die(e.stack || e.message));

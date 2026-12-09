@@ -1,0 +1,477 @@
+{
+  "schema_name": "guide",
+  "schema_version": "2",
+  "evidence_fingerprint": "539510fbf17a9cfcd03109c98a1fac67",
+  "task": {
+    "product": "Data Governance and Catalog",
+    "goal": "Create a governance policy in Data Governance and Catalog, classify it, set its validity period, relate it to the asset it governs and assign an accountable stakeholder.",
+    "minutes": 6,
+    "prerequisites": [
+      "Access to Data Governance and Catalog.",
+      "Create permission for the Policy asset and Manage Access permission for stakeholders, granted by your administrator through access policies.",
+      "A published business term or other asset for the policy to govern."
+    ],
+    "outcome": "You can document an internal rule as a classified, time-bound policy that is linked to the assets it governs and has an accountable stakeholder.",
+    "achieved": [
+      "Created and defined a governance policy",
+      "Classified the policy and set its validity period",
+      "Related the policy to the asset it governs",
+      "Assigned an accountable stakeholder to the policy"
+    ],
+    "next": [
+      "Check the policy on the related term's Relationships tab.",
+      "Relate the policy to the data sets or systems it governs.",
+      "Assign further stakeholder roles, such as a data owner or data steward."
+    ]
+  },
+  "appearance": {
+    "mode": "light",
+    "accent": "orange"
+  },
+  "groups": [
+    {
+      "id": "start-policy",
+      "title": "Start a new policy",
+      "objective": "Open the New dialog, choose the Business Impact category and the Policy type, and open the creation form.",
+      "learn": "Every governed object in the catalog is an asset of a specific type. The New dialog groups the types you can create into categories: first choose the area, then the type.",
+      "steps": [
+        "open-new",
+        "choose-business-impact",
+        "choose-policy",
+        "create-policy-draft"
+      ]
+    },
+    {
+      "id": "set-policy-type",
+      "title": "Classify the policy",
+      "objective": "Classify the policy by the area it governs.",
+      "learn": "**Policy Type** is required: it states which area the policy governs and helps users group and understand policies.",
+      "steps": [
+        "open-policy-type",
+        "choose-data-standards"
+      ]
+    },
+    {
+      "id": "set-effective-date",
+      "title": "Set when the policy takes effect",
+      "objective": "Record the date from which the policy applies.",
+      "learn": "**Effective Date** and **End Date** are optional and together define the period in which the policy applies, so readers can see whether a rule is in force.",
+      "steps": [
+        "open-effective-date",
+        "choose-effective-day",
+        "confirm-effective-date"
+      ]
+    },
+    {
+      "id": "set-end-date",
+      "title": "Set when the policy ends",
+      "objective": "Record the date the policy stops applying, one year ahead.",
+      "learn": "**End Date** is the date on which the policy lapses, and it must come after the effective date. Leave it empty for a policy without a planned expiry.",
+      "steps": [
+        "open-end-date",
+        "switch-to-months",
+        "next-year",
+        "choose-end-month",
+        "choose-end-day",
+        "confirm-end-date"
+      ]
+    },
+    {
+      "id": "select-regulated-term",
+      "title": "Find the term the policy governs",
+      "objective": "Open Add Relationships, filter to business terms and select Agent.",
+      "learn": "Relationships connect the policy to the assets it governs, so users meet the rule wherever they work with those assets. The wizard has two stages: **Select Assets**, then **Assign Relationships**.",
+      "steps": [
+        "add-relationships",
+        "open-asset-types",
+        "choose-business-term-type",
+        "select-agent",
+        "go-to-relationship"
+      ]
+    },
+    {
+      "id": "assign-relationship-type",
+      "title": "Define the relationship",
+      "objective": "Set the relationship type between the policy and the selected term and save it.",
+      "steps": [
+        "open-relationship-list",
+        "choose-is-regulating",
+        "finish-relationships"
+      ],
+      "learn": "The relationship type states what the policy does to the related asset. The product predefines the valid types for each pair of asset types, so the list offers only those that apply."
+    },
+    {
+      "id": "explore-graph",
+      "title": "Check the link in the graph",
+      "objective": "Expand the graph to see the related business term.",
+      "steps": [
+        "expand-graph-node",
+        "expand-downstream"
+      ],
+      "learn": "The **Graph View** shows the policy and its related assets grouped by type, so you can check the result of your relationships."
+    },
+    {
+      "id": "assign-stakeholder",
+      "title": "Assign an accountable stakeholder",
+      "objective": "Open Modify Stakeholders, choose a role, select a user who holds it and confirm.",
+      "learn": "**Stakeholders** are the users responsible for an asset; they can approve or reject change requests for it. You assign them by role: choose a stakeholder role, then a user or user group that holds it.",
+      "steps": [
+        "add-stakeholders",
+        "open-role-list",
+        "choose-governance-administrator",
+        "select-stakeholder-user",
+        "confirm-stakeholders"
+      ]
+    }
+  ],
+  "steps": {
+    "intro": {
+      "role": "intro",
+      "learn": "A **Policy** asset documents an internal collection of rules and guidance on how to conduct business and manage data. Relating it to the terms and data it governs puts the rule in front of users where they work with that data.\n\n### What you will do\n- Create the policy with a name, description and type\n- Set when it takes effect and when it ends\n- Link it to the business term it regulates\n- Assign an accountable stakeholder",
+      "refs": [
+        "DGC_October2026_FoundationsOf(AI)Governance_en.pdf p.10-11 (chunk 3418)"
+      ]
+    },
+    "open-new": {
+      "role": "action",
+      "learn": "**New** in the navigation panel is the starting point for creating any asset, whatever page you are on. The asset types you can create depend on the access policies your administrator grants in Metadata Command Center."
+    },
+    "choose-business-impact": {
+      "role": "action",
+      "focus": "859",
+      "learn": "**Business Impact** holds the asset types that describe how the business is organized and governed: business areas, geographies, legal entities, processes, projects, regulations and policies."
+    },
+    "choose-policy": {
+      "role": "action",
+      "learn": "### Understanding options\n- **Policy**: internal rules and guidance your organization sets for itself.\n- **Regulation**: external laws or regulatory requirements the organization must follow.\n\nTip: Document an external requirement as a Regulation and your internal rule as a Policy, then relate them."
+    },
+    "create-policy-draft": {
+      "role": "action"
+    },
+    "enter-name": {
+      "role": "action",
+      "learn": "Users find the policy by its name in search and recognize it in relationship graphs.\n\n### Best practices\n- Name the subject and the kind of rule, for example a data standard for a business entity.\n- Use one naming pattern for all policies so related rules sort and search together.\n- Leave codes out of the name: the catalog assigns a reference ID when you create the asset.\n\n### Important considerations\n- **Parent** is optional. Assign a parent policy to place this policy in a hierarchy of rules; when the parent propagates its stakeholders, the new policy inherits them.",
+      "example": "Agent Data Standard",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.43-44 (chunk 2894)"
+      ]
+    },
+    "name-refocus": {
+      "role": "transition",
+      "incidental": "a second click into the Name field after typing; it changes nothing"
+    },
+    "enter-description": {
+      "role": "action",
+      "learn": "The description is the first text readers see on the policy page. In one or two sentences, state which data the rules apply to and whom they concern, so a data consumer can decide whether the policy affects them.\n\nTip: Keep the detailed rules and links to the source documents out of the description; the policy's comments can hold them.",
+      "example": "Data quality rules for licensed agent records."
+    },
+    "description-saved": {
+      "role": "transition"
+    },
+    "open-policy-type": {
+      "role": "action",
+      "learn": "Tip: The field shows **Business Rule** until you choose another type, because Business Rule is the default. Check it on every policy you create.",
+      "refs": [
+        "DGC_October2026_AssetReference_en.pdf p.84 (chunk 3082)"
+      ]
+    },
+    "choose-data-standards": {
+      "role": "action",
+      "focus": "1274",
+      "learn": "### Understanding options\n- **Conduct Standards**: guide conduct in various situations.\n- **Data Standards**: apply to data management, such as quality rules for records.\n- **Technical Standards**: apply to technical management.\n- **Business Rule**: define rules for business functions.\n- **AI Guardrail**: safety rules and filters that block harmful, unsafe or incorrect AI output.\n\nQuality rules for a set of records are a data management rule, so they are a data standard.",
+      "example": "Data Standards",
+      "refs": [
+        "DGC_October2026_AssetReference_en.pdf p.84 (chunk 3082)"
+      ]
+    },
+    "effective-date-focus": {
+      "role": "transition",
+      "incidental": "a first click into the Effective Date field; the second click opens the date picker"
+    },
+    "open-effective-date": {
+      "role": "action"
+    },
+    "effective-picker-open": {
+      "role": "transition",
+      "incidental": "a click on OK before any date was chosen; the picker stays open and no date is set"
+    },
+    "effective-calendar": {
+      "role": "transition"
+    },
+    "choose-effective-day": {
+      "role": "action",
+      "focus": "1295",
+      "learn": "Choose the date the rules start to apply, not the date you document them. A future date lets you publish a rule ahead of time, so teams can prepare before it is in force.",
+      "example": "December 1, 2026 (12/01/2026)"
+    },
+    "confirm-effective-date": {
+      "role": "action"
+    },
+    "open-end-date": {
+      "role": "action"
+    },
+    "switch-to-months": {
+      "role": "action",
+      "learn": "The month view is faster for dates further away: move to the year, then pick the month and the day."
+    },
+    "next-year": {
+      "role": "action",
+      "example": "2027"
+    },
+    "choose-end-month": {
+      "role": "action",
+      "focus": "1295",
+      "why": "the month choice has no recorded click and the build cannot see a month-view change as an effect; the next screen shows the December 2027 day view, so the learner uses Next",
+      "no_click": true,
+      "example": "December 2027"
+    },
+    "choose-end-day": {
+      "role": "action",
+      "focus": "1295",
+      "learn": "### Best practices\n- Align the end date with your review cycle, for example one year for a data standard, so the owner knows when to review and renew the rules.\n- When you renew the rules, update the dates of this policy instead of creating a new one: its relationships and stakeholders stay in place.",
+      "example": "December 15, 2027 (12/15/2027)"
+    },
+    "confirm-end-date": {
+      "role": "action"
+    },
+    "save-policy": {
+      "role": "action",
+      "learn": "**Create** saves the policy and opens its overview page, where you add relationships and stakeholders on the policy's tabs."
+    },
+    "open-relationships": {
+      "role": "action",
+      "focus": "1005",
+      "learn": "The policy now has a **Lifecycle** status. **PUBLISHED** is the default for a new business asset and means it is ready for use by the wider organization; Draft, In Review and Obsolete mark rules that are still being drafted, under review or no longer in use. The tabs organize what you add next, such as relationships and stakeholders.",
+      "refs": [
+        "DGC_October2026_BulkImportAssets_en.pdf p.38-39 (chunk 3201)"
+      ]
+    },
+    "add-relationships": {
+      "role": "action"
+    },
+    "relationships-opening": {
+      "role": "transition"
+    },
+    "open-asset-types": {
+      "role": "action",
+      "learn": "Without a filter, the list shows assets of every type. Filtering by asset type narrows it to the assets you want to relate."
+    },
+    "choose-business-term-type": {
+      "role": "action",
+      "focus": "1731",
+      "learn": "The number next to each type is how many assets of that type exist. A policy can govern different kinds of assets: business terms carry the business meaning, while data elements and data sets hold the physical data."
+    },
+    "terms-loading": {
+      "role": "transition",
+      "incidental": "a click on the dialog's button bar while the business term list loads"
+    },
+    "select-agent": {
+      "role": "action",
+      "learn": "Select the term that names the subject of the rules. You can select several assets in one pass and give each its own relationship type in the next stage.",
+      "example": "Agent"
+    },
+    "go-to-relationship": {
+      "role": "action",
+      "learn": "The details panel lets you confirm that you picked the right term before you continue: check its description and alias names."
+    },
+    "open-relationship-list": {
+      "role": "action",
+      "focus": "3028"
+    },
+    "choose-is-regulating": {
+      "role": "action",
+      "learn": "### Understanding options\n- **is Regulating**: the policy influences how the term is defined and used. It is the predefined type from a policy to a business term, so it is the only option here.\n\nOther target types offer other types: for example, a policy defines aspects of a data set.",
+      "example": "is Regulating",
+      "refs": [
+        "DGC_October2026_AssetDiscovery_en.pdf p.105 (chunk 2787), p.116-117 (chunk 2798)"
+      ]
+    },
+    "finish-relationships": {
+      "role": "action",
+      "why": "the preselected control flagged before Finish is an unlabeled toggle, not an option of the relationship list; the only relationship option is is Regulating, chosen explicitly in the previous step",
+      "learn": "Relationships are directional. The term shows this policy as an inbound relationship, so anyone reading the term's definition can find the standard that governs it.",
+      "refs": [
+        "DGC_October2026_AssetDiscovery_en.pdf p.105 (chunk 2787)"
+      ]
+    },
+    "expand-graph-node": {
+      "role": "action",
+      "learn": "The **Graph View** places the policy at the center and its related asset types around it. Expanding a type node lists the individual assets behind its count, 20 at a time.",
+      "refs": [
+        "DGC_October2026_AssetDiscovery_en.pdf p.98-100 (chunks 2782, 2783)"
+      ]
+    },
+    "expand-downstream": {
+      "role": "action",
+      "learn": "Downstream paths follow the relationships outward from the related assets. Besides direct relationships, they reveal indirect ones, such as a document connected to the policy through a process, so you can see everything the policy reaches.",
+      "refs": [
+        "DGC_October2026_AssetDiscovery_en.pdf p.105 (chunk 2787)"
+      ]
+    },
+    "open-stakeholders": {
+      "role": "action",
+      "focus": "1016"
+    },
+    "add-stakeholders": {
+      "role": "action",
+      "inferred": "the next screen shows the Modify Stakeholders dialog open; the recorded click landed on the Stakeholders (0) heading beside the Add Stakeholders button",
+      "learn": "The tab lists no stakeholders yet. Without one, readers have no one to ask about the rules and no one is responsible for keeping them current.",
+      "target": "1840",
+      "focus": "1840"
+    },
+    "open-role-list": {
+      "role": "action",
+      "focus": "1955",
+      "no_click": true,
+      "why": "the role list opens on the next screen without a recorded click; an open list is not a detectable effect, so the learner uses Next"
+    },
+    "choose-governance-administrator": {
+      "role": "action",
+      "learn": "### Understanding options\n- **Governance Owner** and **Governance Administrator** are predefined roles of the product.\n- The other roles are defined by your organization, so their names vary. Here, **SR_cus_Data Steward** and **SR_cus_Data Owner** stand for the data steward and data owner roles.\n\nChoose the role that matches the responsibility the person takes for this policy.",
+      "no_click": true,
+      "why": "the next screens show Governance Administrator in the role field and its users; a changed input value without a recorded entry is not a detectable effect, so the learner uses Next",
+      "example": "Governance Administrator",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.9 (chunk 2848), p.15 (chunk 2856)"
+      ]
+    },
+    "select-stakeholder-user": {
+      "role": "action",
+      "focus": "2051",
+      "example": "Jordan Lee",
+      "learn": "The list shows only users who already hold the chosen role; your administrator assigns roles to users.\n\nTip: When a team shares the responsibility, assign a user group instead: all of its users become stakeholders."
+    },
+    "confirm-stakeholders": {
+      "role": "action",
+      "learn": "The selected user appears with the stakeholder source **Assigned**, because you assigned them directly. Stakeholders received from a parent asset show as Inherited.\n\n### Understanding options\n- **Propagate stakeholders**: child assets without stakeholders inherit this policy's stakeholders.\n- **Append Stakeholders**: child assets that have their own stakeholders inherit them as well.\n\nThey matter when the policy has child policies.",
+      "refs": [
+        "DGC_October2026_AssetManagement_en.pdf p.44-46 (chunks 2895, 2896)"
+      ]
+    },
+    "return-to-overview": {
+      "role": "action",
+      "focus": "1026"
+    },
+    "review-description": {
+      "role": "review",
+      "focus": "1058",
+      "learn": "Someone who reaches the policy from the related term reads this first. Check that it states the scope without the reader needing the detailed rules."
+    },
+    "review-attributes": {
+      "role": "review",
+      "focus": "1084",
+      "learn": "Attributes show how the policy is classified and when it applies, so a reader can tell here whether the standard is in force."
+    },
+    "review-stakeholders": {
+      "role": "review",
+      "focus": "1149",
+      "learn": "The stakeholder appears with the role you assigned. Users now know whom to ask about this standard."
+    },
+    "done": {
+      "role": "done"
+    },
+    "end-month-view": {
+      "role": "transition",
+      "incidental": "a click on the OK area while the month view was open; the December 2027 choice follows on the next screen"
+    },
+    "stakeholders-heading": {
+      "role": "transition",
+      "incidental": "a click on the Stakeholders (0) heading; the dialog opens from Add Stakeholders on the next screen"
+    }
+  },
+  "content_choices": [
+    {
+      "field": "Name",
+      "recorded": "polci name",
+      "chosen": "Agent Data Standard",
+      "why": "recording world identity policy:agent-data-standard: a data standard for licensed agent records in the insurance context, regulating the existing term Agent",
+      "kind": "text",
+      "step": "enter-name",
+      "on_result": true
+    },
+    {
+      "field": "Description",
+      "recorded": "descsdkf sdf sldkjf lsdkf",
+      "chosen": "Data quality rules for licensed agent records.",
+      "why": "recording world description: says what the policy governs and for whom",
+      "kind": "text",
+      "step": "enter-description",
+      "depends_on": [
+        "Name"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "Policy Type",
+      "recorded": "Data Standards",
+      "chosen": "Data Standards (kept)",
+      "why": "native option; the best fit for data quality rules on agent records",
+      "kind": "option",
+      "step": "choose-data-standards",
+      "on_result": true
+    },
+    {
+      "field": "Effective Date",
+      "recorded": "12/01/2026",
+      "chosen": "12/01/2026 (kept)",
+      "why": "a plausible start of validity; the calendar screens show this date, so it stays consistent; the overview shows it in its display format (Dec 1, 2026)",
+      "kind": "text",
+      "step": "choose-effective-day",
+      "depends_on": [
+        "End Date"
+      ],
+      "on_result": false
+    },
+    {
+      "field": "End Date",
+      "recorded": "12/15/2027",
+      "chosen": "12/15/2027 (kept)",
+      "why": "about one year of validity, after the effective date; the calendar screens show this date; the overview shows it in its display format (Dec 15, 2027)",
+      "kind": "text",
+      "step": "choose-end-day",
+      "depends_on": [
+        "Effective Date"
+      ],
+      "on_result": false
+    },
+    {
+      "field": "Related asset",
+      "recorded": "Agent",
+      "chosen": "Agent (kept)",
+      "why": "meaningful pre-existing business term (world keep); the subject of the standard",
+      "kind": "option",
+      "step": "select-agent",
+      "on_result": false
+    },
+    {
+      "field": "Relationship",
+      "recorded": "is Regulating",
+      "chosen": "is Regulating (kept)",
+      "why": "native relationship type and the only option in the open list; kept native or placeholder value, listed without kind option because the open list on this screen is not detected by the build",
+      "step": "choose-is-regulating",
+      "on_result": false
+    },
+    {
+      "field": "Stakeholder role",
+      "recorded": "Governance Administrator",
+      "chosen": "Governance Administrator (kept)",
+      "why": "native predefined role; changing it would change the listed users on the following screens; kept native or placeholder value, listed without kind option because the open list on this screen is not detected by the build",
+      "step": "choose-governance-administrator",
+      "depends_on": [
+        "Stakeholder"
+      ],
+      "on_result": true
+    },
+    {
+      "field": "Stakeholder",
+      "recorded": "Jordan Lee",
+      "chosen": "Jordan Lee (kept)",
+      "why": "private-map placeholder of the signed-in user; holds the chosen role; kept native or placeholder value, listed without kind option because the open list on this screen is not detected by the build",
+      "step": "select-stakeholder-user",
+      "depends_on": [
+        "Stakeholder role"
+      ],
+      "on_result": true
+    }
+  ]
+}

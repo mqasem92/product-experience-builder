@@ -1,0 +1,53 @@
+{
+  "schema_name": "content-map",
+  "schema_version": "1",
+  "entities": [
+    {
+      "kind": "other",
+      "from": "This is HR domain",
+      "to": "Business concepts for workforce, organization and payroll.",
+      "match": "exact",
+      "screens": [
+        "nk_cmxcny0g000163b6rm24tklj4",
+        "nk_cmxcnz3u6001c3b6r0zlocoh2",
+        "nk_cmxcnz7wu001i3b6rwm6gminp",
+        "nk_cmxcnzddk001o3b6r1xf1ux7g",
+        "nk_cmxcnzhfn001u3b6rrxz51v7k",
+        "nk_cmxcnzm8c00203b6rns5v4oqa",
+        "nk_cmxco138v00263b6rsmlpdxrf"
+      ]
+    },
+    {
+      "kind": "other",
+      "from": "Humman Resourse",
+      "to": "Human Capital",
+      "match": "words",
+      "screens": [
+        "nk_cmxcnz3u6001c3b6r0zlocoh2",
+        "nk_cmxcnz7wu001i3b6rwm6gminp",
+        "nk_cmxcnzddk001o3b6r1xf1ux7g",
+        "nk_cmxcnzhfn001u3b6rrxz51v7k",
+        "nk_cmxcnzm8c00203b6rns5v4oqa",
+        "nk_cmxco138v00263b6rsmlpdxrf"
+      ]
+    },
+    {
+      "kind": "domain",
+      "from": "HR Domain",
+      "to": "Human Resources",
+      "match": "words",
+      "screens": [
+        "nk_cmxcnxunw00103b6rwasdydr9",
+        "nk_cmxcny0g000163b6rm24tklj4",
+        "nk_cmxcnz3u6001c3b6r0zlocoh2",
+        "nk_cmxcnz7wu001i3b6rwm6gminp",
+        "nk_cmxcnzddk001o3b6r1xf1ux7g",
+        "nk_cmxcnzhfn001u3b6rrxz51v7k",
+        "nk_cmxcnzm8c00203b6rns5v4oqa",
+        "nk_cmxco138v00263b6rsmlpdxrf"
+      ]
+    }
+  ],
+  "elements": [],
+  "source_terms": []
+}

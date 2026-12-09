@@ -1,0 +1,142 @@
+{
+  "schema_name": "content-map",
+  "schema_version": "1",
+  "entities": [
+    {
+      "kind": "other",
+      "from": "polci name",
+      "to": "Agent Data Standard",
+      "match": "words",
+      "asset": "policy:agent-data-standard",
+      "screens": [
+        "nk_cmxdhz7nj000u3b6rka40a7i8",
+        "nk_cmxdhzeg700103b6rp11zq86q",
+        "nk_cmxdhzg1600143b6rr6jfi5sw",
+        "nk_cmxdhzlai001a3b6r8nu4nh2u",
+        "nk_cmxdhzudt001g3b6r6rk180b6",
+        "nk_cmxdi055b001m3b6r3rv323my",
+        "nk_cmxdi0d7d001s3b6ryasx02b6",
+        "nk_cmxdi0mxe001y3b6r7dqlbq7u",
+        "nk_cmxdi0o3100223b6rb0pfczfq",
+        "nk_cmxdi0y1500283b6ra539mrmv",
+        "nk_cmxdi11vx002e3b6raaif0ze4",
+        "nk_cmxdi1los002k3b6rd0wr7eap",
+        "nk_cmxdi1tih002q3b6r6pptvkrd",
+        "nk_cmxdi1xvr002w3b6ricrfxy1g",
+        "nk_cmxdi232c00323b6r9af1hru8",
+        "nk_cmxdi24rg00363b6r3a9am9ov",
+        "nk_cmxdi31lq003c3b6rjncbqr10",
+        "nk_cmxdi35y7003i3b6rt6tosrav",
+        "nk_cmxdi3cpa003o3b6rku7v277u",
+        "nk_cmxdi3szi003u3b6rieyxc8oe",
+        "nk_cmxdi49yy00403b6rsuywolqk",
+        "nk_cmxdi4a95004b3b6rc4szq0tg",
+        "nk_cmxdi4nhv004o3b6rkwoski7a",
+        "nk_cmxdi4vzi00513b6ra4vunp65",
+        "nk_cmxdi519t005e3b6rf5a2xrsy",
+        "nk_cmxdi5919009x3b6r6p5ix9ws",
+        "nk_cmxdi5o5f00aa3b6rejoh9ciq",
+        "nk_cmxdi5t5i00ao3b6rtnh01nwu",
+        "nk_cmxdi5yvs00b23b6rzk8axwbr",
+        "nk_cmxdi62ma00bg3b6r06kea5vd",
+        "nk_cmxdi6bmc00bu3b6r2mntwg8z",
+        "nk_cmxdi6fmh00cg3b6rd4b7ladz",
+        "nk_cmxdi6npv00cu3b6rnpfqhpcm",
+        "nk_cmxdi7d8t00d83b6rt8as108d",
+        "nk_cmxdi7fll00dk3b6r67epj1su",
+        "nk_cmxdi80yf00dy3b6r891skurb",
+        "nk_cmxdi838500ea3b6rxoz2gd3q",
+        "nk_cmxdi86yf00em3b6rgv6e3kc2",
+        "nk_cmxdi8b1j00f03b6rh54f369s",
+        "nk_cmxdi8kpw00fe3b6r5psp8mti",
+        "nk_cmxdi8wcj00fr3b6rnyir6kfk"
+      ]
+    },
+    {
+      "kind": "value",
+      "from": "descsdkf sdf sldkjf lsdkf",
+      "to": "Data quality rules for licensed agent records.",
+      "match": "exact",
+      "asset": "policy:agent-data-standard",
+      "screens": [
+        "nk_cmxdhzlai001a3b6r8nu4nh2u",
+        "nk_cmxdhzudt001g3b6r6rk180b6",
+        "nk_cmxdi055b001m3b6r3rv323my",
+        "nk_cmxdi0d7d001s3b6ryasx02b6",
+        "nk_cmxdi0mxe001y3b6r7dqlbq7u",
+        "nk_cmxdi0o3100223b6rb0pfczfq",
+        "nk_cmxdi0y1500283b6ra539mrmv",
+        "nk_cmxdi11vx002e3b6raaif0ze4",
+        "nk_cmxdi1los002k3b6rd0wr7eap",
+        "nk_cmxdi1tih002q3b6r6pptvkrd",
+        "nk_cmxdi1xvr002w3b6ricrfxy1g",
+        "nk_cmxdi232c00323b6r9af1hru8",
+        "nk_cmxdi24rg00363b6r3a9am9ov",
+        "nk_cmxdi31lq003c3b6rjncbqr10",
+        "nk_cmxdi35y7003i3b6rt6tosrav",
+        "nk_cmxdi3cpa003o3b6rku7v277u",
+        "nk_cmxdi3szi003u3b6rieyxc8oe",
+        "nk_cmxdi49yy00403b6rsuywolqk",
+        "nk_cmxdi4a95004b3b6rc4szq0tg",
+        "nk_cmxdi4nhv004o3b6rkwoski7a",
+        "nk_cmxdi4vzi00513b6ra4vunp65",
+        "nk_cmxdi519t005e3b6rf5a2xrsy",
+        "nk_cmxdi5919009x3b6r6p5ix9ws",
+        "nk_cmxdi5o5f00aa3b6rejoh9ciq",
+        "nk_cmxdi5t5i00ao3b6rtnh01nwu",
+        "nk_cmxdi5yvs00b23b6rzk8axwbr",
+        "nk_cmxdi62ma00bg3b6r06kea5vd",
+        "nk_cmxdi6bmc00bu3b6r2mntwg8z",
+        "nk_cmxdi6fmh00cg3b6rd4b7ladz",
+        "nk_cmxdi6npv00cu3b6rnpfqhpcm",
+        "nk_cmxdi7d8t00d83b6rt8as108d",
+        "nk_cmxdi7fll00dk3b6r67epj1su",
+        "nk_cmxdi80yf00dy3b6r891skurb",
+        "nk_cmxdi838500ea3b6rxoz2gd3q",
+        "nk_cmxdi86yf00em3b6rgv6e3kc2",
+        "nk_cmxdi8b1j00f03b6rh54f369s",
+        "nk_cmxdi8kpw00fe3b6r5psp8mti",
+        "nk_cmxdi8wcj00fr3b6rnyir6kfk"
+      ]
+    }
+  ],
+  "elements": [],
+  "source_terms": [],
+  "keep": [
+    {
+      "text": "SR_cus_Data Owner",
+      "class": "configuration",
+      "why": "Organization-defined stakeholder role (SR_cus_ prefix); taught as organization-defined."
+    },
+    {
+      "text": "SR_cus_Data Steward",
+      "class": "configuration",
+      "why": "Organization-defined stakeholder role (SR_cus_ prefix)."
+    },
+    {
+      "text": "Governance Administrator",
+      "class": "native",
+      "why": "Predefined access role, documented."
+    },
+    {
+      "text": "Data Standards",
+      "class": "native",
+      "why": "Predefined Policy Type option (documented list); fits a data standard for agent records."
+    },
+    {
+      "text": "is Regulating",
+      "class": "native",
+      "why": "Native relationship between a policy and a business term."
+    },
+    {
+      "text": "Agent",
+      "class": "business",
+      "why": "Pre-existing business term the policy regulates; meaningful, fits the policy."
+    },
+    {
+      "text": "Example Org, Jordan Lee, Jordan L., JL, Alex Rivera, AR, jlee, arivera",
+      "class": "business",
+      "why": "Private-map placeholders; not re-mapped."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema_name": "guide-source",
+  "schema_version": "2",
+  "recording": "cdgc-guide-recording-2",
+  "steps": [
+    1,
+    46
+  ],
+  "maps": [
+    {
+      "file": "private-map.json",
+      "private": true,
+      "note": "people and organization on the recorded screens (copied from the task catalog)"
+    },
+    {
+      "file": "content-map.json",
+      "note": "the guide's sample values"
+    }
+  ],
+  "catalog": {
+    "recording": "cdgc-guide-recording-2",
+    "revision": "f9715bbe50b4",
+    "task": "T1",
+    "steps": [
+      1,
+      46
+    ]
+  },
+  "created": "G3 from the task catalog (2026-12-07)",
+  "evidence_fingerprint": "539510fbf17a9cfcd03109c98a1fac67",
+  "validated": {
+    "revision": "55b52169d0da",
+    "at": "2026-12-09"
+  }
+}

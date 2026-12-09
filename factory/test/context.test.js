@@ -1,10 +1,11 @@
 'use strict';
-// C3: the guide business context derivation (factory/guides/context.js) on real Guide References, read-only.
+// C3: the guide business context derivation (factory/guides/context.js) on fixed Guide Reference fixtures, read-only.
 // Run: npm test   (node --test, built in; no browser)
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const CX = require('../guides/context.js'), L = require('../library.js'), PATHS = require('../paths.js');
-const POLICY = 'references/guides/cdgc-create-policy', SYSTEM = 'references/guides/cdgc-create-system';
+// fixed fixtures (authored JSON of three references, no screens): engine tests never depend on regenerable test assets (F1)
+const FX = 'factory/test/fixtures/guides/', POLICY = FX + 'cdgc-create-policy', SYSTEM = FX + 'cdgc-create-system', DOMAIN = FX + 'cdgc-create-domain';
 const ctx = (assets, extra = {}) => ({ schema_name: 'guide-context', schema_version: '1', customer: null, base: null, scenario: { organization: 'Example', summary: 'A test.' }, assets, limits: [], ...extra });
 
 test('overlay: a baseline value keeps its own scope and match; a kept recorded value applies wherever it is shown', () => {
@@ -59,7 +60,7 @@ test('references are never written by a derivation', () => {
 });
 
 test('values as a whole: short parts of a list example or choice follow the context (alias lists, initials)', () => {
-  const d = CX.derive(ctx([{ id: 'domain:permits', type: 'domain', name: 'Building Permits', values: { 'Human Resources': 'Building Permits', 'Human Capital': 'Construction Licenses', HR: 'BP', HC: 'CL' } }]), 'references/guides/cdgc-create-domain');
+  const d = CX.derive(ctx([{ id: 'domain:permits', type: 'domain', name: 'Building Permits', values: { 'Human Resources': 'Building Permits', 'Human Capital': 'Construction Licenses', HR: 'BP', HC: 'CL' } }]), DOMAIN);
   assert.deepStrictEqual([].concat(d.guide.steps['add-aliases'].example), ['BP', 'Construction Licenses', 'CL']);
   assert.strictEqual(d.guide.content_choices.find(c => c.field === 'Alias Names').chosen, 'BP, Construction Licenses, CL');
 });

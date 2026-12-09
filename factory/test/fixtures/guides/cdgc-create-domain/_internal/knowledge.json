@@ -1,0 +1,173 @@
+{
+  "schema_name": "reference-knowledge",
+  "schema_version": "1",
+  "evidence_fingerprint": "6a898f41a810bcdc724385c3cc051a4d",
+  "products": [
+    {
+      "name": "Cloud Data Governance and Catalog",
+      "role_in_journey": "Creates the glossary domain and assigns its stakeholders.",
+      "evidence": [
+        "197",
+        "937",
+        "1111"
+      ]
+    }
+  ],
+  "scenario": {
+    "title": "Create a Glossary Domain",
+    "summary": "A governance user creates a Human Resources domain in the Business Glossary with description, aliases and a data owner.",
+    "business_problem": "Business language needs a governed structure with named responsible people so terms are findable and consistent.",
+    "personas": [
+      "Data governance administrator",
+      "Data owner"
+    ],
+    "outcome": "A domain that groups related terms and has an accountable data owner."
+  },
+  "capabilities": [
+    {
+      "id": "cap-create-domain",
+      "name": "Glossary domain creation",
+      "what": "Create a top-level glossary asset from the New menu.",
+      "why_it_matters": "A domain gives business terms a governed home.",
+      "value": "Supports consistent, organized business language.",
+      "screens": [
+        "nk_cmxcnw99400003b6rs0luaa5b",
+        "nk_cmxcnwgck00063b6r69ps2g9m",
+        "nk_cmxcnwuxw000c3b6rq7zc3eak",
+        "nk_cmxcnxavr000o3b6rzzjjsg8h",
+        "nk_cmxcnxo34000u3b6r9xgnylul"
+      ],
+      "steps": [
+        "open-new",
+        "choose-glossary",
+        "choose-domain",
+        "confirm-type",
+        "enter-name"
+      ]
+    },
+    {
+      "id": "cap-describe",
+      "name": "Description and alias names",
+      "what": "Describe the domain and add alternative names.",
+      "why_it_matters": "Aliases and descriptions help people find and understand it.",
+      "value": "Improves search and shared understanding.",
+      "screens": [
+        "nk_cmxcnxunw00103b6rwasdydr9",
+        "nk_cmxcny0g000163b6rm24tklj4"
+      ],
+      "steps": [
+        "enter-description",
+        "add-aliases"
+      ]
+    },
+    {
+      "id": "cap-stakeholders",
+      "name": "Stakeholder assignment",
+      "what": "Assign users or user groups to stakeholder roles such as data owner (an organization-defined role here), with optional propagation to child assets.",
+      "why_it_matters": "Makes the people connected to the asset visible.",
+      "value": "Supports clear responsibility.",
+      "screens": [
+        "nk_cmxcnz3u6001c3b6r0zlocoh2",
+        "nk_cmxcnz7wu001i3b6rwm6gminp",
+        "nk_cmxcnzddk001o3b6r1xf1ux7g",
+        "nk_cmxcnzhfn001u3b6rrxz51v7k"
+      ],
+      "steps": [
+        "add-stakeholders",
+        "open-roles",
+        "choose-role",
+        "select-user",
+        "confirm-stakeholders"
+      ]
+    }
+  ],
+  "business_value": [
+    "Organized, governed business glossary structure",
+    "Clear responsibility for glossary content"
+  ],
+  "screens": [
+    {
+      "node_key": "nk_cmxcnw99400003b6rs0luaa5b",
+      "purpose": "Home dashboard with the New menu",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnwgck00063b6r69ps2g9m",
+      "purpose": "New dialog: asset categories",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnwuxw000c3b6rq7zc3eak",
+      "purpose": "New dialog: glossary asset types",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnxavr000o3b6rzzjjsg8h",
+      "purpose": "New dialog: confirm the Domain type",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnxo34000u3b6r9xgnylul",
+      "purpose": "New Domain page: name",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnxunw00103b6rwasdydr9",
+      "purpose": "Domain page: description",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcny0g000163b6rm24tklj4",
+      "purpose": "Domain page: alias names and stakeholders",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnz3u6001c3b6r0zlocoh2",
+      "purpose": "Modify Stakeholders dialog: role list",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnz7wu001i3b6rwm6gminp",
+      "purpose": "Modify Stakeholders dialog: role chosen",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnzddk001o3b6r1xf1ux7g",
+      "purpose": "Modify Stakeholders dialog: user selected",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnzhfn001u3b6rrxz51v7k",
+      "purpose": "Modify Stakeholders dialog: assignment ready to confirm",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxcnzm8c00203b6rns5v4oqa",
+      "purpose": "Domain page ready to create",
+      "key_content": []
+    },
+    {
+      "node_key": "nk_cmxco138v00263b6rsmlpdxrf",
+      "purpose": "Created domain overview",
+      "key_content": []
+    }
+  ],
+  "personalization_opportunities": [
+    {
+      "kind": "domain",
+      "label": "Human Resources",
+      "where": [
+        {
+          "node_key": "nk_cmxco138v00263b6rsmlpdxrf",
+          "id": "914"
+        }
+      ],
+      "note": "Any business domain; keep name, description and aliases consistent."
+    }
+  ],
+  "open_questions": [
+    "The recorded Reference ID is generated (DOM-1); not typed.",
+    "Classification: Governance Owner and Governance Administrator are predefined roles (DGC Asset Management p.15); the SR_cus_ roles are organization-defined (the user confirmed SR_cus_Data Steward).",
+    "Lifecycle: the documentation says a new business asset is created in Draft and Submit starts the workflow; the result screen shows PUBLISHED right after Create (no workflow configured for domains in this tenant, presumably). The guide states both cases without asserting the cause."
+  ]
+}

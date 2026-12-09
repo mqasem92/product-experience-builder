@@ -24,7 +24,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), crypto = r
 const { execFileSync } = require('child_process');
 const PATHS = require('../paths.js'), T = require('../customer/text.js'), A = require('./anchors.js'), CM = require('./common.js'), R = require('../capture/render.js'), MEMO = require('../memo.js');
 
-const SCREENS_VERSION = '2';   // the screen derivation below (stages, maps, private data attributes)
+const SCREENS_VERSION = '3';   // the screen derivation below (stages, maps, private data attributes)
 // The text engine (customer/text.js) is part of the learner-screen key (finalScreenKey, by its source), but kept out of
 // the source-stage key: re-deriving identical source screens can still change their gzip bytes (another zlib), and the
 // evidence fingerprint hashes those bytes, so a pinned guide would stop without any content change.
@@ -66,6 +66,8 @@ function dateForms(v) {
 // with the difference; only --update-source accepts a moved task. A new catalog revision with the same task is a notice.
 function checkCatalogPin(dir, src, opts) {
   const pin = src.catalog; if (!pin) return '';
+  // F1: the catalog lives with the recording; a reference builds without it (archived recording): the pin is kept unchecked
+  if (!fs.existsSync(path.join(PATHS.recordings('guides', pin.recording, '_internal'), 'catalog', 'catalog.json')) && fs.existsSync(path.join(dir, '_internal', 'recording.json')) && !opts.updateSource) return '';
   const TK = require('./tasks.js'), c = TK.loadCatalog(pin.recording), id = path.basename(dir), up = opts.updateSource;
   const stop = m => { const e = new Error('the guide\'s task catalog changed: ' + m); e.plain = true; throw e; };
   if (!c) stop('the catalog of ' + pin.recording + ' is missing (factory.js guide discover ' + pin.recording + '). Nothing was built.');
@@ -83,18 +85,46 @@ function checkCatalogPin(dir, src, opts) {
 }
 
 // opts: { updateSource, write }: --update-source accepts a moved catalog task; write = persist it (not for --check)
+// F1 reference independence: a Guide Reference holds its recorded source itself:
+//   _internal/recording.json  the recording's flow and capture manifest sliced to the task's steps (schema guide-recording)
+//   _internal/screens/        packed screen store of those screens (factory/capture/store.js; lossless)
+// Builds, checks and composition read only these. The recording is read to create or refresh them: when they are
+// missing, when the task's steps changed, or with --update-source.
+// the catalog task the reference teaches (composition relations work without the recording)
+function catalogSnapshot(src) {
+  try { const c = require('./tasks.js').loadCatalog(src.recording); if (!c) return null;
+    const [a, b] = src.steps || [], id = src.catalog && src.catalog.task, t = c.catalog.tasks.find(x => id ? x.id === id : x.steps[0] === a && x.steps[1] === b);
+    return t ? { id: t.id, title: t.title, goal: t.goal, steps: t.steps, requires: t.requires || [], prerequisites: t.prerequisites || [], catalog_revision: c.catalog.revision } : null; } catch (e) { return null; }
+}
+function materialize(I, src) {
+  const recDir = PATHS.recordings('guides', src.recording, '_internal');
+  if (!fs.existsSync(path.join(recDir, 'flow.json'))) throw new Error('the guide\'s recorded source is missing: no _internal/recording.json, and recordings/guides/' + src.recording + ' is not available (restore it: factory.js recording restore ' + src.recording + ')');
+  const recFlow = readJSON(path.join(recDir, 'flow.json')), recMan = readJSON(path.join(recDir, 'captures-manifest.json'));
+  const [from, to] = src.steps || [];
+  if (!(from >= 1 && to >= from && to <= recFlow.steps.length)) throw new Error('source.json: steps [' + from + ', ' + to + '] outside the recording (1–' + recFlow.steps.length + ')');
+  const steps = recFlow.steps.slice(from - 1, to), nodes = [...new Set(steps.map(s => s.node_key))];
+  const SD = path.join(I, 'screens'); fs.rmSync(SD, { recursive: true, force: true });
+  require('../capture/store.js').save(SD, nodes, { previews: path.join(recDir, 'previews') });
+  const slice = { schema_name: 'guide-recording', schema_version: '1', recording: src.recording, steps: [from, to], total_steps: recFlow.steps.length,
+    source_fingerprint: recFlow.source_fingerprint || null, task: catalogSnapshot(src), flow: { ...recFlow, steps }, manifest: { ...recMan, captures: recMan.captures.filter(c => nodes.includes(c.node_key)) } };
+  fs.writeFileSync(path.join(I, 'recording.json'), JSON.stringify(slice));
+  return slice;
+}
 function loadSource(dir, opts = {}) {
   const I = path.join(dir, '_internal'), src = readJSON(path.join(I, 'source.json'));
   if (src.schema_name !== 'guide-source') throw new Error('source.json: schema_name must be "guide-source"');
   const notice = checkCatalogPin(dir, src, opts);
-  const recDir = PATHS.recordings('guides', src.recording, '_internal');   // guides are made from guide recordings
-  if (!fs.existsSync(path.join(recDir, 'flow.json'))) throw new Error('the guide\'s recording is missing: recordings/guides/' + src.recording);
-  const recFlow = readJSON(path.join(recDir, 'flow.json')), recMan = readJSON(path.join(recDir, 'captures-manifest.json'));
-  const [from, to] = src.steps || [];
-  if (!(from >= 1 && to >= from && to <= recFlow.steps.length)) throw new Error('source.json: steps [' + from + ', ' + to + '] outside the recording (1–' + recFlow.steps.length + ')');
-  const steps = recFlow.steps.slice(from - 1, to);
+  const RF = path.join(I, 'recording.json');
+  let rec = fs.existsSync(RF) ? readJSON(RF) : null;
+  const same = rec && rec.recording === src.recording && rec.steps[0] === (src.steps || [])[0] && rec.steps[1] === (src.steps || [])[1] && fs.existsSync(path.join(I, 'screens', 'screens.json'));
+  if (!same || opts.updateSource && fs.existsSync(PATHS.recordings('guides', src.recording, '_internal', 'flow.json'))) rec = materialize(I, src);
+  const [from, to] = rec.steps, steps = rec.flow.steps, recFlow = rec.flow, recMan = rec.manifest;
+  // F1: the business world of the recording applies to every reference made from it: the first business (non-private)
+  // map becomes world ⊕ reference (its own entries override the world's for the same recorded string; m.own keeps them)
   const maps = (src.maps || []).map(m => ({ ...m, map: fs.existsSync(path.join(I, m.file)) ? readJSON(path.join(I, m.file)) : null }));
-  return { dir, I, src, notice, recDir, recFlow, recMan, from, to, steps, nodes: [...new Set(steps.map(s => s.node_key))], maps, flowId: recFlow.id + '-t' + (from - 1) + '-' + (to - 1) };
+  const WD = require('./world.js'), world = WD.load(src.recording), bm = maps.find(m => !m.private);
+  if (world) { if (bm) { bm.own = bm.map || {}; bm.map = WD.effective(world, bm.own); } else maps.push({ file: 'world.json', world: true, own: {}, map: WD.effective(world, {}) }); }
+  return { dir, I, src, notice, rec, world, storeDir: path.join(I, 'screens'), recFlow, recMan, from, to, steps, nodes: [...new Set(steps.map(s => s.node_key))], maps, flowId: recFlow.id + '-t' + (from - 1) + '-' + (to - 1) };
 }
 const privateNames = ctx => ctx.maps.filter(m => m.private && m.map).flatMap(m => (m.map.entities || []).map(e => e.from)).filter(s => s && s.length > 2);
 
@@ -110,24 +140,32 @@ function screens(ctx, out, stage) {
   fs.mkdirSync(CACHE, { recursive: true });
   const hits = {}, problems = [];
   const add = h => Object.entries(h).forEach(([k, v]) => { hits[k] = (hits[k] || 0) + v; });
+  // F1: screens are personalized as packed skeletons (stylesheets and embedded images stay content-addressed parts of
+  // the reference's screen store; personalization never reads or changes them) and written as skeleton previews whose
+  // parts resolve through _internal/parts.json. Cached results are skeletons too (KB instead of MB per screen).
+  const ST = require('../capture/store.js'), store = ST.open(ctx.storeDir), CA = require('../cache.js');
+  ST.linkPreviews(path.join(S, 'previews'), [ctx.storeDir]);
   for (const n of ctx.nodes) {
-    const file = path.join(ctx.recDir, 'previews', n + '.html');
-    if (!fs.existsSync(file)) throw new Error('recording screen missing: ' + n);
-    const bytes = fs.readFileSync(file);
-    const sSha = sha(bytes), occ = stage === 'final' ? screenOccurs(use, n, () => T.readCapture(file).html, path.join(CACHE, 'occurs-' + sha(sSha + TEXT_ENGINE) + '.json')) : null;
+    if (!store.has(n)) throw new Error('recorded screen missing from the reference\'s screen store: ' + n);
+    const skel = store.skeleton(n), packed = ST.isSkeleton(skel), body = packed ? skel.slice(ST.HEAD.length) : skel;
+    const sSha = store.sha(n), occ = stage === 'final' ? screenOccurs(use, n, () => body, path.join(CACHE, 'occurs-' + sha(sSha + TEXT_ENGINE) + '.json')) : null;
     const key = stage === 'final' ? finalScreenKey(use, n, sSha, occ) : sha(mapKey + sSha), cached = path.join(CACHE, key + '.html'), meta = path.join(CACHE, key + '.json');
-    if (!(fs.existsSync(cached) && fs.existsSync(meta))) {
+    if (fs.existsSync(cached) && fs.existsSync(meta)) { CA.touch(cached); CA.touch(meta); }
+    else {
       const own = {}, ownProblems = [];
-      let { page, html } = T.readCapture(file);
+      let html = body;
       for (const m of use) {
-        const r = T.personalize(html, T.compile(m.map, n), n);
+        // F1: compile only the entries that can occur on this screen (occurrence is necessary for any replacement; the
+        // same test as the cache key), so a large world costs little per screen
+        const mm = occ && !m.private ? { ...m.map, entities: (m.map.entities || []).filter(e => !e.from || occ(e.from)) } : m.map;
+        const r = T.personalize(html, T.compile(mm, n), n);
         r.hits.forEach(h => { const k = m.private ? 'private data' : h.email ? '[e-mail]' : h.entity || '#' + h.element; own[k] = (own[k] || 0) + 1; });
         ownProblems.push(...r.problems); html = r.html;
         // private data can also sit in hidden test attributes (data-testid, …): same replacements, data-* values only
         if (m.private) { const ents = (m.map.entities || []).filter(e => e.match !== 'exact').sort((a, b) => b.from.length - a.from.length);
           html = html.replace(/(\sdata-(?!capture-id)[\w-]+=")([^"]*)"/g, (x, a, v) => { let w = v; for (const e of ents) if (w.includes(e.from)) w = w.split(e.from).join(e.to); return a + w + '"'; }); }
       }
-      T.writeCapture(cached, page, html);
+      fs.writeFileSync(cached, store.file(n, ST.gz(packed ? ST.HEAD + html : html)));
       fs.writeFileSync(meta, JSON.stringify({ hits: own, problems: ownProblems }));
     }
     const c = readJSON(meta); add(c.hits); problems.push(...c.problems);
@@ -157,11 +195,13 @@ function screenOccurs(use, node, getHtml, memoFile) {
   const out = outs.join(String.fromCharCode(10)), own = Object.prototype.hasOwnProperty;
   let memo = Object.create(null), dirty = false, text = null;
   if (memoFile && fs.existsSync(memoFile)) try { Object.assign(memo, JSON.parse(fs.readFileSync(memoFile, 'utf8'))); } catch (e) { memo = Object.create(null); }
-  const occurs = from => {
+  // a long value may be shown truncated (text.js truncOf): its first 24 characters are what must occur (F1)
+  const occurs = from0 => {
+    const long = from0.length >= 40, from = long ? from0.slice(0, 24) : from0, mk = long ? '~' + from : from;
     if (out.includes(from)) return true;
-    if (own.call(memo, from)) return memo[from] === 1;
+    if (own.call(memo, mk)) return memo[mk] === 1;
     if (text === null) { const h = getHtml(); text = T.decode(h) + String.fromCharCode(10) + h; }
-    const r = text.includes(from); memo[from] = r ? 1 : 0; dirty = true; return r;
+    const r = text.includes(from); memo[mk] = r ? 1 : 0; dirty = true; return r;
   };
   occurs.save = () => { if (dirty && memoFile) { fs.writeFileSync(memoFile, JSON.stringify(memo)); dirty = false; } };
   return occurs;
@@ -194,7 +234,7 @@ function evidence(ctx, tmp, srcDir) {
     const ev = readJSON(path.join(probe, 'evidence.json')), m = MEMO.get('evidence', k);
     if (m && m.evidence_fingerprint === ev.evidence_fingerprint) return { ev, fresh: false, probe, EV, reused: true };
   }
-  const out = run('intel/extract.js', ['--input', srcDir, '--output', probe, '--blind']);
+  const out = run('intel/extract.js', ['--input', srcDir, '--output', probe, '--blind', '--content-id']);
   const ev = readJSON(path.join(probe, 'evidence.json'));
   MEMO.put('evidence', k, { evidence_fingerprint: ev.evidence_fingerprint });
   return { ev, fresh: !/up to date/.test(out), probe, EV };
@@ -263,8 +303,16 @@ async function signalsNow(ctx, ev, srcDir) {
     const chosenBefore = x => out.slice(-4).some(o => o.url === s.url_path && o.recorded && o.recorded.label.length >= 3 && norm(x.label).includes(norm(o.recorded.label)));
     const preselected = !confirms ? [] : (a.selected || []).filter(x => x.id !== r && x.state.some(t => /^(selected|checked)$|class:.*(selected|checked)/.test(t)) &&
       !/^(header|nav|tabs)$/.test(itemOf(x.id).region || '') && itemOf(x.id).kind !== 'tab' && x.role !== 'tab' && ![pa.label, pa.control && pa.control.label].includes(x.label) && !chosenBefore(x)).map(x => ({ id: x.id, tag: x.tag, label: x.label, state: x.state }));
+    // settled state: no recorded interaction, the same page and dialog state as the previous visit, the value entered
+    // there now shown, and the previous visit's recorded control still visible. A typed value has no click, so the
+    // recording attached the next click to the screen captured before the value appears: that interaction is shown here.
+    // capture ids are renumbered per capture: the control is matched by kind, label and box (common.js twinOn)
+    const pr = v ? out[v - 1] : null, pc = pr && pr.recorded ? CM.twinOn(scr(v - 1), (pr.suggest && pr.suggest.target) || pr.recorded.id, s) : null;
+    const settled = !r && v < V - 1 && pr && pr.recorded && pr.entered.length && pr.url === s.url_path && pr.dialog.now === dialog.now && pr.dialog.next === dialog.now && pc
+      ? { from: v - 1, recorded: pr.recorded.id, target: pc } : null;
     let hint = 'action', why = '';
     if (v === V - 1) { hint = 'result'; why = 'last screen of the task'; }
+    else if (settled) { hint = 'settled'; why = 'no recorded interaction: shows the value entered on visit ' + (v - 1) + ' (' + pr.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"').join('; ') + ') with the control of its recorded interaction still on screen (#' + pc + ' here): put that learner action here, after the entry (GUIDING.md 1.3)'; }
     else if (!r) { hint = 'transition'; why = v && rec(v - 1) ? 'no recorded interaction: the screen is still loading after the interaction of visit ' + (v - 1) : 'no recorded interaction'; }
     else if (!anc || !anc.found || !(anc.visible || (anc.control && anc.control.visible))) { hint = 'transition'; why = 'the recorded element is not visible'; }
     else if (!anc.control && !anc.editable && !/^(input|textarea|select)$/.test(anc.tag) && !entered.length && item && /^(element|section|table|text|heading)$/.test(item.kind)) { hint = 'transition?'; why = 'the recorded element is not a control (' + item.kind + ' "' + (item.label || '').slice(0, 30) + '")'; }
@@ -273,7 +321,7 @@ async function signalsNow(ctx, ev, srcDir) {
     for (const x of selectedNew) inferred.push('"' + x.label + '" (#' + x.id + ') is selected on this screen without a recorded click');
     out.push({ visit: v, node: s.node_key, name: s.name, url: s.url_path, dialog, breadcrumb: s.breadcrumb, url_change: !!(nx && nx.url_path !== s.url_path),
       recorded: r ? { id: r, label: (anc && (anc.label || (anc.field && anc.field.label))) || (cand && cand.label) || '', kind: item ? item.kind : (anc ? anc.tag : null), candidate: cand ? cand.id : null } : null,
-      anchor: anc, suggest: sug, entered, newText, selectedNew, preselected, hint, why, inferred, sections: a.sections || [], text: a.text || '' });
+      anchor: anc, suggest: sug, entered, newText, selectedNew, preselected, hint, why, inferred, settled, sections: a.sections || [], text: a.text || '' });
   }
   // group candidates: runs of actions on one page, split by navigation; dialogs inside a run are subtasks
   const groups = []; let run0 = null;
@@ -288,13 +336,10 @@ async function signalsNow(ctx, ev, srcDir) {
   return { visits: out, runs: groups, dialogs };
 }
 
-// ---- the recording world (recordings/guides/<id>/_internal/catalog/content-map.json: content-map format + optional keep list) ----
-// entries may carry an optional "asset" identity string; it has no function here
-function world(ctx) {
-  const f = path.join(ctx.recDir, 'catalog', 'content-map.json');
-  if (!fs.existsSync(f)) return null;
-  try { const w = JSON.parse(fs.readFileSync(f, 'utf8')); return { file: f, entities: (w.entities || []).filter(e => e && e.from && e.to !== undefined), elements: w.elements || [], keep: (w.keep || []).filter(k => k && k.text) }; } catch (e) { return null; }
-}
+// ---- the business world of the recording (references/worlds/<recording>/world.json; factory/intel/world.js) ----
+const world = ctx => ctx.world || null;
+// shared inputs of a reference build (validation stamp): its business world and its product's concepts
+const sharedInputs = ctx => { const WD = require('./world.js'), C = require('./concepts.js'), w = ctx.world; return [WD.file(ctx.src.recording), ...(w && w.product ? [C.file(w.product)] : [])]; };
 // visible strings (elements of text, not attributes) of one screen, whitespace-normalised
 const scr0 = (ev, n) => ev.screens.find(s => s.node_key === n) || {};
 const textStrings = html => T.strings(html).filter(e => e.kinds.has('text')).map(e => e.text);
@@ -336,26 +381,32 @@ function brief(ctx, ev, sig, srcDir) {
     'Recording `' + ctx.src.recording + '`, steps ' + ctx.from + '–' + ctx.to + ' → visits 0–' + (V.length - 1) + '. Evidence `' + ev.evidence_fingerprint + '` (blind: no recorded titles or narration).',
     'Screens show the **recorded values**; private data is already replaced (' + (privateNames(ctx).length ? 'never name a person or organization' : 'no private map') + '). Follow factory/intel/GUIDING.md.',
     'Detail of any visit: `factory/intel/guide.js` signals are below; the full item list per screen is in `' + path.relative(process.cwd(), path.join(ctx.I, 'evidence', 'evidence.md')) + '` (read only the visits you need).', '',
-    '## Outline (one line per visit)', '', '| visit | screen · dialog | recorded interaction | hint | change to the next screen |', '|---|---|---|---|---|');
+    '## Outline (one line per visit)', '', '| visit | screen · dialog | recorded interaction | hint | change to the next screen | node key |', '|---|---|---|---|---|---|');
   for (const x of V) L.push('| ' + x.visit + ' | ' + (x.name || '').slice(0, 30) + (x.dialog.now ? ' · ' + x.dialog.now : '') + ' | ' + (x.recorded ? '#' + x.recorded.id + ' ' + (x.recorded.kind || '') + ' "' + x.recorded.label.slice(0, 34) + '"' : '—') + ' | ' + x.hint + ' | ' +
-    [x.url_change ? 'navigates' : '', x.dialog.next !== x.dialog.now ? (x.dialog.next ? 'opens "' + x.dialog.next + '"' : 'closes the dialog') : '', ...x.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"')].filter(Boolean).join('; ') + ' |');
+    [x.url_change ? 'navigates' : '', x.dialog.next !== x.dialog.now ? (x.dialog.next ? 'opens "' + x.dialog.next + '"' : 'closes the dialog') : '', ...x.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"')].filter(Boolean).join('; ') + ' | ' + x.node + ' |');
   L.push('', '## Candidates (proposals only; you decide by learning objective)', '');
   for (const g of sig.runs) L.push('- Actions on one page without navigation: visits ' + g.from + '–' + g.to + ' (' + g.url + ')');
   for (const d of sig.dialogs) L.push('- Dialog "' + d.title + '": visits ' + d.from + '–' + d.to);
-  for (const x of V.filter(x => x.hint !== 'action' && x.hint !== 'result')) L.push('- Possible transition: visit ' + x.visit + ' (' + x.why + ')');
+  for (const x of V.filter(x => x.hint === 'settled')) L.push('- Settled state: visit ' + x.visit + ' (' + x.why + ')');
+  for (const x of V.filter(x => !/^(action|result|settled)$/.test(x.hint))) L.push('- Possible transition: visit ' + x.visit + ' (' + x.why + ')');
   for (const x of V) for (const i of x.inferred) L.push('- Possible missing action on visit ' + x.visit + ': ' + i);
   for (const x of V) for (const c of x.preselected) L.push('- Preselected choice on visit ' + x.visit + ': "' + c.label.slice(0, 60) + '" (#' + c.id + ') is selected before the confirming "' + x.recorded.label + '": if it is the task\'s choice, make it an explicit learner action (GUIDING.md 1.4)');
   const W0 = world(ctx);
-  L.push('', '## Recording world (shared sample content of the recording)', '');
-  if (!W0 || !(W0.entities.length || W0.keep.length)) L.push('- none (no catalog/content-map.json for this recording)');
+  L.push('', '## Business world of the recording (applied automatically to this reference; never copy it)', '',
+    'Every build applies `' + path.relative(process.cwd(), require('./world.js').file(ctx.src.recording)) + '`. Your content-map.json holds only this task\'s values (typed values, element texts, scoped entries); an entry for the same recorded string overrides the world. A string the world lacks is added to the world (SAMPLE-CONTENT.md), not to this reference.', '');
+  if (!W0 || !(W0.entities.length || W0.keep.length)) L.push('- none: write the business world first (factory/intel/world.js --recording ' + ctx.src.recording + ')');
   else {
     for (const e of W0.entities.slice(0, 80)) L.push('- "' + String(e.from).slice(0, 70) + '" → "' + String(e.to).slice(0, 70) + '"' + (e.kind ? ' [' + e.kind + ']' : '') + (e.asset ? ' (' + e.asset + ')' : ''));
     if (W0.entities.length > 80) L.push('- … ' + (W0.entities.length - 80) + ' more entries in ' + path.relative(process.cwd(), W0.file));
     if (W0.keep.length) L.push('', 'Kept deliberately (keep list): ' + W0.keep.slice(0, 40).map(k => '"' + String(k.text).slice(0, 50) + '"' + (k.class ? ' [' + k.class + ']' : '')).join(', '));
   }
+  // F1: shared product concepts (references/knowledge/<product>/concepts.json; PRODUCT-DOCS.md 5): reuse, look up only what is missing
+  const CN = require('./concepts.js'), cl = W0 && W0.product ? CN.brief(W0.product) : [];
+  L.push('', '## Product concepts (shared, cited; ' + (W0 && W0.product ? '`' + path.relative(process.cwd(), CN.file(W0.product)) + '`' : 'no product named by the world') + ')', '', ...(cl.length ? cl.slice(0, 40) : ['- none retained yet: add the concepts this task needs (PRODUCT-DOCS.md 5)']));
   if (srcDir) {
     // business content on these screens: visible strings not mapped by the world, not kept, not native controls; once, at its first screen
-    const mapped = (W0 ? W0.entities.map(e => norm(e.from)) : []), kept0 = (W0 ? W0.keep.map(k => norm(k.text)) : []), nat = nativeLabels(ev, businessValues(W0)), seen = new Set(), by = [];
+    // (keep lists count item by item, and the product concepts' native labels are product labels; F1)
+    const mapped = (W0 ? W0.entities.map(e => norm(e.from)) : []), kept0 = (W0 ? W0.keep.flatMap(require('./world.js').keepTexts).map(norm) : []), nat = new Set([...nativeLabels(ev, businessValues(W0)), ...(W0 && W0.product ? CN.native(W0.product) : [])]), seen = new Set(), by = [];
     const nodes = [...new Set(V.map(x => x.node))], vis = n => V.filter(x => x.node === n).map(x => x.visit);
     const freq = new Map(); for (const n of nodes) for (const t of new Set(textStrings(screenHtml(srcDir, n)))) freq.set(t, (freq.get(t) || 0) + 1);
     for (const n of nodes) {
@@ -448,12 +499,14 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const role = g.role || (i === 0 && s.type === 'MODAL' ? 'intro' : i === sSteps.length - 1 && s.type === 'MODAL' ? 'done' : 'action');
     if (!ROLES.includes(role)) E(s.id + ': unknown role ' + role);
     const recorded = V[s.visit] && V[s.visit].recorded ? V[s.visit].recorded.id : null;
-    const click = role === 'action' ? (CM.bare(g.target) ? CM.bare(g.target) : g.no_click ? null : (V[s.visit] && V[s.visit].suggest && V[s.visit].suggest.target) || recorded) : null;
+    const st = V[s.visit] && V[s.visit].settled, carried = st ? st.target : null;   // a settled visit shows the previous visit's interaction (its control on this screen)
+    const click = role === 'action' ? (CM.bare(g.target) ? CM.bare(g.target) : g.no_click ? null : (V[s.visit] && V[s.visit].suggest && V[s.visit].suggest.target) || recorded || carried) : null;
     return { s, g, f, i, role, recorded, node: nodeOf(s.visit), click, focus: [CM.bare(g.focus) || (f.selector && f.selector.nv_id)].filter(Boolean).map(String) };
   });
   // measure on the learner's screens (final maps): targets, regions, labels, states and the visible text
   const want = new Map(), push = (n, id) => { if (id) (want.get(n) || want.set(n, new Set()).get(n)).add(String(id)); };
-  for (const x of info) { push(x.node, x.click); x.focus.forEach(id => push(x.node, id)); push(x.node, x.s.explain); push(x.node, x.recorded); }
+  for (const x of info) { push(x.node, x.click); x.focus.forEach(id => push(x.node, id)); push(x.node, x.s.explain); push(x.node, x.recorded); if (V[x.s.visit] && V[x.s.visit].settled) push(x.node, V[x.s.visit].settled.target); }
+  for (const x of V) for (const e of x.entered) for (let w = Math.max(0, x.visit - 2); w <= x.visit; w++) push(nodeOf(w), e.id);   // entered fields: visible on the screens before the value appears (stale state)
   for (const x of V) for (const c of x.preselected || []) push(x.node, c.id);
   for (const c of guide.content_choices || []) { const x = info.find(y => y.s.id === c.step); if (x) { push(x.node, x.click); const L = (V[x.s.visit].anchor || {}).list; if (L) L.options.forEach(o => push(x.node, o.id)); } }
   const nodesAll = [...new Set(V.map(x => x.node))];
@@ -473,6 +526,13 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
 
   // 1. targets and regions: on screen, visible, reachable, precise; instruction and target agree
   const values = new Set((guide.content_choices || []).flatMap(c => partsOf(chosenOf(c)).concat(partsOf(String(c.recorded || ''))).map(norm)));
+  // F1: a native or configuration option kept as recorded (a role, a type, a service) is a product label the instruction
+  // names exactly (GUIDING.md 5a), not sample content; business values (any value of the content maps) stay samples
+  const bizVals = new Set(ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])).filter(Boolean).map(norm));
+  const nativeChoice = c => kept(c) && /^(option|setting)$/.test(c.kind || '') && !bizVals.has(norm(String(c.recorded || '')));
+  const sampleChoices = (guide.content_choices || []).filter(c => !nativeChoice(c));
+  const bizValsN = bizVals, personTo = ctx.maps.filter(m => m.private && m.map).flatMap(m => (m.map.entities || []).map(e => norm(String(e.to || '')))).filter(p => p.length >= 2);
+  const natLabels = (() => { const w = ctx.world; try { return w && w.product ? require('./concepts.js').native(w.product) : new Set(); } catch (e) { return new Set(); } })();
   for (const x of info) {
     if (x.role !== 'transition' && x.s.explain) {   // the anchor of the step's explanation: on screen, visible, inside or related to the step's region
       const ea = an(x.node, x.s.explain);
@@ -494,15 +554,23 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const nm = (((M.get(x.node) || {}).display || {}).names || {}), seen0 = [x.click, a.control && a.control.id].flatMap(id => id && nm[id] ? [nm[id].title, nm[id].own, nm[id].near] : []).filter(t => t && t.length >= 3);
     const lab = [a.label, a.control && a.control.label, a.field && a.field.label, ...shown, ...rowText, ...seen0].filter(Boolean).map(norm);
     x.lab = lab;
+    // F1: a control without a label of its own (a check box in a person's row, an unlabelled input in a table row) cannot
+    // be named in bold; its row text is not its name (people are never named in learner text)
+    x.unlabelled = (!a.label && !(a.control && a.control.label) && !(a.field && a.field.label) && !seen0.length) ||
+      ((l2 => l2.length > 0 && l2.every(l => personTo.some(p => l.includes(p))))(lab.filter(l => !/^(select( all)?( rows?)?|check ?box|rows?|selection)$/.test(l))));   // the only names on offer are people (placeholders)
     const named = bolds(x.s.narration && x.s.narration.join(' ')).filter(b => !(!a.label && /^(check ?box|radio( button)?|toggle|switch|icon|row)$/.test(norm(b))) && !values.has(norm(b)) && !partsOf(b).every(p => values.has(norm(p))));
-    if (named.length && lab.length && !named.some(b => lab.some(l => l.includes(norm(b)) || norm(b).includes(l)))) W(x.s.id + ': the instruction names ' + named.map(b => '"' + b + '"').join(', ') + ' but the target is labelled "' + (a.label || (a.field && a.field.label) || '') + '"');
+    // a native label naming the option chosen in a row whose own label is a business value ("is Regulating" in the row of
+    // the term "Agent") names the control's value, not its row
+    const rowBiz = lab.length > 0 && lab.some(l => bizValsN.has(l)), natNamed = named.every(b => natLabels.has(norm(b)));
+    if (named.length && lab.length && !x.unlabelled && !(rowBiz && natNamed) && !named.some(b => lab.some(l => l.includes(norm(b)) || norm(b).includes(l)))) W(x.s.id + ': the instruction names ' + named.map(b => '"' + b + '"').join(', ') + ' but the target is labelled "' + (a.label || (a.field && a.field.label) || '') + '"');
   }
   // 2. coverage: every recorded interaction maps to exactly one learner action (or is incidental with a reason)
   const coverage = [];
   for (const x of V) {
     if (!x.recorded) continue;
-    const r = x.recorded.id, here = info.filter(y => y.s.visit === x.visit);
-    const carry = here.filter(y => y.role === 'action' && y.click && related(x.node, y.click, r));
+    // the interaction is carried on its visit, or on the next visit when that is its settled state (GUIDING.md 1.3)
+    const nxS = V[x.visit + 1] && V[x.visit + 1].settled, r = x.recorded.id, here = info.filter(y => y.s.visit === x.visit || (nxS && y.s.visit === x.visit + 1));
+    const carry = here.filter(y => y.role === 'action' && y.click && related(y.node, y.click, y.s.visit === x.visit ? r : nxS.target));
     const inc = here.find(y => y.g.incidental);
     // the last screen's recorded interaction leads out of the task's step range: optional
     if (x.visit === last) { if (carry.length) coverage.push({ visit: x.visit, recorded: x.recorded, step: carry[0].s.id, how: 'optional (leads out of the task)' }); else coverage.push({ visit: x.visit, recorded: x.recorded, step: '—', how: 'not in the guide: it leads out of the task (next recording step outside the range)' }); continue; }
@@ -515,8 +583,16 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const choiceFor = v => (guide.content_choices || []).find(c => norm(c.recorded) === norm(v) || partsOf(String(c.recorded || '')).some(p => norm(p) === norm(v)));
   for (const x of V) for (const e of x.entered) {
     const want = choiceFor(e.value) ? chosenOf(choiceFor(e.value)) : e.value;
-    const ok = info.some(y => y.s.visit <= x.visit && y.s.visit >= x.visit - 2 && y.role === 'action' && (partsOf(want).every(p => reads(y).includes(norm(p))) || reads(y).includes(norm(want))));
-    if (!ok) E('visit ' + x.visit + ': the value entered in ' + (e.field || 'a field') + ' ("' + want + '") is not in an instruction or example on that visit');
+    const k0 = info.findIndex(y => y.s.visit <= x.visit && y.s.visit >= x.visit - 2 && y.role === 'action' && (partsOf(want).every(p => reads(y).includes(norm(p))) || reads(y).includes(norm(want))));
+    if (k0 < 0) { E('visit ' + x.visit + ': the value entered in ' + (e.field || 'a field') + ' ("' + want + '") is not in an instruction or example on that visit'); continue; }
+    // stale screen state: a later learner step still shown on a screen captured before the value appears (it is visible
+    // from visit x + 1); an error when that next visit is the settled state the step belongs on
+    const better = V[x.visit + 1] && V[x.visit + 1].settled;
+    // the learner sees the field without the value: visible, and in the dialog state of the screen that shows it (a value
+    // that appears as a dialog closes is the dialog's result, not a stale field)
+    const shownIn = V[x.visit].dialog.next;
+    for (const y of info.slice(k0 + 1)) if (/^(action|review)$/.test(y.role) && y.s.visit <= x.visit && V[y.s.visit].dialog.now === shownIn && e.id && (f0 => f0 && f0.found && f0.visible)(an(y.node, e.id)))
+      (better ? E : W)(y.s.id + ': shown on visit ' + y.s.visit + ', captured before the value entered by ' + info[k0].s.id + ' (' + (e.field || 'a field') + ' = "' + want + '") appears' + (better ? '; visit ' + (x.visit + 1) + ' shows it (settled state): put this step there (GUIDING.md 1.3)' : ''));
   }
   // 3. inferred actions: a reason, a reachable target, and a visible effect on the recorded screens
   const inferred = [];
@@ -627,11 +703,14 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     }
     if (!kept(c) && String(c.recorded).length >= 3) {
       const gone = partsOf(String(c.recorded)).filter(p => !partsOf(value).some(q => norm(q) === norm(p)) && p.length >= 2);
-      const stale = later.filter(y => gone.some(p => count(finText(y.node), p) >= count(srcText.get(y.node) || '', p) && count(srcText.get(y.node) || '', p) > 0)).map(y => y.visit);
+      // F1: an occurrence inside the chosen value itself ("Agent" in "Travel Agent") is the new value, not a leftover
+      const within = p => partsOf(value).filter(q => norm(q) !== norm(p) && norm(q).includes(norm(p))).sort((a, b) => b.length - a.length);
+      const fin = (n, p) => within(p).reduce((s, q) => s.split(q).join(' '), finText(n)), fcount = (n, p) => count(fin(n, p), p);
+      const stale = later.filter(y => gone.some(p => fcount(y.node, p) >= count(srcText.get(y.node) || '', p) && count(srcText.get(y.node) || '', p) > 0)).map(y => y.visit);
       // still displayed (visible text, a field value, a selected option or a tooltip), even where other occurrences were replaced
-      const disp = later.map(y => ({ v: y.visit, d: gone.flatMap(p => shownAt(y.node, p)) })).filter(h => h.d.length);
+      const disp = later.map(y => ({ v: y.visit, d: gone.flatMap(p => shownAt(y.node, p).filter(d => count(within(p).reduce((s, q) => s.split(q).join(' '), d.t), p) > 0)) })).filter(h => h.d.length);
       // replaced somewhere: one of the screens shows it less often than recorded (the map is active for this value)
-      const replaced = V.some(y => gone.some(p => count(finText(y.node), p) < count(srcText.get(y.node) || '', p)));
+      const replaced = V.some(y => gone.some(p => fcount(y.node, p) < count(srcText.get(y.node) || '', p)));
       // a changed native option may stay visible as an option of its list: only its displayed field value is decisive
       const strict = c.kind !== 'option' || (W0c && W0c.entities.some(e => gone.some(p => norm(e.from) === norm(p)))) || /world/i.test(c.why || '');
       const hard = disp.filter(h => strict || h.d.some(d => d.k === 'value'));
@@ -657,8 +736,9 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const miss = bolds(x.g.learn).filter(t => t.length >= 3 && !onScreen([x.node], (x.s.narration || []).join(' ') + ' ' + x.s.title, t));
     if (miss.length) W(x.s.id + ': its learning content names ' + miss.map(t => '"' + t + '"').join(', ') + ', not visible on its screen (explain what the learner sees)');
   }
-  // 6d. sample content: consistency with the recording world, native labels never mapped, placeholder-looking leftovers (hints)
-  const W0 = world(ctx), nat = nativeLabels(ev, businessValues(W0, guide)), visitsOf = n => V.filter(x => x.node === n).map(x => x.visit);
+  // 6d. sample content: one identity per world asset on the learner screens (the world applies automatically, F1), native
+  // labels never mapped (evidence and product concepts), placeholder-looking leftovers (hints)
+  const W0 = world(ctx), CNn = require('./concepts.js').native(W0 && W0.product), nat0 = nativeLabels(ev, businessValues(W0, guide)), nat = new Set([...nat0, ...CNn]), visitsOf = n => V.filter(x => x.node === n).map(x => x.visit);
   for (const m of ctx.maps.filter(m => !m.private && m.map)) for (const e of (m.map.entities || [])) if (e.from && nat.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E('content map ' + m.file + ': "' + e.from + '" is a native product label (shown as a control or heading), not sample content: remove the mapping');
   const keepSet = new Set((W0 ? W0.keep : []).map(k => norm(k.text)));
   if (W0) for (const e of W0.entities) {
@@ -677,7 +757,6 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const dv = [...new Set(disp.flatMap(h => h.v))].sort((a, b) => a - b);
     if (replaced && dv.length && !reportedChoice.has(norm(e.from))) E('sample content: "' + String(e.from).slice(0, 50) + '" (recording world: "' + String(e.to).slice(0, 50) + '") is replaced on some screens but still displayed on visit(s) ' + dv.join(', ') + ' (' + where(disp) + '): map every place it is shown (content-map.json)');
     else if ((un.length || dv.length) && !reportedChoice.has(norm(e.from))) W('sample content: "' + String(e.from).slice(0, 50) + '" (recording world: "' + String(e.to).slice(0, 50) + '") is still shown on visit(s) ' + [...new Set([...un, ...dv])].sort((a, b) => a - b).join(', ') + (dv.length ? ' (' + where(disp) + ')' : '') + ' (map it, or add it to the world\'s keep list)');
-    if (diff.length && !ctx.overlay) W('sample content: "' + String(e.from).slice(0, 50) + '" is shown differently from the recording world ("' + String(e.to).slice(0, 50) + '") on visit(s) ' + [...new Set(diff)].join(', '));
   }
   {
     const known = new Set([...(W0 ? W0.entities.flatMap(e => [e.from, e.to]) : []), ...ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])), ...(W0 ? W0.keep.map(k => k.text) : [])].filter(Boolean).map(norm));
@@ -695,7 +774,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const narr = (x.s.narration || []).join(' '), learn = x.g.learn;
     if (learn !== undefined && !String(learn).trim()) E(x.s.id + ': empty "learn" (leave it out instead)');
     if (learn) { learnWords += words(learn); if (words(learn) > 130) E(x.s.id + ': learning content over 130 words'); else if (words(learn) > 100) W(x.s.id + ': learning content over 100 words'); if ((String(learn).match(/(^|\n)\s*Tip:/g) || []).length > 1) E(x.s.id + ': more than one Tip'); }
-    if (x.role === 'action') { if (words(narr) > 45) W(x.s.id + ': instruction over 45 words'); if (!/\*\*/.test(narr) && !examplesOf(x.g).length && !(guide.content_choices || []).some(c => c.step === x.s.id)) W(x.s.id + ': the instruction names no control or value in bold (or give the example the learner chooses)'); }
+    if (x.role === 'action') { if (words(narr) > 45) W(x.s.id + ': instruction over 45 words'); if (!/\*\*/.test(narr) && !x.unlabelled && !examplesOf(x.g).length && !(guide.content_choices || []).some(c => c.step === x.s.id)) W(x.s.id + ': the instruction names no control or value in bold (or give the example the learner chooses)'); }
     if (x.role !== 'transition' && x.s.title && x.s.title.length > 42) W(x.s.id + ': title longer than 42 characters');
     const t = [learn, x.s.title, narr].join(' ');
     if (x.role !== 'transition' && INTERNAL.test(t)) E(x.s.id + ': learner text exposes an internal reference or classification');
@@ -710,7 +789,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   // C2.3 summaries teach the capability, not the scenario (WRITING.md "Summaries"): no sample values, concise,
   // achievements as 2–4 capabilities (warnings, so existing references keep building)
   {
-    const WRx = require('./writing.js'), samples = [...(guide.content_choices || []).flatMap(c => [String(c.recorded || ''), chosenOf(c)]), ...V.flatMap(y => (y.entered || []).map(e => e.value))];
+    const WRx = require('./writing.js'), samples = [...sampleChoices.flatMap(c => [String(c.recorded || ''), chosenOf(c)]), ...V.flatMap(y => (y.entered || []).map(e => e.value))];
     const opening = info.find(x => x.role === 'intro'), closing = info.find(x => x.role === 'done'), say = x => x ? (x.s.narration || []).join(' ') : '';
     const sums = [['goal', T0.goal], ['outcome', T0.outcome], ...(T0.achieved || []).map(a => ['achieved', a]), ...(T0.next || []).map(a => ['next', a]), ...(T0.prerequisites || []).map(a => ['prerequisite', a]), ['opening', say(opening)], ['completion', say(closing)]];
     for (const [what, t] of sums) { const h = WRx.sampleHits(t, samples); if (h.length) W('summary: ' + what + ' names sample content (' + h.map(v => '"' + v + '"').join(', ') + '): describe the capability; examples belong in instructions and insights'); }
@@ -731,7 +810,10 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   // 8. semantic instruction (C2.3): every bold label of an instruction is classified from the evidence, not from the
   // wording: the control the learner acts on or checks (target), a sample value, or another native UI label. The Coach
   // renders this; examples are shown apart from the instruction.
-  const sample = new Set([...values, ...(guide.content_choices || []).map(c => norm(chosenOf(c)))]);
+  const nativeVals = new Set((guide.content_choices || []).filter(nativeChoice).map(c => norm(String(c.recorded))));
+  const sample = new Set([...values, ...sampleChoices.map(c => norm(chosenOf(c)))].filter(v => !nativeVals.has(v)));
+  // the exact spelling of the sample values: a native label differing only in case ("Name" vs the column NAME) is a label
+  const rawSample = new Set(sampleChoices.flatMap(c => partsOf(chosenOf(c)).concat(partsOf(String(c.recorded || '')))));
   let asValue = 0;
   for (const x of learner) {
     const ex = examplesOf(x.g);
@@ -747,7 +829,8 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     const b = bolds((x.s.narration || []).join(' ')), ui = { target: [], value: [], example: ex };
     for (const t of b) {
       const n = norm(t);
-      if (sample.has(n) || partsOf(t).every(p => sample.has(norm(p))) || ex.some(e => norm(e).includes(n))) ui.value.push(t);
+      if (!rawSample.has(t) && labs.some(l => l === n)) ui.target.push(t);
+      else if (sample.has(n) || partsOf(t).every(p => sample.has(norm(p))) || ex.some(e => norm(e).includes(n))) ui.value.push(t);
       else if (labs.some(l => l && (l.includes(n) || n.includes(l)))) ui.target.push(t);
     }
     // no label matched the evidence: the last native label of an action (the control usually ends the sentence)
@@ -788,7 +871,7 @@ function report(ctx, ev, sig, v, story) {
   return L.join('\n') + '\n';
 }
 
-module.exports = { finalScreenKey, screenOccurs, loadSource, screens, evidence, pinEvidence, signals, brief, validate, report, privateNames, SCREENS_VERSION };
+module.exports = { sharedInputs, finalScreenKey, screenOccurs, loadSource, screens, evidence, pinEvidence, signals, brief, validate, report, privateNames, SCREENS_VERSION };
 
 // ---- CLI: brief ----
 if (require.main === module) (async () => {

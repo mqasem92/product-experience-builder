@@ -4,6 +4,39 @@ Records explicit product and technical decisions made during development. Each e
 
 ---
 
+## Roadmap reconciliation — 2026-12-09
+
+### D-R1: Revised overall roadmap and the guide lifecycle cycle
+**Decision:** after F1 (quality accepted 2026-12-09) the roadmap is consolidated into: F1 (closure), Phase 1 Interactive
+Guide Lifecycle Completion (GLC: Shared Intent & Discovery + Guide Output Refinement & Management in one cycle, then a
+separate user-led end-to-end acceptance test), Phase 2 Architecture & Capability Catalog and Engine Consolidation, Phase 3
+Presales Demo Lifecycle Reassessment, Phase 4 Multi-product & Production Readiness, Phase 5 Production Reference Library
+(docs/ROADMAP.md "Active roadmap"). G3.1c is recorded as implemented and accepted within F1.
+**Why:** W1, C3 and F1 delivered much of the older workstreams; the historical structure duplicated scope.
+**Rules out:** packaging, distribution, MCP platform architecture, browser-extension integration and web applications in
+the active roadmap; redesigning ingestion, task discovery, reference generation, worlds or concepts inside GLC; marking
+GLC accepted before the user-led test and visual review.
+
+### D-R3: GLC accepted; scenario continuity across separately recorded tasks
+**Decision:** F1 and Phase 1 GLC, including its closure cycle, are accepted (user, 2026-12-09, after the end-to-end test
+and the visual review of the final Saudi Ministry of Sport guide r003). A composed guide establishes one business
+scenario across tasks that naturally build on each other, even when they were recorded separately, through the existing
+bindings: an entity plan (`parent`, `relates`) and task-scoped values (`task_values`) where a global value would
+duplicate a name on a task's screens; tasks are joined only when it is safe and otherwise stay independent.
+**Why:** recording independence should not by itself cause business isolation; the user reconsidered the earlier limit.
+**Rules out:** fabricated product behavior or rebuilt UI to force a link; changing recorded dates or counts; writing
+task-scoped values into shared customer worlds. Customer-world keying by asset and world identity, cross-world isolation
+and relations in recording worlds stay in Phase 2.
+
+### D-R2: Guide outputs own their refinements
+**Decision:** a guide output is refined through its own artifacts (composition, context, task edits tied to the pinned
+reference revision), validated in full before it replaces the last validated guide, and recorded as revisions with
+rollback; task selection and order are plan changes approved by the user (docs/GLC-PLAN.md).
+**Why:** refinement must not change source references or shared customer worlds, and no Studio is developed.
+**Rules out:** editing Guide References or customer worlds from an output; silent re-pinning.
+
+---
+
 ## M00 decisions — 2026-12-04
 
 ### D1: Asset storage format
@@ -119,7 +152,7 @@ the user's reference screenshots.
 - **Viewport:** the panel is resizable, with an optional compact panel, focus mode and focus zoom. The captured aspect ratio is always preserved.
 - **Learning panel:** only the instruction title, the instruction with its example values, the learning content, and Back and Next.
 
-The full specification and the reusable findings are in `review/guide-poc/playground/DESIGN.md`; that playground is the design reference.
+The full specification and the reusable findings are in `docs/design-history/COACH-DESIGN-PLAYGROUND.md` (the playground itself was removed in the F1 closure, 2026-12-09); that specification is the design reference.
 **Why:** The user reviewed three layout concepts, seven guidance styles and six cursor designs in the playground, and approved this combination.
 **Rules out:**
 - Storyline or Keynote as the guide layout.
