@@ -162,8 +162,7 @@ function screens(ctx, out, stage) {
         r.hits.forEach(h => { const k = m.private ? 'private data' : h.email ? '[e-mail]' : h.entity || '#' + h.element; own[k] = (own[k] || 0) + 1; });
         ownProblems.push(...r.problems); html = r.html;
         // private data can also sit in hidden test attributes (data-testid, …): same replacements, data-* values only
-        if (m.private) { const ents = (m.map.entities || []).filter(e => e.match !== 'exact').sort((a, b) => b.from.length - a.from.length);
-          html = html.replace(/(\sdata-(?!capture-id)[\w-]+=")([^"]*)"/g, (x, a, v) => { let w = v; for (const e of ents) if (w.includes(e.from)) w = w.split(e.from).join(e.to); return a + w + '"'; }); }
+        if (m.private) html = require('../content/privacy.js').hidden(html, m.map.entities);
       }
       fs.writeFileSync(cached, store.file(n, ST.gz(packed ? ST.HEAD + html : html)));
       fs.writeFileSync(meta, JSON.stringify({ hits: own, problems: ownProblems }));

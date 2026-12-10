@@ -282,7 +282,9 @@ if (main) (async () => {
   const fileH = [], contentH = [];
   for (const node of screens) { const p = previewPage(node);
     fileH.push(sha(canonicalPreview(p))); contentH.push(sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(full(d))))); }
-  let fingerprint = id(fileH);
+  // --identity <recording> (a sanitized copy, content/privacy.js): the evidence keeps the recording's identity; the copy's content decides whether to extract again
+  const origin = args.identity && path.resolve(args.identity, '_internal', 'previews');
+  let fingerprint = id(origin ? screens.map(n => sha(canonicalPreview(fs.readFileSync(path.join(origin, n + '.html'), 'utf8')))) : fileH);
   const contentFingerprint = id(contentH);
   // --content-id (Guide References, F1): the evidence is identified by content alone, whatever the screens' storage form
   // (recorded previews or packed skeletons) or compression; the Reference Demo path keeps the file-based identity
@@ -291,7 +293,7 @@ if (main) (async () => {
   if (!args.force && fs.existsSync(prevFile)) {
     try {
       const prev = JSON.parse(fs.readFileSync(prevFile, 'utf8'));
-      if (prev.evidence_fingerprint === fingerprint || (prev.content_fingerprint && prev.content_fingerprint === contentFingerprint)) { console.log('Evidence up to date (' + prev.evidence_fingerprint + '); nothing to analyse. Use --force to re-extract.'); return; }
+      if ((!origin && prev.evidence_fingerprint === fingerprint) || (prev.content_fingerprint && prev.content_fingerprint === contentFingerprint)) { console.log('Evidence up to date (' + prev.evidence_fingerprint + '); nothing to analyse. Use --force to re-extract.'); return; }
     } catch {}
   }
   // one page load per screen, cached by content (factory/capture/render.js): unchanged screens are not rendered again

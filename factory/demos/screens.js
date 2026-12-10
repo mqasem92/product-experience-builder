@@ -13,11 +13,11 @@
  *   changes(ev)                      per visit: { same, similarity, added, removed } against the visit before it
  */
 const fs = require('fs'), path = require('path');
-const { launch } = require('../platform/browser.js'), MEMO = require('../platform/memo.js'), NESTING = require('../capture/nesting.js');
+const { launch } = require('../platform/browser.js'), MEMO = require('../platform/memo.js'), NESTING = require('../capture/nesting.js'), REACH = require('../capture/reach.js');
 
 // ---- runs in the rendered capture ----
 function scanRegions(items) {
-  const VW = innerWidth, VH = innerHeight, VA = VW * VH, all = [];
+  const VW = innerWidth, VH = innerHeight, VA = VW * VH, all = [], K = __REACH_KIT__;   // capture/reach.js, inlined below
   (function walk(r) { for (const e of r.querySelectorAll('*')) { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); } })(document);
   const up = e => e.parentElement || (e.getRootNode() instanceof ShadowRoot ? e.getRootNode().host : null);
   const inside = (a, b) => { for (let e = b; e; e = up(e)) if (e === a) return true; return false; };
@@ -70,11 +70,16 @@ function scanRegions(items) {
   const boxOf = e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
   const overview = whole && seen(whole.e, whole.c) ? [{ id: whole.e.getAttribute('data-capture-id'), label: 'Content of the page', overview: true, rect: boxOf(whole.e) }] : [];
   // rows of tables: one point about one or two entries needs no more than their rows
-  const rows = all.filter(e => (e.getAttribute('role') === 'row' || e.tagName === 'TR') && e.getAttribute('data-capture-id') && !e.querySelector('th,[role=columnheader]')).map(e => ({ e, c: clip(e.getBoundingClientRect()), t: clean(e.innerText || '') }))
-    .filter(x => x.t.length > 2 && x.c.w >= 200 && x.c.h >= 16 && x.c.h <= 90 && seen(x.e, x.c)).sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x).slice(0, 40).map(x => ({ id: x.e.getAttribute('data-capture-id'), label: x.t.slice(0, 90), row: true, rect: boxOf(x.e) }));
+  const trs = all.filter(e => (e.getAttribute('role') === 'row' || e.tagName === 'TR') && e.getAttribute('data-capture-id') && !e.querySelector('th,[role=columnheader]')).map(e => ({ e, c: clip(e.getBoundingClientRect()), t: clean(e.innerText || '') }));
+  const rowOf = x => ({ id: x.e.getAttribute('data-capture-id'), label: x.t.slice(0, 90), row: true, rect: boxOf(x.e) }), shownRows = trs
+    .filter(x => x.t.length > 2 && x.c.w >= 200 && x.c.h >= 16 && x.c.h <= 90 && seen(x.e, x.c)).sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x).slice(0, 40);
+  // and the rows that scrolling brings into view (the player scrolls to what a step explains)
+  const far = e => { try { return K.reach(e) === 'scroll'; } catch { return false; } };
+  const rows = [...shownRows.map(rowOf), ...trs.filter(x => { if (x.t.length <= 2 || shownRows.includes(x)) return false; const b = x.e.getBoundingClientRect(); return b.width >= 200 && b.height >= 16 && b.height <= 90 && far(x.e); }).slice(0, 40).map(x => ({ ...rowOf(x), reach: 'scroll' }))];
   return [...overview, ...rows, ...keep.map(r => { const b = r.e.getBoundingClientRect(), h = r.e.getAttribute('aria-label') || [...r.e.querySelectorAll('h1,h2,h3,h4,[role=heading]')].map(x => clean(x.innerText)).filter(Boolean).slice(0, r.group ? 4 : 1).join(' + ');
     return { id: r.id, label: (h || r.text || 'picture').slice(0, 70), detail: r.text.slice(0, 160), group: r.group ? r.n : undefined, rect: { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) } }; })];
 }
+const regionScan = new Function('return (' + scanRegions.toString().replace('__REACH_KIT__', () => '(' + REACH.reachKit.toString() + ')()') + ')')();
 function drawMarks({ marks, clicks }) {
   const D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none'; const used = [];
   const put = (m, col, text) => {
@@ -89,7 +94,7 @@ function drawMarks({ marks, clicks }) {
 async function collect(list, { shots }) {
   const out = new Map(), todo = [];
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  const kf = x => MEMO.sha('2' + scanRegions.toString() + drawMarks.toString() + JSON.stringify([x.htmlHash, x.items.map(i => i.id + i.kind), x.clicks]));
+  const kf = x => MEMO.sha('2' + regionScan.toString() + drawMarks.toString() + JSON.stringify([x.htmlHash, x.items.map(i => i.id + i.kind), x.clicks]));
   for (const x of list) { const k = kf(x), f = path.join(shots, k.slice(0, 20) + '.jpg'), r = MEMO.get('demo-regions', k); if (r && fs.existsSync(f)) out.set(x.key, { regions: r, shot: fs.readFileSync(f) }); else todo.push({ x, k, f }); }
   if (!todo.length) return out;
   const browser = await launch(); let n = 0;
@@ -99,7 +104,7 @@ async function collect(list, { shots }) {
     await page.goto('http://capture.local/', { waitUntil: 'load' }).catch(() => {});
     await page.evaluate(NESTING.unnest).catch(() => {}); await page.waitForTimeout(250);
     await page.evaluate(() => { for (const t of document.querySelectorAll('textarea[value]')) if (!t.value) t.value = t.getAttribute('value'); });   // a recorded multi-line entry
-    const regions = await page.evaluate(scanRegions, x.items);
+    const regions = await page.evaluate(regionScan, x.items);
     const inView = r => r && r.w > 0 && r.y < vp.height - 10 && r.x < vp.width - 10 && r.y + r.h > 10;
     const marks = [...x.items.filter(i => /^(section|chart|table)$/.test(i.kind) && i.reach !== 'scroll' && i.rect.y >= 0).map(i => ({ id: i.id, ...i.rect })), ...regions.filter(r => !r.overview && !r.row).map(r => ({ id: r.id, ...r.rect }))].filter(m => inView(m) && m.y + m.h > 80);
     await page.evaluate(drawMarks, { marks: marks.filter((m, i) => marks.findIndex(q => q.id === m.id) === i), clicks: x.items.filter((i, n2) => x.clicks.includes(i.id) && x.items.findIndex(q => q.id === i.id) === n2 && inView(i.rect)).map(i => ({ id: i.id, ...i.rect })) });
@@ -112,7 +117,7 @@ async function collect(list, { shots }) {
 function addRegions(ev, map) {
   let n = 0;
   // brief data, not evidence: replaced when the layout analysis changes (the story may still name an element it already used)
-  for (const s of ev.screens) for (const r of (map.get(s.node_key) || { regions: [] }).regions) if (r.row ? !s.items.some(i => i.id === r.id) : !s.items.some(i => i.id === r.id && i.kind !== 'missing' && i.kind !== 'hidden' && i.kind === 'section')) { s.items = s.items.filter(i => i.id !== r.id || !/^(missing|hidden)$/.test(i.kind)); s.items.unshift({ id: r.id, kind: r.row ? 'row' : 'section', label: r.label, rect: r.rect, region: 'main', detail: r.detail, source: r.row ? 'row' : r.overview ? 'overview' : r.group ? 'group' : 'layout' }); n++; }
+  for (const s of ev.screens) for (const r of (map.get(s.node_key) || { regions: [] }).regions) if (r.row ? !s.items.some(i => i.id === r.id) : !s.items.some(i => i.id === r.id && i.kind !== 'missing' && i.kind !== 'hidden' && i.kind === 'section')) { s.items = s.items.filter(i => i.id !== r.id || !/^(missing|hidden)$/.test(i.kind)); s.items.unshift({ id: r.id, kind: r.row ? 'row' : 'section', label: r.label, rect: r.rect, region: 'main', detail: r.detail, ...(r.reach ? { reach: r.reach } : {}), source: r.row ? 'row' : r.overview ? 'overview' : r.group ? 'group' : 'layout' }); n++; }
   return n;
 }
 async function sheets(visits, dir, { per = 2, width = 1480, prefix = 'screens' } = {}) {

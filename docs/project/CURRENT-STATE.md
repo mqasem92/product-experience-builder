@@ -14,24 +14,30 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
 - **Clean Demo reset done (2026-12-10):** the Demo library was emptied before Phase 3.
   Guides, Guide References, guide recordings, worlds, customer profiles and knowledge are unchanged.
 - **Phase 3 in progress; first half accepted (2026-12-10).** The V5 demo experience (`docs/contracts/demo-experience.md`) and the calibrated Reference
-  Intelligence (D-P12) are **fully approved**, with the regenerated Reference Demo `idmc-platform-overview` (57 steps, 7 chapters). Reference Demos keep
-  their captured data (D-P13) and are separate from Demo Generation Intelligence (D-P14, not started). Its 66-step predecessor is kept for comparison
-  in `workspace/archive/2026-12-10/idmc-platform-overview-baseline/`. The workspace is local and not in Git.
+  Intelligence (D-P12) are **fully approved**. Reference Demos keep their captured data (D-P13) and are separate from Demo Generation Intelligence
+  (D-P14, not started). The workspace is local and not in Git.
 - Live deliverables were not rebuilt; each adopts the runtime batch (deep link, page types) at its next build.
 - All current recordings, references and outputs are development test assets (D-S1).
 
 - **Reference Intelligence calibration milestone accepted (2026-12-10, D-P15):** `mdm-c360-basic-readiness` V3 (6 chapters, 25 steps). Its earlier versions were removed; no
-  further MDM calibration is planned. `idmc-platform-overview` was **not** rebuilt or re-authored: its story follows the standards of D-P12 and its page still holds the
-  earlier demo runtime. A copy passed the check on the new runtime.
+  further MDM calibration is planned.
 
-## Next: the user reviews `idmc-platform-overview`
-The user reviews that demo's experience before anything else starts. Do not overwrite, rebuild or regenerate it without their go-ahead. After that, at their choice:
-1. Bring it to the current runtime (a rebuild; story unchanged) and, separately, to the current intelligence (a new story, kept beside the approved one).
-2. Validate the intelligence on a recording of **another product**, without hints (the real independent proof; MDM has shaped the rules). Method: the `new-recording` skill.
-3. Demo Generation Intelligence, on its own go-ahead.
+- **Reference Demo approved (2026-12-10):** `cdq-customer-profiling` (Data Profiling; 24 steps, 4 chapters), the first recording of another product. Afterwards, on the user's approval:
+  automatic privacy sanitization shared by Demos and Guides (`factory/content/privacy.js`), default decisions (INTENT-21), and the fixes of L-84 to L-88. The demo was rebuilt with its
+  story unchanged; no other deliverable was rebuilt.
+
+- **Reference Demo approved (2026-12-10):** `idmc-platform-overview`, regenerated from its original recording with the normal workflow by a fresh author and reviewer (52 steps, 6 chapters,
+  about 25 minutes; engine and standards unchanged during the run). It replaces the 57-step version; the earlier versions were removed. The old demo's five text corrections were left
+  out (D-P13); its name masking was kept.
+
+## Next: the user chooses the next milestone
+Nothing is in progress. Do not regenerate a reference or start Customer Demo Generation without the user's go-ahead. Candidates: Demo Generation Intelligence (on its own go-ahead);
+L-89 (privacy detection), best before a new recording.
 Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, item 9.
 
 ## Decisions waiting for the user
+- **IDMC sample data:** `idmc-platform-overview` still shows a user name in a chat, a person-like customer name and some internal-looking addresses. The user checks them before sharing it outside.
+- **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
 - **Guide check on older guides:** `check` stops with "R.isPage is not a function" on the four existing guide outputs, built before Phase 2A.
   The guides themselves are fine; a rebuild or a small fix in the coach template's check resolves it.
@@ -45,6 +51,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-39: Saudia guide test: six check gaps proposed to the user
 - L-69: GLC closure: three small checks are still missing
 - L-73: A world correction can cascade into the reference guide (design limitation; Twin Pines left unchanged, D-P7)
+- L-89: Privacy detection misses a signed-in person whose e-mail address is not recorded
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |

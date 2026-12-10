@@ -66,6 +66,8 @@ test('docs: links and named documents exist', () => {
     const t = read(p), dir = path.dirname(R(p));
     for (const m of t.matchAll(/\]\(([^)#\s]+\.md)(#[^)]*)?\)/g)) if (!/^[a-z]+:/.test(m[1]) && !fs.existsSync(path.resolve(dir, m[1])) && !fs.existsSync(R(m[1]))) bad.push(p + ': link ' + m[1]);
     for (const m of t.matchAll(/(?<![\w/.-])((?:docs|factory\/standards)\/[\w./-]+?\.md)\b/g)) if (!fs.existsSync(R(m[1]))) bad.push(p + ': names ' + m[1]);
+    // engine files and folders in code spans (records may name what existed then)
+    if (typeOf(p) !== 'record') for (const m of t.matchAll(/`(factory\/[\w./-]+)`/g)) if (!fs.existsSync(R(m[1].replace(/[/.]+$/, '')))) bad.push(p + ': names ' + m[1]);
   }
   assert.deepStrictEqual(bad, []);
 });

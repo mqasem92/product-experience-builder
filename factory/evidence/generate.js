@@ -147,7 +147,7 @@ if (!args.guide) {
     if (p.treatment === 'silent' && own.some(s => s.type !== 'INVISIBLE')) err('plan: visit ' + v.run + ' is silent, but its steps explain something');
     if (p.treatment === 'explain' && own.length && own.every(s => s.type === 'INVISIBLE')) err('plan: visit ' + v.run + ' is explained, but its steps are silent');
   }
-  if ((knowledge.data_findings || []).some(f => f.kind === 'private' && f.status === 'applied') && !fs.existsSync(PATHS.internal(out, 'content-map.json'))) err('data_findings say private names are masked, but _internal/content-map.json is missing (AUTHORING-21)');
+  if ((knowledge.data_findings || []).some(f => f.kind === 'private' && f.status === 'applied') && ![PATHS.internal(src, 'private-map.json'), PATHS.internal(out, 'content-map.json')].some(f => fs.existsSync(f))) err('data_findings say private names are masked, but there is no private map (AUTHORING-21)');
   if (!fs.existsSync(path.join(intel, 'product-docs.md'))) err('product-docs.md is missing (PRODUCT-DOCS-13)');
   for (const c of knowledge.capabilities || []) if (!(c.grounding || []).length) warn('capability "' + c.name + '" names no grounding (the screen or a source)');
   const said = new Set(steps.filter(s => s.type === 'TOOLTIP').map(s => s.id));
@@ -250,6 +250,7 @@ if (args.guide) {
   console.log('Screens: ' + r.screens + ' packed into the reference\'s own store (' + r.parts + ' shared parts)');
 }
 fs.copyFileSync(PATHS.internal(src, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
+if (!args.guide && fs.existsSync(PATHS.internal(src, 'private-map.json'))) fs.copyFileSync(PATHS.internal(src, 'private-map.json'), path.join(oi, 'private-map.json'));   // what was replaced (checked in the built page)
 fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
 fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from story.json (factory/evidence/generate.js). from_step is 1-based.', chapters: chapterStarts }, null, 2));
 for (const f of ['evidence.json', 'evidence.md', 'story.json', 'knowledge.json']) if (path.resolve(intel, f) !== path.resolve(oi, 'intelligence', f)) fs.copyFileSync(path.join(intel, f), path.join(oi, 'intelligence', f));

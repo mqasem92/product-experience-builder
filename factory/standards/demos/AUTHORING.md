@@ -196,8 +196,9 @@ terms, systems, metrics, owners, domains) a customer-specific version could adap
 anything uncertain in `open_questions` instead of guessing.
 
 **AUTHORING-21** **Original captured data:** a Reference Demo shows the business data as it was captured. Never correct, clean, enrich or personalize it,
-not even an obvious typing error; that happens in the demos generated from it. The one exception is privacy (the names of real people): an
-optional `_internal/content-map.json` masks them consistently, and `data_findings` says so (`private`, `applied`).
+not even an obvious typing error; that happens in the demos generated from it. The one exception is privacy: the signed-in person, their
+e-mail address, the organization and internal hostnames are already replaced in what you see (the recording's `private-map.json`). Report any other value that
+looks like a real person's data in `data_findings` (`private`, `proposed`); do not decide or mask it yourself.
 
 **AUTHORING-38** **Contradictory sample data:** look for values that disagree between screens or with their own definition (a term defined as a count
 but shown as money, a person with two roles, a status that contradicts the story). List each in `data_findings` with a concrete, consistent

@@ -82,6 +82,7 @@ window.DemoRuntime = function (P, D) {
   const origin = () => { const a = stage.getBoundingClientRect(), b = $('scaler').getBoundingClientRect(); return { k: P.scale, x: b.left - a.left, y: b.top - a.top }; };
   const box = r => { const o = origin(); return r && { l: o.x + r.left * o.k, t: o.y + r.top * o.k, r: o.x + r.right * o.k, b: o.y + r.bottom * o.k }; };
   const typingLeft = () => stop().type && typed < stop().type.text.length;
+  const more = () => S.words === 'on' && stop().points.some((q, k) => k > n && q.words);   // explanations still to come on this screen
   const target = () => (typingLeft() ? stop().type.id : stop().acts.length ? stop().acts[0].id : null);
 
   // ---- scrolling and visibility: one routine for explanations, wrong clicks and Next ----
@@ -209,7 +210,7 @@ window.DemoRuntime = function (P, D) {
   }
   function place() {
     drawFocus(); followNote();
-    const id = !moving && !assisting && !typing && !(stop().acts.length && stop().acts[0].hidden && !typingLeft()) ? target() : null, e = boxed(find(id)), shown = e && visible(id);
+    const id = !moving && !assisting && !typing && !more() && !(stop().acts.length && stop().acts[0].hidden && !typingLeft()) ? target() : null, e = boxed(find(id)), shown = e && visible(id);
     drawEdge(e && !shown && !scrolling ? e : null);
     if (!shown) return beacon.classList.remove('in');
     if (!beak) choose();
@@ -229,7 +230,7 @@ window.DemoRuntime = function (P, D) {
   function nudge() { beacon.classList.remove('nudge'); void beacon.offsetWidth; beacon.classList.add('nudge'); clearTimeout(nudge.t); nudge.t = setTimeout(() => beacon.classList.remove('nudge'), 1500); }
   const intendedBetter = id => { const doc = P.frameDoc, now = spots(doc), was = share(id); scrollTo(intended(true)); const is = share(id); scrollTo(now); return is > was + .05; };
   async function showWay() {   // a click somewhere else: bring the target into view when needed, then point it out
-    const id = target(); if (!id) { if (!goBtn.hidden || note.classList.contains('in')) nudgeGo(); return; }
+    const id = more() ? null : target(); if (!id) { if (!goBtn.hidden || note.classList.contains('in')) nudgeGo(); return; }
     if (share(id) < .9 && (!visible(id) || intendedBetter(id))) { const my = ++seq; if (!await show(my, true)) return; inked.t = 0; choose(); if (said() && !noteShown) showNote(my); keepNote(); place(); }
     nudge();
   }

@@ -33,7 +33,8 @@ one. Wording variants are taste and not findings. If a step is good, say nothing
 
 ## Recheck
 **REVIEW-9** After the correction round the same reviewer looks at the changed steps only: is the finding solved, is the point still as strong, does the
-highlight fit? One line per remaining problem. Only a **must** is fixed again.
+highlight fit? One line per remaining problem. Only a **must** is fixed again. Every step edited after a recheck, whoever edits it, is rechecked before the demo
+is delivered: the review ends when no step has changed since it was last looked at.
 
 ## Comparing versions (only when the user asks, or while the intelligence is being calibrated)
 **REVIEW-10** Not part of normal generation. A fresh reviewer gets the pictures and `steps.md` of the versions under neutral names, without being told which is newer, and

@@ -36,7 +36,9 @@ function step(i) {
     if (shown(beacon) && meets(q, rect(beacon.querySelector('svg')))) out.push('narration covers the beacon');
     if (meets(q, rect($('dx-ctl')))) out.push('narration covers the control');
   }
-  if (st.acts.length && !st.acts[0].hidden && R.target) {
+  const later = st.points.some((q, k) => k > R.point && q.words);   // the click is shown after the last explanation on the screen
+  if (later && (shown(beacon) || shown(edge))) out.push('the click is shown before the last explanation on this screen');
+  if (st.acts.length && !st.acts[0].hidden && R.target && !later) {
     if (!shown(beacon) && !shown(edge)) out.push('no beacon for #' + R.target);
     if (shown(beacon)) {   // its tip is at the control, not somewhere else
       const m = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(beacon.style.transform), e = deep(d, R.target), er = e && rect(e), fr = rect(d.defaultView.frameElement), k = fr.width / d.defaultView.innerWidth;

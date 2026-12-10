@@ -109,7 +109,7 @@ function compile(map, node) {
   const tech = [...exact.keys()].filter(f => TECHNAME.test(f));
   const techRe = tech.length ? new RegExp(tech.sort((a, b) => b.length - a.length).map(f => '(?<![\\p{L}\\p{N}_])' + esc(f) + '(?![\\p{L}\\p{N}_])').join('|'), 'gu') : null;
   const elements = new Map((map.elements || []).filter(e => e.node_key === node).map(e => [String(e.id).replace(/^#/, ''), e]));
-  return { exact, re, byFrom, techRe, longExact, elements, email: map.email || 'demo.user@example.com' };
+  return { exact, re, byFrom, techRe, longExact, elements, email: map.email === false ? null : map.email || 'demo.user@example.com' };   // email false: only the map's own addresses (targeted)
 }
 
 // Apply a compiled map to one capture's HTML. Returns { html, hits: [{entity|element, id, where, before, after}] , problems }
@@ -163,7 +163,7 @@ function personalize(html, cm, node) {
   // E-mail addresses (e.g. the capturing account in a login field) never reach a customer demo
   const mail = (t, c, where) => {
     const r = swap(t, c, where), v = r === undefined ? t : r;
-    if (!EMAIL.test(v)) return r;
+    if (!cm.email || !EMAIL.test(v)) return r;
     return v.replace(EMAILS, m0 => { hits.push({ email: true, id: c.id, where, before: '[e-mail address]', after: cm.email }); return cm.email; });
   };
   const out = walk(html, (t, c) => mail(t, c, 'text'), (n, v, c) => mail(v, c, n));
@@ -262,7 +262,8 @@ function baselineMap(refDir) {
   if (fs.existsSync(PATHS.internal(refDir, 'source.json'))) return null;   // a Guide Reference: its content-map is the guide's own, applied by the guide build
   try { return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; } catch (e) { throw new Error('baseline content-map.json is not valid JSON: ' + f); }
 }
-const baselineHtml = (map, html, node) => map ? personalize(html, compile(map, node), node).html : html;
+// targeted: a reference keeps its captured e-mail addresses except those its map names (a customer demo still replaces all)
+const baselineHtml = (map, html, node) => map ? personalize(html, compile({ email: false, ...map }, node), node).html : html;
 // readCapture of a reference preview with the baseline applied
 function readBaseline(file) {
   const c = readCapture(file), path = require('path'), map = baselineMap(path.dirname(path.dirname(path.dirname(file))));

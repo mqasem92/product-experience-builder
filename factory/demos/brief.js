@@ -111,13 +111,14 @@ function render(ev, sig, products, pics) {
       if (a.chain && a.chain.slice(1, 6).some(c => valid(x.visit, c.id))) L.push('  - around it: ' + a.chain.slice(1, 6).filter(c => valid(x.visit, c.id)).slice(0, 3).map(c => '#' + c.id + ' ' + c.box.w + '×' + c.box.h + ' "' + c.text.slice(0, 40) + '"').join(' › '));
     } else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
     const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
-    const ow = pics && screenOf(ev, x.visit).items.find(i => i.source === 'overview'), rows = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row') : [];
+    const ow = pics && screenOf(ev, x.visit).items.find(i => i.source === 'overview'), rows = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach !== 'scroll') : [], lower = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach === 'scroll') : [];
     if (ow) L.push('- Content of the page as a whole: #' + ow.id + ' ' + box(ow.rect));
     if (main.length) L.push('- Main content: ' + main.map(i => '#' + i.id + ' ' + i.kind + (i.label ? ' "' + cell(i.label).slice(0, 40) + '"' : '') + ' ' + box(i.rect)).join(', '));
     if (x.sections.length) L.push('- Titled sections worth explaining: ' + x.sections.map(s => '#' + s.id + ' "' + s.label + '" ' + box(s.box)).join(', '));
     const reg = pics ? screenOf(ev, x.visit).items.filter(i => i.source && !/^(signals|overview|row)$/.test(i.source)) : [];
     if (reg.length) L.push('- Other areas (groups, panels, lists): ' + reg.map(i => '#' + i.id + (i.source === 'group' ? ' group' : '') + ' "' + cell(i.label).slice(0, 50) + '" ' + box(i.rect)).join(', '));
     if (rows.length) L.push('- Table rows: ' + rows.slice(0, 14).map(i => '#' + i.id + ' "' + cell(i.label).slice(0, 44) + '"').join(', ') + (rows.length > 14 ? ' +' + (rows.length - 14) : ''));
+    if (lower.length) L.push('- Table rows further down (the demo scrolls to a row it explains): ' + lower.slice(0, 14).map(i => '#' + i.id + ' "' + cell(i.label).slice(0, 44) + '"').join(', ') + (lower.length > 14 ? ' +' + (lower.length - 14) : ''));
     if (x.newText.length) L.push('- Appears next: ' + x.newText.map(t => '"' + t.slice(0, 80) + '"').join(', '));
     L.push('');
   }

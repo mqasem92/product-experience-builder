@@ -444,3 +444,37 @@ do without, so essential explanations were lost. Page-sized highlights, newly of
 **Resolution:** capabilities get a role in the story, judged and not listed; arrivals are explained, moves are not; the review starts with what is missing, and no fix may
 trade an important point for a lesser one; overlapping highlight rules were merged; every highlight is drawn with an even line, and the check and the review report a missing one.
 **Absorbed in:** AUTHORING-22, AUTHORING-33, AUTHORING-36, REVIEW-3, REVIEW-6, REVIEW-10, `factory/runtime/themes/presenter/check.js`, `factory/demos/review.js`, `factory/test/demo-runtime.test.js`, `factory/test/demos.test.js`
+
+### L-84: Privacy replacement covers visible text only (2026-12-10)
+**Cause:** engine gap: in the Reference Demo `cdq-customer-profiling` the baseline content map replaced a real organization and person name in the visible text,
+but the built page still held the organization name in a hidden attribute (`data-testid`) on 15 screens. It was found by a manual search; no check reported it.
+The same replacement also overwrote every e-mail address, including synthetic ones.
+**Resolution:** the Guides' detector and hidden-attribute replacement became one shared module; the recorder's identity, e-mail address, organization and internal hostnames are
+replaced automatically before authoring; a Reference Demo replaces only mapped addresses; `check` fails on a value left in a built page.
+**Absorbed in:** `factory/content/privacy.js`, `factory/runtime/check.js`, `factory/test/privacy.test.js`, AUTHORING-21, INTENT-21
+
+### L-85: Content at the end of a long captured table cannot be highlighted (2026-12-10)
+**Cause:** engine gap: `factory/demos/screens.js` listed only the table rows visible without scrolling (the first suspicion, a limit in the extractor, was wrong).
+**Resolution:** rows that scrolling reaches are listed too, after the visible ones, and the brief names them. The approved step 22 keeps its highlight.
+**Absorbed in:** `factory/demos/screens.js`, `factory/demos/brief.js`
+
+### L-86: A click was marked while the screen was still being explained (2026-12-10)
+**Cause:** engine gap: the explanations on one screen share one recorded click, and its marker was drawn on all of them.
+**Resolution:** the marker appears with the last explanation; the template's check reports an earlier one.
+**Absorbed in:** `factory/runtime/player/demo-runtime.js`, `factory/runtime/themes/presenter/check.js`
+
+### L-87: Steps edited after the review's recheck were not looked at again (2026-12-10)
+**Cause:** standard gap: the recheck covered the correction round only.
+**Resolution:** the review ends when no step has changed since it was last looked at.
+**Absorbed in:** REVIEW-9, `.claude/skills/new-recording/SKILL.md`
+
+### L-88: An instruction named a folder that no longer exists (2026-12-10)
+**Cause:** check gap: the documentation test covered document names, not engine paths.
+**Resolution:** the test also checks engine files and folders named in active documents.
+**Absorbed in:** `factory/test/docs.test.js`
+
+### L-89: Privacy detection misses a signed-in person whose e-mail address is not recorded (2026-12-10)
+**Cause:** engine gap: `factory/content/privacy.js` confirms a person through the login e-mail address. `idmc-platform-overview` records none, so only the organization was replaced
+before authoring, and the author saw the name on three screens. The built page is clean only because an earlier name map was still there.
+**Resolution:** none yet. Idea: also confirm the person from person areas (requested by, owner, the user menu's initials) and the organization's name.
+**Status:** open

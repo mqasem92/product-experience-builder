@@ -21,6 +21,12 @@ elsewhere. The one existing provider is described in [../architecture/CAPTURE-SP
 | `original/` | yes, after import | The original recording file, kept losslessly (e.g. `.har.gz`). |
 | `ARCHIVED.json` | when archived | The screens are in the recording archive. The recording is valid without previews until `factory.js recording restore`. |
 
+## Privacy
+`_internal/private-map.json` (demo recordings; guide recordings: `catalog/private-map.json`) lists what is replaced for privacy: `entities` (recorded value → placeholder) and
+`keep` (texts never replaced). `factory/content/privacy.js` detects the recorder's identity and environment; the map is applied to a copy of the screens
+(`.cache/clean-recordings/`), visible text and hidden attributes, before evidence and authoring. The recording itself is never changed. Only mapped values change: other names
+and e-mail addresses are captured data. The evidence keeps the recording's fingerprint. `factory.js check` fails while a mapped value survives in a built page.
+
 ## Provenance and authorization
 
 `captures-manifest.json` may carry `provenance: { authorization, recorded_at }`. This is the user's own statement of why

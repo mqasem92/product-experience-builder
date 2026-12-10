@@ -30,7 +30,8 @@ recording could serve either, so the purpose is decided, never defaulted:
   cannot name; a recording that shows several products is reported (it may need splitting).
 - **INTENT-8** **Capture authorization** (Capture Assistant): a clear statement by the user in the conversation counts ("our demo",
   "I am authorized to use it", "my workspace"). Otherwise ask, in the same single question as the purpose. Never ask
-  again for the same Navattic workspace in the conversation. An unclear authorization stops the capture.
+  again for the same Navattic workspace: an authorization already recorded with a recording captured from it
+  (`provenance` in its `_internal/captures-manifest.json`) counts too. An unclear authorization stops the capture.
 
 ## 2. Discover references by meaning
 - **INTENT-9** Run `node factory/factory.js library "<the request's key words>"` (both kinds; `--guides` or `--demos` to narrow).
@@ -61,6 +62,19 @@ recording could serve either, so the purpose is decided, never defaulted:
   the learning objective spans them). Product names are compared by meaning (vendor and deployment words aside).
 - **INTENT-16** When the requested capabilities do not form one coherent journey, propose **separate deliverables** in the plan
   (guides: `separate`, each with a title and why) instead of forcing one.
+
+## 4a. Decide by default, report once
+- **INTENT-21** Do not interrupt for what has a safe default. Apply it and say so in one line of the final report:
+
+| Situation | Default |
+|---|---|
+| Signed-in person, login e-mail, organization, internal hostname in a recording | replaced automatically, visible and hidden |
+| Sample business data, names and e-mail addresses in it | kept as captured |
+| Captured error messages, unfinished or contradictory data | kept; the story does not rely on it (AUTHORING-38) |
+| Capture permission for a Navattic workspace | asked once per workspace, then reused (INTENT-8) |
+
+Ask only when: the purpose is unclear (demo or guide); the data looks like a **real customer's or real people's** records; a plan needs approval; or
+something would be deleted, or the user's edits overwritten.
 
 ## 5. One consolidated, editable plan, approved once
 - **INTENT-17** The plan states: deliverable and owner (generic or customer), objective, coverage per request item, sequence with

@@ -28,13 +28,14 @@
  *   - the Guide Template's own step checks (factory/runtime/themes/<template>/check.js step(): panel and semantic rendering),
  *   then the template's interaction journey (journey(): keys, drawer, appearance, persistence, task and completion
  *   pages, narrow widths). The whole technical and functional guide suite is this one command.
+ * Both: no private value replaced for privacy (private-map.json) is left anywhere in the built file, visible or hidden.
  * Exit code 1 when any target has an issue.
  */
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const BROWSER = require('../platform/browser.js');
-const M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js');
+const M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js');
 
 const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
 const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
@@ -185,14 +186,15 @@ async function checkDemo(browser, dir, T) {
   const worker = async () => {
     for (let i = next++; i < results.length; i = next++) {
       const T = results[i], t0 = Date.now(), GUIDE = !fs.existsSync(path.join(T.dir, 'demo.html')) && fs.existsSync(path.join(T.dir, 'guide.html'));
-      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]);
-      const sk = built.length ? MEMO.key('check', built, W, H, FOCUS, process.env.CHROME || 'playwright-default') : null, prev = sk && !FORCE && MEMO.get('check', sk);
+      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]), kept = PRIVACY.survivors(T.dir);
+      const sk = built.length ? MEMO.key('check', built, W, H, FOCUS, process.env.CHROME || 'playwright-default') : null, prev = sk && !FORCE && !kept.length && MEMO.get('check', sk);
       if (prev) { T.reused = prev; T.ms = Date.now() - t0; M.count('check.reused'); continue; }
       try {
         if (GUIDE) await checkGuide(await getBrowser(), T.dir, T);
         else if (fs.existsSync(path.join(T.dir, 'demo.html'))) await checkDemo(await getBrowser(), T.dir, T);
         else T.issues.push('no demo.html or guide.html');
       } catch (e) { T.issues.push('check stopped: ' + e.message.split('\n')[0]); }
+      T.issues.push(...kept);
       T.errs.forEach(e => T.issues.push('script error: ' + e));
       if (T.net.size) T.issues.push(T.net.size + ' network request(s) attempted and blocked, e.g. ' + [...T.net][0]);
       T.ms = Date.now() - t0;

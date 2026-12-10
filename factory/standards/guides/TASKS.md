@@ -23,7 +23,7 @@ needs, and which sequences repeat inside several tasks.
 - **TASKS-5** No invention and no unsupported claims (PRODUCT-DOCS-4, PRODUCT-DOCS-5).
 - **TASKS-6** **Never open `catalog/evidence/evidence.{json,md}` or the recording's screens directly: they hold the recorded
   people and organizations.** Everything the tool prints has `catalog/private-map.json` applied. Before the first
-  look run `--private-check` (and `--fix` when it reports uncovered person values). It checks every screen: person columns (user name, owner, steward, created/modified by), the header user menu, avatar initials, e-mail addresses and any mapped value still visible after the map; product labels (Log Out, Settings, tabs, headers, ALL-CAPS, repeated control labels) are never mapped as people.
+  look run `--private-check --fix`: it adds the signed-in person, e-mail address, organization and internal hostnames, and the person values it reports. It checks every screen: person columns (user name, owner, steward, created/modified by), the header user menu, avatar initials, e-mail addresses and any mapped value still visible after the map; product labels (Log Out, Settings, tabs, headers, ALL-CAPS, repeated control labels) are never mapped as people.
 - **TASKS-7** Do not read earlier analyses or other guides' source: the catalog stands on this recording's evidence.
 
 ## Method

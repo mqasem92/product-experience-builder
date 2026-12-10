@@ -145,7 +145,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | | |
 |---|---|
 | **When** | You have a new product journey to add to the library. |
-| **Prepare** | A Navattic recording, exported as a HAR, a ZIP or a folder of HARs (view + edit exports). You must be authorized to use it. Check it for private data. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
+| **Prepare** | A Navattic recording, exported as a HAR, a ZIP or a folder of HARs (view + edit exports). You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
 | **Do** | Put the file or folder in `inbox/demos/`, then ask the assistant. (A recording that teaches tasks goes in `inbox/guides/`: section 11a.) |
 | **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has saved edits needs your explicit OK. |
 

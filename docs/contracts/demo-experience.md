@@ -35,6 +35,8 @@ shows the first step of each.
   presenter's own cursor remains. Any other click stays, brings the intended view back and points the control out.
 - Click actions keep their meaning: next, previous, go to a step, finish. Next carries out a click only when it leads to the
   following stop; otherwise it moves on without one, and so does a screen without a recorded click.
+- The click marker appears with the last explanation on a screen. While explanations are still to come (and the words are on), Next is the way on and no marker is shown;
+  a presenter who clicks the control early still moves on.
 - **Intended view.** A step's view is its screen as it first opened plus the scrolling its explanation or its control needs.
   It does not depend on what the presenter scrolled, and no recorded scroll position is assumed.
 - **Typing.** When the next screen shows a new short value in the field just clicked, the demo types it there. It reads the demo's own

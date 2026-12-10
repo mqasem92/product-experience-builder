@@ -104,6 +104,9 @@ elements the presenter clicked.
   Studio and evidence extraction.
 
 #### 2.1.3 Presales Demos
+- **Privacy (Demos and Guides).** One module, `content/privacy.js`, finds who recorded and where (signed-in person, login e-mail, organization, internal hostnames) and replaces
+  it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`.
+  Synthetic business data and captured errors are kept. Other likely private values are reported, never replaced by guess. `check` fails on a mapped value left in a built page.
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
   guides): a picture of every screen with the explainable areas numbered (`demos/screens.js`: also groups, untitled panels and lists that a
   heading-based inventory misses, the page's content as a whole and table rows), what changed on each visit, how screens relate (a page with its own

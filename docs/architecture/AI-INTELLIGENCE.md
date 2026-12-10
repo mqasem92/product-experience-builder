@@ -176,7 +176,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 - Search queries, form values and selected options live in input `value` attributes, which the screen evidence does not report.
 - `text.js` collects them deterministically. The pack lists them under "Entered and selected values", so the AI maps a query to match its personalized results.
 - `build` reports every entered value before → after. It warns when one is unchanged although the content it matches was personalized (for example a search query left behind next to personalized results).
-- E-mail addresses in captured text or attributes are replaced automatically (content-map `email`, default `demo.user@example.com`); the capturing account's address can sit in a login field.
+- In customer demos, e-mail addresses in captured text or attributes are replaced automatically (content-map `email`, default `demo.user@example.com`; Reference Demos replace only mapped addresses); the capturing account's address can sit in a login field.
 - The customer demo's source fingerprint comes from its identity, pinned reference and step ids, not the content map. Content fixes and rebuilds therefore keep saved Studio edits valid (tested).
 
 **Limitations.**

@@ -135,7 +135,7 @@ the V5 experience are fully approved; the proposed data corrections of that demo
 **Rules out:** content cleanup or enrichment in a Reference Demo; asking the user to approve sample-data corrections for it. Contradictions are still found
 and kept in `data_findings` for later generation.
 **Note:** masking the names of real people stays, as privacy protection. The approved demo was made before this decision: besides that masking, it contains
-a few small text corrections and stays as approved.
+a few small text corrections and stays as approved. (Replaced later the same day by the approved 52-step version, which has none.)
 **Status:** accepted.
 
 ### D-P14: Reference Intelligence is separate from Demo Generation Intelligence (2026-12-10)

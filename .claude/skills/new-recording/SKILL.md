@@ -29,7 +29,7 @@ There is no default.
 
 **Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
 Reference Demo) or `inbox/guides/` (a task-focused guide recording; import only, no reference. Then find its tasks:
-`factory.js guide discover <id> --private-check`, write the catalog by `factory/standards/guides/TASKS.md`, `guide discover <id> --apply`;
+`factory.js guide discover <id> --private-check --fix`, write the catalog by `factory/standards/guides/TASKS.md`, `guide discover <id> --apply`;
 Guide References are created from a catalog task with `factory.js guide new --task "<words>"`).
 **Automatic generation for a newly imported guide recording (not for existing ones):** after the catalog is applied run
 `factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
@@ -58,7 +58,9 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
    This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
    Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
-3. `node factory/factory.js reference <id>`. This extracts the screen evidence, writes the authoring brief (`<intel>/brief.md`: journey, screen
+3. `node factory/factory.js reference <id>`. This first replaces who recorded and where (signed-in person, e-mail address, organization, internal hostnames; visible and
+   hidden) in a copy of the screens; mention its `Privacy:` line in the final report, do not ask (INTENT-21). The map is the recording's `_internal/private-map.json`;
+   correct it only when it is wrong (`keep` lists texts to show). It then extracts the screen evidence, writes the authoring brief (`<intel>/brief.md`: journey, screen
    states, accurate targets, product concepts, and pictures of every screen with the ids marked; not with `--blind`) and, when documents exist, extracts their text
    (`<intel>/context/context.md`). The recorder's own titles and narration are left out (`--with-source` adds them, only when asked). Use `--blind` only when asked (no brief, no supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
@@ -72,7 +74,7 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    using `--force`.
 5b. **One independent review:** `node factory/factory.js reference <id> --review` (pictures of every step), then one fresh `factory-author` subagent (Opus):
    "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once to the authoring subagent (SendMessage keeps its context), then `--generate` and `--review` again, and let the same reviewer
-   recheck the changed steps only (REVIEW-9); fix a remaining **must**. Comparing with an earlier version (REVIEW-10) only when the user asks.
+   recheck the changed steps only (REVIEW-9); fix a remaining **must**. Any step edited after that, also by you, goes back to the reviewer before delivery. Comparing with an earlier version (REVIEW-10) only when the user asks.
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
 5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
    writes `library/references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
@@ -84,6 +86,8 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
 **Enriching an existing reference with documents** (no new recording): add them with `factory.js context`, run step 3,
 then either regenerate (steps 4 and 5; ask before `--force` when the reference has Studio edits) or, to keep the edits,
 refine chosen steps with the refine-demo skill, which uses the same context.
+
+Default decisions (INTENT-21): do not ask about sample data or captured errors; report them.
 
 Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose capture
 authorization is unclear before importing them.

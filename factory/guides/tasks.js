@@ -25,6 +25,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const PATHS = require('../platform/paths.js'), T = require('../content/text.js'), REC = require('../capture/recording.js');
+const PV = require('../content/privacy.js'), { SHAPES, PERSON_COL, UI_WORDS, personShaped, facts, isProduct, stepsOf, formsOf, uncovered, POOL } = PV;   // private-data detection (shared with Demos)
 
 const sha = require('../platform/util.js').sha256;
 const readJSON = require('../platform/util.js').loadJSON;
@@ -101,94 +102,6 @@ function analyze(ev, pv) {
   return { N, steps, dialogs, markers, segments: segs };
 }
 
-// ---- private-data coverage: person-like values in person contexts that the map doesn't replace ----
-// Contexts (deterministic): table cells under a person column (user name, e-mail, owner, steward, created/modified by …),
-// the header user menu, the cells of a picker table, and avatar initials of a known person.
-// Product labels are protected and can never be mapped as people (see isProduct).
-const SHAPES = [['user name', /^[a-z][a-z0-9._-]{4,}$/], ['initials', /^[A-Z]{2}$/], ['person name', /^\p{Lu}[\p{L}'’-]+( \p{Lu}[\p{L}.'’-]*)+$/u]];
-const PERSON_COL = /^(user ?names?|e-?mails?( address)?|full names?|first names?|last names?|(created|modified|updated|last modified|last updated|approved|requested|reviewed|assigned)( by| to)?|owned by|managed by|owners?|stewards?|stakeholders?|contacts?|authors?|approvers?|reviewers?|requesters?|members?|users?|assignees?)$|\b(owner|steward)s?$/i;
-const UI_WORDS = /^(log ?(out|in)|sign ?(in|out|up)|settings?|help|profile|my profile|preferences|account|my account|about|support|feedback|notifications?|home|search|cancel|save|close|ok|apply|next|back|done|submit|delete|edit|create|new|add|remove|export|import|upload|download|refresh|filter|sort|view|open|select|reset|clear|yes|no|more|menu|admin|administrator|documentation|release notes|switch .*|user menu)$/i;
-const ctl = i => /^(button|tab|link|nav|heading)$/.test(i.kind);
-// a value outside a table sits in a person area when the nearest label above it (same column) or to its left (same row) is a person label
-// (stakeholder, owner, steward, assignee, created by …). A sibling in a list (same kind and left edge: menu options) is no label.
-function inPersonArea(s, i) {
-  if (!i.rect || /^(table|header)$/.test(i.region || '')) return false;
-  const r = i.rect, lab = z => (z.label || '').trim();
-  const above = s.items.filter(z => z !== i && z.rect && z.region === i.region && /^(heading|text|element)$/.test(z.kind) && !(z.kind === i.kind && z.rect.x === r.x) && lab(z) && lab(z).length <= 40 && z.rect.y + z.rect.h <= r.y + 2 && r.y - (z.rect.y + z.rect.h) <= 40 && z.rect.x - 5 <= r.x && z.rect.x + z.rect.w + 5 >= r.x)
-    .sort((a, b) => b.rect.y - a.rect.y);
-  if (above.length && PERSON_COL.test(lab(above[0]))) return true;   // the label directly above (a nearer non-label item means the value belongs to something else)
-  return s.items.some(z => z !== i && z.rect && z.region === i.region && /^(heading|text|element)$/.test(z.kind) && PERSON_COL.test(lab(z)) && Math.abs(z.rect.y - r.y) < 12 && z.rect.x + z.rect.w <= r.x + 5 && r.x - (z.rect.x + z.rect.w) < 120);
-}
-const personShaped = l => !UI_WORDS.test(l) && !PERSON_COL.test(l) && SHAPES.some(([n, re]) => n !== 'initials' && re.test(l));
-// facts about the recording: labels that are product chrome, and labels seen in a person context
-function facts(ev) {
-  const prod = new Set(), chrome = new Set(), ctrlScreens = new Map(), person = new Map(), area = new Map();   // person: label → [{screen, item}]
-  ev.screens.forEach((s, si) => {
-    const W = (s.viewport && s.viewport.width) || 1440, heads = s.items.filter(i => i.region === 'table' && i.kind === 'button' && i.rect && PERSON_COL.test((i.label || '').trim()));
-    const mark = (i, why) => { const l = (i.label || '').trim(); if (!l) return; if (!person.has(l)) person.set(l, []); person.get(l).push({ si, id: i.id, ctx: why }); };
-    for (const i of s.items) { const l = (i.label || '').trim(); if (!l) continue;
-      if ((i.kind === 'button' && i.region === 'table') || /^(breadcrumb|header)$/.test(i.region || '')) chrome.add(l);   // column headers, breadcrumb and header labels (a person in the header user menu is a person context)
-      if (i.kind === 'tab' || i.kind === 'heading' || i.region === 'breadcrumb' || (i.region === 'table' && i.kind === 'button' && i.rect && /^(name|asset name|description|type|status|date|created|modified|updated|actions?)$/i.test(l))) prod.add(l);
-      if (/^(button|tab|link|nav)$/.test(i.kind) && i.region !== 'header') { if (!ctrlScreens.has(l)) ctrlScreens.set(l, new Set()); ctrlScreens.get(l).add(si); }
-      if (i.region === 'table' && /^(text|button|value|link)$/.test(i.kind) && i.rect) { const cx = i.rect.x + i.rect.w / 2; if (heads.some(h => cx >= h.rect.x - 40 && cx <= h.rect.x + h.rect.w + 40 && i.rect.y >= h.rect.y + h.rect.h)) mark(i, 'person column'); }
-      if (/^(text|button|link)$/.test(i.kind) && l.length <= 60 && personShaped(l) && inPersonArea(s, i)) { const k = si + '#' + i.id; area.set(k, true); }
-      if (i.region === 'header' && i.kind === 'text' && i.rect && i.rect.x >= W * 0.6 && !UI_WORDS.test(l) && SHAPES.some(([n, re]) => n !== 'initials' && re.test(l))) mark(i, 'user menu'); }
-  });
-  const nS = ev.screens.length, menu = new Map();   // the header user menu is persistent: it is on at least half of the screens
-  for (const [l, a] of person) { const hs = new Set(a.filter(x => x.ctx === 'user menu').map(x => x.si)); if (hs.size) menu.set(l, hs.size); }
-  for (const [l, n] of menu) if (n < nS * 0.5) { const keep = person.get(l).filter(x => x.ctx !== 'user menu'); if (keep.length) person.set(l, keep); else person.delete(l); }
-  return { prod, chrome, ctrlScreens, person, area };
-}
-// a product label (strict: only what the evidence proves; otherwise also a control label repeated across screens): UI verb, ALL-CAPS word(s), tab/heading/breadcrumb/column header, or a control label repeated across screens that is never seen as a person
-function isProduct(l, F, strict) {
-  l = String(l || '').trim(); if (!l) return true;
-  if (F.person.has(l)) return false;
-  if (UI_WORDS.test(l) || (l === l.toUpperCase() && /\p{L}{3}/u.test(l))) return true;
-  return F.prod.has(l) || (!strict && F.ctrlScreens.has(l) && F.ctrlScreens.get(l).size >= 3);
-}
-const stepsOf = (ev, si) => ev.recorded_sequence.map((r, k) => r.node_key === ev.screens[si].node_key ? k + 1 : 0).filter(Boolean);
-const initialsOf = n => n.replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean).map(z => z[0]).join('').toUpperCase().slice(0, 2);
-// the other forms of one person, derived from a full name: for each pair of its words (consecutive, and first + last) initials,
-// user names (initial + surname, first name + initial, dotted) and short names ("First L.", "First L")
-function formsOf(name) {
-  const parts = String(name).replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean), out = [];
-  if (parts.length < 2) return out;
-  const pairs = parts.slice(1).map((b, k) => [parts[k], b]); if (parts.length > 2) pairs.push([parts[0], parts[parts.length - 1]]);
-  out.push(['initials', initialsOf(name)]);
-  for (const [x, y] of pairs) out.push(['initials', (x[0] + y[0]).toUpperCase()], ['user name', (x[0] + y).toLowerCase()], ['user name', (x + y[0]).toLowerCase()], ['user name', (x + '.' + y).toLowerCase()], ['user name', (x + y).toLowerCase()], ['person name', x + ' ' + y[0] + '.'], ['person name', x + ' ' + y[0]]);
-  return out;
-}
-function uncovered(ev, P) {
-  const F = facts(ev), out = new Map();
-  const add = (l, shape, si, ctx, id) => { const e = out.get(l) || { label: l, shape, steps: [], where: [] }; for (const st of stepsOf(ev, si)) if (!e.steps.includes(st)) e.steps.push(st); e.where.push(ctx + ' #' + id); out.set(l, e); };
-  // forms of every person already mapped (or found below): one mapped form makes the others (initials, user name, short name) visible wherever they appear
-  const derived = new Map(), derive = n => { for (const [sh, v] of formsOf(n)) derived.set(sh + ':' + (sh === 'user name' ? v.toLowerCase() : v), sh); };
-  for (const e of P.ents) if (SHAPES[2][1].test(e.from)) derive(e.from);
-  const scan = pass => ev.screens.forEach((s, si) => {
-    const picker = s.items.some(i => i.region === 'table' && /user name|e-?mail/i.test(i.label || '') && words(i.label).length > 1);
-    const heads = new Set(s.items.filter(i => (i.label || '').includes(' | ')).flatMap(i => i.label.split(' | ').map(z => z.trim())));   // column headers
-    const colHeads = new Set(s.items.filter(i => i.region === 'table' && i.kind === 'button').map(i => (i.label || '').trim()));
-    for (const i of s.items) { const l = (i.label || '').trim(); if (!l || P.clean(l) !== l) continue;   // replaced already
-      const ctx = F.person.get(l) && F.person.get(l).find(x => x.si === si && x.id === i.id);
-      const inPicker = picker && i.region === 'table' && /^(text|button|value|link)$/.test(i.kind) && !heads.has(l) && !colHeads.has(l) && s.items.some(z => z.label === l && /^(text|value)$/.test(z.kind));
-      const sh = SHAPES.find(([, re]) => re.test(l));
-      if (!sh) continue;
-      const inArea = F.area.has(si + '#' + i.id);
-      if (pass === 1) {
-        if (!(ctx || inPicker || inArea)) continue;
-        if (sh[0] === 'initials') continue;   // avatar initials: second pass (known after the names are)
-        if (!ctx && F.chrome.has(l)) continue;   // product chrome (column header, breadcrumb, header label)
-        if (isProduct(l, F)) continue;   // never a product label (a control label repeated across screens is chrome)
-        add(l, sh[0], si, i.region + '/' + i.kind, i.id); if (sh[0] === 'person name') derive(l); continue; }
-      // second pass: a derived form of a known person, wherever the evidence shows it (avatar initials sit in the header and tables too: no chrome exception)
-      if (!/^(text|button|link|value)$/.test(i.kind)) continue;
-      if (!derived.has(sh[0] + ':' + (sh[0] === 'user name' ? l.toLowerCase() : l))) continue;
-      if (sh[0] === 'initials' ? F.prod.has(l) && !F.chrome.has(l) : PERSON_COL.test(l) || isProduct(l, F, true)) continue;
-      add(l, sh[0], si, i.region + '/' + i.kind, i.id); }
-  });
-  scan(1); scan(2);
-  return [...out.values()];
-}
 // post-map check: raw mapped values still visible after the map is applied, e-mail addresses, and product labels that the map treats as people
 function audit(ev, P) {
   const F = facts(ev), leaks = [], mails = [], native = [];
@@ -235,7 +148,6 @@ function productHints(id, ev, P, F) {
   let known = []; try { known = fs.readdirSync(PATHS.knowledge()).filter(d => fs.existsSync(PATHS.knowledge(d, 'concepts.json'))); } catch (e) { /* no knowledge folder yet */ }
   return { header: heads.map(([l, c]) => q(l) + ' (' + c + ' screens)'), first: first.map(([l, c]) => q(l) + ' (' + c + ')'), last: last.map(([l, c]) => q(l) + ' (' + c + ')'), paths: segs.map(([l, c]) => '/' + l + ' (' + c + ')'), hosts: new Set(caps.map(c => c.u.host)).size, known };
 }
-const POOL = [['Alex Rivera', 'arivera', 'AR'], ['Morgan Chen', 'mchen', 'MC'], ['Riley Patel', 'rpatel', 'RP'], ['Casey Nguyen', 'cnguyen', 'CN'], ['Drew Moreno', 'dmoreno', 'DM'], ['Quinn Foster', 'qfoster', 'QF']];
 function fixMap(id, found, P) {
   const used = new Set(P.ents.map(e => e.to)), ents = [...P.ents];
   const pick = () => { const p = POOL.find(z => !z.some(v => used.has(v))) || ['Person ' + (used.size + 1), 'user' + (used.size + 1), 'U' + (used.size + 1)]; p.forEach(v => used.add(v)); return p; };
@@ -407,6 +319,12 @@ if (require.main === module) (() => {
       if (au.mails.length) console.log('- E-mail address in the evidence text: ' + au.mails.length + ' at ' + where(au.mails));
       if (au.native.length) console.log('- Product label(s) mapped as people (--fix never adds these; remove the map entries by hand): ' + au.native.map(e => e.from.length + ' chars, starts "' + e.from[0] + '…"').join('; '));
       if (found.length) console.log('- Uncovered (shown masked): ' + found.map(f => f.shape + ' "' + f.label[0] + '…" (' + f.label.length + ' chars, steps ' + f.steps.slice(0, 6).join(',') + '; ' + [...new Set(f.where.map(w => w.replace(/ #\d+$/, '')))].join(', ') + ')').join('; '));
+      if (has('fix')) {   // the recorder's own environment too (login e-mail, organization, internal hostnames)
+        const have = fs.existsSync(mapFile(id)) && readJSON(mapFile(id)), prev = PATHS.internal(recDirOf(id), 'previews');
+        const env = !fs.existsSync(prev) ? [] : PV.detect(ev, fs.readdirSync(prev).filter(z => z.endsWith('.html')).map(z => path.join(prev, z)), { known: P.ents, keep: (have && have.keep) || [], hosts: captureUrls(id).map(c => c.u.host) })
+          .filter(e => !P.ents.some(x => x.from === e.from) && !found.some(x => x.label === e.from));
+        if (env.length) { P.ents.push(...env); P.map = { ...(P.map || {}), entities: P.ents }; fs.mkdirSync(catDirOf(id), { recursive: true }); fs.writeFileSync(mapFile(id), JSON.stringify(P.map, null, 2) + '\n'); console.log('Added automatically: ' + env.map(e => e.kind + ' → "' + e.to + '"').join(', ')); }
+      }
       if (found.length && has('fix')) { const n = fixMap(id, found, P); console.log('Added ' + n + ' map entries with synthetic replacements (person-like values only): ' + rel(mapFile(id)) + '. Run --private-check again.'); }
       else if (found.length) console.log('Run with --fix to add synthetic replacements (nothing was printed unmasked).');
       if (found.length || au.leaks.length || au.mails.length || au.native.length) process.exitCode = 1; else console.log('Private data: no uncovered value, no leak, no product label mapped as a person.');
