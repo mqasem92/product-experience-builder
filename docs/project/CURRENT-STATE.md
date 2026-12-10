@@ -32,9 +32,6 @@ The user reviews that demo's experience before anything else starts. Do not over
 Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, item 9.
 
 ## Decisions waiting for the user
-- **Privacy of `mdm-c360-basic-readiness`:** a private user name shows on its history screens, unmasked (a content map would also replace e-mail addresses: should that be
-  optional?), and the people and real company names are to be confirmed as sample data. Not to be shared outside until decided.
-- **Inbox:** the view HAR of that recording is still in `workspace/inbox/demos/` (it adds nothing).
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
 - **Guide check on older guides:** `check` stops with "R.isPage is not a function" on the four existing guide outputs, built before Phase 2A.
   The guides themselves are fine; a rebuild or a small fix in the coach template's check resolves it.
