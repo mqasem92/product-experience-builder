@@ -532,3 +532,9 @@ told; the check asked only for a reason, and the review never looked at silent s
 them then turned the kept name "Customers" into "A custome": a kept value that starts a bound one was taken for that value typed partway.
 **Resolution:** the leftover check of a customer guide reads whole descriptions; a kept value is never changed. The context pack does not list the long texts yet: the check names them.
 **Absorbed in:** `factory/guides/context.js`, `factory/test/context.test.js`
+
+### L-98: A screen rendered on an overloaded machine stays in the cache (2026-12-11)
+**Cause:** engine gap: while several heavy jobs ran at once, two screens were measured before an open dialog appeared; the render cache kept that result, so later runs repeated it and it looked
+like a change of the engine. Clearing the cache gave identical evidence again.
+**Resolution:** none yet. Until then: do not run large extractions side by side; when evidence changes without a reason, clear the cache (`tidy --clear-cache`) and extract again.
+**Status:** open

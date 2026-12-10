@@ -81,7 +81,7 @@ function charToW1252Byte(c) {
 }
 
 function fixCSSMojibake(text) {
-  if (!text) return text;
+  if (!text || !/[îï]/.test(text)) return text;   // every sequence it repairs starts with one of these
   const out = [];
   let i = 0;
   while (i < text.length) {

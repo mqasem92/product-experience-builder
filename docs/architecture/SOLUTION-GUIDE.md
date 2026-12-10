@@ -74,8 +74,10 @@ data never passes through the model.
 ### 2.1 Implemented
 
 #### 2.1.1 Capture and import (shared)
-- **Source:** Navattic HAR exports (one HAR, a ZIP, or a folder of HARs), read by the one existing capture provider. Navattic is
-  a capture source only; no vendor player code is used.
+- **Source:** `.pxcap` packages of the Product Experience Capture extension ([../contracts/pxcap.md](../contracts/pxcap.md)), or Navattic HAR exports (one HAR, a ZIP, or a folder
+  of HARs). One capture provider each; no vendor player code is used.
+- **Observed facts and author intent (`.pxcap`).** The recorded action, typed values, scroll position and the author's marks and notes stay with each step of the recording. They replace
+  guesses in the evidence and reach the authoring briefs; a Reference Demo keeps the marks with its decision (`author_intent`), which Customer Demos inherit. Marks only ever cause warnings.
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons, embedded in one self-contained page; shadow DOM
   and complex SVG are kept; links, forms and scripts are neutralised and a content-security policy blocks every network
   request. Encoding damage, missing sprite icons and mis-nesting are repaired deterministically; assets the browser had cached
@@ -396,7 +398,8 @@ only the documented commands and the standards.
 | Layer | Component | What it does, in plain terms |
 |---|---|---|
 | Entry point | `factory.js`, `cli/`, `platform/paths.js` | One command for everything (status, inbox, import, reference, context, refine, customer, look, rebuild, check, library, evidence, guide, recording, knowledge, tidy, cache, metrics, capture, approve, init, doctor, workspace). `platform/paths.js` is the only place that knows where content lives; every tool uses it. Finds demos by any unique part of their name |
-| Capture | `capture/navattic/import-har.js`, `recover-assets.js`, `asset-library/`, `capture/nesting.js`, `capture/recording.js`, `capture/preview.js` | Reads the HAR; rebuilds each screen as a self-contained page; removes live links and scripts; repairs encoding, sprites and nesting; validates the recording |
+| Capture (`.pxcap`) | `capture/pxcap/package.js`, `import.js` | Reads the package as untrusted input (size limits, hash checks); one step per recorded screen, with the observed action and marks |
+| Capture (HAR) | `capture/navattic/import-har.js`, `recover-assets.js`, `asset-library/`, `capture/nesting.js`, `capture/recording.js`, `capture/preview.js` | Reads the HAR; rebuilds each screen as a self-contained page; removes live links and scripts; repairs encoding, sprites and nesting; validates the recording |
 | Capture Assistant (optional) | `capture/navattic/assistant.js`, `factory.js capture` | An authorized Navattic flow URL to one validated HAR in the inbox |
 | Rendering and packaging | `capture/render.js`, `capture/reach.js`, `platform/pack.js`, `platform/store.js` | Opens screens in an offline browser to measure what is visible (cached by content); shares stylesheets and assets once per deliverable |
 | Evidence and generation | `evidence/extract.js`, `evidence/generate.js`, `evidence/anchors.js`, `evidence/excerpt.js`, `evidence/docs.js` | Evidence, validation and generation of references, anchor measurement, selective evidence, document text extraction |
@@ -605,7 +608,7 @@ and lifecycle; the checks.
 ### 5.2 Onboarding another product (intended; not yet validated)
 1. Register the product (and its ecosystem, if new) in `knowledge/ecosystems.json`.
 2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the ecosystem.
-3. Capture journeys with a supported capture provider (today Navattic HAR), import, create references, validate.
+3. Capture journeys with a supported capture provider (`.pxcap` or Navattic HAR), import, create references, validate.
 
 No engine change is expected for these steps. A new capture provider is an adapter that writes the recording contract. Two couplings
 were resolved so this holds: the Knowledge Engine folder was hardcoded in four files and is now read from the registry, and vendor words
@@ -690,7 +693,7 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 ---
 
 ## 7. Limitations (implemented system)
-- **Recording sources:** only Navattic HAR recordings (one provider behind the recording contract). English only; Arabic and RTL are out of scope.
+- **Recording sources:** `.pxcap` packages and Navattic HAR recordings. In `.pxcap` recordings, content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
 - **Capture Assistant:** Playwright's Chromium on macOS or Windows; one flow per run; it depends on Navattic's current editor responses and CDN
   layout (a change can stop it; manual HAR export still works); it needs the user's own login, again when the session expires.
 - **Knowledge Engine:** coverage is limited to the installed guides (for example no dedicated Cloud Data Quality or business glossary guide; the AI

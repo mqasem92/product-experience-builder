@@ -285,6 +285,7 @@ const looksMash = t => /^[a-z]{2,}$/i.test(t) && t !== t.toUpperCase() && !(t.le
 // ---- the authoring brief (AI input; compact) ----
 function brief(ctx, ev, sig, srcDir) {
   const V = sig.visits, L = [];
+  const hide = t => ctx.maps.filter(m => m.private && m.map).flatMap(m => m.map.entities || []).reduce((s, e) => e.from ? s.split(e.from).join(e.to || '') : s, String(t));   // author notes: private names replaced as on the screens
   const box = b => b ? b.w + '×' + b.h + ' at ' + b.x + ',' + b.y : '';
   L.push('# Guide authoring brief: ' + path.basename(ctx.dir), '',
     'Recording `' + ctx.src.recording + '`, steps ' + ctx.from + '–' + ctx.to + ' → visits 0–' + (V.length - 1) + '. Evidence `' + ev.evidence_fingerprint + '` (blind: no recorded titles or narration).',
@@ -350,6 +351,9 @@ function brief(ctx, ev, sig, srcDir) {
       if (x.suggest) L.push('  - suggested target #' + x.suggest.target + ', region #' + x.suggest.focus + (x.suggest.why ? ' (' + x.suggest.why + ')' : ''));
       if (a.chain && a.chain.length) L.push('  - enclosing components: ' + a.chain.slice(1, 5).map(c => '#' + c.id + ' <' + c.tag + '> ' + c.box.w + '×' + c.box.h + ' "' + c.text.slice(0, 40) + '"').join(' › '));
     } else L.push('- No recorded interaction.');
+    if (x.interaction && x.interaction.type && x.interaction.type !== 'click') L.push('- Done with: ' + x.interaction.type + (x.interaction.key ? ' ' + x.interaction.key : ''));
+    if (x.interaction && x.interaction.arrived === 'tab') L.push('- This screen is in another browser tab than the visit before.');
+    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + CM.markText(m, hide) + ' (GUIDING-62)');
     if (x.hint !== 'action') L.push('- Hint: ' + x.hint + (x.why ? ' (' + x.why + ')' : ''));
     for (const e of x.entered) L.push('- Entered (seen on the next screen): ' + e.field + ' = "' + e.value + '"' + (e.typing ? ' (the next screen still shows it being typed: "' + e.typing + '")' : ''));
     if (x.newText.length) L.push('- New text on the next screen: ' + x.newText.map(t => '"' + t.slice(0, 90) + '"').join(', '));
@@ -395,6 +399,14 @@ const ROLES = ['intro', 'action', 'review', 'transition', 'done'];
 const CUSTOM_LABEL = /(^|[^a-z])cus([^a-z]|$)|custom/i, CUSTOM_QUALIFIER = /\b(custom|example|illustrative|differ|your organization|your environment)/i;
 const PROCESS = /\b(recording|recorded|captured|capture|screenshot|this guide (selects|uses|chooses)[^.]*because)\b/i;
 const INTERNAL = /\b(p\.\s?\d|id\s?\d{3,}|chunk|recorded action|recorded interaction|inferred|evidence|visit \d|capture id|#\d{2,})/i;
+// the entered values a guide must teach, as the guide names them: [{ x: visit, e: entered, want }]
+function enteredValues(V, coverage, choices) {
+  // two fields may hold the same recorded value: the choice for this field comes first
+  const choiceFor = (v, field) => { const same = choices.filter(c => norm(c.recorded) === norm(v) || partsOf(String(c.recorded || '')).some(p => norm(p) === norm(v))); return (field && same.find(c => norm(c.field) === norm(field))) || same[0]; };
+  // a value the recording's author replaced or abandoned (the visit's interaction is incidental, with a reason) is not taught
+  return V.filter(x => !coverage.some(c => c.visit === x.visit && /^incidental: /.test(c.how))).flatMap(x => x.entered.map(e => { const c = choiceFor(e.value, e.field); return { x, e, want: c ? chosenOf(c) : e.value }; }));
+}
+
 async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const errs = [], warns = [], E = m => errs.push(m), W = m => warns.push(m);
   if (guide.schema_name !== 'guide') E('guide.json: schema_name must be "guide"');
@@ -489,9 +501,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     else E('visit ' + x.visit + ': the recorded interaction #' + r + ' "' + x.recorded.label + '" is not covered by a learner action (make it an action, or mark the step "incidental" with a reason)');
   }
   // entered values: each appears in the instruction of an action on that visit (the guide's chosen value counts)
-  const choiceFor = v => (guide.content_choices || []).find(c => norm(c.recorded) === norm(v) || partsOf(String(c.recorded || '')).some(p => norm(p) === norm(v)));
-  for (const x of V) for (const e of x.entered) {
-    const want = choiceFor(e.value) ? chosenOf(choiceFor(e.value)) : e.value;
+  for (const { x, e, want } of enteredValues(V, coverage, guide.content_choices || [])) {
     const k0 = info.findIndex(y => y.s.visit <= x.visit && y.s.visit >= x.visit - 2 && y.role === 'action' && (partsOf(want).every(p => reads(y).includes(norm(p))) || reads(y).includes(norm(want))));
     if (k0 < 0) { E('visit ' + x.visit + ': the value entered in ' + (e.field || 'a field') + ' ("' + want + '") is not in an instruction or example on that visit'); continue; }
     // stale screen state: a later learner step still shown on a screen captured before the value appears (it is visible
@@ -780,7 +790,7 @@ function report(ctx, ev, sig, v, story) {
   return L.join('\n') + '\n';
 }
 
-module.exports = { sharedInputs, finalScreenKey, screenOccurs, loadSource, screens, evidence, pinEvidence, signals, brief, validate, report, privateNames, SCREENS_VERSION };
+module.exports = { sharedInputs, finalScreenKey, screenOccurs, loadSource, screens, evidence, pinEvidence, signals, brief, validate, enteredValues, report, privateNames, SCREENS_VERSION };
 
 // ---- CLI: brief ----
 if (require.main === module) (async () => {

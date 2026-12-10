@@ -30,7 +30,7 @@ function addSections(ev, sig) {
 // the recorded step that ends each visit, with the element its click was recorded on (its beacon, else its selector)
 function visitSteps(flow, ev) {
   let i = -1;
-  return ev.recorded_sequence.map(v => { i += v.recorded_steps || 1; const s = flow.steps[i] || {}, b = (s.beacons || []).find(x => x.selector && x.selector.nv_id); return { selector: b ? b.selector : s.selector || null }; });
+  return ev.recorded_sequence.map(v => { i += v.recorded_steps || 1; const s = flow.steps[i] || {}, b = (s.beacons || []).find(x => x.selector && x.selector.nv_id); return { selector: b ? b.selector : s.selector || null, ...(s.interaction ? { interaction: s.interaction } : {}), ...(s.marks ? { marks: s.marks } : {}) }; });
 }
 // Products whose concepts the screens show: the products the pages name themselves after (page name or page header). What a
 // page merely lists (a launcher tile) does not count, nor do everyday words that are also concept names ("Search", "Name"):
@@ -97,6 +97,8 @@ function render(ev, sig, products, pics) {
     for (const [v, t] of firstOf) L.push('- Visit ' + v + ' opens a page with its own sections: ' + LIST(t, 8) + '.');
     for (let v = 0, done = new Set(); v < REL.length; v++) { if (done.has(v)) continue; const g = [v, ...REL.map((r, w) => r.alike.includes(v) ? w : -1).filter(w => w > v)]; if (g.length > 1) { g.forEach(w => done.add(w)); L.push('- Visits ' + g.join(', ') + ' show the same layout.'); } }
   }
+  const marked = V.filter(x => x.marks);
+  if (marked.length) L.push('', '## What the recording\'s author marked', '', 'What the author wants noticed: give it real priority, with your own judgement (AUTHORING-43).', '', ...marked.map(x => '- Visit ' + x.visit + ': ' + x.marks.map(m => L_.markText(m)).join('; ')));
   L.push('', '## Product concepts', '');
   if (!products.length) L.push('- none retained for what these screens show: ground the capabilities in the Knowledge Engine or official sources (PRODUCT-DOCS.md) and retain what is reusable');
   for (const p of products) L.push('### ' + p.title + ' (cite as `' + p.product + '/<id>` in `concepts` of chapters and capabilities)', '', ...CN.brief(p.product, p.ids), '');
@@ -104,12 +106,16 @@ function render(ev, sig, products, pics) {
   for (const x of V) {
     L.push('### Visit ' + x.visit + ' · ' + (x.name || x.node) + (x.dialog.now ? ' · dialog "' + x.dialog.now + '"' : '') + (x.breadcrumb && x.breadcrumb.length ? ' · ' + uniq(x.breadcrumb) : ''));
     const ch = CH[x.visit]; if (ch && ch.url) L.push(ch.same ? '- Same screen as visit ' + (x.visit - 1) + '.' : '- Changed since visit ' + (x.visit - 1) + ': ' + [ch.added.length ? 'new ' + LIST(ch.added, 8) : '', ch.removed.length ? 'gone ' + LIST(ch.removed, 4) : ''].filter(Boolean).join('; '));
-    if (x.anchor && x.anchor.editable && !x.entered.length && x.visit < last) L.push('- An input is used here without a detected value: look at the next pictures; unless they show it, do not claim that something was typed.');
+    if (!x.interaction && x.anchor && x.anchor.editable && !x.entered.length && x.visit < last) L.push('- An input is used here without a detected value: look at the next pictures; unless they show it, do not claim that something was typed.');
     if (x.recorded) {
       const a = x.anchor || {}, g = x.suggest || {};
       L.push('- Click: ' + clickNote(navOf(x.visit)) + ' · #' + x.recorded.id + ' "' + (a.label || x.recorded.label) + '"' + (navOf(x.visit) ? ' → `navigate` #' + navOf(x.visit).id : '') + (g.focus && g.focus !== g.target && valid(x.visit, g.focus) ? '; region #' + g.focus + ' (' + g.why + ')' : ''));
       if (a.chain && a.chain.slice(1, 6).some(c => valid(x.visit, c.id))) L.push('  - around it: ' + a.chain.slice(1, 6).filter(c => valid(x.visit, c.id)).slice(0, 3).map(c => '#' + c.id + ' ' + c.box.w + '×' + c.box.h + ' "' + c.text.slice(0, 40) + '"').join(' › '));
-    } else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
+    } else if (x.interaction && x.why) L.push('- No click: ' + x.why + '.');
+    else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
+    if (x.interaction && x.interaction.type && x.interaction.type !== 'click') L.push('- Done with: ' + x.interaction.type + (x.interaction.key ? ' ' + x.interaction.key : ''));
+    if (x.interaction && x.interaction.arrived === 'tab') L.push('- This screen is in another browser tab than the visit before.');
+    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + L_.markText(m));
     const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
     const ow = pics && screenOf(ev, x.visit).items.find(i => i.source === 'overview'), rows = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach !== 'scroll') : [], lower = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach === 'scroll') : [];
     if (ow) L.push('- Content of the page as a whole: #' + ow.id + ' ' + box(ow.rect));

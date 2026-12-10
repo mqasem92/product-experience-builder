@@ -56,10 +56,10 @@ const maskPII = s => String(s).replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
 const urlKey = u => { try { const x = new URL(u); return x.pathname.replace(/\/+$/, '') + x.search; } catch { return null; } };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-// capture ids a screen's steps point at (explanation targets and beacons): always kept in its inventory
+// capture ids a screen's steps point at (explanation targets, beacons and the author's marks): always kept in its inventory
 function recordedIds(flow, node) {
   const rec = new Set();
-  for (const st of flow.steps) if (st.node_key === node) { (st.beacons || []).forEach(b => b.selector?.nv_id && rec.add(String(b.selector.nv_id))); if (st.selector?.nv_id) rec.add(String(st.selector.nv_id)); }
+  for (const st of flow.steps) if (st.node_key === node) { (st.beacons || []).forEach(b => b.selector?.nv_id && rec.add(String(b.selector.nv_id))); if (st.selector?.nv_id) rec.add(String(st.selector.nv_id)); (st.marks || []).forEach(m => m.id && rec.add(String(m.id))); }
   return [...rec];
 }
 
@@ -328,7 +328,10 @@ if (main) (async () => {
     const cands = new Map();
     // Candidates resolve to the clickable control that encloses them (a label inside a link → the link)
     const VA = (screenInfo[A.node_key].viewport?.width || 1728) * (screenInfo[A.node_key].viewport?.height || 929);
-    const resolve = id => { let i = byId.get(String(id)); if (i?.control && byId.has(i.control)) i = byId.get(i.control); return i; };
+    // (an open panel can sit inside the control that opened it: an observed click is not moved to a control elsewhere on the screen)
+    const observed = !!flow.steps[A.steps[A.steps.length - 1]].interaction;
+    const around = (c, r) => c.x <= r.x + r.w / 2 && r.x + r.w / 2 <= c.x + c.w && c.y <= r.y + r.h / 2 && r.y + r.h / 2 <= c.y + c.h;
+    const resolve = id => { let i = byId.get(String(id)); const c = i?.control && byId.get(i.control); return c && (!observed || around(c.rect, i.rect)) ? c : i; };
     const add = (id, ev) => {
       const i = resolve(id); if (!i || /^(missing|hidden)$/.test(i.kind)) return;
       if (i.rect.w * i.rect.h > 0.12 * VA) return;          // large panels are explanation areas, not click targets

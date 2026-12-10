@@ -6,7 +6,8 @@ Type: reference (contract). Owner: capture layer (`factory/capture/`). Validator
 The normalized recording is the only interface between a **capture provider** (which reads a vendor's recording format)
 and everything downstream (evidence, references, guides, demos, player). Downstream code reads only what this contract
 names. A new provider is a new folder under `factory/capture/<provider>/` that writes this format. It needs no change
-elsewhere. The one existing provider is described in [../architecture/CAPTURE-SPECIFICATION.md](../architecture/CAPTURE-SPECIFICATION.md).
+elsewhere. Two providers exist: `factory/capture/pxcap/` reads `.pxcap` packages of Product Experience Capture ([pxcap.md](pxcap.md));
+`factory/capture/navattic/` reads HAR files ([../architecture/CAPTURE-SPECIFICATION.md](../architecture/CAPTURE-SPECIFICATION.md)).
 
 ## Folder
 
@@ -21,7 +22,22 @@ elsewhere. The one existing provider is described in [../architecture/CAPTURE-SP
 | `original/` | yes, after import | The original recording file, kept losslessly (e.g. `.har.gz`). |
 | `ARCHIVED.json` | when archived | The screens are in the recording archive. The recording is valid without previews until `factory.js recording restore`. |
 
+## Observed facts (optional)
+
+A provider that watched the recording being made may add to a step of `flow.json`:
+
+- `interaction`: what was observed. `type` (`click`, `key`, `enter`, `select`, `drag`) and `key` of the action taken on this screen, or `reason` when the screen was
+  kept without one (`final`, `manual`, `moment`, `outcome`, `switch`, `pause`); `arrived` (`load`, `spa`, `tab`): how this screen was reached; `gap`: the recording was
+  paused before it; `changes`: the fields that changed on the way here (`id`, `label`, `kind`, `value` or `redacted`).
+- `marks`: what the author pointed at: `id` (a capture id, or null for the whole screen), `scope`, `label`, `note`.
+
+Evidence (`factory/evidence/signals.js`) uses these facts in place of its guesses; a recording without them is read as before. A Reference Demo keeps the marks with its author's decision as
+`author_intent` in `reference-knowledge.json`, which Customer Demos inherit (AUTHORING-43, CUSTOMER-DEMO-82). A screen's HTML may carry
+`data-capture-scroll="x,y"` on an element: the scroll position it was captured at, restored by every renderer (`factory/capture/nesting.js`).
+
 ## Privacy
+Marks, notes and changed fields go through the same replacements as the screens; an e-mail address in a note is removed at import.
+
 `_internal/private-map.json` (demo recordings; guide recordings: `catalog/private-map.json`) lists what is replaced for privacy: `entities` (recorded value → placeholder) and
 `keep` (texts never replaced). `factory/content/privacy.js` detects the recorder's identity and environment; the map is applied to a copy of the screens
 (`.cache/clean-recordings/`), visible text and hidden attributes, before evidence and authoring. The recording itself is never changed. Only mapped values change: other names

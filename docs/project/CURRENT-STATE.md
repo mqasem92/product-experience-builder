@@ -47,7 +47,12 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 - **Reference Intelligence cycle closed (2026-12-10, L-96):** meaningful screen coverage, narration planning, product switches and the approved writing style are **accepted**. The revised
   `idmc-platform-overview` (51 steps, 12 silent) is visually approved and replaces the 52-step version, which is in `workspace/archive/2026-12-10/`. Demos made from the earlier version keep it.
 
-## Next: Capture Extension integration (not started; waits for the user's go-ahead)
+## In progress: Product Experience Capture (PXC) integration (branch `pxc-integration`, not merged)
+Implemented (2026-12-11): native `.pxcap` import, recorded actions and scroll positions, and author intent (Focus Markers and notes) across Reference Demos, Guides and Customer Demos
+(AUTHORING-43, GUIDING-62, TASKS-24, CUSTOMER-DEMO-82; contracts recording.md and pxcap.md). **Next:** the user's new recordings, end-to-end validation, visual approval. Only then the
+permanent retirement of Navattic, HAR and their capture tools, as a separate commit. No merge or push without the user's approval. Open lessons: L-89, L-98.
+
+## Standing notes
 The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
 Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
 detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 12; one engine test ("world coverage", `tasks-world.test.js`)

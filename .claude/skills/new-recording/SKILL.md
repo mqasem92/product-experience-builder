@@ -1,6 +1,6 @@
 ---
 name: new-recording
-description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents, or capture an authorized Navattic demo from its URL first (Capture Assistant). Use when the user says a new recording/HAR/ZIP is in the inbox, gives a Navattic demo or flow URL to capture, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
+description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents, or capture an authorized Navattic demo from its URL first (Capture Assistant). Use when the user says a new recording (.pxcap, HAR or ZIP) is in the inbox, gives a Navattic demo or flow URL to capture, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
 ---
 
 # New recording → Guide recording or Reference Demo
@@ -53,13 +53,14 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
 
 1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
    in ~/Downloads are installed automatically; report that in one line.
-   **Supporting documents are optional.** They sit in a `context/` folder next to the HAR files and move with the recording;
+   **Supporting documents are optional.** They sit in a `context/` folder next to the recording file (a `.pxcap` in a folder of its own, or the HARs) and move with the recording;
    the inbox line says when a recording has them. A folder with documents only belongs to an existing recording:
    `node factory/factory.js context <recording-id> "<folder>"`, then continue with step 3 to enrich its reference.
 2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
    not the file name. Ask only if the purpose is genuinely unclear. Then:
    `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
    This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
+   A `.pxcap` (Product Experience Capture) is imported the same way; report its marks and warnings too (files that could not be captured, content inside frames).
    Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
 3. `node factory/factory.js reference <id>`. This first replaces who recorded and where (signed-in person, e-mail address, organization, internal hostnames; visible and
    hidden) in a copy of the screens; mention its `Privacy:` line in the final report, do not ask (INTENT-21). The map is the recording's `_internal/private-map.json`;
@@ -68,7 +69,7 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    (`<intel>/context/context.md`). The recorder's own titles and narration are left out (`--with-source` adds them, only when asked). Use `--blind` only when asked (no brief, no supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
    factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Start with <intel>/brief.md and look at every screen picture it lists. Plan
-   before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." When step 3 reported supporting context, add: "Also use the
+   before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." The author's marks, when the recording has any, are in the brief (AUTHORING-43): mention in the final report which were left out. When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
    add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (the ecosystem's Knowledge Engine tools, e.g. informatica-docs, when available), and record what you used in <intel>/product-docs.md." `<intel>` is the
    folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.

@@ -97,7 +97,7 @@ const mb = b => (b / 1048576).toFixed(1) + ' MB';
 function importRecording() {
   const f = pos[0] || die('import <file> [--id <id>] [--demo | --guide]');
   const src = inboxFile(f);
-  if (classify(src).type !== 'recording') die(f + ' is not a HAR or ZIP recording, or a folder of HARs');
+  if (classify(src).type !== 'recording') die(f + ' is not a recording (a .pxcap, a HAR, a ZIP, or a folder with one)');
   // the kind: the inbox subfolder, else the explicit flag (demo and guide recordings differ in purpose and content)
   const where = PATHS.kindOf(src), from = where && where.stage === 'inbox' ? where.kind : null;
   if (opt.demo && opt.guide) die('give --demo or --guide, not both');
@@ -107,7 +107,11 @@ function importRecording() {
   const id = kebab(opt.id || path.basename(src));
   const out = PATHS.recordings(kind, id);
   if (taken(id, src)) die(rel(taken(id, src)) + ' exists: choose another --id (ids are unique across demos and guides)');
-  node('capture/navattic/import-har.js', ['--input', src, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
+  // a .pxcap package, alone or in a folder with its supporting documents (context/)
+  const inside = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(x => !x.startsWith('.') && /\.(har|har\.gz|zip|pxcap)$/i.test(x)) : [], pack = inside.filter(x => /\.pxcap$/i.test(x));
+  if (pack.length && inside.length > 1) die(rel(src) + ' holds several recordings (' + inside.join(', ') + '): one .pxcap per folder');
+  const file = pack.length ? path.join(src, pack[0]) : src;
+  node(/\.pxcap$/i.test(file) ? 'capture/pxcap/import.js' : 'capture/navattic/import-har.js', ['--input', file, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
   const flow = readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
   if (kind === 'demos') node('demos/build-demo.js', ['--input', out], true);
@@ -173,9 +177,9 @@ function privateMap(rec, out) {
     node('evidence/extract.js', ['--input', rec, '--output', tmp, '--blind'], true);
     const prev = PATHS.internal(rec, 'previews'), own = (readJSON(PATHS.internal(out, 'content-map.json')) || {}).entities || [];
     const ents = PV.detect(readJSON(path.join(tmp, 'evidence.json')), fs.readdirSync(prev).filter(x => x.endsWith('.html')).map(x => path.join(prev, x)),
-      { known: own, hosts: require('../capture/recording.js').captureUrls(rec).map(c => c.u.host) });
+      { known: own, hosts: require('../capture/recording.js').captureUrls(rec).map(c => c.u.host), notes: ((readJSON(PATHS.internal(rec, 'flow.json')) || {}).steps || []).flatMap(x => x.marks || []).map(m => m.note).filter(Boolean) });
     fs.writeFileSync(f, JSON.stringify({ schema_name: 'content-map', schema_version: '1', entities: ents, keep: [] }, null, 2) + '\n');
-    console.log('Privacy: ' + (ents.length ? 'replaced automatically, visible and hidden: ' + ents.map(e => e.kind + ' → "' + e.to + '"').join(', ') : 'no signed-in person, organization or internal hostname found') + ' (' + rel(f) + '). The recording is unchanged.');
+    console.log('Privacy: ' + (ents.length ? 'replaced automatically, visible and hidden: ' + ents.map(e => e.kind + ' → "' + e.to + '"').join(', ') : 'no signed-in person, organization or internal hostname found') + ' (' + rel(f) + '). The recording is unchanged.' + (ents.some(e => e.kind === 'person') ? '' : ' The signed-in person could not be confirmed: if the pictures show their name, add it to this file before authoring.'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 

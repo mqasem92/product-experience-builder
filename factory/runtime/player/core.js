@@ -891,14 +891,18 @@ function showFrame(frameId) {
   document.getElementById('frame-a').style.display = frameId === 'a' ? 'block' : 'none';
   document.getElementById('frame-b').style.display = frameId === 'b' ? 'block' : 'none';
   activeFrame = frameId;
+  restoreScroll(frameId);
 }
 
+// A screen preloaded out of sight cannot hold its recorded scroll positions: they are set when it is shown
+function restoreScroll(frameId) { try { unnestCapture(document.getElementById('frame-' + frameId).contentDocument); } catch {} }
 function swapFrames(step) {
   const inactiveId = inactive();
   if (HOST?.crossfade) return crossfade(activeFrame, inactiveId, step);
   document.getElementById('frame-' + activeFrame).style.display = 'none';
   document.getElementById('frame-' + inactiveId).style.display  = 'block';
   activeFrame = inactiveId;
+  restoreScroll(inactiveId);
 }
 // Guide templates: the next screen is prepared out of sight (e.g. scrolled to its target), then fades in over the
 // current one, which stays fully visible underneath until the new one is opaque
@@ -908,6 +912,7 @@ function crossfade(fromId, toId, step) {
   Object.assign(from.style, { zIndex: 1, opacity: 1, transition: 'none' });
   Object.assign(to.style, { display: 'block', zIndex: 2, opacity: 0, transition: 'none' });
   activeFrame = toId;
+  restoreScroll(toId);
   try { HOST.prepare?.(to.contentDocument, step); } catch {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { from.style.display = 'none'; to.style.opacity = 1; return; }
   void to.offsetWidth;

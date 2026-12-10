@@ -25,6 +25,9 @@ const stepParas = step => { try { const c = step.narration?.[0]?.content; return
 // (also: further elements of the same explanation, highlighted with it; the first one is the step's own element)
 const selectorFor = (screen, item, also = []) => { const vp = screen.viewport || {}; return { nv_id: item.id, ...(also.length ? { with: also.map(i => i.id) } : {}), css_selector: null, dimensions: { left: item.rect.x, top: item.rect.y, width: item.rect.w, height: item.rect.h }, screenshot_width: vp.width || null, screenshot_height: vp.height || null }; };
 
+// What the recording's author marked (docs/contracts/recording.md, `marks`), in one line; clean: what replaces private names
+const markText = (m, clean = x => x) => (m.id ? '#' + m.id + ' "' + clean(m.label || '').replace(/\s+/g, ' ').slice(0, 60) + '"' : 'the whole screen') + (m.note ? ': ' + clean(m.note).replace(/\s+/g, ' ').trim() : '');
+
 // Beacon on the target's edge where it covers the least visible text
 const BEACON_PREF = ['right', 'top', 'left', 'bottom', 'center'];
 function beaconPosition(screen, item) {
@@ -75,4 +78,4 @@ function personaNotes(steps, personaName) {
 const STEP_SECONDS = { TOOLTIP: 25, MODAL: 40, INVISIBLE: 8 };
 const stepSeconds = (type, beacons) => (STEP_SECONDS[type] ?? 25) + 2 * (beacons || 0);
 
-module.exports = { bare, targets, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };
+module.exports = { markText, bare, targets, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };

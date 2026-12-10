@@ -72,7 +72,7 @@ learning objective; no customer is required.
 ```
 <workspace>/                                  workspace/ in the installation folder by default
   workspace.json                              { schema_name: factory-workspace, layout: 2 }
-  inbox/demos/   inbox/guides/                incoming recordings (HAR, ZIP, folder of HARs) and exported Studio edits
+  inbox/demos/   inbox/guides/                incoming recordings (.pxcap, HAR, ZIP, folder) and exported Studio edits
   inbox/knowledge/                            incoming Knowledge Engine packages
   library/recordings/{demos,guides}/<id>/     imported recordings (original in original/)
   library/references/demos/<id>/              Reference Demos: demo.html, edits/ (if any), _internal/
@@ -145,7 +145,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | | |
 |---|---|
 | **When** | You have a new product journey to add to the library. |
-| **Prepare** | A Navattic recording, exported as a HAR, a ZIP or a folder of HARs (view + edit exports). You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
+| **Prepare** | A `.pxcap` recording of the Product Experience Capture extension (recommended), or a Navattic recording exported as a HAR, a ZIP or a folder of HARs (view + edit exports). To add documents to a `.pxcap`, put it in a folder with a `context/` folder inside. You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
 | **Do** | Put the file or folder in `inbox/demos/`, then ask the assistant. (A recording that teaches tasks goes in `inbox/guides/`: section 11a.) |
 | **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has saved edits needs your explicit OK. |
 
@@ -169,6 +169,10 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
    The library metadata is part of the author's work.
 5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
    corrections and personalization happen in the demos made from it.
+
+**Focus Markers and notes** (`.pxcap` only, optional): what you marked while recording gets real priority in the story, and a note is read as guidance, checked against the screen. They are not
+mandatory steps: the AI may combine or leave out a mark and says why in its plan. A Customer Demo made from the reference inherits them. In a guide recording they inform the tasks and learning points.
+Without marks, everything works as before.
 
 **Faster:** start a new conversation for each new Reference Demo. A long one is sent again with every message, which costs time and tokens; nothing is lost, because the
 assistant reads the state from the project.
@@ -695,7 +699,7 @@ control (or presses → / Enter), and the learning panel explains what and why.
 | | |
 |---|---|
 | **When** | You have a task-focused recording and want validated guides from it. |
-| **Prepare** | A guide recording (HAR, ZIP or folder) you are authorized to use, put in `inbox/guides/` (or captured, 1a). |
+| **Prepare** | A guide recording (.pxcap, HAR, ZIP or folder) you are authorized to use, put in `inbox/guides/` (or captured, 1a). |
 | **Approvals** | The consolidated task plan (once per recording); any skip or replace of a task that may duplicate an existing guide. |
 
 A **Guide Reference** (`library/references/guides/<id>/`) is a validated guide that is built once and reused: its
@@ -1023,7 +1027,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**
 - Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than
-  Navattic (the recording contract is ready for them; only Navattic recordings are supported today).
+  Product Experience Capture and Navattic (the recording contract is ready for them).
 - Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference
   (guides and Presales Demos can be archived and restored).
 - Editing captured product text or images directly in the Studio (use the content map in customer demos instead);

@@ -46,7 +46,7 @@ const textNeedsWrap = (text, stack) => !!TABLE_KIDS[stack[stack.length - 1]] && 
 
 const wrap = html => '<template data-nv-nest="">' + html + '</template>';
 
-// Runs in the rendered document (also inside shadow roots): restore wrapped elements in place.
+// Runs in the rendered document (also inside shadow roots): restore wrapped elements in place, then recorded scroll positions.
 function unnest(doc) {
   doc = doc || document;
   const roots = [doc];
@@ -56,6 +56,8 @@ function unnest(doc) {
     while ((t = roots[i].querySelector('template[data-nv-nest]'))) { t.replaceWith(t.content); n++; }
     for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot && !roots.includes(e.shadowRoot)) roots.push(e.shadowRoot);
   }
+  // recorded scroll positions (data-capture-scroll="x,y"); without effect while the page is not displayed
+  for (const r of roots) for (const e of r.querySelectorAll('[data-capture-scroll]')) { const [left, top] = e.getAttribute('data-capture-scroll').split(',').map(Number); if (left >= 0 && top >= 0) e.scrollTo({ left, top, behavior: 'instant' }); }
   return n;
 }
 

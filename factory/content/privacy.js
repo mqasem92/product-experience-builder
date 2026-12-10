@@ -111,11 +111,12 @@ const POOL = [['Alex Rivera', 'arivera', 'AR'], ['Morgan Chen', 'mchen', 'MC'], 
 //   login e-mail            an e-mail address on at least half of the screens (the user panel, usually hidden), or one that belongs to that person
 //   person, user name       a name on at least half of the screens whose user-name form is the login's; that user name
 //   internal hostname       a bare machine name or private address in the text (not a link, an e-mail domain, or a host of the recorded product itself)
-// opts: known (entities whose replacements are reused), keep (texts never replaced), hosts (hosts the pages were recorded from)
+// opts: known (entities whose replacements are reused), keep (texts never replaced), hosts (hosts the pages were recorded from),
+//   notes (what the recording's author wrote on marks)
 const MAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
 const HOST = /(?<![\w.@/:-])(?:(?:[a-z0-9-]+\.){2,}(?:com|net|org|io|cloud|[a-z]{2})|(?:[a-z0-9-]+\.)+(?:local|internal|corp|lan|intranet)|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?![\w-]|\.\w)/g;
 const site = h => h.toLowerCase().split('.').slice(-2).join('.');
-function detect(ev, files, { known = [], keep = [], hosts = [] } = {}) {
+function detect(ev, files, { known = [], keep = [], hosts = [], notes = [] } = {}) {
   const on = new Map(), machines = new Set(), own = new Set(hosts.map(site));
   for (const f of files) {
     const seen = new Set();
@@ -125,6 +126,7 @@ function detect(ev, files, { known = [], keep = [], hosts = [] } = {}) {
     }
     for (const s of seen) on.set(s, (on.get(s) || 0) + 1);
   }
+  for (const t of notes) for (const h of String(t).match(HOST) || []) if (!/^www./.test(h) && !own.has(site(h))) machines.add(h);
   const most = s => (on.get(s) || 0) >= files.length * .5, userNames = n => formsOf(n).filter(([k]) => k === 'user name').map(([, v]) => v), localOf = m => m.split('@')[0].toLowerCase();
   const person = SHAPES.find(([n]) => n === 'person name')[1], menu = [...facts(ev).person].filter(([l, a]) => person.test(l) && a.some(x => x.ctx === 'user menu')).map(([l]) => l);
   const mails = [...on.keys()].filter(s => new RegExp('^' + MAIL.source + '$', 'i').test(s)), logins = mails.filter(m => most(m) || menu.some(l => userNames(l).includes(localOf(m))));

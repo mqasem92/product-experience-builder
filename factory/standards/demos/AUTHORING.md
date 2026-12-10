@@ -45,7 +45,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   Items of kind `hidden` are not reachable.
 - **AUTHORING-1** Use only the evidence pack, this document, `factory/standards/demos/NARRATION.md` and the standards named here.
   Do not read other project files, earlier generated outputs or source flows. The recorder's own titles, narration and messages are
-  editorial content: they are not in the pack and never decide the story. A click marked "source anchor only" comes from such
+  editorial content: they are not in the pack and never decide the story (what the author marked is in the brief: AUTHORING-43). A click marked "source anchor only" comes from such
   content: use it only when the picture confirms that the control leads to the next screen.
 - **AUTHORING-2** **Optional supporting context:** if `context/context.md` exists next to the evidence, also use the
   documents it lists (see "Supporting context" below). Without it, nothing changes.
@@ -84,7 +84,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   "scenario": { "title": "", "summary": "", "business_problem": "", "personas": [""], "outcome": "" },
   "capabilities": [{ "id": "cap-kebab", "name": "", "role": "essential | supporting | incidental", "because": "", "what": "", "why_it_matters": "", "value": "", "audiences": ["executive | business | technical"], "concepts": ["<product>/<concept id>"], "grounding": ["screen | source, e.g. file p.N"], "screens": ["node_key"], "steps": ["story step id"] }],
   "storyline": { "question": "", "chapters": [{ "id": "ch-kebab-id", "question": "", "conclusion": "" }] },
-  "visits": [{ "visit": 0, "purpose": "what this screen is for", "point": "what the audience should understand here, and why it matters to the story", "capability": "cap-kebab or null", "treatment": "explain | silent | skip", "reason": "why it is silent or skipped" }],
+  "visits": [{ "visit": 0, "purpose": "what this screen is for", "point": "what the audience should understand here, and why it matters to the story", "capability": "cap-kebab or null", "treatment": "explain | silent | skip", "reason": "why it is silent or skipped", "intent": "only where the author marked something (AUTHORING-43)" }],
   "data_findings": [{ "kind": "contradiction | inconsistency | incomplete | private", "where": ["visit 0 #id"], "found": "", "proposal": "a safe, consistent correction for generated demos, or how the story avoids it", "status": "proposed | applied | avoided" }],
   "business_value": [""],
   "screens": [{ "node_key": "", "purpose": "", "key_content": [{ "id": "capture id", "label": "", "meaning": "" }] }],
@@ -153,6 +153,16 @@ scenario, the products or the capabilities writes this file again, without those
      an empty field shows no entered text.
    - **AUTHORING-24** **Two steps, two points.** Steps on the same element need different points; otherwise merge them.
    - Retired: **AUTHORING-11** (spotlight), **AUTHORING-35**, **AUTHORING-39** and **AUTHORING-41** (now in AUTHORING-22).
+
+## What the recording's author marked
+**AUTHORING-43** A recording may carry marks: elements or screens its author pointed at, some with a note (the brief lists them). They are the author's
+preference. Give what is marked real priority when you choose capabilities, explanations and highlights; it is not a list of steps to write.
+- Use a mark, join several into one point, or leave one out when it repeats, is explained elsewhere, is out of scope or does not serve the story. The marked element need not be
+  the highlight (AUTHORING-22). An unmarked screen can still be the more important one.
+- Read a note as a colleague's remark: context, emphasis, business meaning, a wish for how it is shown. Check what it claims against the screen and the product knowledge,
+  use your own words, and never name a person it mentions.
+- In the visit plan, `intent` says in a sentence what the marks mean for the story and how they are used, or why not. Customer demos inherit it.
+Without marks, work as always.
 
 ## Writing: follow `factory/standards/demos/NARRATION.md`
 **AUTHORING-12** Follow NARRATION-1 (show the product, explain the capability, communicate the value; don't narrate the screen). The

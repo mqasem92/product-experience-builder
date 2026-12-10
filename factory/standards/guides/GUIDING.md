@@ -236,6 +236,12 @@ How to write it:
 - `content-map.json` (the sample values), `knowledge.json` (reference-knowledge format, AUTHORING.md),
   and new product concepts in the shared concepts file (PRODUCT-DOCS.md 5).
 
+## What the recording's author marked
+**GUIDING-62** The brief may list marks: elements or screens the author pointed at, some with a note. They are the author's preference: give them real
+priority when you choose learning points, options to explain, highlights and reviews. They are not learner actions and not mandatory. Use a mark, join several, or leave one out
+when it repeats, is out of this task's scope or teaches nothing, and say so in your reply. Read a note as a colleague's remark: check what it claims against the
+screen and the product knowledge, use your own words, and never name a person it mentions. Without marks, work as always.
+
 ## Check before you finish
 `node factory/factory.js guide build <id> --check` validates the faithful layer (generate.js) and the learner layer:
 coverage of every recorded interaction and entered value, inferred actions, transitions, redundancy, groups, targets

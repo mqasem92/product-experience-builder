@@ -9,18 +9,26 @@
  *     steps    the recorded steps, one per visit (their selector is the recorded interaction)
  *     nodes    the screens; html(node) → a screen's HTML
  *     entered  html → the values entered or selected on it (content/text.js entered, passed in: the same layer)
+ *
+ * A step may carry what the recorder observed (docs/contracts/recording.md): `interaction` (the action, the fields changed on
+ * the way to this screen, why a screen without an action was kept) and `marks` (what the author pointed at). Observed facts
+ * take the place of the guesses below; without them everything is inferred from the screens as before.
  */
 const A = require('./anchors.js'), CM = require('./lookup.js');
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const plain = h => norm(h.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+// a screen kept without an action: why (recording contract, interaction.reason)
+const KEPT = { manual: 'the author captured this screen', moment: 'the author marked this screen', outcome: 'a message that disappeared before the next action', switch: 'the screen left when the journey moved to another tab', pause: 'the recording was paused here' };
 
 async function collect(src, ev) {
   const { steps, entered: enteredOf } = src;
   const V = ev.recorded_sequence.length, scr = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key);
   const rec = v => (steps[v] && steps[v].selector && steps[v].selector.nv_id) ? String(steps[v].selector.nv_id) : null;
   const html = new Map(src.nodes.map(n => [n, src.html(n)]));
+  const seen = v => (steps[v] && steps[v].interaction) || null;
   const jobs = [...Array(V).keys()].map(v => {
     const s = scr(v), t = ev.transitions[v];
-    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : []), ...enteredOf(html.get(s.node_key)).map(e => e.id)].filter(Boolean) };   // field values: is each input rendered visibly?
+    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : []), ...enteredOf(html.get(s.node_key)).map(e => e.id), ...(seen(v) && seen(v).changes || []).map(c => c.id)].filter(Boolean) };   // field values: is each input rendered visibly?
   });
   const scans = await A.analyze(jobs);
   const out = [];
@@ -45,6 +53,14 @@ async function collect(src, ev) {
     const hadField = e => onField(e) || (e.id && cur.includes('data-capture-id="' + e.id + '"')) || (e.field && attrOf(e.field));
     const shownNext = e => { const an = e.id && scans[v + 1] && (scans[v + 1].anchors || {})[e.id]; return an ? !!(an.found && an.visible) : true; };
     const entered = !r || (nx && nx.url_path !== s.url_path) ? [] : entNext.filter(e => (e.kind !== 'search query' || onField(e)) && !/\bpage\b/i.test(e.field) && !entNow.some(x => x.field === e.field && x.value === e.value) && hadField(e) && shownNext(e)).map(typedEnd);
+    // fields the recorder saw change on the way to the next screen; the value is read from that screen (its private data may be replaced)
+    for (const c of (nx && seen(v + 1) && seen(v + 1).changes) || []) {
+      if (c.redacted || typeof c.value !== 'string' || !c.value.trim()) continue;
+      const next = html.get(nx.node_key), e = entNext.find(x => x.id === c.id), f = scans[v + 1] && (scans[v + 1].anchors || {})[c.id];
+      const value = e ? e.value : plain(next).includes(norm(c.value)) ? c.value.trim() : null;
+      if (value === null || entered.some(x => x.id === c.id || x.value === value)) continue;
+      entered.push({ kind: c.kind === 'select' ? 'selected option' : e ? e.kind : 'input', value, field: (e && e.field) || c.label || (f && f.field && f.field.label) || '', id: c.id });
+    }
     const labels = new Set(s.items.map(i => i.label));
     const newText = nx ? nx.items.filter(i => /^(text|value)$/.test(i.kind) && !/^(header|nav)$/.test(i.region || '') && i.label && i.label.length >= 3 && i.label.length <= 160 && !labels.has(i.label)).map(i => i.label).slice(0, 4) : [];
     // selections without a recorded click: an element of the previous screen (same page) that became selected
@@ -71,15 +87,18 @@ async function collect(src, ev) {
     let hint = 'action', why = '';
     if (v === V - 1) { hint = 'result'; why = 'last screen of the task'; }
     else if (settled) { hint = 'settled'; why = 'no recorded interaction: shows the value entered on visit ' + (v - 1) + ' (' + pr.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"').join('; ') + ') with the control of its recorded interaction still on screen (#' + pc + ' here): put that learner action here, after the entry (GUIDING.md 1.3)'; }
+    else if (!r && seen(v) && KEPT[seen(v).reason]) { hint = /^(switch|pause)$/.test(seen(v).reason) ? 'transition' : 'result'; why = KEPT[seen(v).reason]; }
     else if (!r) { hint = 'transition'; why = v && rec(v - 1) ? 'no recorded interaction: the screen is still loading after the interaction of visit ' + (v - 1) : 'no recorded interaction'; }
     else if (!anc || !anc.found || !(anc.visible || (anc.control && anc.control.visible))) { hint = 'transition'; why = 'the recorded element is not visible'; }
-    else if (!anc.control && !anc.editable && !/^(input|textarea|select)$/.test(anc.tag) && !entered.length && item && /^(element|section|table|text|heading)$/.test(item.kind)) { hint = 'transition?'; why = 'the recorded element is not a control (' + item.kind + ' "' + (item.label || '').slice(0, 30) + '")'; }
+    else if (!seen(v) && !anc.control && !anc.editable && !/^(input|textarea|select)$/.test(anc.tag) && !entered.length && item && /^(element|section|table|text|heading)$/.test(item.kind)) { hint = 'transition?'; why = 'the recorded element is not a control (' + item.kind + ' "' + (item.label || '').slice(0, 30) + '")'; }
     const inferred = [];
-    if (!r && !(v && rec(v - 1)) && dialog.next && dialog.next !== dialog.now) inferred.push('the dialog "' + dialog.next + '" opens on the next screen without a recorded click');
-    for (const x of selectedNew) inferred.push('"' + x.label + '" (#' + x.id + ') is selected on this screen without a recorded click');
+    const told = seen(v) && !seen(v).gap;   // every action was recorded: nothing to infer
+    if (!told && !r && !(v && rec(v - 1)) && dialog.next && dialog.next !== dialog.now) inferred.push('the dialog "' + dialog.next + '" opens on the next screen without a recorded click');
+    if (!told) for (const x of selectedNew) inferred.push('"' + x.label + '" (#' + x.id + ') is selected on this screen without a recorded click');
     out.push({ visit: v, node: s.node_key, name: s.name, url: s.url_path, dialog, breadcrumb: s.breadcrumb, url_change: !!(nx && nx.url_path !== s.url_path),
       recorded: r ? { id: r, label: (anc && (anc.label || (anc.field && anc.field.label))) || (cand && cand.label) || '', kind: item ? item.kind : (anc ? anc.tag : null), candidate: cand ? cand.id : null } : null,
-      anchor: anc, suggest: sug, entered, newText, selectedNew, preselected, hint, why, inferred, settled, sections: a.sections || [], text: a.text || '' });
+      anchor: anc, suggest: sug, entered, newText, selectedNew, preselected, hint, why, inferred, settled, sections: a.sections || [], text: a.text || '',
+      ...(seen(v) ? { interaction: seen(v) } : {}), ...(steps[v] && steps[v].marks ? { marks: steps[v].marks } : {}) });
   }
   // group candidates: runs of actions on one page, split by navigation; dialogs inside a run are subtasks
   const groups = []; let run0 = null;

@@ -166,6 +166,7 @@ function brief() {
     if (ks) md.push('- Screen purpose: ' + ks.purpose, '- Key content: ' + (ks.key_content || []).map(x => '#' + x.id + ' ' + x.label + ' — ' + x.meaning).join('; '));
     const caps = (knowledge?.capabilities || []).filter(c => (c.screens || []).includes(s.node_key));
     if (caps.length) md.push('- Capabilities on this screen: ' + caps.map(c => c.name + ' — ' + c.what + ' (value: ' + c.value + ')').join('; '));
+    for (const a of (knowledge?.author_intent || []).filter(x => x.node_key === s.node_key)) md.push('- The recording\'s author marked: ' + a.marks.map(m => C.markText(m)).join('; ') + (a.intent ? ' → ' + a.intent : ''));
     md.push('');
     shown.add(s.node_key);
   }

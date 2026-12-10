@@ -16,6 +16,7 @@ Read `steps.md` from start to end, then look through the pictures. Form your own
 - **REVIEW-3** **What is missing or weak?** Something essential that the screens show and the story leaves out, rushes or gives to a side topic; an arrival
   (the opening screen, a product, a new kind of record) where the audience is not told what it is and why it matters;
   a silent screen (`steps.md` marks them) that leaves you asking what it is or why we are there; a move to another product that nobody explains. Do you agree with the plan's roles?
+  Something the recording's author marked (end of `steps.md`) that the story passes over without a good reason.
 - **REVIEW-6** **What is too much?** A step that only announces or describes what everyone sees, or explains a mechanical click; the same thing said twice without a new side to it.
 - **REVIEW-8** **Does it hold together?** A sensible order, a thread from one step to the next, steps of the same kind looking at the same part of the screen.
 

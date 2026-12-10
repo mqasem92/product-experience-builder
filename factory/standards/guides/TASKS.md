@@ -47,6 +47,8 @@ needs, and which sequences repeat inside several tasks.
 7. **TASKS-14** **Orientation is a task too.** Signing in, opening a service or app and finding your way around are meaningful
    when the recording shows them in full: propose them as an orientation task rather than unassigned navigation.
    Never teach credentials (the learner signs in with their own account); private data stays mapped.
+8. **TASKS-24** **What the recording's author marked** (in the outline, where the recording had marks) shows what they consider worth teaching. Let it inform tasks, goals and
+   completion states; it never makes a task or a boundary by itself.
 
 ## catalog.json (`library/recordings/guides/<id>/_internal/catalog/`)
 ```json

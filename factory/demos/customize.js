@@ -250,6 +250,7 @@ async function pack() {
         const depth = R.multi && st.length ? ' (' + st.length + ' steps, ≈' + Math.max(1, Math.round(P.eff.flow.steps.filter(s => st.includes(s.id)).reduce((a, s) => a + seconds(s.appearance, (s.beacons || []).length), 0) / 60)) + ' min)' : '';
         md.push('- `' + (R.multi ? (pi + 1) + '/' : '') + c.id + '` **' + c.name + '**' + (c.role ? ' [' + c.role + (c.because ? ': ' + c.because : '') + ']' : '') + ((c.audiences || []).length ? ' · matters most to ' + c.audiences.join(', ') : '') + depth + ': ' + c.what + ' Why: ' + c.why_it_matters + ' Value: ' + c.value);
       }
+      if ((k.author_intent || []).length) md.push('', '### What the recording\'s author marked (CUSTOMER-DEMO-82)', '', ...k.author_intent.map(a => '- ' + (scr.includes(a.node_key) ? 'S' + (scr.indexOf(a.node_key) + 1) : 'a screen outside the storyline') + ': ' + a.marks.map(m => C.markText(m)).join('; ') + (a.intent ? ' → in the reference: ' + a.intent : '')));
       md.push('', '### Personalization opportunities (from the reference analysis)');
       for (const p of k.personalization_opportunities || []) md.push('- ' + p.kind + ' "' + p.label + '": ' + (p.note || '') + ' — at ' + (p.where || []).map(w => (scr.includes(w.node_key) ? 'S' + (scr.indexOf(w.node_key) + 1) : 'a screen outside the storyline') + ' #' + w.id).join(', '));
     } else md.push('- No reference knowledge: rely on the storyline and screens.');
@@ -639,6 +640,7 @@ async function build() {
     screens: pk(rks.flatMap(k => k.screens || [])),
     synthetic_content: { note: 'Illustrative sample content created for this demo; not the customer\'s actual data.', entities: ents.map(e => ({ from: e.from, to: e.to, kind: e.kind || null, screens: e.screens || 'all' })), elements: map.elements || [] },
     omitted_reference_steps: omitted.map(s => ({ id: s.id, title: s.title })),
+    ...(rks.some(k => (k.author_intent || []).length) ? { author_intent: pk(rks.flatMap(k => k.author_intent || [])) } : {}),
     personalization_opportunities: pk(rks.flatMap(k => k.personalization_opportunities || [])),
   };
   // capability ↔ customer steps: generated references derive step ids from their story step ids (generate.js)

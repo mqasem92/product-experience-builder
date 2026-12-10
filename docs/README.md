@@ -32,6 +32,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 | [architecture/CAPTURE-SPECIFICATION.md](architecture/CAPTURE-SPECIFICATION.md) | How a Navattic recording is read, rebuilt offline and checked; the Capture Assistant |
 | [architecture/DEMO-STUDIO.md](architecture/DEMO-STUDIO.md) | The Demo Studio: what it does today and what is deferred |
 | [contracts/recording.md](contracts/recording.md) | The normalized recording every capture provider writes |
+| [contracts/pxcap.md](contracts/pxcap.md) | The `.pxcap` package of Product Experience Capture, as the builder reads it |
 | [contracts/workspace.md](contracts/workspace.md) | Installation and workspace, layouts, logical ids, manifests, migration |
 | [contracts/identity.md](contracts/identity.md) | Business identity, organization scopes, tenant isolation, customer worlds |
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |

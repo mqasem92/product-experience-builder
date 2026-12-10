@@ -61,6 +61,8 @@
           "items": { "$ref": "#/definitions/beacon" }
         },
         "settings":  { "$ref": "#/definitions/step_settings" },
+        "interaction": { "type": "object", "description": "What the recorder observed on this screen (docs/contracts/recording.md, Observed facts)" },
+        "marks":       { "type": "array", "description": "What the recording's author marked: { id, scope, label, note }", "items": { "type": "object" } },
         "patches": {
           "type": "array",
           "description": "Reserved for content overrides (M04). Must be empty in M01.",

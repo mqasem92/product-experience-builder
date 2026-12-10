@@ -25,6 +25,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const PATHS = require('../platform/paths.js'), T = require('../content/text.js'), REC = require('../capture/recording.js');
+const LK = require('../evidence/lookup.js');
 const PV = require('../content/privacy.js'), { SHAPES, PERSON_COL, UI_WORDS, personShaped, facts, isProduct, stepsOf, formsOf, uncovered, POOL } = PV;   // private-data detection (shared with Demos)
 
 const sha = require('../platform/util.js').sha256;
@@ -174,6 +175,7 @@ function fixMap(id, found, P) {
 
 // ---- printing (always through the private map) ----
 const q = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const flowSteps = id => (readJSON(PATHS.internal(recDirOf(id), 'flow.json')).steps || []);
 function outline(id, ev, P, A) {
   const H = productHints(id, ev, P, facts(ev));
   const L = ['# Task outline: ' + id + ' (' + A.N + ' recorded steps; private data replaced by catalog/private-map.json)', '',
@@ -186,6 +188,8 @@ function outline(id, ev, P, A) {
   L.push('- URL family changes: ' + (A.steps.filter(x => x.tags.some(t => t.startsWith('url '))).map(x => x.step + ' (' + x.tags.find(t => t.startsWith('url ')).slice(4) + ')').join('; ') || 'none'));
   L.push('- Tab changes on one object (review candidates): ' + (A.steps.filter(x => x.tags.some(t => t.startsWith('tab '))).map(x => x.step + ' (' + x.tags.find(t => t.startsWith('tab ')).slice(4) + ')').join('; ') || 'none'));
   L.push('- Persistent markers: ' + (A.markers.map(m => '"…' + P.clean(m.text) + '" steps ' + m.from + '–' + m.to + (m.gone ? ', gone at ' + m.gone : '')).join('; ') || 'none'));
+  const marked = flowSteps(id).map((s, k) => (s.marks || []).length ? '- step ' + (k + 1) + ': ' + s.marks.map(m => LK.markText(m, P.clean)).join('; ') : '').filter(Boolean);
+  if (marked.length) L.push('', '## What the recording\'s author marked (TASKS-24)', '', ...marked);
   L.push('', '## Candidate segments (split only at returns to the start screen; a segment may hold several tasks)', '', ...A.segments.map(s => '- steps ' + s[0] + '–' + s[1]));
   L.push('', '## Product hints (set the product from these; ask the user only when they are ambiguous)', '',
     '- Header product labels (service switcher / app title, on most screens): ' + (H.header.join(', ') || 'none'),

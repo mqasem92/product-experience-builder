@@ -240,6 +240,10 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-59** **Without a customer,** speak to the situation ("a bank that reports to several regulators"), not to a named organization.
   Product demos stay neutral: what each capability does and why it matters anywhere.
 
+- **CUSTOMER-DEMO-82** **What the recording's author marked** (pack, where the recording had marks): their emphasis and notes, and what the reference made of them. Weigh
+  them with the capabilities' roles: keep, adapt to this customer's need and audience, or drop what does not serve it. A note is guidance, not a fact or a text to copy; this
+  demo's context comes first. Nothing needs reporting.
+
 ### Audience and duration
 - **CUSTOMER-DEMO-28** **Executive:** business outcomes, trust, ownership, compliance and decisions. Fewer, richer steps; omit
   whole beats that add mechanics but no value. Each tooltip: the capability in one clause, then the value (NARRATION-27).

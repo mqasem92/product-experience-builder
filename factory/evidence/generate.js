@@ -135,6 +135,10 @@ for (const t of evidence.transitions) {
 }
 if (steps[0]?.type !== 'MODAL') warn('first step is not a MODAL introduction');
 if (steps[steps.length - 1]?.type !== 'MODAL') warn('last step is not a MODAL summary');
+// what the recording's author marked, per visit (docs/contracts/recording.md): the plan says what it means for the story (AUTHORING-43)
+let at = 0;
+const marked = args.guide ? [] : visits.map(v => { const n = v.recorded_steps || 1, marks = flow0.steps.slice(at, at + n).flatMap(s => s.marks || []); at += n; return { v, marks }; }).filter(x => x.marks.length);
+for (const { v, marks } of marked) if (plan && !String((plan.get(v.run) || {}).intent || '').trim()) warn('visit ' + v.run + ': the author marked ' + marks.map(m => C.markText(m).slice(0, 120)).join('; ') + ': its plan entry does not say how that is used, or why not ("intent", AUTHORING-43)');
 // Reference Demos: the plan, the required artifacts and the story's shape (AUTHORING.md)
 if (!args.guide) {
   if (!plan) err('knowledge.json has no visit plan ("visits"): plan before writing (AUTHORING.md "Plan")');
@@ -250,6 +254,7 @@ const refKnowledge = {
   evidence_fingerprint: evidence.evidence_fingerprint, story_fingerprint: storyHash, mode: evidence.mode,
   recorded_sequence: visits.map(v => ({ visit: v.run, node_key: v.node_key, screen: screens.get(v.node_key).name, steps: steps.filter(s => s.visit === v.run).map(s => s.id) })),
   transitions,
+  ...(marked.length ? { author_intent: marked.map(({ v, marks }) => ({ visit: v.run, node_key: v.node_key, marks, intent: (plan && plan.get(v.run) || {}).intent || null, steps: steps.filter(s => s.visit === v.run && s.type !== 'INVISIBLE').map(s => s.id) })) } : {}),   // inherited by customer demos
   chapters: (story.chapters || []).map(c => ({ id: c.id, title: c.title, ...((c.concepts || []).length ? { concepts: c.concepts } : {}), steps: c.steps.map(s => s.id) })),
 };
 
