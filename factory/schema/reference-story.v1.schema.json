@@ -20,7 +20,7 @@
             "type": { "enum": ["MODAL", "TOOLTIP", "INVISIBLE"] },
             "title": { "type": "string" },
             "narration": { "type": "array", "items": { "type": "string" }, "description": "paragraphs; **bold** allowed" },
-            "explain": { "type": ["string", "null"], "description": "explanation target: capture id on this visit's screen" },
+            "explain": { "type": ["string", "array", "null"], "items": { "type": "string" }, "description": "explanation target: capture id on this visit's screen; several ids: one point shown by several elements (Reference Demos); null: a card without a highlight" },
             "spotlight": { "type": "boolean" },
             "navigate": { "type": ["string", "null"], "description": "navigation target: a candidate of this visit's transition; last step of the visit only" },
             "beacon_position": { "enum": ["top", "bottom", "left", "right", "center"], "description": "optional override of the computed position" }

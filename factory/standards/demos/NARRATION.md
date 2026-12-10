@@ -31,7 +31,7 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 ## Language
 - **NARRATION-9** Simple, natural, professional English, with short sentences and common words.
 - **NARRATION-10** Vary the wording. "Trusted", "governed" and "seamless" are not needed in every step.
-- **NARRATION-11** Do not repeat a point an earlier step already made. Each step adds one new idea.
+- **NARRATION-11** Do not repeat a point an earlier step already made. Coming back to a topic from another side is not repetition.
 
 ## Claims and figures
 - **NARRATION-12** Claim only what the screens show or what follows directly from the visible capability. No invention

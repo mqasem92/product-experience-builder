@@ -145,6 +145,14 @@ Standard, Executive, Business and Technical demos from it; Standard is always av
 **Rules out:** audience, customer or duration logic in reference authoring; generation that invents screens, breaks navigation or modifies its reference.
 **Status:** accepted; generation is not started.
 
+### D-P15: The Reference Intelligence calibration milestone (2026-12-10)
+**Decision:** `mdm-c360-basic-readiness` V3 is accepted as the current calibration milestone, with the rebalanced standards, the strengthened V5 outline (an even line, same colour and
+weight) and several highlighted elements per step. Comparing versions (REVIEW-10) is a calibration tool, not part of normal generation.
+**Why:** essential capabilities are judged from the recording, the storyline and the business value; better judgement, not more rules.
+**Rules out:** product-specific checklists of capabilities; a mandatory comparison on every regeneration; more MDM calibration now; overwriting the approved
+`idmc-platform-overview` without the user's go-ahead.
+**Status:** accepted.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

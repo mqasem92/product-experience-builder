@@ -422,3 +422,25 @@ User feedback is an input to the reusable layer, not only to one output. For eac
 **Cause:** runtime gap: the recording stores the text of a multi-line field in an attribute that browsers ignore, so the demo showed an empty field and the step seemed to lack its input.
 **Resolution:** the demo runtime and the authoring pictures show the recorded text. The Guide runtime is unchanged (it may have the same gap).
 **Absorbed in:** `factory/runtime/player/demo-runtime.js`, `factory/demos/screens.js`
+
+### L-81: Correct steps, but not what an architect would say (2026-12-10)
+**Cause:** standard gap: the plan asked what a screen contains, not what it adds for the viewer; the highlight was chosen before the point, so a target that was
+hard to find changed the point or widened it; the review judged each step for accuracy, treated priorities as taste, and its corrections were not looked at again
+(one of them caused a defect).
+**Resolution:** the plan states what is new for the viewer on each visit, and "nothing" is a good answer; point before highlight; context by judgement, with contrasting
+examples; consistent focus; the review reads the story first and rechecks the changed steps; a step can highlight several elements or none.
+**Absorbed in:** AUTHORING-22, AUTHORING-33 to AUTHORING-41, REVIEW-1, REVIEW-6 to REVIEW-9, `factory/runtime/player/anchor.js` (frames), `factory/evidence/generate.js`, `factory/test/demo-runtime.test.js`, `factory/test/demos.test.js`
+
+### L-82: The brief gave wrong or missing facts (2026-12-10)
+**Cause:** missing check: product concepts were matched by everyday words, so another product's concepts were offered; screens captured while loading were not noticed;
+table rows and the page's content were not offered as areas; `evidence <id>` failed when a recording and its reference share an id.
+**Resolution:** concepts follow the product the pages name; a loading screen is recognised from the next screen (the same view with more content and usable controls); rows and
+the page's content are listed; the command finds the reference's evidence.
+**Absorbed in:** `factory/demos/brief.js`, `factory/demos/screens.js`, `factory/cli/workspace.js`, `factory/test/demos.test.js`
+
+### L-83: A correction of the standards overshot (2026-12-10)
+**Cause:** standard gap: the rules of L-81 ranked novelty over importance and leaned towards saying less; the review mostly removed; nothing named what a story cannot
+do without, so essential explanations were lost. Page-sized highlights, newly offered, were never drawn by the player, and nothing reported it.
+**Resolution:** capabilities get a role in the story, judged and not listed; arrivals are explained, moves are not; the review starts with what is missing, and no fix may
+trade an important point for a lesser one; overlapping highlight rules were merged; every highlight is drawn with an even line, and the check and the review report a missing one.
+**Absorbed in:** AUTHORING-22, AUTHORING-33, AUTHORING-36, REVIEW-3, REVIEW-6, REVIEW-10, `factory/runtime/themes/presenter/check.js`, `factory/demos/review.js`, `factory/test/demo-runtime.test.js`, `factory/test/demos.test.js`

@@ -130,7 +130,7 @@ function check() {
 // the evidence.md of a Guide Reference (id), a Demo Reference or demo (name), or a path (file or folder)
 function evidence() {
   const t = pos[0] || die('usage: factory.js evidence <guide id|reference|path> [--visits a-b] [--find "words"]');
-  const tries = [path.resolve(ROOT, t), PATHS.internal(path.resolve(ROOT, t), 'evidence', 'evidence.md'), PATHS.internal(path.resolve(ROOT, t), 'intelligence', 'evidence.md'), PATHS.internal(PATHS.references('guides', t), 'evidence', 'evidence.md')];
+  const tries = [path.resolve(ROOT, t), PATHS.internal(path.resolve(ROOT, t), 'evidence', 'evidence.md'), PATHS.internal(path.resolve(ROOT, t), 'intelligence', 'evidence.md'), PATHS.internal(PATHS.references('guides', t), 'evidence', 'evidence.md'), PATHS.internal(PATHS.references('demos', t), 'intelligence', 'evidence.md')];
   let f = tries.find(p => fs.existsSync(p) && fs.statSync(p).isFile());
   if (!f) { const d = resolve(t).dir; f = [PATHS.internal(d, 'intelligence', 'evidence.md'), PATHS.internal(d, 'evidence', 'evidence.md')].find(p => fs.existsSync(p)) || die('no evidence.md for ' + t); }
   try { node('evidence/excerpt.js', [f, ...(opt.visits ? ['--visits', opt.visits] : []), ...(opt.find ? ['--find', opt.find] : [])]); } catch { process.exitCode = 1; }

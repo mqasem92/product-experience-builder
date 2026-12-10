@@ -9,6 +9,8 @@
 //   returns { x, y, side, tip }
 //     side    where the card sits: top, left, right or bottom of what it points at (null: no honest pointer is possible)
 //     tip     pointer position along the edge facing the area, in pixels from the card's left (top, bottom) or top edge
+//   frames(boxes) → [[index, …]]: which of several explained elements share one outline. Elements that touch (cells of a row, rows of
+//     a table) are one area; elements with space between them (cards, panels) keep an outline each.
 function anchorKit() {
   const GAP = 14, EDGE = 20;                                   // distance to the area; least distance of the pointer from a corner
   const PREFER = { top: 0, left: 9, right: 14, bottom: 20 };   // the order of preference, in cost
@@ -63,6 +65,23 @@ function anchorKit() {
     if (!best) for (const x of run(16, p.view.w - p.w - 16, 24)) for (const y of run(16, p.view.h - p.h - 16, 20)) take({ x, y, side: null, tip: null, q: p.target ? Math.hypot(x - p.target.l, y - p.target.t) * .05 : Math.hypot(x + p.w / 2 - p.view.w / 2, y + p.h / 2 - p.view.h / 2) * .05 });
     return best || { x: 16, y: 16, side: null, tip: null };
   }
-  return { place, tip };
+  function frames(boxes) {
+    const NEAR = 10, hull = l => ({ l: Math.min(...l.map(i => boxes[i].l)), t: Math.min(...l.map(i => boxes[i].t)), r: Math.max(...l.map(i => boxes[i].r)), b: Math.max(...l.map(i => boxes[i].b)) });
+    const neighbours = (p, q) => {
+      const dx = Math.max(0, p.l - q.r, q.l - p.r), dy = Math.max(0, p.t - q.b, q.t - p.b);
+      const w = Math.min(p.r - p.l, q.r - q.l), h = Math.min(p.b - p.t, q.b - q.t), sx = (Math.min(p.r, q.r) - Math.max(p.l, q.l)) / w, sy = (Math.min(p.b, q.b) - Math.max(p.t, q.t)) / h;
+      if (!dx && !dy) return true;                                       // touching or overlapping
+      if (!dx) return sx >= .5 && dy <= NEAR;   // above each other
+      if (!dy) return sy >= .5 && dx <= NEAR;   // beside each other
+      return false;
+    };
+    const out = boxes.map((_, i) => [i]);
+    for (let again = true; again;) {
+      again = false;
+      for (let i = 0; i < out.length && !again; i++) for (let j = i + 1; j < out.length && !again; j++) if (neighbours(hull(out[i]), hull(out[j]))) { out[i] = out[i].concat(out[j]); out.splice(j, 1); again = true; }
+    }
+    return out.map(l => l.sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+  }
+  return { place, tip, frames };
 }
 module.exports = { anchorKit };

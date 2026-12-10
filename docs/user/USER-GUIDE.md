@@ -161,11 +161,11 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
    removed only after the compressed copy is verified). Missing assets are reported.
 2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
    accurate highlight targets, the product concepts the screens show, and a numbered picture of every screen.
-3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans the story, then writes it
-   (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). Necessary clicks with nothing to say are silent; duplicate or incidental
+3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans what is new for the viewer on
+   each screen, then writes the story (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). A step may highlight several elements. Necessary clicks with nothing to say are silent; duplicate or incidental
    screens may be left out with a stated reason.
 4. Validates the story against the recording, builds the reference, has it reviewed once by an independent AI context
-   (`REVIEW.md`), corrects it and writes its library metadata.
+   (`REVIEW.md`), corrects it, has the changed steps looked at again and writes its library metadata.
 5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
    corrections and personalization happen in the demos made from it.
 
@@ -391,7 +391,7 @@ changes nothing. Every build is a revision (`r001`, `r002`, …) you can return 
 > "Write the narration for the new steps in the stc demo."
 > "Improve the explanations in chapter 2 of the DEWA demo."
 > "I changed the elements and anchors of steps 5–9 but left the text; rewrite their titles and narration for the new elements."
-> "Step 12 should highlight the lineage graph instead." (Highlights change only when you ask.)
+> "Step 12 should highlight the lineage graph instead." (Highlights change only when you ask. "Highlight both rows" works too.)
 > "Make steps 3 and 4 shorter and more executive."
 > "Rename chapter 3 to reflect data quality."
 

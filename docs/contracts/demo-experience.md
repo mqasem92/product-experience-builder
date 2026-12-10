@@ -24,7 +24,7 @@ exactly one stop. A stop ends at a screen change, at a click and at a chapter.
 | `MODAL`, first step | The opening page |
 | `MODAL`, last step | The completion page, with the chapters |
 | `MODAL`, anywhere else | A narration card without a pointer. Reference Demos have none (AUTHORING-6); a composed demo has one where it switches reference |
-| `TOOLTIP` | A narration card that points at the explained element |
+| `TOOLTIP` | A narration card that points at the explained element. Several elements (`selector.with`): the card points at the first; touching ones share one outline, separate ones get one each. An element that nearly fills the screen is outlined and the card has no pointer. No element: the card alone |
 | `INVISIBLE` | No card: only the next click |
 
 A card shows "2 of 3" when its screen has several explanations. With narration off, Next goes from screen to screen and the ring

@@ -241,7 +241,7 @@ async function pack() {
     for (const id of c.step_ids) {
       const i = steps.findIndex(s => s.id === id), s = steps[i], nx = R.partOf.get(steps[i + 1]?.id) === R.partOf.get(id) ? steps[i + 1] : null;
       const b = (s.beacons || []).map(x => '#' + x.selector?.nv_id + ' ' + label(s.node_key, x.selector?.nv_id)).join(', ');
-      md.push('- ' + (i + 1) + ' `' + id + '` ' + s.appearance + ' S' + (scr.indexOf(s.node_key) + 1) + ' "' + s.title + '"' + (s.selector?.nv_id ? ' · explains #' + s.selector.nv_id + ' ' + label(s.node_key, s.selector.nv_id) : '') +
+      md.push('- ' + (i + 1) + ' `' + id + '` ' + s.appearance + ' S' + (scr.indexOf(s.node_key) + 1) + ' "' + s.title + '"' + (s.selector?.nv_id ? ' · explains #' + s.selector.nv_id + ' ' + label(s.node_key, s.selector.nv_id) + (s.selector.with ? ' with #' + s.selector.with.join(', #') : '') : '') +
         (b ? ' · beacon ' + b : '') + (nx && nx.node_key !== s.node_key ? ' · → S' + (scr.indexOf(nx.node_key) + 1) : '') + ' — ' + C.stepParas(s).join(' '));
     }
   }
@@ -397,9 +397,9 @@ async function build() {
     const where = 'step ' + (k + 1) + ' (' + s.id + ')', sc = R.screens.get(s.node), next = flat[k + 1];
     const base = s.base ? E.clone(s.base) : { capture_id: capId.get(s.node) || 'cap-' + s.node, node_key: s.node, selector: null, beacons: [], settings: { backdrop: false }, patches: [] };
     let selector = base.selector;
-    if ('explain' in s) { const ex = C.bare(s.explain); if (ex === null) selector = null; else { const it = C.itemOn(sc, ex); if (!it) err(where + ': explanation target #' + ex + ' is not on screen ' + s.node); else selector = C.selectorFor(sc, it); } }
+    if ('explain' in s) { const ex = C.targets(s.explain), its = ex.map(id => C.itemOn(sc, id) || (err(where + ': explanation target #' + id + ' is not on screen ' + s.node), null)).filter(Boolean); if (!ex.length) selector = null; else if (its.length) selector = C.selectorFor(sc, its[0], its.slice(1)); }
     if (s.type === 'MODAL') selector = null;
-    if (s.type === 'TOOLTIP' && !selector) warn(where + ': tooltip without explanation target (card at the bottom)');
+    if (s.type === 'TOOLTIP' && !selector) warn(where + ': tooltip without explanation target (a card without a highlight)');
     let beacons = [];
     if ('navigate' in s) {
       const nv = C.bare(s.navigate);
@@ -430,7 +430,7 @@ async function build() {
   });
 
   // two consecutive steps on the same element must each make their own point (keep what distinguished them, or merge)
-  steps.forEach((x, k) => { const p = steps[k - 1]; if (p && x.selector && p.selector && x.node_key === p.node_key && x.selector.nv_id === p.selector.nv_id) warn('steps ' + k + ' and ' + (k + 1) + ' explain the same element: give each its own point (as in the reference) or merge them'); });
+  steps.forEach((x, k) => { const p = steps[k - 1]; if (p && x.selector && p.selector && x.node_key === p.node_key && x.selector.nv_id === p.selector.nv_id && String(x.selector.with || '') === String(p.selector.with || '')) warn('steps ' + k + ' and ' + (k + 1) + ' explain the same element: give each its own point (as in the reference) or merge them'); });
 
   // ---- business content (BUSINESS-CONTENT.md), continuity and the context's world ----
   { const recs = [...new Set(R.parts.map(recordingOf).filter(Boolean))];

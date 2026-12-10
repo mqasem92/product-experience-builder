@@ -45,8 +45,13 @@ const evidence = readJSON(path.join(intel, 'evidence.json'));
 const story = readJSON(path.join(intel, 'story.json'));
 const knowledge = readJSON(path.join(intel, 'knowledge.json'));
 
-const bare = C.bare;
-for (const c of story.chapters || []) for (const st of c.steps || []) { st.explain = bare(st.explain); st.navigate = bare(st.navigate); }
+const bare = C.bare, noArea = new Set();
+for (const c of story.chapters || []) for (const st of c.steps || []) {
+  // one element, several (the first is the step's own, the others are highlighted with it) or, in a Reference Demo, explicitly none
+  const ex = C.targets(st.explain); if (st.explain === null) noArea.add(st.id);
+  st.explain = ex[0] || null; if (ex.length > 1) st.also = ex.slice(1);
+  st.navigate = bare(st.navigate);
+}
 for (const sc of knowledge.screens || []) for (const kc of sc.key_content || []) kc.id = bare(kc.id);
 for (const p of knowledge.personalization_opportunities || []) for (const w of p.where || []) w.id = bare(w.id);
 
@@ -104,7 +109,9 @@ steps.forEach((s, k) => {
   if (s.type !== 'INVISIBLE' && !words) err(where + ': narration missing');
   for (const n of C.narrationNotes({ type: s.type, title: s.title, paras: s.narration }, { guide: args.guide })) warn(where + ': ' + n);   // NARRATION.md guidelines
   if (C.EMAIL.test((s.narration || []).join(' ') + s.title)) err(where + ': contains an e-mail address');
-  if (s.type === 'TOOLTIP' && !s.explain) err(where + ': TOOLTIP needs an explanation target');
+  if (s.type === 'TOOLTIP' && !s.explain && (args.guide || !noArea.has(s.id))) err(where + ': TOOLTIP needs an explanation target' + (args.guide ? '' : ' ("explain": null for a card without a highlight)'));
+  if (args.guide && s.also) err(where + ': a guide step explains one element');
+  if (s.type === 'TOOLTIP') for (const id of s.also || []) if (!itemOf(node, id)) err(where + ': explanation target #' + id + ' is not on screen ' + node);
   if (s.type === 'MODAL' && s.explain) warn(where + ': MODAL ignores its explanation target');
   if (s.explain && s.type !== 'MODAL' && !itemOf(node, s.explain)) err(where + ': explanation target #' + s.explain + ' is not on screen ' + node);
   if (s.type === 'INVISIBLE' && !s.navigate) err(where + ': INVISIBLE needs a navigation target');
@@ -143,14 +150,19 @@ if (!args.guide) {
   if ((knowledge.data_findings || []).some(f => f.kind === 'private' && f.status === 'applied') && !fs.existsSync(PATHS.internal(out, 'content-map.json'))) err('data_findings say private names are masked, but _internal/content-map.json is missing (AUTHORING-21)');
   if (!fs.existsSync(path.join(intel, 'product-docs.md'))) err('product-docs.md is missing (PRODUCT-DOCS-13)');
   for (const c of knowledge.capabilities || []) if (!(c.grounding || []).length) warn('capability "' + c.name + '" names no grounding (the screen or a source)');
+  const said = new Set(steps.filter(s => s.type === 'TOOLTIP').map(s => s.id));
+  for (const c of knowledge.capabilities || []) if (c.role === 'essential' && !(c.steps || []).some(id => said.has(id))) warn('capability "' + c.name + '" is essential, but no step explains it');
   steps.forEach((s, k) => {
     const where = 'step ' + (k + 1) + ' (' + s.id + ')', node = visits[s.visit] && visits[s.visit].node_key, it = node && s.explain ? itemOf(node, s.explain) : null;
     if (s.type === 'MODAL' && k > 0 && k < steps.length - 1) warn(where + ': a full-screen message inside the demo interrupts it (the chapter title already shows)');
     if (!it || s.type !== 'TOOLTIP') return;
     const vp = screens.get(node).viewport || { width: 1728, height: 929 };
-    if (it.rect.w * it.rect.h < 0.004 * vp.width * vp.height) warn(where + ': explains a small control (' + it.rect.w + '×' + it.rect.h + '): is the meaningful area larger?');
+    const boxes = [s.explain, ...(s.also || [])].map(id => itemOf(node, id)).filter(Boolean).map(x => x.rect);
+    const top = Math.min(...boxes.map(r => r.y)), low = Math.max(...boxes.map(r => r.y + Math.min(r.h, 60)));   // the start of each element is enough
+    if (s.also && low - top > .85 * vp.height) warn(where + ': its highlighted elements are too far apart to be seen together');
+    if (!s.also && /^(button|link|tab|input|nav|element)$/.test(it.kind) && it.rect.w * it.rect.h < 0.004 * vp.width * vp.height) warn(where + ': explains a small control (' + it.rect.w + '×' + it.rect.h + '): is it the point itself?');
     const q = steps.slice(0, k).reverse().find(x => x.type === 'TOOLTIP' && x.explain), qi = q && visits[q.visit] && itemOf(visits[q.visit].node_key, q.explain);
-    if (qi && qi.kind === it.kind && (qi.label || '') === (it.label || '') && Math.abs(qi.rect.x - it.rect.x) + Math.abs(qi.rect.y - it.rect.y) < 12) warn(where + ': explains the same area as ' + q.id + ' (merge, unless the point and the visible state differ)');
+    if (qi && String(s.also || '') === String(q.also || '') && qi.kind === it.kind && (qi.label || '') === (it.label || '') && Math.abs(qi.rect.x - it.rect.x) + Math.abs(qi.rect.y - it.rect.y) < 12) warn(where + ': explains the same area as ' + q.id + ' (merge, unless the point and the visible state differ)');
   });
 }
 // knowledge references
@@ -197,7 +209,7 @@ const flow = {
     return {
       id: gid('gs', s.id), order: k, capture_id: capId.get(node) || 'cap-' + node, node_key: node,
       title: s.title, appearance: s.type, narration: [{ language: 'en', content: tiptap(s.narration) }],
-      selector: ex ? sel(node, ex) : null, beacons, settings: { backdrop: !!s.spotlight && !!ex }, patches: [],
+      selector: ex ? C.selectorFor(screens.get(node), ex, (s.also || []).map(id => itemOf(node, id))) : null, beacons, settings: { backdrop: !!s.spotlight && !!ex }, patches: [],
     };
   }),
 };

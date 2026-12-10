@@ -109,6 +109,7 @@ window.DemoRuntime = function (P, D) {
     scrollTo(base);
     const plain = id ? share(id) : 1;
     if (x && !comfortable(x.on)) bringIn(x.on);
+    for (const o of (x && x.also) || []) if (!comfortable(o)) { const was = spots(doc); bringIn(o); if (share(x.on) < .9) scrollTo(was); }   // the others too, as long as the first stays
     if ((forClick || !x) && id && share(id) < .9) {   // the control is not properly in this view: the screen as it opened shows it, or it is brought in
       if (share(id) < plain || plain > .5) scrollTo(base);
       if (plain <= .5) bringIn(id);
@@ -235,11 +236,22 @@ window.DemoRuntime = function (P, D) {
   const nudgeGo = () => { const b = note.querySelector('.go') || goBtn; b.animate && b.animate([{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); };
 
   // ---- focus: a lasting outline of the area being explained ----
+  // An explanation may name several elements: neighbours share one outline, separate ones get an outline each (anchor.js frames).
+  const outlines = [focus];
+  function areas(x) {   // the visible outlines of what a step explains, the one of its own element first
+    const all = [];
+    for (const id of x && x.on ? [x.on, ...(x.also || [])] : []) { const e = boxed(find(id)), v = e && DEMO_REACH.visibility(e); if (v && v.ratio > .06) all.push({ e, v: v.visible, r: v.rect, b: box({ left: v.visible.l, top: v.visible.t, right: v.visible.r, bottom: v.visible.b }) }); }
+    const hull = l => ({ l: Math.min(...l.map(q => q.l)), t: Math.min(...l.map(q => q.t)), r: Math.max(...l.map(q => q.r)), b: Math.max(...l.map(q => q.b)) });
+    return DEMO_ANCHOR.frames(all.map(a => a.b)).map(g => ({ e: all[g[0]].e, v: hull(g.map(i => all[i].v)), r: hull(g.map(i => all[i].r)), b: hull(g.map(i => all[i].b)) }));
+  }
   function drawFocus() {
-    const x = said(), e = !moving && x && x.on && boxed(find(x.on)), v = e && DEMO_REACH.visibility(e);
-    const b = v && v.ratio > .06 && box({ left: v.visible.l, top: v.visible.t, right: v.visible.r, bottom: v.visible.b }), W = stage.clientWidth, H = stage.clientHeight;
-    if (!b || !noteShown || (b.r - b.l) * (b.b - b.t) > W * H * .6) return focus.classList.remove('in');
-    const g = 3, l = Math.max(3, b.l - g), t = Math.max(3, b.t - g);
+    const x = said(), list = moving || !noteShown ? [] : areas(x), W = stage.clientWidth, H = stage.clientHeight;
+    while (outlines.length < list.length) { const d = document.createElement('div'); d.className = 'dx-focus'; focus.after(d); outlines.push(d); }
+    outlines.forEach((o, i) => outline(o, list[i], W, H));
+  }
+  function outline(focus, a, W, H) {
+    if (!a) return focus.classList.remove('in');
+    const b = a.b, e = a.e, g = 3, l = Math.max(3, b.l - g), t = Math.max(3, b.t - g);
     Object.assign(focus.style, { left: l + 'px', top: t + 'px', width: Math.max(0, Math.min(W - 3, b.r + g) - l) + 'px', height: Math.max(0, Math.min(H - 3, b.b + g) - t) + 'px', borderRadius: Math.max(6, parseFloat(e.ownerDocument.defaultView.getComputedStyle(e).borderTopLeftRadius) * P.scale || 0) + g + 'px' });
     focus.classList.add('in');
   }
@@ -249,8 +261,10 @@ window.DemoRuntime = function (P, D) {
   let noteShown = false, at = { x: 0, y: 0 }, hold = null;   // hold: where the card and its area were when it was placed
   const noteArea = () => {   // the visible part of the explained area, and the area itself
     const v = point().on && seen(find(point().on)); if (!v) return {};
+    if (point().also) { const a = areas(point())[0]; if (a) { v.visible = a.v; v.rect = a.r; v.ratio = Math.max(v.ratio, .07); } }   // an outline shared with its neighbours
     const W = stage.clientWidth, H = stage.clientHeight, q = box({ left: v.visible.l, top: v.visible.t, right: v.visible.r, bottom: v.visible.b }), T = { l: Math.max(0, q.l) - 3, t: Math.max(0, q.t) - 3, r: Math.min(W, q.r) + 3, b: Math.min(H, q.b) + 3 };
-    return { T: v.ratio > .06 && T.r - T.l > 10 && T.b - T.t > 10 ? T : null, raw: box({ left: v.rect.l, top: v.rect.t, right: v.rect.r, bottom: v.rect.b }) };
+    const whole = (T.r - T.l) * (T.b - T.t) > W * H * .6;   // nearly the whole screen: there is no one place to point at
+    return { whole, T: v.ratio > .06 && T.r - T.l > 10 && T.b - T.t > 10 ? T : null, raw: box({ left: v.rect.l, top: v.rect.t, right: v.rect.r, bottom: v.rect.b }) };
   };
   function setNote(x, y, side, tip) {
     at = { x: Math.round(x), y: Math.round(y) }; note.style.transform = 'translate(' + at.x + 'px,' + at.y + 'px)';
@@ -258,12 +272,14 @@ window.DemoRuntime = function (P, D) {
   }
   const taken = () => {   // places the card keeps free
     const pb = ctl.getBoundingClientRect(), out = [{ l: pb.left - 16, t: pb.top - 16, r: pb.right + 8, b: pb.bottom + 8 }], id = target(), e = id && visible(id) && boxed(find(id));
+    if (point().also) for (const a of areas(point()).slice(1)) if ((a.b.r - a.b.l) * (a.b.b - a.b.t) < 90000) out.push(a.b);   // the other explained elements stay readable
     if (e) { const b = box(e.getBoundingClientRect()), m = mark(e), big = (b.r - b.l) * (b.b - b.t) > 40000 ? m : b; out.push({ l: big.l - 6, t: big.t - 6, r: big.r + 6, b: big.b + 6 }); if (beak) out.push(body(SIDES[beak](m), 8)); }
     return out;
   };
   function placeNote() {
-    const { T, raw } = noteArea(), r = ribbon.classList.contains('in') && ribbon.querySelector('.tx').getBoundingClientRect();
+    const { T, raw, whole } = noteArea(), r = ribbon.classList.contains('in') && ribbon.querySelector('.tx').getBoundingClientRect();
     const p = DEMO_ANCHOR.place({ w: note.offsetWidth, h: note.offsetHeight, view: { w: stage.clientWidth, h: stage.clientHeight }, target: T || null, blocks: taken(), ink: r ? ink().concat({ l: r.left, t: r.top, r: r.right, b: r.bottom, k: 3 }) : ink() });
+    if (whole) p.side = p.tip = null;
     hold = { x: p.x, y: p.y, side: p.side, inside: p.inside, raw }; setNote(p.x, p.y, p.side, p.tip);
   }
   // scrolling: the card moves with its area, stops at the window's edge, and drops its pointer rather than point at something else
@@ -278,7 +294,7 @@ window.DemoRuntime = function (P, D) {
   function keepNote(force) {
     if (!noteShown) return;
     const w = note.offsetWidth, h = note.offsetHeight, c = { l: at.x, t: at.y, r: at.x + w, b: at.y + h };
-    if (!force && !taken().some(b => meet(b, c)) && (note.dataset.side || !noteArea().T)) return;
+    if (!force && !taken().some(b => meet(b, c)) && (note.dataset.side || !noteArea().T || noteArea().whole)) return;
     note.classList.toggle('glide', !force); placeNote(); setTimeout(() => note.classList.remove('glide'), 420);
   }
   const noteHtml = x => {
@@ -293,9 +309,9 @@ window.DemoRuntime = function (P, D) {
       note.classList.add('swap'); await tick(RM ? 0 : 140); if (!live(my) || !noteShown) return note.classList.remove('swap');
       note.classList.add('glide'); note.innerHTML = noteHtml(x); placeNote(); void note.offsetWidth; note.classList.remove('swap'); setTimeout(() => note.classList.remove('glide'), 420);
     } else { note.classList.remove('glide', 'swap'); note.innerHTML = noteHtml(x); placeNote(); note.classList.add('in'); noteShown = true; }
-    focus.classList.remove('new'); drawFocus(); void focus.offsetWidth; focus.classList.add('new');
+    outlines.forEach(o => o.classList.remove('new')); drawFocus(); void focus.offsetWidth; outlines.forEach(o => o.classList.add('new'));
   }
-  function hideNote() { noteShown = false; note.classList.remove('in'); focus.classList.remove('in', 'new'); }
+  function hideNote() { noteShown = false; note.classList.remove('in'); outlines.forEach(o => o.classList.remove('in', 'new')); }
 
   // ---- opening, completion and chapter transitions ----
   function showPage() {
@@ -362,7 +378,7 @@ window.DemoRuntime = function (P, D) {
 
   // ---- focus zoom (off by default): what is explained and the next click, together; never less ----
   function focusZoom() {
-    const ids = [said() && said().on, target()].filter(Boolean), vp = P.viewport;
+    const ids = [said() && said().on, ...((said() && said().also) || []), target()].filter(Boolean), vp = P.viewport;
     let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
     for (const id of ids) { const v = seen(find(id)); if (v && v.ratio > .1) { l = Math.min(l, v.visible.l); t = Math.min(t, v.visible.t); r = Math.max(r, v.visible.r); b = Math.max(b, v.visible.b); } }
     const to = S.zoom === 'on' && r > l && !stop().kind ? Math.min(1.6, vp.width * .84 / (r - l), vp.height * .8 / (b - t)) : 1;

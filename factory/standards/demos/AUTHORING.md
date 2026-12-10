@@ -7,6 +7,10 @@ story and reusable reference knowledge. Deterministic code extracted the evidenc
 validates and builds what you write. Your job is meaning: what the product does, why it matters, the
 value it provides, and how the journey should be told.
 
+Work as an experienced Solution Architect who presents this product to people seeing it for the first time. You decide what matters most, where
+the audience needs to be told what they are looking at, and where a click speaks for itself. Saying too little loses the audience as surely as
+saying too much. The rules support that judgement; they do not replace it.
+
 ## Method: see, learn, plan, write, look again
 Work in this order. Writing steps before the plan is the main cause of weak demos.
 1. **AUTHORING-31** **See.** Read `brief.md`, then **look at every screen picture it lists**. Understand each screen from three sources together:
@@ -17,14 +21,22 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
    Search per capability, not per screen. Record the findings in `product-docs.md`; each capability's `grounding` names its source or "screen".
 3. **AUTHORING-33** **Plan** (`knowledge.json`, written before the story): the scenario and its central question, the chapters (the question each answers and its
    conclusion), and the **visit plan**: for every recorded visit its purpose and treatment, `explain`, `silent` or `skip`.
+   - **What matters.** Give each capability a `role` in this story and say why (`because`): *essential* (without it the story loses its point),
+     *supporting* or *incidental*. Judge it from the central question, the value for the audience, and what the recording takes the trouble to show.
+     It belongs to this story: the same capability can be essential in one demo and incidental in another.
+   - **What each visit is for.** Write the `point` the audience should take away, then choose the treatment. Where several things on a screen could be
+     explained, the more important one wins, even if it has been mentioned before. Coming back to a capability is worthwhile when it is seen from
+     another side: the idea, then the proof; a company, then a person. Saying the same thing twice is not.
+   Then read the plan alone, as a story. Does the audience learn where they are, what the product does and why it matters? Is anything essential
+   missing or rushed? Is anything there only because it was on the screen?
 4. **Write** `story.json` from the plan.
-5. **AUTHORING-34** **Look again.** Reread the whole story as an audience: could a presenter give it as it is? For every step check on the picture that the
-   highlighted area contains everything the words describe, and that the words are true of this screen now. Check each step against the
-   steps before it: no contradiction, no repetition. Fix, then run the check.
+5. **AUTHORING-34** **Look again.** Reread the whole story as the audience: would you present it as it is? For every step check on the picture that the
+   highlight shows what the words describe and that the words are true of this screen. Fix, then run the check.
 
 ## Input
-- `brief.md` (read it first): the screen pictures, the journey, what changed on each visit, the explainable areas (titled sections, groups, panels, lists)
-  with their ids, the click candidates and what supports them, and the shared product concepts.
+- `brief.md` (read it first): the screen pictures, the journey, what changed on each visit, how screens relate (a page with its own sections, the same
+  layout as before), screens still loading, the explainable areas (the page's content as a whole, titled sections, groups, panels, table rows)
+  with their ids, the click candidates and what supports them, and the shared product concepts. Its facts are not instructions.
 - The screen pictures: two visits per file; outlined areas carry the ids the story uses.
 - `evidence.md` / `evidence.json`: every visible component with its stable capture id (`#id`). It is long: read it selectively with
   `node factory/factory.js evidence <recording id> --visits a-b [--find "words"]`. Do not read or condense the whole file.
@@ -56,8 +68,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
         { "id": "kebab-step-id", "visit": 0, "type": "MODAL | TOOLTIP | INVISIBLE",
           "title": "Step title (≤ 60 chars)",
           "narration": ["Paragraph 1", "Optional paragraph 2"],
-          "explain": "capture id of the explanation target, or null",
-          "spotlight": false,
+          "explain": "capture id of the explanation target | [\"id\", \"id\"] several elements that show one point",
           "navigate": "capture id of the navigation target, or null" }
       ] }
   ]
@@ -70,9 +81,9 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   "evidence_fingerprint": "<copy>",
   "products": [{ "name": "", "role_in_journey": "", "evidence": ["node_key or capture id"] }],
   "scenario": { "title": "", "summary": "", "business_problem": "", "personas": [""], "outcome": "" },
-  "capabilities": [{ "id": "cap-kebab", "name": "", "what": "", "why_it_matters": "", "value": "", "audiences": ["executive | business | technical"], "concepts": ["<product>/<concept id>"], "grounding": ["screen | source, e.g. file p.N"], "screens": ["node_key"], "steps": ["story step id"] }],
+  "capabilities": [{ "id": "cap-kebab", "name": "", "role": "essential | supporting | incidental", "because": "", "what": "", "why_it_matters": "", "value": "", "audiences": ["executive | business | technical"], "concepts": ["<product>/<concept id>"], "grounding": ["screen | source, e.g. file p.N"], "screens": ["node_key"], "steps": ["story step id"] }],
   "storyline": { "question": "", "chapters": [{ "id": "ch-kebab-id", "question": "", "conclusion": "" }] },
-  "visits": [{ "visit": 0, "purpose": "what this screen is for", "capability": "cap-kebab or null", "treatment": "explain | silent | skip", "reason": "why it is silent or skipped" }],
+  "visits": [{ "visit": 0, "purpose": "what this screen is for", "point": "what the audience should understand here, and why it matters to the story", "capability": "cap-kebab or null", "treatment": "explain | silent | skip", "reason": "why it is silent or skipped" }],
   "data_findings": [{ "kind": "contradiction | inconsistency | incomplete | private", "where": ["visit 0 #id"], "found": "", "proposal": "a safe, consistent correction for generated demos, or how the story avoids it", "status": "proposed | applied | avoided" }],
   "business_value": [""],
   "screens": [{ "node_key": "", "purpose": "", "key_content": [{ "id": "capture id", "label": "", "meaning": "" }] }],
@@ -83,15 +94,15 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
 
 ## Story rules (validated by `generate.js`; violations block generation)
 1. **AUTHORING-5** **Complete journey, meaningful steps.** Cover every meaningful capability and keep every interaction the story depends on,
-   in recorded order. Coverage means capabilities, not a step per screen. Each visit has one treatment in the plan:
-   - `explain`: it shows something worth saying;
+   in recorded order. Coverage means capabilities, not a step per screen. The plan gives each visit a treatment:
+   - `explain`: it shows something worth saying, in one step or several (the opening screen can carry the introduction and its own explanation);
    - `silent`: a necessary click with nothing to say (an INVISIBLE step);
-   - `skip`: a duplicate, loading or incidental screen; the journey must stay believable without it. The click before it must lead visibly
-     to the next shown screen. State the reason; a skip is never silent. When in doubt, keep it silent instead.
+   - `skip`: a duplicate, loading or incidental screen that the journey does not need: the control that opens the next shown screen is already
+     on the screen before it (`--check` accepts that click). State the reason.
 
    Do not add or reorder screens.
 2. **AUTHORING-6** **Step types.** `MODAL`: only the introduction (first step) and the summary (last step) — no `explain`.
-   `TOOLTIP`: explains one component — `explain` required. `INVISIBLE`: a silent click (opening a menu, a pure
+   `TOOLTIP`: makes one point — `explain` names the element or elements that show it (`null` only for something no screen area shows). `INVISIBLE`: a silent click (opening a menu, a pure
    transition) — `navigate` required, no narration. The player shows each chapter's title: never add a chapter-opening message.
    Avoid more than two silent clicks in a row. A visit without any click candidate cannot be silent: explain or skip it.
 3. **AUTHORING-7** **Explanation target vs navigation target.** `explain` is the component being explained on this
@@ -106,22 +117,29 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
    components (in a natural reading order); the navigation cue belongs to the last one.
 6. **AUTHORING-10** **Meaningful targets.** Choose components that carry meaning (a quality score panel, a lineage
    graph, a glossary definition), not decoration. Each `explain` id must be listed on that visit's screen.
-   - **AUTHORING-22** **Accurate targets.** Choose the whole meaningful component (the panel, card, table or titled section),
-     not a word or an icon inside it; `brief.md` gives the titled sections, the main
-     content and the control around a recorded click; every id it prints may be explained. For
-     `navigate`, use the control the presenter operates (the suggested click target when it is a listed candidate).
-   - **AUTHORING-35** **The area matches the words.** The highlighted area contains everything the narration describes, and little else. Words about a
-     group need the group's area (the row of cards, the whole table with its rows, the whole conversation), never one member, the heading strip or
-     the button that opens it. If no area fits, narrow the words.
-   - **AUTHORING-36** **Primary first.** Explain what the screen is for before details: introduce an asset (what it is and why it matters) before its owners,
-     ratings or fields. In a chapter, prefer the content that answers the chapter's question. Leave secondary and incidental content unexplained
-     unless it carries a capability of its own. Never explain a filter, menu or button for its own sake.
+   - **AUTHORING-36** **Arrivals.** When the story arrives somewhere (the opening screen, a product, a new kind of record, a change of subject) the audience
+     wonders what they are looking at and why. Answer that first: what it is and what it contributes to the story. Details come after, if they earn it.
+     Moves within something familiar (from results to a record, to the next tab, through a filter) go straight to their point or pass silently.
+
+     | Moment | Judgement |
+     |---|---|
+     | The suite's opening screen lists its applications | What the suite brings together, and where this story starts |
+     | An order opens for the first time; the next steps look at its lines | What an order brings together, then the lines |
+     | From the order to its supplier, a new kind of record | Why the story goes there and what the supplier means for the order; not which fields it has |
+     | A filter is opened to reach one item | A silent click |
+
+   - **AUTHORING-22** **The highlight shows the point.** Decide the point, then highlight what shows it: everything the words describe and little else.
+     A capability is shown by its whole component, a value or a change by its row or field, a page by the two to four parts that make its point, or
+     by its content as a whole. Parts that lie apart are listed (`explain` as a list) and each gets its own outline; parts that touch share one. The first
+     carries the card. Never an icon, a heading strip or the button that opens something. If point and highlight do not fit, look for a better area
+     first, then trim the words; never trade an important point for one that is easier to highlight. Any id in the brief or the evidence can be explained.
+     For `navigate`, use the control the presenter operates (the suggested click target when it is a listed candidate).
+   - **AUTHORING-40** **Consistent focus.** Steps that show the same kind of thing look at the same part of the screen, unless the point differs.
    - **AUTHORING-23** **Screen states.** Explain a result on the visit where it is settled, not while it loads or is being
      typed. Where the brief reports a selection without a recorded click, don't claim the click. An open menu shows choices, not results;
      an empty field shows no entered text.
-   - **AUTHORING-24** **One capability, one explanation.** Two steps on the same element need two different points; otherwise merge them.
-7. **AUTHORING-11** **Spotlight** (`true`) dims the rest of the screen around the explanation target; use it sparingly for
-   moments that deserve focus.
+   - **AUTHORING-24** **Two steps, two points.** Steps on the same element need different points; otherwise merge them.
+   - Retired: **AUTHORING-11** (spotlight), **AUTHORING-35**, **AUTHORING-39** and **AUTHORING-41** (now in AUTHORING-22).
 
 ## Writing: follow `factory/standards/demos/NARRATION.md`
 **AUTHORING-12** Follow NARRATION-1 (show the product, explain the capability, communicate the value; don't narrate the screen). The
@@ -184,4 +202,5 @@ optional `_internal/content-map.json` masks them consistently, and `data_finding
 **AUTHORING-38** **Contradictory sample data:** look for values that disagree between screens or with their own definition (a term defined as a count
 but shown as money, a person with two roles, a status that contradicts the story). List each in `data_findings` with a concrete, consistent
 proposal that a generated demo can apply (exact text from and to, every screen it touches, why it is safe) and status `proposed`, or
-`avoided` when the story steers around it. In the reference, the narration does not rely on such a value, and the report names it.
+`avoided` when the story steers around it. In the reference, the narration does not rely on such a value, and the report names it. Not
+mentioning such a value is enough: the step keeps its main point.

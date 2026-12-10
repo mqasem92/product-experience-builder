@@ -74,6 +74,7 @@
       "additionalProperties": false,
       "properties": {
         "nv_id":             { "type": ["integer", "null"], "description": "Source capture-scoped node ID (matches dom node id)" },
+        "with":              { "type": "array", "items": { "type": "string" }, "description": "Presales Demos: further elements of the same explanation, highlighted with nv_id" },
         "css_selector":      { "type": ["string", "null"] },
         "dimensions":        { "$ref": "#/definitions/rect" },
         "screenshot_width":  { "type": ["integer", "null"] },

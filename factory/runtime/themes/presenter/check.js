@@ -15,7 +15,7 @@ function step(i) {
   if ($('dx-ctl').querySelector('.num').textContent !== String(i + 1)) out.push('the control shows ' + $('dx-ctl').querySelector('.num').textContent);
   const d = P.frameDoc; if (!d || !d.body || !d.body.querySelector('[data-capture-id]')) return { issues: [...out, 'screen did not load'], card: 0 };
   const deep = (r, id) => { const x = r.querySelector('[data-capture-id="' + id + '"]'); if (x) return x; for (const n of r.querySelectorAll('*')) if (n.shadowRoot) { const y = deep(n.shadowRoot, id); if (y) return y; } return null; };
-  for (const id of [st.points[R.point].on, ...st.acts.map(a => a.id)]) if (id && !deep(d, id)) out.push('element #' + id + ' is not on the screen');
+  for (const id of [st.points[R.point].on, ...(st.points[R.point].also || []), ...st.acts.map(a => a.id)]) if (id && !deep(d, id)) out.push('element #' + id + ' is not on the screen');
   const shown = e => e.classList.contains('in'), meets = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   if (st.kind) {
     const g = $('dx-page'); if (!shown(g) || g.className.indexOf(st.kind) < 0) out.push(st.kind === 'open' ? 'opening not shown' : 'completion not shown');
@@ -28,7 +28,10 @@ function step(i) {
     const q = rect(note), say = note.querySelector('.say').textContent.trim();
     if (!say || (s.title && note.querySelector('h2').textContent !== s.title)) out.push('narration incomplete');
     if (q.top < 0 || q.left < 0 || q.bottom > innerHeight || q.right > innerWidth) out.push('narration outside the window');
-    if (x.on && R.visible(x.on) && !note.dataset.side) out.push('narration does not point at #' + x.on);
+    const marks = [...document.querySelectorAll('#dx-focus, .dx-focus')].filter(shown), whole = marks[0] && rect(marks[0]).width * rect(marks[0]).height > innerWidth * innerHeight * .58;
+    if (x.on && R.visible(x.on) && !note.dataset.side && !whole) out.push('narration does not point at #' + x.on);
+    if (x.on && !marks.length) out.push('no highlight for #' + x.on);
+    for (const id of x.also || []) if (!R.visible(id)) out.push('#' + id + ' is explained but not in view');
     if (!x.on && note.dataset.side) out.push('narration points at nothing');
     if (shown(beacon) && meets(q, rect(beacon.querySelector('svg')))) out.push('narration covers the beacon');
     if (meets(q, rect($('dx-ctl')))) out.push('narration covers the control');

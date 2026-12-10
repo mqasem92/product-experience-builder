@@ -6,7 +6,7 @@
   {
    "id": "informatica",
    "title": "Informatica",
-   "products": ["cdgc", "data-marketplace", "product-360"],
+   "products": ["cdgc", "customer-360", "data-marketplace", "product-360"],
    "product_name_words": ["informatica", "cloud", "idmc", "saas"],
    "official_sources": ["the local Knowledge Engine (official Informatica documentation)", "docs.informatica.com", "the Informatica Knowledge Base"],
    "knowledge_engine": { "dir": "knowledge/bases/informatica-kb", "mcp_server": "informatica-docs", "optional": true }

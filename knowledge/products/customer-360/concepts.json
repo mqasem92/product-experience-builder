@@ -1,0 +1,669 @@
+{
+ "schema_name": "product-concepts",
+ "schema_version": "1",
+ "product": "customer-360",
+ "title": "Customer 360",
+ "knowledge": {
+  "generation": 2,
+  "checked_at": "2026-12-10"
+ },
+ "concepts": [
+  {
+   "id": "asset-type:business-entity",
+   "name": "Business entity",
+   "kind": "asset-type",
+   "definition": "A type of record that matters to the organization, such as a person, place or thing; it defines which fields its records hold. Customer 360 includes Person and Organization.",
+   "native": [
+    "Business Entity",
+    "Business Entities"
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7633"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:person",
+   "name": "Person",
+   "kind": "asset-type",
+   "definition": "The predefined business entity for individuals, holding their identity and contact details.",
+   "native": [
+    "Person",
+    "Persons"
+   ],
+   "fields": [
+    "First Name",
+    "Middle Name",
+    "Last Name",
+    "Full Name",
+    "Birth Date",
+    "Gender",
+    "Address",
+    "Email",
+    "Phone"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:business-entity",
+     "label": "is a"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7633"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 17,
+     "chunk": "7642"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:organization",
+   "name": "Organization",
+   "kind": "asset-type",
+   "definition": "The predefined business entity for companies and other bodies, holding their details and contact points.",
+   "native": [
+    "Organization",
+    "Organizations"
+   ],
+   "fields": [
+    "Address",
+    "Email"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:business-entity",
+     "label": "is a"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7633"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 33,
+     "chunk": "7664"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:master-record",
+   "name": "Master record",
+   "kind": "asset-type",
+   "definition": "The single record that consolidates the most trustworthy values from several source systems: the best version of the truth about one person or organization.",
+   "native": [
+    "Master Record",
+    "Master Records",
+    "Best Version of the Truth",
+    "Record Details"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:source-record",
+     "label": "consolidates"
+    },
+    {
+     "to": "asset-type:business-entity",
+     "label": "is a record of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7830"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:source-record",
+   "name": "Source record",
+   "kind": "asset-type",
+   "definition": "A record as one source system provides it. The Source Records page shows, with the contributing values highlighted, what each one adds to the master record.",
+   "native": [
+    "Source Record",
+    "Source Records",
+    "Contribution Category"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "contributes to"
+    },
+    {
+     "to": "term:source-system",
+     "label": "comes from"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7633"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7830"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 93,
+     "chunk": "7754"
+    }
+   ]
+  },
+  {
+   "id": "term:source-system",
+   "name": "Source system",
+   "kind": "term",
+   "definition": "An application that supplies records. Within it, each source record is identified by its source primary key, so a master value can be traced to where it came from.",
+   "native": [
+    "Source System",
+    "Source Systems",
+    "Source Primary Key"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:source-record",
+     "label": "provides"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7633"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 129,
+     "chunk": "7781"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:patch-record",
+   "name": "Patch record",
+   "kind": "asset-type",
+   "definition": "A record the product creates when someone edits a master record. It acts as a source record but holds only the edited fields, so edits compete with the other sources like any contribution.",
+   "native": [
+    "Patch Record",
+    "Patch Records"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "records edits to"
+    },
+    {
+     "to": "asset-type:source-record",
+     "label": "acts as"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 12,
+     "chunk": "7634"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 74,
+     "chunk": "7727"
+    }
+   ]
+  },
+  {
+   "id": "feature:survivorship",
+   "name": "Trust and survivorship",
+   "kind": "feature",
+   "definition": "How the product decides which source value each master record field keeps: trust scores rate how trustworthy a value is (invalid data lowers the score) and survivorship criteria apply the rules administrators set.",
+   "native": [
+    "Trust Score",
+    "Trust Scores",
+    "Survivorship",
+    "Survivorship details",
+    "Survivorship Criteria"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "selects values of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7830"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7831"
+    }
+   ]
+  },
+  {
+   "id": "feature:override",
+   "name": "Override",
+   "kind": "feature",
+   "definition": "A manual choice of another source value for a master record field. The chosen value gets the highest trust score, which does not decay, until the override is removed.",
+   "native": [
+    "Override",
+    "Overridden",
+    "Override Surviving Value",
+    "Remove Override",
+    "Override Status",
+    "Has Override"
+   ],
+   "relations": [
+    {
+     "to": "feature:survivorship",
+     "label": "replaces the outcome of"
+    },
+    {
+     "to": "asset-type:master-record",
+     "label": "applies to"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7831"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 166,
+     "chunk": "7832"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 167,
+     "chunk": "7833"
+    }
+   ]
+  },
+  {
+   "id": "feature:matching",
+   "name": "Matching",
+   "kind": "feature",
+   "definition": "Finding records that describe the same person or organization, through exact or fuzzy rules (directed AI) or a trained model (adaptive AI). A match or confidence score shows how similar two records are.",
+   "native": [
+    "Match Score",
+    "Confidence Score",
+    "Match Strategy",
+    "Match Fields",
+    "Match",
+    "Not a Match",
+    "Not Sure"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "identifies duplicates of"
+    },
+    {
+     "to": "feature:merge",
+     "label": "precedes"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 103,
+     "chunk": "7763"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 107,
+     "chunk": "7765"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 235,
+     "chunk": "7914"
+    }
+   ]
+  },
+  {
+   "id": "feature:merge",
+   "name": "Merge and unmerge",
+   "kind": "feature",
+   "definition": "Combining duplicate master records into one, automatically or after a manual review with a preview of the result. A source record merged by mistake can be unmerged.",
+   "native": [
+    "Merge",
+    "Unmerge",
+    "Merge Records",
+    "Unmerge Records",
+    "Automated Merge",
+    "Manual Merge"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "produces"
+    },
+    {
+     "to": "feature:matching",
+     "label": "follows"
+    },
+    {
+     "to": "feature:survivorship",
+     "label": "applies"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 169,
+     "chunk": "7838"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 168,
+     "chunk": "7834"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 165,
+     "chunk": "7830"
+    }
+   ]
+  },
+  {
+   "id": "feature:search",
+   "name": "Search",
+   "kind": "feature",
+   "definition": "Finding records by free text in the search box, within one or several business entities, or by field values with a filtered search, which can be saved and rerun. Results can be filtered and sorted.",
+   "native": [
+    "Search",
+    "Search Results",
+    "Filtered Search",
+    "New Filtered Search",
+    "Saved Search",
+    "Saved Searches"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "finds"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 60,
+     "chunk": "7705"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 63,
+     "chunk": "7710"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 64,
+     "chunk": "7712"
+    }
+   ]
+  },
+  {
+   "id": "feature:home-dashboard",
+   "name": "Home dashboard",
+   "kind": "feature",
+   "definition": "The Home page a user sees after login: a customizable set of charts that summarizes the state of the data. Dashboards can be shared with other users.",
+   "native": [
+    "Home",
+    "Dashboard",
+    "Dashboards",
+    "Reports and Dashboards",
+    "Edit Dashboard",
+    "Add Report"
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 13,
+     "chunk": "7638"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 96,
+     "chunk": "7757"
+    }
+   ]
+  },
+  {
+   "id": "relationship:relationship",
+   "name": "Relationship",
+   "kind": "relationship",
+   "definition": "A named, predefined connection between two records of the same or different business entities, such as an employee of an organization or a spouse. It adds context that a single record cannot give.",
+   "native": [
+    "Relationship",
+    "Relationships",
+    "Related Record",
+    "Related Records",
+    "Add Related Record",
+    "Employee",
+    "Subsidiary",
+    "Employs",
+    "Contact",
+    "Sibling",
+    "Parent",
+    "Guardian",
+    "Child",
+    "Spouse"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "connects"
+    },
+    {
+     "to": "feature:relationship-graph",
+     "label": "is shown in"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 204,
+     "chunk": "7883"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 222,
+     "chunk": "7901"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 59,
+     "chunk": "7703"
+    }
+   ]
+  },
+  {
+   "id": "feature:relationship-graph",
+   "name": "Relationship graph",
+   "kind": "feature",
+   "definition": "An interactive map of the records connected to a record. Users expand it step by step and filter it by business entity or relationship to see how people and organizations are linked.",
+   "native": [
+    "Relationship Graph",
+    "Relationship Graphs",
+    "Filter Relationships"
+   ],
+   "relations": [
+    {
+     "to": "relationship:relationship",
+     "label": "visualizes"
+    },
+    {
+     "to": "asset-type:hierarchy",
+     "label": "can include"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 224,
+     "chunk": "7902"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:hierarchy",
+   "name": "Hierarchy",
+   "kind": "asset-type",
+   "definition": "A parent-child structure of records, such as a household or an organization with its people. A record can belong to several hierarchies; the allowed structure comes from a hierarchy model.",
+   "native": [
+    "Hierarchy",
+    "Hierarchies",
+    "Child Records",
+    "Parent Records",
+    "Hierarchy Model"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "organizes"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 13,
+     "chunk": "7636"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 204,
+     "chunk": "7884"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 207,
+     "chunk": "7888"
+    }
+   ]
+  },
+  {
+   "id": "feature:history",
+   "name": "Change history",
+   "kind": "feature",
+   "definition": "The feed of everything that happened to a record: creation, updates, merges, unmerges, deletion, restoration and relationship changes. It helps find which event changed a value.",
+   "native": [
+    "History",
+    "Event Summary",
+    "Business Entity Fields",
+    "System Fields"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "tracks"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 88,
+     "chunk": "7748"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 90,
+     "chunk": "7751"
+    }
+   ]
+  },
+  {
+   "id": "feature:validation",
+   "name": "Record validation",
+   "kind": "feature",
+   "definition": "The check of field data when a record is created or updated. Issues appear as errors, warnings or information; where error remediation is enabled, each record carries a validation status.",
+   "native": [
+    "Valid",
+    "Validation Error",
+    "Validation Errors",
+    "Validation Status",
+    "Warnings",
+    "Errors",
+    "Information"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:master-record",
+     "label": "checks"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 44,
+     "chunk": "7681"
+    }
+   ]
+  },
+  {
+   "id": "feature:contact-verification",
+   "name": "Address and contact verification",
+   "kind": "feature",
+   "definition": "Checking by validation services whether postal addresses, email addresses and phone numbers are valid. The outcome is kept with the entry, such as valid, error or not validated.",
+   "native": [
+    "Enriched Indicator",
+    "Validation Status",
+    "Validation Message"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:person",
+     "label": "verifies details of"
+    },
+    {
+     "to": "asset-type:organization",
+     "label": "verifies details of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 19,
+     "chunk": "7644"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 33,
+     "chunk": "7664"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 23,
+     "chunk": "7649"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 35,
+     "chunk": "7667"
+    },
+    {
+     "doc": "C360_October2026_Customer360SaaS_en.pdf",
+     "page": 29,
+     "chunk": "7657"
+    }
+   ]
+  }
+ ]
+}

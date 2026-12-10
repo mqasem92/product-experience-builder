@@ -43,3 +43,18 @@ test('templates: one for demos, the Coach for guides; neither carries the other'
   const p = DP.demoParts({ flow: { steps: [] }, captureData: {} });
   assert.ok(!/GuideRuntime|GUIDE_/.test(p.extraJs) && /"guides":\[\]/.test(p.extraJs));   // related guides: ready, and off until they exist
 });
+test('several explained elements: the step keeps its own element, the others go with it; one element stays as before', () => {
+  const one = step('a', 'TOOLTIP', { on: 1 }), many = { ...step('a', 'TOOLTIP', { on: 1 }), selector: { nv_id: '1', with: ['1', '2', 3] } };
+  assert.deepStrictEqual(demoStops([one], [])[0].points[0], { i: 0, words: true, on: '1' });
+  assert.deepStrictEqual(demoStops([many], [])[0].points[0], { i: 0, words: true, on: '1', also: ['2', '3'] });
+});
+test('several explained elements: touching ones share an outline, separate ones keep their own', () => {
+  const { frames } = require('../runtime/player/anchor.js').anchorKit(), b = (l, t, w, h) => ({ l, t, r: l + w, b: t + h });
+  assert.deepStrictEqual(frames([b(0, 0, 300, 40)]), [[0]]);
+  assert.deepStrictEqual(frames([b(0, 0, 300, 40), b(0, 41, 300, 40)]), [[0, 1]]);                          // rows of a table
+  assert.deepStrictEqual(frames([b(0, 0, 240, 40), b(240, 0, 800, 40), b(0, 41, 240, 40), b(240, 41, 800, 40)]), [[0, 1, 2, 3]]);   // two rows of a table with a frozen column
+  assert.deepStrictEqual(frames([b(0, 0, 300, 600), b(316, 60, 600, 540)]), [[0], [1]]);                     // panels side by side
+  assert.deepStrictEqual(frames([b(0, 0, 300, 40), b(0, 400, 300, 40)]), [[0], [1]]);                        // two rows with others between them
+  assert.deepStrictEqual(frames([b(0, 0, 250, 160), b(800, 0, 250, 160)]), [[0], [1]]);                      // cards with others between them
+  assert.deepStrictEqual(frames([b(0, 0, 100, 40), b(110, 60, 100, 40)]), [[0], [1]]);                       // diagonal
+});

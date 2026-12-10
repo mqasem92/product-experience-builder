@@ -25,12 +25,12 @@ html, body { background: #eef0f2; font-family: var(--text); }
 .ring .t { stroke: currentColor; opacity: .17; }
 
 /* ---------- explanation: a soft outline that follows its area while it is being explained ---------- */
-#dx-focus { position: absolute; opacity: 0; transition: opacity .3s; border-radius: 8px; box-shadow: 0 3px 26px color-mix(in srgb, var(--base) 17%, transparent); }
-/* the line is clear where reading starts and fades away from there, so it never becomes a frame around the content */
-#dx-focus::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid color-mix(in srgb, var(--base) 78%, transparent); -webkit-mask: linear-gradient(130deg, #000 0, rgba(0, 0, 0, .18) 46%); mask: linear-gradient(130deg, #000 0, rgba(0, 0, 0, .18) 46%); }
-#dx-focus.in { opacity: 1; }
-#dx-focus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 0 2px var(--base), 0 0 34px 4px color-mix(in srgb, var(--base) 45%, transparent); }
-#dx-focus.new::after { animation: focus-in 1s var(--ease); }
+#dx-focus, .dx-focus { position: absolute; opacity: 0; transition: opacity .3s; border-radius: 8px; box-shadow: 0 3px 26px color-mix(in srgb, var(--base) 17%, transparent); }
+/* one even line all round, so that every side of what is explained can be seen */
+#dx-focus::before, .dx-focus::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid color-mix(in srgb, var(--base) 78%, transparent); }
+#dx-focus.in, .dx-focus.in { opacity: 1; }
+#dx-focus::after, .dx-focus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 0 2px var(--base), 0 0 34px 4px color-mix(in srgb, var(--base) 45%, transparent); }
+#dx-focus.new::after, .dx-focus.new::after { animation: focus-in 1s var(--ease); }
 @keyframes focus-in { 0% { opacity: 0; inset: -14px; } 35% { opacity: .75; inset: 0; } 100% { opacity: 0; inset: 0; } }
 
 /* ---------- the Drop: where to click. Tip at (0, 0) ---------- */

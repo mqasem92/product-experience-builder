@@ -46,7 +46,7 @@ surrounding storyline and the demo's knowledge.
   "demo_id": "<from the brief>", "base_revision": 0,
   "steps": {
     "<step id>": { "title": "≤ 60 chars", "narration": ["Paragraph 1", "Optional paragraph 2"],
-                   "explain": "capture id (only if targets may change)",
+                   "explain": "capture id, or a list of ids for one point shown by several elements (only if targets may change)",
                    "navigate": "capture id or null (only if targets may change)" }
   },
   "chapters": { "<chapter id>": { "title": "≤ 40 chars" } },

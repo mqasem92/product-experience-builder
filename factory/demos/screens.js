@@ -62,8 +62,18 @@ function scanRegions(items) {
     if (r.text.length < 3 && !pics) continue;
     keep.push(r); if (keep.length >= 14) break;
   }
-  return keep.map(r => { const b = r.e.getBoundingClientRect(), h = r.e.getAttribute('aria-label') || [...r.e.querySelectorAll('h1,h2,h3,h4,[role=heading]')].map(x => clean(x.innerText)).filter(Boolean).slice(0, r.group ? 4 : 1).join(' + ');
-    return { id: r.id, label: (h || r.text || 'picture').slice(0, 70), detail: r.text.slice(0, 160), group: r.group ? r.n : undefined, rect: { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) } }; });
+  // the page's content as a whole: the smallest element around (nearly) all content areas, when it is larger than one panel
+  const areas = [...known.filter(i => i.kind === 'section').map(i => byId.get(i.id)), ...keep.map(r => r.e)].filter(e => e && !navLike(e)).map(e => ({ e, c: clip(e.getBoundingClientRect()) })).filter(x => x.c.a > .01 * VA);
+  const total = areas.reduce((n, x) => n + x.c.a, 0), whole = all.filter(e => e.getAttribute('data-capture-id')).map(e => ({ e, c: clip(e.getBoundingClientRect()) }))
+    .filter(x => x.c.a > .4 * VA && /* not the application frame */ x.c.x > 4 && x.c.y > 4 && areas.length >= 3 && areas.filter(y => inside(x.e, y.e)).reduce((n, y) => n + y.c.a, 0) >= .8 * total)
+    .sort((a, b) => a.c.a - b.c.a || (inside(a.e, b.e) ? 1 : -1))[0];
+  const boxOf = e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
+  const overview = whole && seen(whole.e, whole.c) ? [{ id: whole.e.getAttribute('data-capture-id'), label: 'Content of the page', overview: true, rect: boxOf(whole.e) }] : [];
+  // rows of tables: one point about one or two entries needs no more than their rows
+  const rows = all.filter(e => (e.getAttribute('role') === 'row' || e.tagName === 'TR') && e.getAttribute('data-capture-id') && !e.querySelector('th,[role=columnheader]')).map(e => ({ e, c: clip(e.getBoundingClientRect()), t: clean(e.innerText || '') }))
+    .filter(x => x.t.length > 2 && x.c.w >= 200 && x.c.h >= 16 && x.c.h <= 90 && seen(x.e, x.c)).sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x).slice(0, 40).map(x => ({ id: x.e.getAttribute('data-capture-id'), label: x.t.slice(0, 90), row: true, rect: boxOf(x.e) }));
+  return [...overview, ...rows, ...keep.map(r => { const b = r.e.getBoundingClientRect(), h = r.e.getAttribute('aria-label') || [...r.e.querySelectorAll('h1,h2,h3,h4,[role=heading]')].map(x => clean(x.innerText)).filter(Boolean).slice(0, r.group ? 4 : 1).join(' + ');
+    return { id: r.id, label: (h || r.text || 'picture').slice(0, 70), detail: r.text.slice(0, 160), group: r.group ? r.n : undefined, rect: { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) } }; })];
 }
 function drawMarks({ marks, clicks }) {
   const D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none'; const used = [];
@@ -91,7 +101,7 @@ async function collect(list, { shots }) {
     await page.evaluate(() => { for (const t of document.querySelectorAll('textarea[value]')) if (!t.value) t.value = t.getAttribute('value'); });   // a recorded multi-line entry
     const regions = await page.evaluate(scanRegions, x.items);
     const inView = r => r && r.w > 0 && r.y < vp.height - 10 && r.x < vp.width - 10 && r.y + r.h > 10;
-    const marks = [...x.items.filter(i => /^(section|chart|table)$/.test(i.kind) && i.reach !== 'scroll' && i.rect.y >= 0).map(i => ({ id: i.id, ...i.rect })), ...regions.map(r => ({ id: r.id, ...r.rect }))].filter(m => inView(m) && m.y + m.h > 80);
+    const marks = [...x.items.filter(i => /^(section|chart|table)$/.test(i.kind) && i.reach !== 'scroll' && i.rect.y >= 0).map(i => ({ id: i.id, ...i.rect })), ...regions.filter(r => !r.overview && !r.row).map(r => ({ id: r.id, ...r.rect }))].filter(m => inView(m) && m.y + m.h > 80);
     await page.evaluate(drawMarks, { marks: marks.filter((m, i) => marks.findIndex(q => q.id === m.id) === i), clicks: x.items.filter((i, n2) => x.clicks.includes(i.id) && x.items.findIndex(q => q.id === i.id) === n2 && inView(i.rect)).map(i => ({ id: i.id, ...i.rect })) });
     const shot = await page.screenshot({ type: 'jpeg', quality: 70 });
     await ctx.close(); fs.writeFileSync(f, shot); MEMO.put('demo-regions', k, regions); out.set(x.key, { regions, shot });
@@ -101,7 +111,8 @@ async function collect(list, { shots }) {
 }
 function addRegions(ev, map) {
   let n = 0;
-  for (const s of ev.screens) for (const r of (map.get(s.node_key) || { regions: [] }).regions) if (!s.items.some(i => i.id === r.id && i.kind !== 'missing' && i.kind !== 'hidden' && i.kind === 'section')) { s.items = s.items.filter(i => i.id !== r.id || !/^(missing|hidden)$/.test(i.kind)); s.items.unshift({ id: r.id, kind: 'section', label: r.label, rect: r.rect, region: 'main', detail: r.detail, source: r.group ? 'group' : 'layout' }); n++; }
+  // brief data, not evidence: replaced when the layout analysis changes (the story may still name an element it already used)
+  for (const s of ev.screens) for (const r of (map.get(s.node_key) || { regions: [] }).regions) if (r.row ? !s.items.some(i => i.id === r.id) : !s.items.some(i => i.id === r.id && i.kind !== 'missing' && i.kind !== 'hidden' && i.kind === 'section')) { s.items = s.items.filter(i => i.id !== r.id || !/^(missing|hidden)$/.test(i.kind)); s.items.unshift({ id: r.id, kind: r.row ? 'row' : 'section', label: r.label, rect: r.rect, region: 'main', detail: r.detail, source: r.row ? 'row' : r.overview ? 'overview' : r.group ? 'group' : 'layout' }); n++; }
   return n;
 }
 async function sheets(visits, dir, { per = 2, width = 1480, prefix = 'screens' } = {}) {
@@ -116,8 +127,24 @@ async function sheets(visits, dir, { per = 2, width = 1480, prefix = 'screens' }
   return out;
 }
 function changes(ev) {
-  const on = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), L = s => new Set(s.items.filter(i => i.reach !== 'scroll' && i.label && i.kind !== 'section').map(i => i.label));
+  const on = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), L = s => new Set(s.items.filter(i => i.reach !== 'scroll' && i.label && !/^(section|row)$/.test(i.kind)).map(i => i.label));
   return ev.recorded_sequence.map((_, v) => { if (!v) return null; const a = L(on(v - 1)), b = L(on(v)), added = [...b].filter(x => !a.has(x)), removed = [...a].filter(x => !b.has(x)); const common = b.size - added.length, sim = common / (a.size + added.length || 1);
     return { similarity: sim, same: sim >= 0.995, added, removed, url: on(v - 1).url_path === on(v).url_path }; });
 }
-module.exports = { collect, addRegions, sheets, changes };
+// Facts about how screens relate, from their layout alone (no product or vendor rules); the author decides what they mean.
+//   alike      earlier visits (not the one just before in an unchanged view) whose content is laid out the same way
+//   sections   the tabs of this page when they differ from the last page that had tabs: usually another kind of page or record
+function relations(ev) {
+  const on = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), memo = new Map();
+  const form = s => { if (!memo.has(s)) memo.set(s, new Set(s.items.filter(i => i.region === 'main' && i.reach !== 'scroll' && i.source !== 'row' && i.rect && /^(section|chart|table)$/.test(i.kind) && i.rect.w * i.rect.h > 15000).map(i => [i.kind, ...[i.rect.x, i.rect.y, i.rect.w, i.rect.h].map(n => Math.round(n / 40))].join()))); return memo.get(s); };
+  const tabs = s => [...new Set(s.items.filter(i => i.kind === 'tab' && i.region === 'tabs' && i.label && i.reach !== 'scroll').map(i => i.label))];
+  let last = null;
+  return ev.recorded_sequence.map((_, v) => {
+    const s = on(v), A = form(s), alike = [];
+    for (let u = 0; u < v; u++) { const B = form(on(u)); if (A.size < 2 || B.size < 2) continue; const n = [...A].filter(x => B.has(x)).length; if (n / (A.size + B.size - n) >= .5) alike.push(u); }
+    const t = tabs(s), other = t.length >= 2 && (!last || t.filter(x => last.includes(x)).length / Math.min(t.length, last.length) < .6); const sections = other ? t : null;
+    if (t.length >= 2) last = t;
+    return { alike, sections };
+  });
+}
+module.exports = { collect, addRegions, sheets, changes, relations };

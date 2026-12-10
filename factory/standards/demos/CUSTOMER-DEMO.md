@@ -203,7 +203,7 @@ in `customer.json` (section 2).
   "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "product": "product shown, optional (AUTHORING-30)", "concepts": ["<product>/<concept id>, optional"], "steps": [
     { "id": "kebab-id", "from": "<reference step id or null>", "screen": "<node_key, new steps only>",
       "type": "MODAL | TOOLTIP | INVISIBLE", "title": "", "narration": ["…"],
-      "explain": "capture id (optional override)", "navigate": "capture id (optional override)", "spotlight": false } ] } ] }
+      "explain": "capture id or list of ids (optional override)", "navigate": "capture id (optional override)", "spotlight": false } ] } ] }
 ```
 Rules (validated by `build`):
 1. **CUSTOMER-DEMO-34** **Steps from the reference** (`from`) keep their reference order. Their screen, explanation target and

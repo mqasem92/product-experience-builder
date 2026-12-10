@@ -106,13 +106,16 @@ elements the presenter clicked.
 #### 2.1.3 Presales Demos
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
   guides): a picture of every screen with the explainable areas numbered (`demos/screens.js`: also groups, untitled panels and lists that a
-  heading-based inventory misses), what changed on each visit, how well each click is supported, screen states and product concepts. The recorder's
+  heading-based inventory misses, the page's content as a whole and table rows), what changed on each visit, how screens relate (a page with its own
+  sections, a layout seen before), how well each click is supported, screens captured while loading and the concepts of the products the pages name. The recorder's
   own titles and narration are left out (`--with-source` adds them). A fresh AI context works in order (AUTHORING.md): see the
-  screens, look up the main capabilities, plan, write, look again. It writes `knowledge.json` (storyline, the treatment of every visit:
-  explain, silent or skip with a reason; capabilities with their grounding; contradictory sample data with proposed corrections),
+  screens, look up the main capabilities, plan, write, look again. The plan ranks the capabilities by their weight in this story (essential, supporting, incidental,
+  judged from the recording, the storyline and the business value; no product checklist) and states the point of each visit. The highlight follows the point: one
+  element or several. It writes `knowledge.json` (storyline, every visit's point and treatment: explain, silent or skip with a reason; capabilities with their grounding; contradictory sample data with proposed corrections),
   `product-docs.md` and `story.json`. Captured business data stays as recorded; only names of real people may be masked. The generator rejects a story without a plan, that drops a visit the
   plan does not skip, reorders or invents screens, explains something not on the screen, or places a click target without evidence, and builds
-  `demo.html`. `reference <id> --review` pictures every built step for one independent AI review (REVIEW.md). "Structure valid" is not a quality judgement;
+  `demo.html`. `reference <id> --review` pictures every built step for one independent AI review (REVIEW.md: first the story, then every step; after the correction
+  round only the changed steps are looked at again; comparing versions is optional, for calibration). "Structure valid" is not a quality judgement;
   `--check` validates in seconds. The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
   screen"; it gives warnings and a duration estimate per step.
 - **Supporting context.** Documents (a demo script, product documentation: PDF, Word, RTF, HTML, text, Markdown) in a `context/`
@@ -152,7 +155,7 @@ elements the presenter clicked.
 - **Demo runtime and the Presales Demo template** (`factory/runtime/player/demo-runtime.js`, `factory/runtime/themes/presenter/`; contract:
   [demo-experience.md](../contracts/demo-experience.md)): the one demo template, plugged into the shared player through its host extension
   point. The presenter works in the captured product itself: a directional beacon marks the recorded control, a narration card points at
-  what it explains, Next carries out the click with a cursor, any other click restores the intended view. Opening, completion and chapter
+  what it explains (one element, or several: touching ones share an outline, separate ones get one each, and a page as a whole is outlined too), Next carries out the click with a cursor, any other click restores the intended view. Opening, completion and chapter
   transitions; a ring control with the step number, the menu (chapters, narration, focus zoom, light or dark, accent, screen fit)
   and a place for related Interactive Guides (off until they exist). Navigation is manual; link navigation and form submits are blocked.
 - **Automatic target scrolling** (the shared player and the Studio's canvas; a demo follows the intended view of its contract). When a step starts, the player brings its targets into view as a viewer would:
@@ -434,7 +437,7 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
   factory/                          Factory Engine (code, standards, runtime, tests)
   knowledge/                        product knowledge of the installation
     ecosystems.json                 ecosystem registry (products, official sources, Knowledge Engine)
-    products/<product>/concepts.json   product concepts (today: cdgc)
+    products/<product>/concepts.json   product concepts (e.g. cdgc, customer-360)
     bases/informatica-kb/           the installed Knowledge Engine (runtime + Informatica index, from knowledge packages)
   docs/                             documentation, by audience (docs/README.md)
   tools/migration/                  the old data-bundle manifest utility (supporting infrastructure)

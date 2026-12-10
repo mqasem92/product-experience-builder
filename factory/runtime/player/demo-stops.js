@@ -3,10 +3,11 @@
 // A stop is what the audience sees without the screen changing; its points are its steps, one for one and in order, so every
 // step keeps its own number, id and deep link. Pure data: runs in the page (built demos, Studio preview) and in Node (tests).
 //
-//   demoStops(steps, chapters, inputs) → [{ v, c, kind, points: [{ i, words, on }], acts: [{ id, type, to, hidden }], type }]
+//   demoStops(steps, chapters, inputs) → [{ v, c, kind, points: [{ i, words, on, also? }], acts: [{ id, type, to, hidden }], type }]
 //     v       the captured screen (node_key)            c     index of its chapter
 //     kind    'open' | 'close': the first or last step is a MODAL, shown as the opening or completion page; otherwise null
-//     points  i: flow step index; words: the step has narration to show; on: the explained element (null: a card without a pointer)
+//     points  i: flow step index; words: the step has narration to show; on: the explained element (null: a card without a pointer);
+//             also: further elements of the same explanation
 //     acts    what the presenter may click, in order; the first one carries the beacon. A click ends the stop
 //     type    { id, text }: the recorded value is typed here, after the presenter clicked its field on the previous stop
 //   inputs    [{ from, to, id, text }] recorded entries between two screens (demo-parts.js)
@@ -31,7 +32,8 @@ function demoStops(steps, chapters, inputs) {
       const t = prev && prev.v !== s.node_key && prev.acts.length ? (inputs || []).find(x => x.from === prev.v && x.to === s.node_key && x.id === prev.acts[0].id) : null;
       out.push(st = { v: s.node_key, c, kind, points: [], acts: [], type: t ? { id: t.id, text: t.text } : null });
     }
-    st.points.push({ i, words: s.appearance !== 'INVISIBLE' && hasText(s), on: s.appearance === 'TOOLTIP' ? idOf(s.selector) : null });
+    const on = s.appearance === 'TOOLTIP' ? idOf(s.selector) : null, also = on && s.selector.with ? s.selector.with.map(String).filter(x => x !== on) : [];
+    st.points.push({ i, words: s.appearance !== 'INVISIBLE' && hasText(s), on, ...(also.length ? { also } : {}) });
     st.acts.push(...acts);
   });
   return out;

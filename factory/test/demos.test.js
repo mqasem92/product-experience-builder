@@ -192,3 +192,41 @@ test('library: a Reference Demo with chapter ids is listed (chapters.json is an 
   put(path.join(dir, 'chapters.json'), { chapters: [{ id: 'ch-a', title: 'A', from_step: 1, concepts: ['p/feature:x'] }] });
   assert.strictEqual(LIB.entries().find(e => e.id === 'ref-x').steps, 1);
 });
+test('brief: a screen still loading is told from its own content, not from another view or a form', () => {
+  const B = require('../demos/brief.js'), words = n => [...Array(n)].map((_, i) => 'w' + i);
+  const ev = u => ({ recorded_sequence: [{ node_key: 'a' }, { node_key: 'b' }], screens: [{ node_key: 'a', url_path: '/x' }, { node_key: 'b', url_path: u }] });
+  const s = (disabled, n, busy = 0, labels = words(n)) => ({ disabled, busy, content: n, labels });
+  assert.deepStrictEqual(B.loadingVisits(ev('/x'), [s(6, 20), s(0, 40)]).map(x => x.visit), [0]);
+  assert.deepStrictEqual(B.loadingVisits(ev('/x'), [s(0, 20, 1), s(0, 40)]).map(x => x.visit), [0]);
+  assert.deepStrictEqual(B.loadingVisits(ev('/y'), [s(6, 20), s(0, 40)]), [], 'another page');
+  assert.deepStrictEqual(B.loadingVisits(ev('/x'), [s(6, 20), s(0, 40, 0, words(40).map(w => 'other ' + w))]), [], 'another view');
+  assert.deepStrictEqual(B.loadingVisits(ev('/x'), [s(6, 20), s(0, 22)]), [], 'a form whose buttons become usable');
+});
+test('brief: product concepts follow the product the pages name, not a launcher tile or everyday words', () => {
+  const B = require('../demos/brief.js'), tile = { id: '1', kind: 'section', label: 'Product 360', region: 'main' };
+  const ev = name => ({ recorded_sequence: [], screens: [{ name: 'Launcher', items: [tile] }, { name, items: ['Search', 'Name', 'Home page', 'Hierarchy', 'Geography', 'Workflow', 'Stakeholders'].map(label => ({ label, kind: 'text' })) }] });
+  assert.deepStrictEqual(B.conceptsShown(ev('Product 360 | RECORD | A thing')).map(p => p.product), ['product-360']);
+  assert.deepStrictEqual(B.conceptsShown(ev('Something else')), []);
+});
+test('screens: pages with their own sections and repeated layouts are stated as facts', () => {
+  const S = require('../demos/screens.js'), tab = l => ({ id: l, kind: 'tab', region: 'tabs', label: l, rect: { x: 0, y: 0, w: 90, h: 40 } }), box = (x, y) => ({ id: x + '-' + y, kind: 'section', region: 'main', label: 'P', rect: { x, y, w: 400, h: 300 } });
+  const sc = (n, tabs, boxes) => ({ node_key: n, items: [...tabs.map(tab), ...boxes] }), A = [box(0, 0), box(500, 0)], C = [box(0, 400), box(700, 500)];
+  const ev = { recorded_sequence: ['a', 'b', 'c'].map(node_key => ({ node_key })), screens: [sc('a', ['Lines', 'Approval', 'History'], A), sc('b', ['Lines', 'Approval', 'History'], A), sc('c', ['Details', 'Contacts', 'History'], C)] };
+  assert.deepStrictEqual(S.relations(ev).map(r => [r.alike, r.sections && r.sections[0]]), [[[], 'Lines'], [[0], null], [[], 'Details']]);
+});
+test('reference story: several elements or explicitly none; a missing target is still an error', () => {
+  const { spawnSync } = require('child_process'), root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ref-explain-')), rec = path.join(root, 'rec'), intel = path.join(root, 'out', '_internal', 'intelligence');
+  const item = id => ({ id, kind: 'section', label: 'P' + id, rect: { x: 0, y: 0, w: 600, h: 400 } });
+  put(path.join(rec, '_internal/flow.json'), { id: 'f', steps: [] }); fs.mkdirSync(path.join(rec, '_internal/previews')); put(path.join(intel, 'product-docs.md'), {});
+  put(path.join(intel, 'evidence.json'), { source_flow_id: 'f', evidence_fingerprint: 'e', recorded_sequence: [{ run: 0, node_key: 'a' }], screens: [{ node_key: 'a', name: 'a', viewport: { width: 1728, height: 929 }, items: [item('1'), item('2'), { ...item('3'), rect: { x: 100, y: 100, w: 1500, h: 2000 } }, { ...item('4'), rect: { x: 0, y: 1500, w: 400, h: 200 } }] }], transitions: [] });
+  put(path.join(intel, 'knowledge.json'), { schema_name: 'reference-knowledge', evidence_fingerprint: 'e', visits: [{ visit: 0, purpose: 'p', adds: 'x', treatment: 'explain' }] });
+  const run = x => { put(path.join(intel, 'story.json'), { schema_name: 'reference-story', evidence_fingerprint: 'e', title: 'T', chapters: [{ id: 'c', title: 'C', steps: [{ id: 'i', visit: 0, type: 'MODAL', title: 'i', narration: ['Words here.'] }, { id: 'x', visit: 0, type: 'TOOLTIP', title: 'x', narration: ['Words here.'], ...x }, { id: 'z', visit: 0, type: 'MODAL', title: 'z', narration: ['Words here.'] }] }] });
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../evidence/generate.js'), '--input', rec, '--intel', intel, '--output', path.join(root, 'out'), '--check'], { encoding: 'utf8' }); return r.stdout + r.stderr; };
+  try {
+    assert.match(run({ explain: ['1', '#2'] }), /Structure valid/); assert.match(run({ explain: null }), /Structure valid/);
+    assert.match(run({}), /needs an explanation target/); assert.match(run({ explain: ['1', '9'] }), /#9 is not on screen/);
+    assert.match(run({ explain: ['1', '4'] }), /too far apart/);
+    const know = steps => put(path.join(intel, 'knowledge.json'), { schema_name: 'reference-knowledge', evidence_fingerprint: 'e', capabilities: [{ id: 'cap', name: 'Cap', role: 'essential', grounding: ['screen'], steps }], visits: [{ visit: 0, purpose: 'p', treatment: 'explain' }] });
+    know(['i']); assert.match(run({ explain: '1' }), /"Cap" is essential, but no step explains it/); know(['x']); assert.doesNotMatch(run({ explain: '1' }), /essential/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

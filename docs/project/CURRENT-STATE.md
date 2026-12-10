@@ -20,17 +20,21 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
 - Live deliverables were not rebuilt; each adopts the runtime batch (deep link, page types) at its next build.
 - All current recordings, references and outputs are development test assets (D-S1).
 
-## Next milestone: independent Reference Intelligence validation
-Validate that the intelligence works on a recording it was not calibrated on: a **new MDM recording** that the user puts in `workspace/inbox/demos/`.
-1. Use the `new-recording` skill: `import` → `reference <id>` → one Opus `factory-author` (AUTHORING.md: see, learn, plan, write, look again) →
-   `--check` → `--generate` → `--review` with one fresh Opus reviewer (REVIEW.md) → one correction round → `library meta` → `check`.
-2. Give the author **no hints** and no look at `idmc-platform-overview` or its baseline; do not use `--with-source`. No data corrections (D-P13).
-3. Report time, tokens, review findings and limitations in the conversation. The user marks steps good, wrong target, wrong content or unnecessary.
-   Fix reusable causes in standards or checks, never with rules for one scenario or product.
-4. Do not redesign V5, change Guides or start Demo Generation Intelligence without the user's go-ahead. Known limitations: ROADMAP.md, item 9.
+- **Reference Intelligence calibration milestone accepted (2026-12-10, D-P15):** `mdm-c360-basic-readiness` V3 (6 chapters, 25 steps). Its earlier versions were removed; no
+  further MDM calibration is planned. `idmc-platform-overview` was **not** rebuilt or re-authored: its story follows the standards of D-P12 and its page still holds the
+  earlier demo runtime. A copy passed the check on the new runtime.
+
+## Next: the user reviews `idmc-platform-overview`
+The user reviews that demo's experience before anything else starts. Do not overwrite, rebuild or regenerate it without their go-ahead. After that, at their choice:
+1. Bring it to the current runtime (a rebuild; story unchanged) and, separately, to the current intelligence (a new story, kept beside the approved one).
+2. Validate the intelligence on a recording of **another product**, without hints (the real independent proof; MDM has shaped the rules). Method: the `new-recording` skill.
+3. Demo Generation Intelligence, on its own go-ahead.
+Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, item 9.
 
 ## Decisions waiting for the user
-- **Optional:** whether real names in Reference Demos stay masked (today yes, as privacy protection; D-P13).
+- **Privacy of `mdm-c360-basic-readiness`:** a private user name shows on its history screens, unmasked (a content map would also replace e-mail addresses: should that be
+  optional?), and the people and real company names are to be confirmed as sample data. Not to be shared outside until decided.
+- **Inbox:** the view HAR of that recording is still in `workspace/inbox/demos/` (it adds nothing).
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
 - **Guide check on older guides:** `check` stops with "R.isPage is not a function" on the four existing guide outputs, built before Phase 2A.
   The guides themselves are fine; a rebuild or a small fix in the coach template's check resolves it.

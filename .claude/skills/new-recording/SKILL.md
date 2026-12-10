@@ -71,7 +71,8 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.
 5b. **One independent review:** `node factory/factory.js reference <id> --review` (pictures of every step), then one fresh `factory-author` subagent (Opus):
-   "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once to the authoring subagent (SendMessage keeps its context), then `--generate` again.
+   "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once to the authoring subagent (SendMessage keeps its context), then `--generate` and `--review` again, and let the same reviewer
+   recheck the changed steps only (REVIEW-9); fix a remaining **must**. Comparing with an earlier version (REVIEW-10) only when the user asks.
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
 5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
    writes `library/references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.

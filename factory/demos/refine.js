@@ -140,7 +140,7 @@ function brief() {
     for (const id of c.step_ids) {
       const k = num(id) - 1, s = steps[k], paras = C.stepParas(s);
       md.push('- ' + (k + 1) + (scope.has(id) ? ' **[in scope]**' : '') + ' ' + s.appearance + ' "' + (s.title || '') + '" · ' + screenName(s.node_key) +
-        (s.selector?.nv_id ? ' · explains #' + s.selector.nv_id : '') + ((s.beacons || []).length ? ' · beacon #' + s.beacons.map(b => b.selector?.nv_id).join(',#') : '') +
+        (s.selector?.nv_id ? ' · explains #' + [s.selector.nv_id, ...(s.selector.with || [])].join(', #') : '') + ((s.beacons || []).length ? ' · beacon #' + s.beacons.map(b => b.selector?.nv_id).join(',#') : '') +
         ' — ' + (paras.length ? paras.join(' ') : '(no narration)'));
     }
   }
@@ -239,9 +239,10 @@ function apply() {
       else if (!sc) errors.push(where + ': no screen evidence for ' + s.node_key);
     }
     if (bf.scope.targets && sc && 'explain' in p) {
-      const ex = C.bare(p.explain);
-      if (ex === null) { if (s.appearance === 'TOOLTIP') warnings.push(where + ': tooltip without explanation target (card sits at the bottom)'); o.selector = null; }
-      else { const it = C.itemOn(sc, ex); if (!it) errors.push(where + ': explanation target #' + ex + ' is not on screen ' + s.node_key); else if (s.appearance === 'MODAL') errors.push(where + ': a MODAL has no explanation target'); else o.selector = C.selectorFor(sc, it); }
+      const ex = C.targets(p.explain), its = ex.map(id => C.itemOn(sc, id) || (errors.push(where + ': explanation target #' + id + ' is not on screen ' + s.node_key), null)).filter(Boolean);
+      if (!ex.length) { if (s.appearance === 'TOOLTIP') warnings.push(where + ': tooltip without explanation target (a card without a highlight)'); o.selector = null; }
+      else if (its.length && s.appearance === 'MODAL') errors.push(where + ': a MODAL has no explanation target');
+      else if (its.length) o.selector = C.selectorFor(sc, its[0], its.slice(1));
     }
     if (bf.scope.targets && sc && ('navigate' in p || 'beacon_position' in p)) {
       const nav = 'navigate' in p ? C.bare(p.navigate) : s.beacons?.[0]?.selector?.nv_id || null;
@@ -308,7 +309,7 @@ function apply() {
     chapters: after.structure.chapters.map(c => ({ id: c.id, title: c.title, steps: c.step_ids.map(id => {
       const k = after.flow.steps.findIndex(s => s.id === id), s = after.flow.steps[k];
       return { id, number: k + 1, type: s.appearance, node_key: s.node_key, screen: screenName(s.node_key), title: s.title, narration: C.stepParas(s),
-        explain: s.selector?.nv_id ? { id: String(s.selector.nv_id), label: label(s.node_key, s.selector.nv_id) } : null,
+        explain: s.selector?.nv_id ? { id: String(s.selector.nv_id), label: label(s.node_key, s.selector.nv_id), ...(s.selector.with ? { with: s.selector.with } : {}) } : null,
         navigate: (s.beacons || []).map(b => ({ id: String(b.selector?.nv_id), label: label(s.node_key, b.selector?.nv_id) })),
         origin: origIds.has(id) ? 'original' : 'added' };
     }) })),

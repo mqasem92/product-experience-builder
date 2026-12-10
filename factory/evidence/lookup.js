@@ -4,6 +4,9 @@
 // Capture ids may be written as "#123" or 123; normalise to the bare string id
 const bare = v => (v === null || v === undefined || v === '' ? null : String(v).replace(/^#/, ''));
 
+// An explanation may name one element, several (one point shown by several elements) or none: → bare ids, in order, once each
+const targets = v => [...new Set((Array.isArray(v) ? v : [v]).map(bare).filter(x => x !== null))];
+
 // Visible, measurable item with this capture id on an evidence screen
 const itemOn = (screen, id) => screen && screen.items.find(i => i.id === String(id) && !/^(missing|hidden)$/.test(i.kind));
 // the same control on another capture of the page: capture ids are renumbered per capture, so match kind, label and box
@@ -19,7 +22,8 @@ const docText = doc => (doc?.content || []).map(b => (b.content || []).map(t => 
 const stepParas = step => { try { const c = step.narration?.[0]?.content; return docText(c ? (typeof c === 'string' ? JSON.parse(c) : c) : null); } catch { return []; } };
 
 // Step selector for an evidence item (capture viewport coordinates, as recorded selectors)
-const selectorFor = (screen, item) => { const vp = screen.viewport || {}; return { nv_id: item.id, css_selector: null, dimensions: { left: item.rect.x, top: item.rect.y, width: item.rect.w, height: item.rect.h }, screenshot_width: vp.width || null, screenshot_height: vp.height || null }; };
+// (also: further elements of the same explanation, highlighted with it; the first one is the step's own element)
+const selectorFor = (screen, item, also = []) => { const vp = screen.viewport || {}; return { nv_id: item.id, ...(also.length ? { with: also.map(i => i.id) } : {}), css_selector: null, dimensions: { left: item.rect.x, top: item.rect.y, width: item.rect.w, height: item.rect.h }, screenshot_width: vp.width || null, screenshot_height: vp.height || null }; };
 
 // Beacon on the target's edge where it covers the least visible text
 const BEACON_PREF = ['right', 'top', 'left', 'bottom', 'center'];
@@ -73,4 +77,4 @@ function personaNotes(steps, personaName) {
 const STEP_SECONDS = { TOOLTIP: 25, MODAL: 40, INVISIBLE: 8 };
 const stepSeconds = (type, beacons) => (STEP_SECONDS[type] ?? 25) + 2 * (beacons || 0);
 
-module.exports = { bare, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };
+module.exports = { bare, targets, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };
