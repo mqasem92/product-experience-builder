@@ -3,11 +3,11 @@
 Type: standard
 
 You did not write this demo. Judge it as an experienced Solution Architect who has to present it tomorrow, and report what you would change before
-presenting. One review, one correction round, then a short recheck of what changed.
+presenting. One review, one correction round, then one short recheck of what changed.
 
 ## Input
 `node factory/factory.js reference <id> --review` walks the built demo and lists the pictures (two steps each, as the audience sees them)
-and `steps.md` (title, words, explained area, the highlight as it was drawn, click). A still cannot show the cursor or live typing: where
+and `steps.md` (title, words, explained area, the highlight as it was drawn, click; at its end the areas of each screen a highlight can use). A still cannot show the cursor or live typing: where
 `steps.md` says a value is typed live, the empty field is correct. Read `knowledge.json` (the plan) and `product-docs.md` next to the story.
 Read nothing else unless a claim is doubtful.
 
@@ -28,13 +28,16 @@ Look at every picture.
 
 ## Output
 At most 20 findings, most important first, one line each: step number, problem, concrete fix. Mark each **must** (wrong, misleading, or something essential
-is lost) or **should** (clearly better). A fix keeps or improves the point: never solve a repetition or a highlight by replacing an important point with a lesser
+is lost) or **should** (clearly better). Every must is fixed. A should is applied only when it is simple, safe and needs no new judgement, so propose nothing that
+reworks a good step. For a wording fix, give the exact sentence; for a highlight, name the ids to use, from `steps.md` (an area that is not there cannot be assumed to exist).
+A fix keeps or improves the point: never solve a repetition or a highlight by replacing an important point with a lesser
 one. Wording variants are taste and not findings. If a step is good, say nothing. End with one sentence: would you present this demo as it is?
 
 ## Recheck
-**REVIEW-9** After the correction round the same reviewer looks at the changed steps only: is the finding solved, is the point still as strong, does the
-highlight fit? One line per remaining problem. Only a **must** is fixed again. Every step edited after a recheck, whoever edits it, is rechecked before the demo
-is delivered: the review ends when no step has changed since it was last looked at.
+**REVIEW-9** After the correction round the same reviewer looks once at the changed steps only (`--review` lists them): is the finding solved, is the point still as
+strong, does the highlight fit? One line per remaining problem, with its exact fix. Only a **must** is fixed again. A remaining wording fix closes the review: the
+reviewer's sentence is used as given, `--check` passes, and it is not looked at again. A changed highlight, click, step or order, or a wording the reviewer did not
+give, is looked at once more before the demo is delivered.
 
 ## Comparing versions (only when the user asks, or while the intelligence is being calibrated)
 **REVIEW-10** Not part of normal generation. A fresh reviewer gets the pictures and `steps.md` of the versions under neutral names, without being told which is newer, and

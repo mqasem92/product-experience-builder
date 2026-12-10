@@ -30,10 +30,14 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
   about 25 minutes; engine and standards unchanged during the run). It replaces the 57-step version; the earlier versions were removed. The old demo's five text corrections were left
   out (D-P13); its name masking was kept.
 
-## Next: the user chooses the next milestone
-Nothing is in progress. Do not regenerate a reference or start Customer Demo Generation without the user's go-ahead. Candidates: Demo Generation Intelligence (on its own go-ahead);
-L-89 (privacy detection), best before a new recording.
-Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, item 9.
+- **Reference generation performance accepted (2026-12-10):** the eight approved improvements and the must-fix/should-fix policy (L-90). Validated on the approved
+  `idmc-platform-overview` without changing it: the same highlights on all 52 steps, the same built content; pictures 117 s → 36 s (9 s after two changed steps, 2 s when nothing changed), check 106 s → 39 s,
+  rebuild 8 s → 2 s. A whole generation is estimated at 15 to 16 minutes (25 before); the next real one measures it. No further optimization is planned.
+
+## Next: Customer Demo Generation Intelligence, in a fresh session
+Chosen by the user (2026-12-10; D-P14). Nothing is started: begin with an assessment only, and implement after approval. Nothing else is in progress; do not regenerate a reference without
+the user's go-ahead. L-89 (privacy detection) is best done before a new recording.
+Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 and 10.
 
 ## Decisions waiting for the user
 - **IDMC sample data:** `idmc-platform-overview` still shows a user name in a chat, a person-like customer name and some internal-looking addresses. The user checks them before sharing it outside.

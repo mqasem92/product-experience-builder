@@ -22,7 +22,7 @@
  * Concept metadata (Phase 2A, optional; for later composition such as Demo-to-Guide, not used for ranking yet):
  *   concepts[] (what the reference shows), creates[] (assets its journey creates), requires[] (what must exist before it),
  *   roles[] (roles the user needs). concepts/creates/requires are product-qualified concept ids "<product>/<concept id>"
- *   of references/knowledge/<product>/concepts.json (identity is never a bare name). Each field is a list (empty = verified
+ *   of knowledge/products/<product>/concepts.json (identity is never a bare name). Each field is a list (empty = verified
  *   none), "unknown" or "not-applicable"; an absent field means not assessed yet (reported by --check, never an error).
  *   Values come from the recorded evidence only.
  * The Guide Reference's content revision is stamped in source.json ("validated") by `build-guide.js` after a successful build.
@@ -175,7 +175,7 @@ function metaBrief(all) {
   return out.length ? out.join('\n') + 'Write <reference>/_internal/library.json WITHOUT "basis" (keep an unchanged summary/names where they still fit), exactly this shape:\n' +
     '{"schema_name":"library-meta","summary":"…","products":["…"],"capabilities":["…"],"also_known_as":["…"]}\n' +
     'Optional concept metadata, from the recorded evidence only: "concepts", "creates", "requires" (product-qualified concept ids "<product>/<id>" ' +
-    'of references/knowledge/<product>/concepts.json) and "roles" (role names); each a list (empty = verified none), "unknown" or "not-applicable". ' +
+    'of knowledge/products/<product>/concepts.json) and "roles" (role names); each a list (empty = verified none), "unknown" or "not-applicable". ' +
     'Leave a field out when it was not assessed.\n' +
     'basis and revision are added by --apply (do not write them). Then run: factory.js library meta --apply (validates each new file and stamps only the valid ones, listing the problems; afterwards factory.js library meta --check confirms every reference is current, read-only).' : 'Every reference has current library metadata.';
 }
@@ -200,9 +200,9 @@ const metaProblems = m => {
   return bad;
 };
 // stamps files written by the AI (no "basis" yet) after validating them; files that already carry a basis are never re-stamped
-function metaApply() {
+function metaApply(only) {
   const done = [], bad = [];
-  for (const e of entries()) {
+  for (const e of entries().filter(x => !only || x.path === only)) {
     const f = metaFile(e), m = readJSON(f);
     if (!m || m.basis) continue;
     const p = metaProblems(m);
@@ -220,10 +220,12 @@ function metaCheck() {
   }
   return bad;
 }
-// after a successful generation, build or refinement: say what the library metadata needs (the AI step is in the skills)
+// after a successful generation, build or refinement: stamps metadata its author just wrote, and says what is still needed
 function note(stored) {
+  const r = metaApply(stored);
+  if (r.bad.length) console.log('library.json has problems (fix, then library meta --apply):\n- ' + r.bad.join('\n- '));
   const e = entries().find(x => x.path === stored);
-  console.log('Reference Library metadata of ' + stored + ': ' + (!e ? 'n/a' : e.meta === 'current' ? 'current (unchanged semantic content: reused, no AI call)' : e.meta + ' → refresh it: factory.js library meta (AI), then library meta --apply'));
+  console.log('Reference Library metadata of ' + stored + ': ' + (!e ? 'n/a' : e.meta === 'current' ? r.done.length ? 'current (written by the author, now stamped)' : 'current (unchanged semantic content: reused, no AI call)' : e.meta + (r.done.length || r.bad.length ? '' : ' → refresh it: factory.js library meta (AI), then library meta --apply')));
 }
 
 module.exports = { entries, find, rank, candidates, dependents, guard, guideRevision, render, metaBrief, metaCheck, metaApply, metaProblems, note };

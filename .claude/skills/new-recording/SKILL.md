@@ -48,6 +48,9 @@ in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, the
 a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import, and `capture` always needs one of
 them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
 
+**Start in a fresh session.** A generation runs best in a new conversation: everything said before is sent again with each message. When a Reference Demo is requested late in
+a long conversation, recommend once to start it in a new one (nothing is lost: the state is in the workspace and docs/project/CURRENT-STATE.md), then follow the user's choice.
+
 1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
    in ~/Downloads are installed automatically; report that in one line.
    **Supporting documents are optional.** They sit in a `context/` folder next to the HAR files and move with the recording;
@@ -65,7 +68,7 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    (`<intel>/context/context.md`). The recorder's own titles and narration are left out (`--with-source` adds them, only when asked). Use `--blind` only when asked (no brief, no supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
    factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Start with <intel>/brief.md and look at every screen picture it lists. Plan
-   before writing. Write knowledge.json and story.json; iterate `node factory/factory.js reference <id> --check` until it passes." When step 3 reported supporting context, add: "Also use the
+   before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
    add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (the ecosystem's Knowledge Engine tools, e.g. informatica-docs, when available), and record what you used in <intel>/product-docs.md." `<intel>` is the
    folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.
@@ -73,11 +76,15 @@ them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never gu
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.
 5b. **One independent review:** `node factory/factory.js reference <id> --review` (pictures of every step), then one fresh `factory-author` subagent (Opus):
-   "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once to the authoring subagent (SendMessage keeps its context), then `--generate` and `--review` again, and let the same reviewer
-   recheck the changed steps only (REVIEW-9); fix a remaining **must**. Any step edited after that, also by you, goes back to the reviewer before delivery. Comparing with an earlier version (REVIEW-10) only when the user asks.
+   "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once, all together, to the authoring subagent (SendMessage keeps its context):
+   "Fix every **must**. Apply a **should** only when it is simple, safe and cannot cause another correction; leave the rest and say so." Then `--generate`, `--review`
+   (pictures again only what changed, and names those steps) and, at the same time in the background, `factory.js check <id>`, while the same reviewer rechecks the named
+   steps (REVIEW-9). A remaining wording **must**: put the reviewer's exact sentence into story.json yourself, `--check`, `--generate`; no further look. A changed highlight,
+   click or step gets one more look. If the page changed after the check, run `factory.js check <id>` again on the final page. Keep the pauses between these steps short: after five idle minutes
+   an agent's whole context is paid for again. Comparing with an earlier version (REVIEW-10) only when the user asks.
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
-5a. **Library metadata (part of generation):** step 5 prints the metadata state. If it is not current, one `factory-author` subagent (Opus)
-   writes `library/references/demos/<id>/_internal/library.json` (demo-library skill, `library meta`), then `library meta --apply`.
+5a. **Library metadata:** the author writes it with the story (AUTHORING.md, `library.json`) and step 5 stamps it. If step 5 still reports it missing or stale, ask the
+   same authoring subagent to write it again; never start another one for it.
 6. Present `library/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the
    user explicitly asks for it. Summarise the title, steps, chapters
    and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now

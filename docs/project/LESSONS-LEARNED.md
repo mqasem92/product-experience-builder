@@ -478,3 +478,12 @@ replaced automatically before authoring; a Reference Demo replaces only mapped a
 before authoring, and the author saw the name on three screens. The built page is clean only because an earlier name map was still there.
 **Resolution:** none yet. Idea: also confirm the person from person areas (requested by, owner, the user menu's initials) and the organization's name.
 **Status:** open
+
+### L-90: Reference generation spent most of its time waiting and repeating (2026-12-10)
+**Cause:** engine and standard gaps, measured on `idmc-platform-overview` (25 minutes, 11 million tokens): the review pictures were taken one by one with fixed waits and all again in every round; the
+check walked alone; unchanged screens were packed and masked again; the rule of L-87 asked for another round after every wording fix; optional findings caused new errors; a separate agent wrote
+the library metadata; and the generation ran in a conversation that was already long.
+**Resolution:** parallel pages that wait for the settle signal; only changed steps are pictured again; unchanged screens are reused; the reviewer's own wording closes the review; optional
+findings only when simple and safe; a warning for large highlights and a list of usable areas; the author writes the metadata; a fresh session for each generation.
+Found on the way: `--generate` on its own did not apply a missing privacy map, and the check could miss the moving cursor on a busy machine; both are fixed.
+**Absorbed in:** REVIEW-9, AUTHORING-42, `factory/demos/review.js`, `factory/runtime/check.js`, `factory/runtime/settle.js`, `factory/platform/store.js`, `factory/runtime/inputs.js`, `factory/cli/demos.js`, `factory/test/generation.test.js`, `.claude/skills/new-recording/SKILL.md`

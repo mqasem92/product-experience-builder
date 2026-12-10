@@ -118,8 +118,9 @@ elements the presenter clicked.
   `product-docs.md` and `story.json`. Captured business data stays as recorded; only names of real people may be masked. The generator rejects a story without a plan, that drops a visit the
   plan does not skip, reorders or invents screens, explains something not on the screen, or places a click target without evidence, and builds
   `demo.html`. `reference <id> --review` pictures every built step for one independent AI review (REVIEW.md: first the story, then every step; after the correction
-  round only the changed steps are looked at again; comparing versions is optional, for calibration). "Structure valid" is not a quality judgement;
-  `--check` validates in seconds. The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
+  round only the changed steps are looked at again, and a wording fix in the reviewer's own words closes the review). Every must-fix is resolved; an optional improvement only when it is simple
+  and safe. Several pages picture a chapter each, unchanged steps are reused, and the list names the areas a highlight can use; comparing versions is optional, for calibration. "Structure valid" is not a quality judgement;
+  `--check` validates in seconds and asks about highlights over more than a third of the screen (a warning). The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
   screen"; it gives warnings and a duration estimate per step.
 - **Supporting context.** Documents (a demo script, product documentation: PDF, Word, RTF, HTML, text, Markdown) in a `context/`
   folder, or added later with `factory.js context`, are extracted once and cached; the AI uses them for terminology and
@@ -228,7 +229,7 @@ elements the presenter clicked.
   steps, products, capabilities, revision, state, provenance, dependents). Nothing is stored, so it cannot drift. States: validated,
   needs build, not built, no knowledge.
 - **Library metadata** (AI, `library meta`): a summary, canonical product names, capabilities and synonyms per reference, valid
-  while its basis is unchanged. Concept metadata (concepts, creates, requires, roles) exists as optional fields; filling them is
+  while its basis is unchanged. The author of a Reference Demo writes it with the story and `--generate` stamps it. Concept metadata (concepts, creates, requires, roles) exists as optional fields; filling them is
   authoring work.
 - **Dependencies.** `library uses` lists what pins a recording or reference; replacing a pinned reference is refused unless accepted
   (`--accept-dependents`); `import` and `guide new` never overwrite.
@@ -660,7 +661,11 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Incremental validation** (`platform/memo.js`). Results are stored content-addressed in `.cache/memo/<kind>/`; every key includes the engine
   fingerprint (a hash of all Factory code and JSON), so any code change invalidates every result. Reused: the trusted validation stamp
   of a guide build (`--check`, build, refinement apply and composed build), evidence and signals, screen identity, and the browser check
-  stamp. Only passes are stored.
+  stamp. Only passes are stored. Reference generation also reuses the packed screens of unchanged previews, the screens with their names masked, and the review picture of every step
+  whose content, screen, position and player are unchanged (`demos/review.js` `stepKeys`; a step without a highlight, or one that did not settle, is never kept).
+- **Parallel pages.** The review pictures (one chapter per page) and the demo `check` (the steps shared by several pages, the journey beside them) use up to six
+  and four pages. Both wait for the settle signal (`runtime/settle.js`), so they see what a single walk sees. What fails in the parallel check is reported only when it fails again on a
+  page alone, so a busy machine causes no false failures.
 - **One reusable authoring agent** (`.claude/agents/factory-author.md`, Opus). Skills start every authoring subagent with a short task message
   naming the standard, the brief, the files to write and the check to iterate; the common method lives in the agent, the intelligence in
   the standards.

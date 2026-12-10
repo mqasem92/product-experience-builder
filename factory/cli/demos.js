@@ -133,7 +133,7 @@ function reference() {
   const existing = demos().find(d => d.kind === 'Reference demo' && readJSON(PATHS.internal(d.dir, 'flow.json'))?.generated?.from_reference === id);
   const out = existing ? existing.dir : PATHS.references('demos', id), intel = PATHS.internal(out, 'intelligence'), PV = require('../content/privacy.js');
   if (opt.review) { node('demos/review.js', ['--input', out]); return; }
-  if (opt.check) { conceptIds(intel); try { node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out, '--check']); } catch { process.exit(1); } return; }
+  if (opt.check) { conceptIds(intel); try { node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out, '--check']); } catch { process.exit(1); } metaCheck(out); return; }
   if (!fs.existsSync(PATHS.internal(rec, 'previews'))) die('the recording ' + id + ' is archived: factory.js recording restore ' + id + ' first (its Reference Demo works without it)');
   if (!opt.generate) {
     privateMap(rec, out);
@@ -150,10 +150,17 @@ function reference() {
   if (fs.existsSync(ef) && !opt.force) die(rel(out) + ' has Studio edits (revision ' + (readJSON(ef)?.revision || 0) + '). Regenerating replaces its story and those edits would no longer apply; use --force only if that is intended (the edits file is kept)');
   if (fs.existsSync(PATHS.internal(out, 'flow.json')) && !opt['accept-dependents']) try { require('../library/library.js').guard(PATHS.store(out), 'regenerating the reference'); } catch (e) { die(e.message); }
   conceptIds(intel);
+  privateMap(rec, out);   // also when the evidence was prepared earlier and the recording's map is gone: a built demo is always sanitized
   node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out]);
   rebuild({ dir: out, name: rel(out) });
   require('../library/library.js').note(PATHS.store(out));
   if (fs.existsSync(path.join(intel, 'context', 'context.md')) && !fs.existsSync(path.join(intel, 'context-notes.md'))) console.log('Note: supporting context was available but ' + rel(path.join(intel, 'context-notes.md')) + ' is missing (AUTHORING.md, "Supporting context").');
+}
+
+// the library metadata the author writes with the story (stamped by --generate): its problems, while the author can still fix them
+function metaCheck(out) {
+  const f = PATHS.internal(out, 'library.json'), m = readJSON(f), p = !m ? ['not written yet'] : m.basis ? [] : require('../library/library.js').metaProblems(m);
+  if (p.length) console.log('Library metadata (' + rel(f) + '): ' + p.join('; '));
 }
 
 // Privacy: who recorded and where is replaced before the AI sees the screens (content/privacy.js). Written once per recording;

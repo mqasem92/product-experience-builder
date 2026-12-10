@@ -64,10 +64,12 @@ async function journey({ p, ev, key, click, settle, ok, load }) {
     ok('a click on the control leads on', (await at()).stop === k + 1, JSON.stringify(await at()));
     await key1('ArrowLeft');
     const b = await at(); ok('Previous returns to the last explanation', b.stop === k && b.step === lastOf(k), JSON.stringify(b));
+    // the cursor is shown only briefly: its press on the control is noted in the page, so a busy machine cannot miss it
+    await ev(() => { const g = document.getElementById('dx-ghost'); window.__ghost = false; new MutationObserver((_, o) => { if (g.classList.contains('in') && g.classList.contains('press')) { window.__ghost = true; o.disconnect(); } }).observe(g, { attributes: true }); });
     await key('ArrowRight');
-    const ghost = await p.waitForFunction(() => document.getElementById('dx-ghost').classList.contains('in'), null, { timeout: 5000 }).then(() => true, () => false);
+    const ghost = await p.waitForFunction(() => window.__ghost, null, { timeout: 5000 }).then(() => true, () => false);
     await settle('assisted Next');
-    ok('Next shows the cursor and carries out the click', ghost && (await at()).stop === k + 1);
+    ok('Next shows the cursor and carries out the click', ghost && (await at()).stop === k + 1, 'cursor ' + ghost + ' ' + JSON.stringify(await at()));
     ok('the cursor leaves after the click', await ev(() => !document.getElementById('dx-ghost').classList.contains('in') && !document.documentElement.classList.contains('assist')));
     // a click anywhere else stays, and brings the intended view back
     await on(lastOf(k));

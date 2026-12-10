@@ -160,6 +160,13 @@ if (!args.guide) {
     const boxes = [s.explain, ...(s.also || [])].map(id => itemOf(node, id)).filter(Boolean).map(x => x.rect);
     const top = Math.min(...boxes.map(r => r.y)), low = Math.max(...boxes.map(r => r.y + Math.min(r.h, 60)));   // the start of each element is enough
     if (s.also && low - top > .85 * vp.height) warn(where + ': its highlighted elements are too far apart to be seen together');
+    // a highlight over much of the screen is right only when the words are about all of it (AUTHORING-42)
+    const cut = (a, n, m) => Math.max(0, Math.min(a + n, m) - Math.max(a, 0)), share = boxes.reduce((t, r) => t + cut(r.x, r.w, vp.width) * cut(r.y, r.h, vp.height), 0) / (vp.width * vp.height);
+    if (share > .35) {
+      const inside = (r, q) => r.x >= q.x - 4 && r.y >= q.y - 4 && r.x + r.w <= q.x + q.w + 4 && r.y + r.h <= q.y + q.h + 4, size = r => r.w * r.h / (vp.width * vp.height);
+      const less = itemsOf(node).filter((i, n, l) => /^(section|chart|table)$/.test(i.kind) && i.rect && i.reach !== 'scroll' && boxes.some(q => inside(i.rect, q)) && size(i.rect) > .04 && size(i.rect) < share * .7 && l.findIndex(x => x.id === i.id) === n).sort((a, b) => size(b.rect) - size(a.rect)).slice(0, 3);
+      warn(where + ': its highlight covers ' + Math.min(100, Math.round(100 * share)) + '% of the screen: keep it only if the words are about all of that' + (less.length ? '; smaller areas in it: ' + less.map(i => '#' + i.id + ' "' + String(i.label || i.kind).slice(0, 30) + '" ' + Math.round(100 * size(i.rect)) + '%').join(', ') : ''));
+    }
     if (!s.also && /^(button|link|tab|input|nav|element)$/.test(it.kind) && it.rect.w * it.rect.h < 0.004 * vp.width * vp.height) warn(where + ': explains a small control (' + it.rect.w + '×' + it.rect.h + '): is it the point itself?');
     const q = steps.slice(0, k).reverse().find(x => x.type === 'TOOLTIP' && x.explain), qi = q && visits[q.visit] && itemOf(visits[q.visit].node_key, q.explain);
     if (qi && String(s.also || '') === String(q.also || '') && qi.kind === it.kind && (qi.label || '') === (it.label || '') && Math.abs(qi.rect.x - it.rect.x) + Math.abs(qi.rect.y - it.rect.y) < 12) warn(where + ': explains the same area as ' + q.id + ' (merge, unless the point and the visible state differ)');
@@ -247,7 +254,7 @@ if (args.guide) {
 } else {
   // a Reference Demo owns its screens (packed store, verified): it never needs the recording again
   const r = require('../platform/store.js').packPreviews(oi, srcPreviews);
-  console.log('Screens: ' + r.screens + ' packed into the reference\'s own store (' + r.parts + ' shared parts)');
+  console.log('Screens: ' + r.screens + (r.reused ? ' unchanged in' : ' packed into') + ' the reference\'s own store (' + r.parts + ' shared parts)');
 }
 fs.copyFileSync(PATHS.internal(src, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
 if (!args.guide && fs.existsSync(PATHS.internal(src, 'private-map.json'))) fs.copyFileSync(PATHS.internal(src, 'private-map.json'), path.join(oi, 'private-map.json'));   // what was replaced (checked in the built page)

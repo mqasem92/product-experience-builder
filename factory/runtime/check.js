@@ -14,10 +14,10 @@
  * plus no running finite animation in the page): a step that does not settle in time is reported as a failure, never
  * passed. Builds made before the settle signals existed use the earlier fixed waits (reported; rebuild for speed).
  *
- * Demo (demo.html): one walk over every step with the template's checks (factory/runtime/themes/<template>/check.js step():
+ * Demo (demo.html): a walk over every step, shared by several pages, with the template's checks (factory/runtime/themes/<template>/check.js step():
  *   the step keeps its number, its screen loads, its targets exist, the narration card is complete, inside the window, off
- *   the next control and points at what it explains, the beacon or the edge marker shows the way), then its journey
- *   (journey(): click, Next, wrong click, scrolling, keys, deep links, menu, settings). Demos built before this template
+ *   the next control and points at what it explains, the beacon or the edge marker shows the way), and beside it its
+ *   journey (journey(): click, Next, wrong click, scrolling, keys, deep links, menu, settings). Demos built before this template
  *   are not checked: rebuild them. Then studio.html starts without script errors and lists the steps.
  *   --focus walks with focus zoom on.
  *
@@ -35,25 +35,15 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const BROWSER = require('../platform/browser.js');
-const M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js');
+const { quiet } = require('./settle.js'), M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js');
 
 const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
 const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
 const [W, H] = (val('size') || '1512x860').split('x').map(Number);
 const FORCE = argv.includes('--force'), FOCUS = argv.includes('--focus'), JOBS = Math.max(1, Math.min(+val('jobs') || 3, dirs.length || 1));
+const PAGES = Math.max(1, Math.floor(Math.min(4, Math.floor(require('os').cpus().length / 2)) / JOBS));   // pages that share one demo's steps
 const SETTLE_MS = +process.env.CHECK_SETTLE_MS || 8000, START_MS = 30000;   // CHECK_SETTLE_MS: shorter timeout for the check's own fault tests
 if (!dirs.length) { console.error('usage: check.js <dir> [<dir> …] [--size WxH] [--focus] [--jobs N]'); process.exit(1); }
-
-// In the page: idle (the deliverable's own signal) and no running finite animation, on three consecutive polls.
-// Decorative effects are not waited for: the guide runtime's cursor layer (#gx: glide trail, click ripple, press; the
-// cursor's rest is part of GuideRuntime.active.settled) and the selectors a Guide Template declares (check.js decor).
-function quiet(decor) {
-  const R = window.GuideRuntime && GuideRuntime.active;
-  const M = window.DemoRuntime && DemoRuntime.active, idle = R ? R.settled : M ? M.settled : !DemoPlayer.busy, skip = '#gx' + (decor ? ', ' + decor : '');
-  const anim = idle && document.getAnimations().some(a => a.playState === 'running' && isFinite(a.effect && a.effect.getComputedTiming().endTime) && !(a.effect.target && a.effect.target.closest && a.effect.target.closest(skip)));
-  window.__quiet = idle && !anim ? (window.__quiet || 0) + 1 : 0;
-  return window.__quiet >= 3;
-}
 
 // Guide page: panels scrolled on the current screen (capture id → { tag, cls, y, x })
 function guidePanels() {
@@ -145,29 +135,47 @@ async function checkGuide(browser, dir, T) {
   await t.ctx.close();
 }
 
+// A demo: several pages walk a share of the steps each while another one runs the journey, in contexts of their own. A busy
+// machine can only make something fail, never pass: what failed there counts only when it fails again on a page alone.
 async function checkDemo(browser, dir, T) {
-  const t = await openTarget(browser, dir, 'demo.html', { width: W, height: H }, T), p = t.p;
-  if (!(await t.load('', 'demo'))) return;
-  const TC = require('./themes/' + await p.evaluate(() => DemoPlayer.theme) + '/check.js'); t.decor = TC.decor;
-  if (FOCUS) { await p.keyboard.press('z'); await t.settle('focus zoom', 0); }
-  const n = await p.evaluate(() => DemoPlayer.steps.length);
-  let cards = 0; const w0 = Date.now();
-  for (let i = 0; i < n; i++) {
-    await p.evaluate(i => { DemoRuntime.active.goStep(i); }, i);
-    if (!(await t.settle('step ' + (i + 1), 0))) continue;
-    const r = await p.evaluate(TC.step, i); cards += r.card;
-    if (r.issues.length) T.issues.push('step ' + (i + 1) + ': ' + r.issues.join(' · '));
-  }
+  const part = () => ({ issues: [], errs: T.errs, net: T.net, slow: T.slow, settleMs: 0, settles: 0, timeouts: 0 });
+  const add = P => { T.settleMs += P.settleMs; T.settles += P.settles; };
+  const page = async (P, size) => { const t = await openTarget(browser, dir, 'demo.html', size, P); if (!(await t.load('', 'demo'))) { await t.ctx.close(); return null; } t.decor = decor; return t; };
+  let decor = null; const size = { width: W, height: H }, P0 = part(), t0 = await page(P0, size);
+  if (!t0) { T.issues.push(...P0.issues); add(P0); return; }
+  const TC = require('./themes/' + await t0.p.evaluate(() => DemoPlayer.theme) + '/check.js'), n = await t0.p.evaluate(() => DemoPlayer.steps.length), pages = Math.min(PAGES, n), w0 = Date.now();
+  decor = t0.decor = TC.decor;
+  const found = Array.from({ length: n }, () => ['not checked']), cards = Array(n).fill(0), all = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
+  // the given steps on one page; every one is reached from the step before it, as in a walk from start to end
+  const walk = async (t, P, list) => {
+    if (FOCUS) { await t.p.keyboard.press('z'); await t.settle('focus zoom', 0); }
+    let here = 0; const visit = async i => { await t.p.evaluate(i => { DemoRuntime.active.goStep(i); }, i); here = i; return t.settle('step ' + (i + 1), 0); };
+    for (const i of list) {
+      if (i && here !== i - 1) await visit(i - 1);
+      const from = P.issues.length, ok = await visit(i), out = P.issues.slice(from);
+      if (ok) { const r = await t.p.evaluate(TC.step, i); cards[i] = r.card; if (r.issues.length) out.push('step ' + (i + 1) + ': ' + r.issues.join(' · ')); }
+      found[i] = out;
+    }
+  };
+  const journey = async P => {
+    const t = await page(P, { width: 1512, height: 860 }), res = []; if (!t) return res;
+    await TC.journey({ p: t.p, ev: (f, a) => t.p.evaluate(f, a), key: k => t.p.keyboard.press(k), click: s => t.p.click(s), settle: w => t.settle(w, 0), ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'demo') });
+    await t.ctx.close(); return res;
+  };
+  const edge = k => Math.round(n * k / pages); let PJ = part(), res = null;
+  await Promise.allSettled([
+    ...all(0, pages).map(async k => { const P = k ? part() : P0, t = k ? await page(P, size) : t0; if (t) { await walk(t, P, all(edge(k), edge(k + 1))); await t.ctx.close(); } add(P); }),
+    (async () => { const j0 = Date.now(); res = await journey(PJ); T.phases.journey = Date.now() - j0; })()]);
+  const again = found.map((l, i) => l.length ? i : -1).filter(i => i >= 0);
+  if (again.length) { const P = part(), t = await page(P, size); if (t) { await walk(t, P, again); await t.ctx.close(); } else T.issues.push(...P.issues); add(P); }
+  add(PJ);
+  if (!res || PJ.issues.length || res.some(r => !r.pass)) { PJ = part(); res = await journey(PJ); add(PJ); }
   T.phases.walk = Date.now() - w0; T.steps = n;
-  T.lines.push('Demo: ' + n + ' steps (' + cards + ' narration cards) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
-  const j0 = Date.now(), res = [];
-  await p.setViewportSize({ width: 1512, height: 860 });
-  await TC.journey({ p, ev: (f, a) => p.evaluate(f, a), key: k => p.keyboard.press(k), click: s => p.click(s), settle: w => t.settle(w, 0), ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'demo') });
-  T.phases.journey = Date.now() - j0;
+  T.issues.push(...found.flat(), ...PJ.issues); T.timeouts += T.issues.filter(x => /settle timeout/.test(x)).length;
+  T.lines.push('Demo: ' + n + ' steps (' + cards.reduce((a, b) => a + b, 0) + ' narration cards) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
   const bad = res.filter(r => !r.pass);
   T.lines.push('Journey: ' + (res.length - bad.length) + '/' + res.length + ' passed');
   bad.forEach(r => T.issues.push('journey: ' + r.name + (r.info ? ' (' + r.info + ')' : '')));
-  await t.ctx.close();
   if (fs.existsSync(path.join(dir, 'studio.html'))) {
     const s = await openTarget(browser, dir, 'studio.html', { width: 1512, height: 900 }, T);
     await s.p.goto(s.url);
@@ -195,7 +203,7 @@ async function checkDemo(browser, dir, T) {
         else T.issues.push('no demo.html or guide.html');
       } catch (e) { T.issues.push('check stopped: ' + e.message.split('\n')[0]); }
       T.issues.push(...kept);
-      T.errs.forEach(e => T.issues.push('script error: ' + e));
+      [...new Set(T.errs)].forEach(e => T.issues.push('script error: ' + e));
       if (T.net.size) T.issues.push(T.net.size + ' network request(s) attempted and blocked, e.g. ' + [...T.net][0]);
       T.ms = Date.now() - t0;
       if (sk && !T.issues.length) MEMO.put('check', sk, { at: new Date().toISOString().slice(0, 16).replace('T', ' '), lines: T.lines });

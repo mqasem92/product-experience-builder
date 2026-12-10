@@ -109,6 +109,11 @@ function restore(dir, outPreviews, nodes) {
 function packPreviews(internal, from) {
   const own = path.join(internal, 'previews'), src = path.resolve(from || own), dir = path.join(internal, 'screens'), tmp = dir + '.new', old = dir + '.old';
   const nodes = fs.readdirSync(src).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+  // unchanged since they were last packed and verified here: the same previews in, the same store out, nothing missing
+  const MEMO = require('./memo.js'), hash = l => l.map(f => path.basename(f) + MEMO.fileHash(f)), parts = () => fs.readdirSync(path.join(dir, 'parts')).sort();
+  const now = () => [hash(nodes.map(n => path.join(own, n + '.html'))), hash([path.join(dir, 'screens.json'), path.join(internal, 'parts.json')]), parts()];
+  const ins = hash(nodes.map(n => path.join(src, n + '.html'))), id = k => MEMO.key('pack-previews', path.resolve(internal), k);
+  if (path.resolve(own) !== src) try { const was = MEMO.get('pack-previews', id([ins, now()])); if (was) return { ...was, reused: true }; } catch (e) { /* not packed yet */ }
   for (const d of [tmp, old]) fs.rmSync(d, { recursive: true, force: true });
   forPreviews(src);
   const r = save(tmp, nodes, { previews: src });
@@ -118,6 +123,7 @@ function packPreviews(internal, from) {
   for (const n of nodes) { const f = path.join(own, n + '.html'); fs.writeFileSync(f + '.new', st.file(n)); fs.renameSync(f + '.new', f); }
   linkPreviews(own, [dir]);
   fs.rmSync(old, { recursive: true, force: true });
+  MEMO.put('pack-previews', id([ins, now()]), r);
   return r;
 }
 function independent(internal) {

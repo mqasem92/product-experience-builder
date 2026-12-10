@@ -55,7 +55,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   files only.
   - **AUTHORING-4** In blind mode, don't look up the recorded demo itself, e.g. its published walkthrough or narration.
 
-## Output (two JSON files, UTF-8, no comments)
+## Output (three JSON files, UTF-8, no comments)
 ### `story.json`
 ```json
 {
@@ -91,6 +91,14 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   "open_questions": [""]
 }
 ```
+
+### `library.json` (in `_internal/`, next to the intelligence folder)
+```json
+{ "schema_name": "library-meta", "summary": "What the demo shows, in one or two sentences", "products": ["Canonical product name"],
+  "capabilities": ["Capability name"], "also_known_as": ["Other words people search for"] }
+```
+How the Reference Library finds this demo, from your story and plan. Write no `basis` and no `revision`: `--generate` adds them. A correction that changes the
+scenario, the products or the capabilities writes this file again, without those two fields.
 
 ## Story rules (validated by `generate.js`; violations block generation)
 1. **AUTHORING-5** **Complete journey, meaningful steps.** Cover every meaningful capability and keep every interaction the story depends on,
@@ -134,6 +142,8 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
      carries the card. Never an icon, a heading strip or the button that opens something. If point and highlight do not fit, look for a better area
      first, then trim the words; never trade an important point for one that is easier to highlight. Any id in the brief or the evidence can be explained.
      For `navigate`, use the control the presenter operates (the suggested click target when it is a listed candidate).
+   - **AUTHORING-42** **Size.** `--check` names highlights that cover more than a third of the screen. It is a question, not an error: keep the area when the words
+     are about all of it (a whole page, a chart); otherwise take the part that shows the point, such as one of the smaller areas it lists.
    - **AUTHORING-40** **Consistent focus.** Steps that show the same kind of thing look at the same part of the screen, unless the point differs.
    - **AUTHORING-23** **Screen states.** Explain a result on the visit where it is settled, not while it loads or is being
      typed. Where the brief reports a selection without a recorded click, don't claim the click. An open menu shows choices, not results;

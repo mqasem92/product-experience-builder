@@ -165,9 +165,13 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
    each screen, then writes the story (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). A step may highlight several elements. Necessary clicks with nothing to say are silent; duplicate or incidental
    screens may be left out with a stated reason.
 4. Validates the story against the recording, builds the reference, has it reviewed once by an independent AI context
-   (`REVIEW.md`), corrects it, has the changed steps looked at again and writes its library metadata.
+   (`REVIEW.md`), corrects everything important (optional ideas only when they are simple and safe) and has the changed steps looked at again.
+   The library metadata is part of the author's work.
 5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
    corrections and personalization happen in the demos made from it.
+
+**Faster:** start a new conversation for each new Reference Demo. A long one is sent again with every message, which costs time and tokens; nothing is lost, because the
+assistant reads the state from the project.
 
 **Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review`.
 

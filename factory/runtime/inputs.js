@@ -38,7 +38,7 @@ function loadInputs(refDir, chaptersArg) {
     if (!fs.existsSync(previewFile)) { warn(`Preview missing for ${cap.node_key} — capture will be blank`); missing++; continue; }
     const m = fs.readFileSync(previewFile, 'utf8').match(/const DATA = "([^"]+)"/);
     if (!m) { warn(`No DATA found in preview for ${cap.node_key}`); missing++; continue; }
-    captureData[cap.node_key]      = baseline ? require('zlib').gzipSync(Buffer.from(TX.baselineHtml(baseline, ST.readScreen(previewFile).html, cap.node_key), 'utf8'), { level: 9 }).toString('base64') : m[1];
+    captureData[cap.node_key]      = baseline ? masked(baseline, cap.node_key, m[1], () => ST.readScreen(previewFile).html) : m[1];
     captureViewports[cap.node_key] = cap.viewport;
     captureNames[cap.node_key]     = cap.source_name || '';
     captureIds[cap.node_key]       = cap.id;
@@ -46,6 +46,17 @@ function loadInputs(refDir, chaptersArg) {
   const chaptersFile = chaptersArg || (fs.existsSync(path.join(refDir, 'chapters.json')) ? path.join(refDir, 'chapters.json') : null);
   const chapters = loadChapters(chaptersFile, flow);
   return { flow, captureData, captureViewports, captureNames, captureIds, chapters, chaptersFile, missing };
+}
+
+// A screen with the baseline content-map applied, as its packed skeleton (the form of a reference's own screens); kept until the
+// map, the screen or the code changes, as long as its parts are still there
+function masked(baseline, node, data, html) {
+  const MEMO = require('../platform/memo.js'), PARTS = require('../platform/parts.js'), zlib = require('zlib'), k = MEMO.key('baseline-screen', baseline, node, data), was = MEMO.get('baseline-screen', k);
+  if (was) try { const s = zlib.gunzipSync(Buffer.from(was.data, 'base64')).toString('utf8'); if (s.charCodeAt(0) === 0) PARTS.usesOf(s).forEach(h => PARTS.partB64(h)); return was.data; } catch (e) { /* a part was cleared: made again */ }
+  const full = zlib.gzipSync(Buffer.from(require('../content/text.js').baselineHtml(baseline, html(), node), 'utf8'), { level: 9 }).toString('base64');
+  const out = require('../platform/pack.js').pack({ [node]: full }).captures[node];
+  MEMO.put('baseline-screen', k, { data: out });
+  return out;
 }
 
 // The demo's current saved edits, written by the Studio's Save: <dir>/edits/<id>.edits.json
