@@ -16,11 +16,11 @@ separate deliverables when the capabilities do not form one story (INTENT-16). `
 3. *What type of demo experience do you prefer?* Full Product Journey · Executive Overview · Business Demonstration · Technical Deep Dive
 4. *How would you like to present the story?* Persona-led · Product-led · Use Case-led. After "Persona-led": their persona and scenario, or proposed in the brief.
 
-Then one demo brief for approval. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
+Then, unless already answered: *Would you like to include related interactive guides in your demo?* Yes · No (CUSTOMER-DEMO-76), and one demo brief for approval, which names the guides you chose. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
 **A customer is never required (CUSTOMER-DEMO-51, 52):** for an industry, a use case or a product, set `experience` in `request.json`, put the
 demo in `experiences/<context>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
 
-Follow `factory/standards/demos/CUSTOMER-DEMO.md` exactly. It covers discovery (the four questions above), public
+Follow `factory/standards/demos/CUSTOMER-DEMO.md` exactly. It covers discovery (the questions above), public
 research, the mode (Standard, Executive, Business, Technical), the demo brief, the request, authoring and the report. Use these commands; they are the same tools:
 
 - Library: `node factory/factory.js customer library --brief` (shortlist), then `--only <id>,<id>` (full entries of the candidates)
@@ -39,6 +39,10 @@ user named one. Record the answer with `node factory/factory.js approve <output>
 (the engine writes `selection` with the mode, the references and their edits revisions); `pack` refuses without it.
 Standard writes the opening, closing, bridges and content map, and adapts words or highlights where it helps (CUSTOMER-DEMO-66); the other modes start from a plan (CUSTOMER-DEMO-67).
 Never combine references on your own (CUSTOMER-DEMO-17).
+
+**Interactive guides ("Explore How", only after a Yes; CUSTOMER-DEMO-77 to 81):** once the demo is built, choose the guides step by step from what each screen shows, reuse a guide of this
+context that already teaches the task, and put the others in one collection (COMPOSITION.md 9): `guide compose check` → `approve` (the same statement) → `guide compose pack` → one Opus
+`factory-author` run for one `context.json` (a customer) → `guide compose build`. Then write `_internal/customer/guides.json` and run `customer build` again.
 
 Product knowledge: follow `factory/standards/shared/PRODUCT-DOCS.md` (PRODUCT-DOCS-1, PRODUCT-DOCS-7). Use it for capability explanations, technical
 depth, industry use cases, composition bridges and "does the product support…" questions. Recorded screens stay the source of

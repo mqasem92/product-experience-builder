@@ -15,7 +15,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | **Phase 2A Architecture & Foundation Consolidation** | Layered engine, thin CLI, client-neutral standards, recorded approvals, recording contract with provenance, workspace (two roots, lifecycle layout 2 (`workspace/`: inbox, library, experiences) as default, logical ids, manifests, init, doctor, migrate), business identity and customer world v2, tenant isolation and organization scopes, ecosystem registry, concepts as versioned data, deep link, customer demo id stability, documentation consolidated by audience; the live workspace migrated to layout 2 | **Accepted 2026-12-09** |
 | **Phase 2B Presales Demo capability adoption** | Authoring brief and fast loop, signals, anchors and comfortable scrolling, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, demo chapter ids and concepts, output lifecycle, Studio on request only, store and recording archive, stamps, telemetry, tests, pilot regeneration. No teaching-oriented behavior in Presales Demos | **Accepted 2026-12-10 as an implementation milestone (D-P11);** final demo quality acceptance is in Phase 3 |
 | **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10: the V5 experience and the first calibrated Reference Demo (`idmc-platform-overview`, now 51 steps) are **accepted** (D-P12 to D-P14), and so is the calibration milestone on an MDM recording (`mdm-c360-basic-readiness`, D-P15). A recording of another product (`cdq-customer-profiling`) and the regenerated `idmc-platform-overview` are accepted too. Reference generation performance is accepted (L-90). **Customer Demo Generation Intelligence is accepted (D-P16).** Next, in a fresh session: a test of the complete customer demo workflow |
-| **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | Not started |
+| **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | **Accepted 2026-12-11** (Explore How, D-P19); the remaining limitations are item 12 below |
 | **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; the **Knowledge Engine multi-product assessment** (product-scoped indexes, product and version metadata, concepts export, cross-product grounding with provenance, package manifests declaring their ecosystem: SOLUTION-GUIDE section 5.4); **independently managed knowledge bases** under `knowledge/bases/` (for example informatica-kb, mulesoft-kb, salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, assessed later with the independent Knowledge Engine project (decision D-P8); clean installation and portability on a second physical machine | Not started |
 | **Phase 6 Production Reference Library** | The production library across products, only after Phases 2 to 5 are stable and validated | Not started |
 
@@ -74,6 +74,14 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
      `jump` explains it, and suggests steps outside the approved scope;
    - the search-word warning also names screens that the demo does not use.
 
+12. **Demo-to-Guide, remaining limitations for the dedicated QA cycles** (Phase 4, accepted 2026-12-11; none is scheduled):
+   - **Studio:** a demo built inside the Studio leaves its guides out; only the normal build includes them, and it needs the guide output in the workspace;
+   - **Matching:** the AI maps guides to steps by meaning and no check judges the choice; a step whose asset no Guide Reference covers has no guide (in the Almarai demo the policy, domain and
+     subdomain guides fit no step); a guide teaches the same task but does not show the demo's own systems and data sets;
+   - **Personalization:** recorded technical names (`POLICY_ID`, `POLICIES`, `DW_CUSTOMERS`), the search word "Customer" and the text inside pictures (a customer-journey picture) stay as captured;
+     some names keep an illustrative technology (Snowflake, Oracle, Tableau); the context pack does not list texts over 160 characters, so the check names them afterwards (L-97);
+   - **Browsers:** tested in Chromium only; Safari and Firefox are not.
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |
@@ -83,7 +91,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | Empty content handling | The user's review of 2026-12-10 | Areas left empty, for example where a picture was removed, and a highlight on an empty area. The rest of that review (screen coverage, narration planning, product switches) is done (L-96) |
 | Intelligent Learning Paths | Guide enhancement backlog (2026-12-07) | Organize guides by product, role, objective, sequence and prerequisites; the concept ids of Phase 2A prepare it |
 | Interactive Knowledge Assessment | Guide enhancement backlog (2026-12-07) | Optional end-of-guide questions with feedback and links back to steps |
-| Browsable product guide library | Presales Deep Dive requirement | Related to Phase 4 |
+| Browsable product guide library | Presales Deep Dive requirement | Not part of Phase 4 as accepted |
 | Reference packages (distributable bundles) and shared libraries | Packaging and distribution | Outside the active roadmap; Phase 2A keeps it possible through manifests, logical ids and contracts |
 | MCP server for the builder | MCP platform architecture | Readiness only: `--json` results, engine-recorded approvals, documented commands |
 | Web application | Future applications | Readiness only: contracts and logical ids |

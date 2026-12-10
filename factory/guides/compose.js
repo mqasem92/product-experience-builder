@@ -153,6 +153,10 @@ function validate(dir) {
     if (x.state !== 'validated') E.push(what + ': ' + x.path + ' is ' + x.state + ', not validated');
     if (x.superseded_by) E.push(what + ': ' + x.path + ' is superseded by ' + x.superseded_by);
     return x; };
+  // collection: independent guides on one page (the guides a demo offers), each with its own opening and completion: no journey joins them
+  const collection = q.mode === 'collection';
+  if (q.mode != null && !collection) E.push('mode: optional, "collection" (independent guides on one page; COMPOSITION.md 9)');
+  if (collection && !String(q.title || '').trim()) E.push('title: a collection needs a title');
   const req = Array.isArray(q.requested) ? q.requested : [];
   if (!req.length) E.push('requested: list each requested task (or the tasks chosen for the objective)');
   for (const [k, r] of req.entries()) {
@@ -180,8 +184,8 @@ function validate(dir) {
     const what = r.how === 'entry' ? 'entry task' : r.how === 'mentioned' ? 'learner prerequisite "' + r.text + '"' : 'catalog ' + r.how + ' ' + r.task;
     if (!r.reference) { I.push(s.x.path + ': ' + what + ' "' + r.title + '" has no Guide Reference (learner prerequisite)'); continue; }
     const j = sp.indexOf(r.reference);
-    if (j > k && r.how !== 'mentioned') W.push('order: ' + s.x.path + ' has ' + what + ' ' + r.reference + ', which comes later');
-    if (j >= 0 || pre.some(p => norm(p.reference) === r.reference) || asked.has(r.reference)) continue;
+    if (!collection && j > k && r.how !== 'mentioned') W.push('order: ' + s.x.path + ' has ' + what + ' ' + r.reference + ', which comes later');
+    if (collection || j >= 0 || pre.some(p => norm(p.reference) === r.reference) || asked.has(r.reference)) continue;
     asked.add(r.reference);
     if (r.how === 'mentioned') I.push('possible prerequisite: ' + s.x.path + ' needs ' + what + ', which ' + r.reference + ' may teach: decide by meaning');
     else E.push('foundational: ' + s.x.path + ' has ' + what + ' ' + r.reference + ' ("' + r.title + '"): include it (the default), or list it in prerequisites with include false, a reason (covered, unnecessary, excluded) and why');
@@ -192,13 +196,13 @@ function validate(dir) {
   const NW = require('../platform/ecosystems.js').nameWords().map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
   const pkey = p => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(NW.length ? new RegExp('\\b(' + NW.join('|') + ')\\b', 'g') : /$^/g, ' ').replace(/\s+/g, ' ').trim();
   const prods = [...new Map(seq.filter(s => s.x && s.x.product).map(s => [pkey(s.x.product), s.x.product])).values()];
-  if (prods.length > 1) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)?.product) !== pkey(s.x.product)));
+  if (prods.length > 1 && !collection) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)?.product) !== pkey(s.x.product)));
     (related ? I : W).push('the tasks span ' + prods.length + ' products (' + prods.join(', ') + ')' + (related ? ', joined by task relations' : ' with no relation between them: one guide only if they form one learning journey; otherwise propose separate guides ("separate", INTENT.md 5)')); }
   // missing coverage: recorded tasks without a Guide Reference that may cover it (candidates for guide new, shown in the plan)
   for (const r of req.filter(r => r.coverage === 'missing')) { const c = L.candidates(r.ask).slice(0, 3); if (c.length) r._candidates = c; }
   const recs = [...new Set(seq.map(s => s.x?.recording).filter(Boolean))];
-  if (recs.length > 1) I.push('the tasks come from ' + recs.length + ' recordings (' + recs.join(', ') + '): no captured navigation joins them, so the guide joins them with explanatory transitions only');
-  const single = seq.length === 1 && !cust && !String(q.instructions || '').trim();
+  if (recs.length > 1 && !collection) I.push('the tasks come from ' + recs.length + ' recordings (' + recs.join(', ') + '): no captured navigation joins them, so the guide joins them with explanatory transitions only');
+  const single = !collection && seq.length === 1 && !cust && !String(q.instructions || '').trim();
   if (single) I.push('one unchanged reference: use ' + seq[0].x?.path + '/guide.html directly; no guide needs to be generated (pack refuses)');
   if (fs.existsSync(path.join(dir, 'guide.html'))) W.push('this folder already holds a guide.html: a new plan would replace it in C2');
 
@@ -210,13 +214,13 @@ function validate(dir) {
     else if (JSON.stringify((ap.references || []).map(p => String(p).replace(/\/$/, ''))) !== JSON.stringify(sp)) E.push('approval: its references differ from the sequence (ask again for the changed plan)');
     else { const stale = seq.filter(s => s.x && ap.revisions?.[s.x.path] !== s.x.revision); if (stale.length) E.push('approval: revisions differ for ' + stale.map(s => s.x.path + ' (now ' + s.x.revision + ')').join(', ') + ': the reference changed since the approval'); else approved = true; }
   }
-  return { q, at, cust, req, pre, seq, recs, single, approved, E, W, I, file };
+  return { q, at, cust, req, pre, seq, recs, single, collection, approved, E, W, I, file };
 }
 function view(v) {
   const { q, at, cust, req, pre, seq } = v, o = [];
   o.push('Guide plan: ' + PATHS.relPath(PATHS.outputs('guides', at.owner, at.slug)), 'Request: "' + q.request + '"');
   if (q.objective) o.push('Objective: ' + q.objective);
-  o.push('Kind: ' + (cust ? 'customer guide for ' + cust.name : 'generic guide (one shared sample business context)'));
+  o.push('Kind: ' + (cust ? 'customer guide for ' + cust.name : 'generic guide (one shared sample business context)') + (v.collection ? ', a collection of independent guides' : ''));
   if (q.business_area) o.push('Business area: ' + q.business_area);
   if (q.instructions) o.push('Instructions: ' + q.instructions);
   if ((q.assumptions || []).length) { o.push('Assumptions (the request did not say; change any of them):'); for (const x of q.assumptions) o.push('  - ' + x); }

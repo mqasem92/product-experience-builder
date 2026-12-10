@@ -17,7 +17,8 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
 | 3 | **What type of demo experience do you prefer?** | Full Product Journey · Executive Overview · Business Demonstration · Technical Deep Dive | `mode`: `standard`, `executive`, `business`, `technical` |
 | 4 | **How would you like to present the story?** | Persona-led · Product-led · Use Case-led | `style`: `persona`, `capability`, `use-case` |
 
-5. **Demo brief and approval** (CUSTOMER-DEMO-11).
+5. **Interactive guides** (CUSTOMER-DEMO-76): one Yes or No.
+6. **Demo brief and approval** (CUSTOMER-DEMO-11).
 
 - **CUSTOMER-DEMO-71** **How to ask.** Use the interactive question tool (`AskUserQuestion`), never a plain-text questionnaire. Questions 1 to 4 are single-select. Ask a follow-up right after the
   answer that needs it, before the next question, and only for what is still unknown:
@@ -29,6 +30,9 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
   - **Question 4, Persona-led:** the user gives the persona and scenario, or the author proposes them in the brief.
 - **CUSTOMER-DEMO-75** **Nothing else is asked.** "AI recommended" is never an option; a user who asks for a recommendation in words gets one in the brief. Duration, website and
   other business context are used when given, never asked by default. No technical terms.
+- **CUSTOMER-DEMO-76** **Interactive guides.** Just before the brief, ask with `AskUserQuestion`: **"Would you like to include related interactive guides in your demo?"** Yes · No. Skip it when
+  the user already said so, or when no Guide Reference covers anything the demo shows (the brief then says so). Never ask which guides: you choose them (section 4a) and name them in the brief, so
+  the brief's approval covers them. Keep the answer in the request (`"guides": true` or `false`).
 - **CUSTOMER-DEMO-2** **Not asked:** the audience and the mode. The experience type says both (Full Product Journey: mixed; the others: executives, business users,
   technical people); an audience the user names is used (`audience`). The persona is whose journey the demo follows, not who watches.
 - **CUSTOMER-DEMO-72** **Persona-led:** the user may give the persona and the scenario; otherwise propose a fictional one, with its scenario, in the brief (`persona` in the request).
@@ -166,6 +170,19 @@ screens that do not load, script errors, network requests and tooltips or highli
 
 **CUSTOMER-DEMO-21** Later changes are refinements in plain words (REFINING.md), not a new generation. The user reviews and never edits by
 hand; the Studio is built only when the user explicitly asks for it (`factory.js studio <demo>`).
+
+### 4a. Interactive guides ("Explore How", after a Yes to CUSTOMER-DEMO-76)
+- **CUSTOMER-DEMO-77** **Match steps, not titles.** For each demo step, ask what the viewer sees and might want to do themselves: the asset on the screen, what is explained about it, what the
+  user does with it. A guide belongs to a step only when it teaches that. Shared words are not enough, and neither is the same product. Read the screens or their
+  text when the narration does not settle it. Only validated Guide References and existing guides; never invent one.
+- **CUSTOMER-DEMO-78** **The asset stays the context.** On the Overview, Contents, Lineage, Relationships or Data Quality tab of one asset, the guides of that asset type apply on all of them. One guide may serve
+  many steps and one step several guides; a step with none is normal.
+- **CUSTOMER-DEMO-79** **Reuse first.** A guide of this context that already teaches the task, in a world that fits the demo, is used as it is. A demo without a customer uses the references' own worlds.
+  All others go into one collection (COMPOSITION.md 9), personalized in **one** run with one `context.json`, after the demo is built, so that its names are known. Its values follow the demo: same people, same assets where the meaning is the same.
+- **CUSTOMER-DEMO-80** **The mapping** is `_internal/customer/guides.json`:
+  `{ "schema_name": "demo-guides", "schema_version": "1", "guides": [{ "page": "guide-output:<context>/<guide>", "id": "<guide of the collection>", "steps": ["<step id of _internal/flow.json>"], "why": "" }] }`.
+  `page` may also be another guide output or a Guide Reference; `id` is only for a collection. The next `customer build` puts the guides inside `demo.html`.
+- **CUSTOMER-DEMO-81** **Report** the guides, their steps and what each step shows that the guide teaches, and any step a viewer might ask about that no guide covers.
 
 ## Authoring (AI): `customer-story.json` and `content-map.json`
 **CUSTOMER-DEMO-22** Use only `pack.md`, this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`

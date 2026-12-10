@@ -15,7 +15,7 @@ product journeys. Capture once, prepare and approve a reference once, generate m
 - **Interactive Product Guides**, for teaching a task or a learning objective on the real product screens;
 - **customer-specific product experiences**, with researched context and coherent illustrative data;
 - **product knowledge and intelligent content generation**, grounded in the ecosystem's official documentation;
-- future **combined Demo-to-Guide experiences**, and future **Learning Paths** and **Knowledge Assessments**.
+- **combined Demo-to-Guide experiences** (Explore How), and future **Learning Paths** and **Knowledge Assessments**.
 
 Presales Demos and Interactive Guides are **equally important**. The product is intended for presales, enablement and partner
 teams. It is not a general-purpose replica of any vendor's product and not a clone of the capture tool it reads.

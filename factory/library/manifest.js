@@ -44,7 +44,7 @@ function build(dir) {
     ['flow.json', 'captures-manifest.json'].forEach(note);
   } else if (kind === 'guide-output') {
     const comp = readJSON(I('compose/composition.json')) || {}, pins = (readJSON(I('compose/pins.json')) || {}).pins || [], q = readJSON(I('compose/request.json')) || {};
-    title = comp.title || null;
+    title = comp.title || q.title || null;
     const h = fs.existsSync(I('history')) ? fs.readdirSync(I('history')).filter(r => /^r\d{3}$/.test(r)).sort() : []; revision = h.length ? h[h.length - 1] : null;
     for (const p of pins) requires.push({ id: PATHS.keyOf(p.reference), revision: p.revision });
     if (q.customer && q.customer.slug) requires.push({ id: 'customer:' + q.customer.slug, sha256: fileSha(PATHS.customers(q.customer.slug, 'world.json')) });

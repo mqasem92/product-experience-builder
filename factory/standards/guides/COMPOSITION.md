@@ -400,3 +400,8 @@ built), revision, customer, context and references (`[changed (re-approval neede
 ### Rollback
 **COMPOSITION-75** `guide output rollback <dir> --to rNNN` restores that revision's artifacts and rebuilds with full validation (a new
 revision). If the rebuild fails (for example a reference changed since), the guide and its files stay unchanged.
+
+## 9. Collections (the guides a demo offers)
+**COMPOSITION-76** A request with `"mode": "collection"` and a `"title"` makes one page of **independent** guides: each keeps its own opening, steps and completion. Nothing joins them, so there is no
+`composition.json`, no transition and no foundational task to add; the order has no meaning. Plan, approval, pins, `context.json` (section 7, without `tasks`), checks, revisions and refinement are
+the same. `guide.html` alone shows the list of its guides; `guide.html#guide=<reference name>` opens one.

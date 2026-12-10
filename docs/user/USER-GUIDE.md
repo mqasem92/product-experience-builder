@@ -492,6 +492,7 @@ Name one in the request ("a Standard demo for …") to skip the question. The du
 2. **Demo brief (always):** lists what the demo must answer, how far each reference covers it (a full journey, a glimpse, missing), and proposes the storyline and
    one reference or a composition, with the reason, the length and the limits; you approve. You can pick another or ask to combine. Generation uses exactly the approved references and
    revisions; if a reference changes before generation, it asks again.
+   Before the brief it asks one question: whether to include related interactive guides. With Yes, the brief names the ones it chose.
 3. **Pack:** pins the reference revision and prepares the pack.
 4. **Authoring:** Standard: the AI writes the opening, closing and bridges, and adapts words or highlights where that helps the story. Other modes: it decides the point of every capability for the audience, then adapts
    highlights, words and coverage. Always a content map. The content map makes
@@ -500,6 +501,13 @@ Name one in the request ("a Standard demo for …") to skip the question. The du
    Product UI stays unchanged.
 5. **Build:** validates, personalizes the captured screens, checks the content, and builds.
 6. **Review:** one independent review of what differs from the approved reference, with one correction round.
+
+7. **Interactive guides (only if you said Yes):** chooses them by what each screen shows, personalizes them all in one run in the customer's world, and puts them inside `demo.html`.
+
+**Explore How, in the demo:** where a guide helps, a small book button appears beside the step number (key `G`). It lists the guides for that moment; the menu lists all of them. A guide opens over
+the demo; **Back to demo** returns to exactly where you were. Everything works offline. The guides also work alone, from `experiences/<context>/guides/`.
+
+> "Create an executive demo for Almarai with related guides." · "Add interactive guides to the Almarai demo." · "Remove the guide about systems from this demo."
 
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
 `customer pack experiences/<context>/demos/<demo>` → AI → `customer build experiences/<context>/demos/<demo> [--check]`.
@@ -1010,8 +1018,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
-- **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
-  **Learning Paths** and **Knowledge Assessments**; no folders for combined outputs exist.
+- **Learning Paths** and **Knowledge Assessments**.
+- Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**
 - Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than

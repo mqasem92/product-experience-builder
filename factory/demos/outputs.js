@@ -4,6 +4,7 @@
  * Product Experience Builder: experience demo management and refinement (Phase 2B), the demo counterpart of
  * guides/outputs.js on the same lifecycle (library/revisions.js). A demo (experiences/<context>/demos/<demo>/) owns:
  *   _internal/customer/{request,pin,customer-story,content-map}.json   request, pinned references, story, content
+ *   _internal/customer/guides.json                                     the interactive guides it offers (guides.js), if any
  *   edits/<demo>.edits.json                                            saved step edits (refine, look, Studio), if any
  * Every successful build records them as a revision in _internal/history/rNNN/. References are never changed.
  *
@@ -20,7 +21,7 @@ const PATHS = require('../platform/paths.js'), REV = require('../library/revisio
 const subdirs = d => fs.existsSync(d) ? fs.readdirSync(d).filter(n => !/^[._]/.test(n) && fs.statSync(path.join(d, n)).isDirectory()).sort() : [];
 const C_ = '_internal/customer/', SOURCE = ['customer-story.json', 'content-map.json'].map(f => C_ + f);
 const editsRel = dir => 'edits/' + path.basename(dir) + '.edits.json';
-const artifacts = dir => [C_ + 'request.json', C_ + 'pin.json', ...SOURCE, editsRel(dir)].filter(f => fs.existsSync(path.join(dir, f)));
+const artifacts = dir => [C_ + 'request.json', C_ + 'pin.json', C_ + 'guides.json', ...SOURCE, editsRel(dir)].filter(f => fs.existsSync(path.join(dir, f)));
 const histDir = dir => PATHS.internal(dir, 'history'), R_ = dir => PATHS.internal(dir, 'refine');
 const history = dir => REV.history(histDir(dir));
 const record = (dir, info) => artifacts(dir).length ? REV.record(dir, histDir(dir), artifacts(dir), info) : { id: null, recorded: false };

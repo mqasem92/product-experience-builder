@@ -59,6 +59,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
    Brief context authors to iterate `--check --fast` and finish with one full `--check`.
 
 ## Existing guide outputs (COMPOSITION.md 8)
+- A **collection** (`"mode": "collection"`, the guides a demo offers under "Explore How") has no `composition.json`: COMPOSITION.md 9. After a change to it, rebuild the demos that embed it.
 - **Find and inspect:** `node factory/factory.js guide outputs ["<words>"]`, `guide output show <dir>` (plan, pinned vs
   current reference revisions, context, task edits, revisions), `guide output history <dir>`.
 - **Refine content** (targets, highlights, cursor, narration, instructions, insights, examples, titles, chapters, business

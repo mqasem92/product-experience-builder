@@ -106,6 +106,25 @@ async function journey({ p, ev, key, click, settle, ok, load }) {
   await p.waitForTimeout(80);
   ok('the menu shows the step of the flow', (await ev(() => document.querySelector('#dx-menu .top span').textContent)) === 'Step ' + ((await at()).step + 1) + ' of ' + info.ids.length);
   ok('interactive guides are off when there are none', await ev(() => (DEMO_DATA.guides.length > 0) === !document.querySelector('#dx-menu [data-view="guides"]').disabled && (DEMO_DATA.guides.length > 0 || document.getElementById('dx-book').hidden)));
+  // Explore How: offered where it helps, opens over the demo, takes the keys, and leaves the demo exactly as it was
+  const offer = await ev(() => DEMO_DATA.guides.map(g => ({ id: g.id, step: g.steps.find(i => DemoRuntime.active.stops.some(s => !s.kind && s.points.some(q => q.i === i))) })).find(g => g.step != null));
+  if (offer) {
+    const state = () => ev(() => JSON.stringify([DemoRuntime.active.stop, DemoRuntime.active.point, DemoRuntime.active.step, location.hash, (document.getElementById('dx-note').getAttribute('style') || ''), [...DemoPlayer.frameDoc.querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e.dataset.captureId, e.scrollTop, e.scrollLeft])]));
+    await key('Escape'); await on(offer.step);
+    ok('Explore How is offered at its step', await ev(() => !document.getElementById('dx-book').hidden));
+    const was = await state();
+    await click('#dx-book'); await click('#dx-guides [data-guide="' + offer.id + '"]');
+    const inside = () => p.frames().find(f => f !== p.mainFrame() && f.url().startsWith('blob:') && f.parentFrame() === p.mainFrame());
+    for (let k = 0; k < 150 && !(inside() && await inside().evaluate(() => !!(window.GuideRuntime && GuideRuntime.active && DemoPlayer.frameDoc)).catch(() => false)); k++) await p.waitForTimeout(200);
+    const title = inside() ? await inside().evaluate(() => DemoPlayer.title).catch(() => null) : null;
+    ok('the guide opens', !!title && title === await ev(id => DEMO_DATA.guides.find(g => g.id === id).title, offer.id), String(title));
+    for (const k of ['ArrowRight', 'ArrowRight', ' ', 'Home', 'c']) await p.keyboard.press(k);
+    ok('keys stay in the guide', await ev(() => !!document.querySelector('#dx-guide iframe')));
+    await click('#dx-guide [data-do="closeGuide"]'); await p.waitForTimeout(400);
+    ok('Back to demo returns to exactly the same state', await ev(() => !document.getElementById('dx-guide')) && (await state()) === was, was + ' / ' + await state());
+    await key1('ArrowRight'); ok('the demo goes on', (await state()) !== was);
+    await key('c');
+  }
   await click('#dx-menu [data-view="look"]'); await click('#dx-menu [data-set="mode:dark"]'); await click('#dx-menu [data-set="accent:blue"]');
   const look = () => ev(() => document.documentElement.dataset.mode + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--base').trim());
   ok('dark and an accent apply', /^dark #2b62d4/.test(await look()), await look());

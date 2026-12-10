@@ -13,7 +13,8 @@
  * opening and completion are replaced by the guide's introduction, a transition card before every later task and one
  * completion summary. Guide, task and chapter titles follow factory/standards/shared/WRITING.md (Title Case); the composition may
  * restate a task or chapter title only with the reference's own words (casing, concision, no repeated product name). Writes <guide>/guide.html (standalone, offline) and _internal/compose/build.json. With --check:
- * validation only, nothing written. Guide References and recordings are never written.
+ * validation only, nothing written. A collection (request.json mode "collection") needs no composition text: its guides stay independent
+ * on one page, each with its own opening and completion, opened with #guide=<id>. Guide References and recordings are never written.
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js'), L = require('../library/library.js'), COMPOSE = require('./compose.js'), WR = require('../content/writing.js');
@@ -73,7 +74,7 @@ function checkComposition(c, seq) {
   // GLC: the output's task edits (guides/outputs.js) must be written for the pinned revisions
   const OUT = require('./outputs.js'), eP = OUT.editProblems(dir, pins.pins);
   if (eP.length) die('task edits:\n- ' + eP.join('\n- '));
-  const comp = readJSON(path.join(C, 'composition.json')), cE = checkComposition(comp, seq);
+  const comp = v.collection ? null : readJSON(path.join(C, 'composition.json')), cE = v.collection ? [] : checkComposition(comp, seq);
   if (cE.length) die('composition.json:\n- ' + cE.join('\n- '));
   // C3: the guide's shared business context (COMPOSITION.md 7). A customer guide needs one; a generic guide without one
   // keeps its references' baseline worlds (one coherent recording world needs no context).
@@ -83,7 +84,7 @@ function checkComposition(c, seq) {
   // F1: recordings whose business worlds are one general world (same product and organization; world.js --check keeps
   // their shared values identical) need no context to be coherent
   const oneWorld = (() => { const W = v.recs.map(r => require('../content/world.js').load(r)); return W.every(w => w) && new Set(W.map(w => w.product + '|' + w.organization)).size === 1; })();
-  if (!ctxJ && v.recs.length > 1 && !oneWorld) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
+  if (!ctxJ && !v.collection && v.recs.length > 1 && !oneWorld) cxW.push('no guide context: the tasks keep the baseline worlds of ' + v.recs.length + ' recordings (write _internal/context/context.json for one coherent scenario; COMPOSITION.md 7)');
   if (ctxJ) { const r = CX.check(ctxJ, refs, v); if (r.E.length) die('context.json:\n- ' + r.E.join('\n- ') + (r.W.length ? '\nWarnings:\n- ' + r.W.join('\n- ') : '')); cxW.push(...r.W); }
   // C3 fast context tier: everything that needs no screens (schema, identities, business content, typed lengths,
   // private-data resemblance, the derived learner text, task leads) runs first, in seconds. Its errors stop here, before
@@ -146,6 +147,8 @@ function checkComposition(c, seq) {
     const n = segs.reduce((k, s) => k + s.d.pairs.length, 0), subs = segs.reduce((k, s) => k + s.d.subs.length, 0), rw = segs.reduce((k, s) => k + s.d.rewrites.length, 0);
     console.log('Context: ' + ctxJ.scenario.organization + ' · ' + (ctxJ.assets || []).length + ' assets · ' + n + ' value bindings across ' + segs.length + ' tasks · ' + subs + ' learner-text substitutions · ' + rw + ' rewrites (each task re-validated on its personalized screens)');
   }
+
+  if (v.collection) return collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', OUT });
 
   // 2b. titles the composition sets: Title Case, concise, one per chapter (WRITING.md). Intelligent rephrasing is allowed
   // (C2.3): a restated title is listed for the reviewer, who judges that the meaning and scope are kept.
@@ -229,20 +232,28 @@ function checkComposition(c, seq) {
   // 4. guide.html: the shared player, the Coach and the guide runtime, as for a Guide Reference
   const tw = Date.now();
   const packed = PACK.pack(require('../content/clean.js').deliverable(captures));
-  const extraJs = '// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
-    '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8');
-  const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };
+  const parts = guideParts('// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + json(GD) + ';\n');
   const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
     themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
+  M.phase('assemble', Date.now() - tw);
+  deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', built, tasks: tasks.length, chapters: chapters.length, nLearn });
+})().catch(e => die(e.stack || e.message));
+
+// ---- shared by a composed guide and a collection: the page's parts, and what a validated build writes ----
+function json(x) { return JSON.stringify(x).replace(/</g, '\\u003c'); }
+function guideParts(data, before = '') {
+  return { css: B.CSS, controlsCss: '', playerJs: before + B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs: data +
+    '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8') };
+}
+function deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks, chapters, nLearn }) {
   const file = path.join(dir, 'guide.html');
   fs.writeFileSync(file, built.html);
-  M.phase('assemble and write', Date.now() - tw);
   fs.writeFileSync(path.join(C, 'build.json'), JSON.stringify({ schema_name: 'guide-composed-build', schema_version: '1', built_at: new Date().toISOString(),
     references: pins.pins.map(p => ({ reference: p.reference, revision: p.revision, evidence_fingerprint: p.evidence_fingerprint })),
     context: ctxJ ? { organization: ctxJ.scenario.organization, assets: (ctxJ.assets || []).length, customer: ctxJ.customer || null, base: ctxJ.base || null } : null,
-    tasks: tasks.length, chapters: chapters.length, learner_steps: nLearn, screens: built.screens, task_edits: pins.pins.filter(p => OUT.edits(dir, p.reference)).map(p => p.reference) }, null, 2) + '\n');
+    tasks, chapters, learner_steps: nLearn, screens: built.screens, task_edits: pins.pins.filter(p => OUT.edits(dir, p.reference)).map(p => p.reference) }, null, 2) + '\n');
   // GLC: the artifacts that produced this validated build become a revision (deduplicated; rollback restores them)
-  const rv = OUT.record(dir, { reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', references: pins.pins.map(p => p.reference + '@' + p.revision), learner_steps: nLearn, screens: built.screens });
+  const rv = OUT.record(dir, { reason, references: pins.pins.map(p => p.reference + '@' + p.revision), learner_steps: nLearn, screens: built.screens });
   try { require('../library/manifest.js').write(dir); } catch (e) { console.warn('manifest.json not written: ' + e.message); }   // Phase 2A-4: item manifest
   console.log('Revision ' + rv.id + (rv.recorded ? ' recorded' : ' (artifacts unchanged)') + ': ' + PATHS.store(PATHS.internal(dir, 'history', rv.id)));
   // F1: a validated customer guide adds its new translations to the customer world (never changes existing ones);
@@ -255,4 +266,37 @@ function checkComposition(c, seq) {
   }
   if (ctxJ) { fs.writeFileSync(path.join(CX.dirOf(dir), 'report.md'), CX.reportText(ctxJ, v, segs, cxRes)); console.log('Context report: ' + PATHS.store(path.join(CX.dirOf(dir), 'report.md'))); }
   console.log('Guide written: ' + PATHS.store(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB)');
-})().catch(e => die(e.stack || e.message));
+}
+
+// ---- a collection: independent guides on one page, sharing the player and every common screen part ----
+function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OUT }) {
+  const flowSteps = [], set = [], captures = {}, viewports = {};
+  segs.forEach((s, t) => {
+    // one screen that two guides personalize differently is two screens
+    const key = {}; for (const k of s.ctx.nodes) if (s.inp.captureData[k]) { const n = captures[k] && captures[k] !== s.inp.captureData[k] ? k + '-g' + (t + 1) : k; key[k] = n; captures[n] = s.inp.captureData[k]; viewports[n] = s.inp.captureViewports[k]; }
+    const from = flowSteps.length;
+    for (const st of s.inp.flow.steps) flowSteps.push({ ...st, node_key: key[st.node_key] || st.node_key });
+    set.push({ id: s.ref.split(/[/:]/).pop(), title: s.story.title, flow: s.inp.flow.id, from, to: flowSteps.length, chapters: s.inp.chapters, guide: s.GD });
+  });
+  const nLearn = set.reduce((n, g) => n + g.guide.steps.filter(x => !/intro|done|task/.test(x.kind)).length, 0), nCh = set.reduce((n, g) => n + g.chapters.length, 0);
+  console.log('Collection: ' + set.length + ' independent guides · ' + nLearn + ' learner steps · ' + Object.keys(captures).length + ' screens\n' + set.map(g => '- ' + g.id + ': ' + g.title).join('\n'));
+  const W = cxRes ? cxRes.W : cxW; if (W.length) console.log('Warnings:\n- ' + W.join('\n- '));
+  if (check) { console.log('Check passed (nothing written).'); return; }
+  const tw = Date.now(), title = v.q.title.trim(), packed = PACK.pack(require('../content/clean.js').deliverable(captures));
+  // before the player starts, the page becomes the one guide its address names (#guide=<id>); without one, the first, under a list of all
+  const before = 'const GUIDE_SET = ' + json(set) + ';\nconst GUIDE_ASKED = GUIDE_SET.find(g => g.id === (/(?:^#|&)guide=([^&]*)/.exec(location.hash) || [])[1]), GUIDE_NOW = GUIDE_ASKED || GUIDE_SET[0];\n' +
+    'FLOW.id = GUIDE_NOW.flow; FLOW.title = document.title = GUIDE_NOW.title; FLOW.steps = FLOW.steps.slice(GUIDE_NOW.from, GUIDE_NOW.to); CHAPTERS.splice(0, CHAPTERS.length, ...GUIDE_NOW.chapters);\n';
+  const choose = () => {
+    if (GUIDE_ASKED || GUIDE_SET.length < 2) return;
+    const d = document.createElement('div'); d.id = 'guide-set';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:auto;display:grid;place-content:center;gap:10px;padding:40px 20px;background:#f6f7f9;color:#1c2430;font:16px/1.45 system-ui,sans-serif';
+    const h = document.createElement('h1'); h.textContent = DEMO_TITLE; h.style.cssText = 'margin:0 0 12px;font-size:26px;font-weight:600'; d.append(h);
+    for (const g of GUIDE_SET) { const b = document.createElement('button'); b.textContent = g.title; b.style.cssText = 'font:inherit;text-align:start;padding:14px 20px;min-width:min(420px,80vw);border:1px solid #d5dae1;border-radius:12px;background:#fff;color:inherit;cursor:pointer'; b.onclick = () => { location.hash = 'guide=' + g.id; location.reload(); }; d.append(b); }
+    document.body.append(d); d.querySelector('button').focus();
+  };
+  const parts = guideParts('// ---- interactive guides (a collection; learner layers only) ----\nconst GUIDE = GUIDE_NOW.guide;\nDemoPlayer.title = GUIDE_NOW.title;\n(' + choose.toString() + ')();\n', before);
+  const built = assembleDemo(parts, { title, flow: { ...segs[0].inp.flow, id: 'collection-' + v.at.slug, title, steps: flowSteps }, chapters: set[0].chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
+  M.phase('assemble', Date.now() - tw);
+  deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks: set.length, chapters: nCh, nLearn });
+}

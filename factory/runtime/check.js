@@ -84,8 +84,8 @@ async function openTarget(browser, dir, file, vp, T) {
     if (!ok) { T.issues.push(what + ': did not settle within ' + SETTLE_MS / 1000 + ' s (settle timeout)'); T.timeouts++; }
     return ok;
   };
-  t.load = async (q, kind) => {
-    if (q.startsWith('#')) await p.goto('about:blank');   // a deep link is read when the page opens
+  t.load = async (q, kind, fresh) => {
+    if (fresh || q.startsWith('#')) await p.goto('about:blank');   // a deep link is read when the page opens
     await p.goto(url + q);
     const ok = await p.waitForFunction(k => window.__ready && (k === 'guide' ? window.GuideRuntime && GuideRuntime.active : window.DemoRuntime && DemoRuntime.active), kind, { timeout: START_MS }).then(() => true, () => false);
     if (!ok) { T.issues.push(file + ' did not start within ' + START_MS / 1000 + ' s'); return false; }
@@ -96,8 +96,14 @@ async function openTarget(browser, dir, file, vp, T) {
   return t;
 }
 
+// a collection (several independent guides on one page) is checked guide by guide
 async function checkGuide(browser, dir, T) {
+  const set = require('../platform/util.js').pageConstant(fs.readFileSync(path.join(dir, 'guide.html'), 'utf8'), 'GUIDE_SET') || [];
+  for (const id of set.length ? set.map(g => g.id) : [null]) { if (id) T.lines.push(id + ':'); const from = T.issues.length; await checkOneGuide(browser, dir, T, id); if (id) for (let k = from; k < T.issues.length; k++) T.issues[k] = id + ': ' + T.issues[k]; }
+}
+async function checkOneGuide(browser, dir, T, id) {
   const t = await openTarget(browser, dir, 'guide.html', { width: W, height: H }, T), p = t.p;
+  if (id) { const load = t.load; t.load = (q, kind) => load(q + (q.includes('#') ? '&' : '#') + 'guide=' + id, kind, true); }
   if (!(await t.load('', 'guide'))) return;
   const theme = await p.evaluate(() => DemoPlayer.theme);
   const tf = path.join(__dirname, 'themes', theme, 'check.js'), TC = fs.existsSync(tf) ? require(tf) : null;
@@ -118,7 +124,7 @@ async function checkGuide(browser, dir, T) {
     if (out.length) T.issues.push('learner step ' + k + ': ' + out.join(' · '));
     prev = await p.evaluate(guidePanels); node = nk;
   }
-  T.phases.walk = Date.now() - w0; T.steps = n;
+  T.phases.walk = (T.phases.walk || 0) + Date.now() - w0; T.steps += n;
   T.lines.push('Guide: ' + n + ' learner steps at ' + W + 'x' + H + (TC ? ' · template "' + theme + '" step checks: ' + Object.entries(stats).map(([s, v]) => v + ' ' + s).join(', ') : ' · no template checks for "' + theme + '"'));
   if (TC && TC.journey) {
     const j0 = Date.now(), res = [];

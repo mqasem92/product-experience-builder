@@ -22,7 +22,7 @@ const VIEW = { width: 1536, height: 760 };
 // player, template, styles, settings
 function readBuilt(html) {
   const out = {};
-  let shell = html.replace(/\r\n/g, '\n').replace(/<meta name="demo-source"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, '');
+  let shell = html.replace(/\r\n/g, '\n').replace(/<meta name="demo-source"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, '').replace(/<script type="text\/plain" id="dx-guide-file-\d+">[^<]*<\/script>\n?/g, '');
   for (const n of ['FLOW', 'CAPTURES', 'CAPTURE_PARTS', 'VIEWPORTS', 'CHAPTERS', 'DEMO_TITLE', 'DEMO_DATA']) {
     const m = new RegExp('^const ' + n + '\\s*= (.*);$', 'm').exec(shell);
     if (!m) throw new Error('demo.html is not a current build (no ' + n + '): rebuild it');

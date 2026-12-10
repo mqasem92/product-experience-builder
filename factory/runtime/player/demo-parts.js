@@ -34,7 +34,7 @@ function typedInputs(flow, captureData) {
 
 function demoParts({ flow, captureData, guides = [] }) {
   const safe = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const extraJs = '// ---- presales demo: recorded entries and related guides ([{ title, chapters: [index] }]), then its runtime ----\n' +
+  const extraJs = '// ---- presales demo: recorded entries and interactive guides ([{ id, title, steps: [index], file, open }]), then its runtime ----\n' +
     'const DEMO_DATA = ' + safe({ inputs: typedInputs(flow, captureData), guides }) + ';\n' +
     'const DEMO_REACH = (' + reachKit.toString() + ')();\nconst DEMO_ANCHOR = (' + anchorKit.toString() + ')();\n' + demoStops.toString() + '\n' +
     fs.readFileSync(path.join(__dirname, 'demo-runtime.js'), 'utf8');
@@ -42,9 +42,9 @@ function demoParts({ flow, captureData, guides = [] }) {
 }
 
 // inputs: { flow, captureData, captureViewports, chapters } (runtime/inputs.js, edits applied); packed: platform/pack.js
-function buildDemo(title, { flow, captureData, captureViewports, chapters }, packed, { appearance = {}, source = {} } = {}) {
-  return assembleDemo(demoParts({ flow, captureData }), { title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses,
-    viewports: captureViewports, themes: themes(), defaultTheme: THEME, appearance, source });
+function buildDemo(title, { flow, captureData, captureViewports, chapters }, packed, { appearance = {}, source = {}, guides = [], embed = '' } = {}) {
+  return assembleDemo(demoParts({ flow, captureData, guides }), { title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses,
+    viewports: captureViewports, themes: themes(), defaultTheme: THEME, appearance, source, embed });
 }
 
 module.exports = { THEME, themes, demoParts, buildDemo, typedInputs };

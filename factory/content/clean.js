@@ -7,7 +7,9 @@
  *   - browser-extension filter sheets (stylesheets that only hide things, captured from the recorder's ad blocker): a rule goes when a
  *     class, id or attribute value it needs is not on the screen, so it cannot have matched anything;
  *   - addresses in markup: links, frames and sources keep an address of the same form, at example.com;
- *   - pictures cleared in place (content-map "images"): the picture's data goes, its size stays.
+ *   - pictures cleared in place (content-map "images"): the picture's data goes, its size stays;
+ *   - large stylesheet pictures nothing shows (a product's sprite sheet): the data goes when every selector of the rule needs a class no
+ *     element of the screen has.
  * Visible text is not touched: it is business data (privacy.js covers private values).
  *
  *   screen(html)               the cleaned HTML of one screen
@@ -52,6 +54,28 @@ function prune(css, has) {
   }).filter(Boolean).join('\n');
 }
 
+// ---- stylesheet pictures nothing shows ----
+// The class names of the screen's elements (its own and those inside shadow templates); screens run no script that could add one.
+function classes(html) {
+  const out = new Set();
+  for (const m of html.matchAll(/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) for (const c of (m[1] ?? m[2] ?? m[3]).split(/\s+/)) if (c) out.add(c);
+  return out;
+}
+const BIG = 1 << 16;
+function unshown(css, own) {
+  if (css.length < BIG) return css;
+  let out = '', end = 0;
+  for (const m of css.matchAll(/url\(\s*["']?data:image\/[\w.+-]+;base64,/gi)) {
+    const at = m.index, close = css.indexOf(')', at), open = css.lastIndexOf('{', at);
+    if (at < end || close < 0 || close - at < BIG || open < 0) continue;
+    const sel = css.slice(Math.max(css.lastIndexOf('}', open), css.lastIndexOf('{', open - 1), css.lastIndexOf(';', open)) + 1, open).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    // only plain selectors: a rule that cannot be told (@, :not, attributes, escapes) keeps its picture
+    const dead = sel && !/[@\\[(]/.test(sel) && sel.split(',').every(s => [...s.matchAll(/\.([\w-]+)/g)].some(c => !own().has(c[1])));
+    if (dead) { out += css.slice(end, at) + 'url("data:,")'; end = close + 1; }
+  }
+  return end ? out + css.slice(end) : css;
+}
+
 // ---- pictures ----
 // the pixel size of an embedded picture, or null
 function sizeOf(src) {
@@ -78,12 +102,13 @@ const blank = s => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 // ---- one screen ----
 function screen(html) {
-  let hay = null;
+  let hay = null, names = null;
   const has = x => (hay || (hay = html.replace(STYLE, '').replace(/data:[^"'\s)]{200,}/g, '').toLowerCase())).includes(x);
   const inCss = css => css.replace(/url\(\s*(["']?)((?:https?:)?\/\/[^"')]+)\1\s*\)/gi, (m, q, u) => (ours(u) ? m : 'url(about:invalid)'));
+  const own = () => names || (names = classes(html.replace(STYLE, '')));
   // styles first, kept aside so their text is never taken for markup
   const styles = [];
-  let s = html.replace(STYLE, (m, a, css, b) => { styles.push(isFilter(css) ? prune(css, has) : inCss(css)); return a + '\u0002' + (styles.length - 1) + '\u0002' + b; });
+  let s = html.replace(STYLE, (m, a, css, b) => { styles.push(isFilter(css) ? prune(css, has) : unshown(inCss(css), own)); return a + '\u0002' + (styles.length - 1) + '\u0002' + b; });
   s = s.replace(TAG, (tok, name, attrs) => {
     const cleared = /\sdata-demo-image="cleared"/.test(attrs), urls = attrs.includes('//');
     if (!cleared && !urls) return tok;

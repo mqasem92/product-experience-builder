@@ -47,8 +47,15 @@ shows the first step of each.
 - `chapters.json`: `{ id, title, from_step, product?, concepts? }`. `product` is the name under the chapter's title; optional.
 - Appearance: `{ accent, mode }` (a `#rrggbb` color; `light` or `dark`), saved with the demo's edits or given as `?accent=` (without `#`), `?mode=`. What a
   viewer chooses in the menu is remembered in that browser, for that demo.
-- `DEMO_DATA.guides`: related Interactive Guides as `[{ title, chapters: [index] }]`. Nothing produces it yet: the list is empty, the menu entry is
-  disabled and no guide button appears.
+- `DEMO_DATA.guides`: the Interactive Guides of the demo, `[{ id, title, steps: [index], file, open }]`, written by `factory/demos/guides.js` from
+  `_internal/customer/guides.json`. Without any, the menu entry is disabled and no guide button appears.
+
+## Explore How (Interactive Guides in a demo)
+- **Offered by step.** The button beside the ring appears at the steps a guide helps with and lists those guides; the menu lists them all.
+- **One file.** Each built guide page is kept whole and compressed in `demo.html` (`<script type="text/plain" id="dx-guide-file-N">`). It is unpacked in the background
+  after the demo starts, and opens in a full-window frame. The demo and the guide share no code, and nothing is loaded from outside.
+- **The demo waits.** While a guide is open everything behind it is inert and takes no keys. "Back to demo" (or Escape on its bar) removes the frame: the demo is at the
+  same step, explanation and scroll position. The guide starts over when opened again.
 
 ## For checks
 `DemoRuntime.active`: `settled`, `step`, `stop`, `point`, `stops`, `target`, `said`, `visible(id)`, `goStep(i)`, `next()`, `prev()`.

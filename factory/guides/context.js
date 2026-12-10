@@ -154,7 +154,7 @@ function derive(c, refPath, edits) {
   const B = baseline(refPath), P = pairs(c, refPath), have = new Map(P.map(p => [p.from, p]));
   const ents = [], subs = [], derived = [];
   // a typed prefix of a mapped value ("Tw" while typing "Twin Pines …") follows the value it is typed into
-  for (const e of B.entries) if (!have.has(e.value) && e.value.length <= 12) {
+  for (const e of B.entries) if (!have.has(e.value) && e.value.length <= 12 && !keptTexts(c).has(norm(e.value))) {   // a kept value stays as it is
     const sameAsset = p => { const f = B.entries.find(x => x.value === p.from); return !e.assets.size || !f || !f.assets.size || [...f.assets].some(a => e.assets.has(a)); };   // baseline ids of both values
     const full = P.filter(p => p.from.length > e.value.length && p.from.startsWith(e.value) && sameAsset(p)).sort((x, y) => x.from.length - y.from.length)[0];
     if (full) { const to = full.to.slice(0, e.value.length).trimEnd() || full.to.slice(0, 1); have.set(e.value, { from: e.value, to, asset: full.asset, prefix: full.from }); derived.push({ from: e.value, to, of: full.from }); }
@@ -372,15 +372,15 @@ function continuity(c, segs, comp) {
 }
 
 // ---- learner screens of one reference: leftovers and the displayed baseline values ----
-function displayStrings(file) {
-  const k = MEMO.key('display-strings', MEMO.fileHash(file)), m = MEMO.get('display-strings', k);
+function displayStrings(file, max = 160) {   // max: the longest text read; the check of a personalized guide reads whole descriptions too
+  const k = MEMO.key('display-strings', MEMO.fileHash(file), max), m = MEMO.get('display-strings', k);
   if (m) return m;
-  const r = T.strings(T.readCapture(file).html).filter(e => [...e.kinds].some(x => /^(text|value|title|aria-label|placeholder|alt)$/.test(x))).map(e => e.text);
+  const r = T.strings(T.readCapture(file).html, max).filter(e => [...e.kinds].some(x => /^(text|value|title|aria-label|placeholder|alt)$/.test(x))).map(e => e.text);
   MEMO.put('display-strings', k, r); return r;
 }
 function screenCheck(c, s, cust) {
   const E = [], W = [], shown = [], d = s.d, dir = PATHS.internal(s.finDir, 'previews');
-  const strs = new Map(s.ctx.nodes.filter(n => fs.existsSync(path.join(dir, n + '.html'))).map(n => [n, displayStrings(path.join(dir, n + '.html'))]));
+  const strs = new Map(s.ctx.nodes.filter(n => fs.existsSync(path.join(dir, n + '.html'))).map(n => [n, displayStrings(path.join(dir, n + '.html'), 4000)]));
   const where = (v, exact) => { const re = wordRe(v), at = []; for (const [n, ss] of strs) if (ss.some(t => exact ? t === v || T.truncOf(v, t) : re.test(t))) at.push(n); return at; };
   const ctxValues = new Set(allTo(c).map(norm));
   const inContext = v => [...ctxValues].some(t => t.includes(norm(v)));

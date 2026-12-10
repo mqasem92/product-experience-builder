@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-10. Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-11. Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
@@ -41,13 +41,16 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
 - **Not yet measured:** the time the shared customer world saves has not been measured independently; Mobily was a new customer, so it could not show it.
 - The Executive Almarai demo shows its own names where they differ from the adopted ones, until it is rebuilt.
 
+- **Demo-to-Guide (Phase 4) accepted and closed (2026-12-11):** visually approved by the user. "Explore How" in the V5 demo, guide collections, one Yes/No question in discovery
+  (CUSTOMER-DEMO-76 to 81, COMPOSITION-76, D-P19), and unused stylesheet pictures left out of deliverables. Validation demo: `almarai/trusted-product-data-journey-guides`, a copy; the
+  approved Almarai demo without guides is unchanged. Remaining Studio, matching and personalization limitations wait for the dedicated QA cycles: ROADMAP.md, item 12.
 - **Reference Intelligence cycle closed (2026-12-10, L-96):** meaningful screen coverage, narration planning, product switches and the approved writing style are **accepted**. The revised
   `idmc-platform-overview` (51 steps, 12 silent) is visually approved and replaces the 52-step version, which is in `workspace/archive/2026-12-10/`. Demos made from the earlier version keep it.
 
 ## Next: Capture Extension integration (not started; waits for the user's go-ahead)
 The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
 Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
-detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 11; one engine test ("world coverage", `tasks-world.test.js`)
+detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 12; one engine test ("world coverage", `tasks-world.test.js`)
 fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user

@@ -181,6 +181,13 @@ recommended" is not an option; duration and website are not asked (CUSTOMER-DEMO
 **Rules out:** renaming internal modules, commands, schema ids or persisted identifiers; rewriting historical records.
 **Status:** accepted.
 
+### D-P19: Interactive guides inside a Presales Demo (2026-12-11)
+**Decision:** the demo stays one self-contained `demo.html` with its guides inside; the label is "Explore How" (it replaces "Related interactive guides"); one Yes or No question before the
+brief and no other; guides are matched to steps by meaning and keep the asset's context across its tabs; stylesheet pictures nothing shows are left out of deliverables.
+**Why:** the user's approval of the assessment: reuse and speed, guides that stay independent, an exact return to the demo.
+**Rules out:** a second file or an online dependency; asking which guides; matching by title, URL or keyword; re-authoring a guide for each demo.
+**Status:** implemented; visually accepted by the user on 2026-12-11.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

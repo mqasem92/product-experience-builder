@@ -7,6 +7,7 @@
 
   // parts: { css, controlsCss, playerJs, controlsJs, stage, extraJs? }   extraJs: the guide's or the demo's data and runtime
   // demo:  { title, flow, chapters, captures, parts?, uses?, viewports, themes, defaultTheme, appearance: { accent, mode }, source: { demoId, editsRevision } }
+  //        embed: HTML after the page's scripts (a demo's interactive guides, factory/demos/guides.js)
   //        parts/uses: shared assets of packed screens (factory/platform/pack.js); only those of embedded screens are kept
   function assembleDemo(parts, demo) {
     if (!demo.themes[demo.defaultTheme]) throw new Error('Unknown theme "' + demo.defaultTheme + '". Available: ' + Object.keys(demo.themes).join(', '));
@@ -68,7 +69,7 @@ ${parts.controlsJs}${parts.extraJs ? '\n\n' + parts.extraJs : ''}
   s.textContent = js;
   document.body.appendChild(s);
 })();
-<\/script>
+<\/script>${demo.embed ? '\n' + demo.embed : ''}
 </body>
 </html>`;
     return { html, screens: Object.keys(captures).length };

@@ -30,6 +30,11 @@ test('learner layer: examples, instructions and content choices follow the conte
   assert.match(kept.chosen, /\(kept\)$/);   // native options stay
 });
 
+test('typed prefix: a value the context keeps stays as it is', () => {
+  const values = { 'Twin Pines Policy & Claims DW': 'Riyadh Permits DW' }, asset = [{ id: 'system:permits-dw', type: 'system', name: 'Permits DW', values }];
+  const free = CX.derive(ctx(asset), SYSTEM).pairs.find(p => p.prefix); assert.ok(free);
+  assert.ok(!CX.derive({ ...ctx(asset), keep: [{ text: free.from, why: 'kept' }] }, SYSTEM).pairs.some(p => p.from === free.from));
+});
 test('typed prefix: a value shown while typing follows the value it is typed into', () => {
   const d = CX.derive(ctx([{ id: 'system:permits-dw', type: 'system', name: 'Permits DW', values: { 'Twin Pines Policy & Claims DW': 'Riyadh Permits DW' } }]), SYSTEM);
   const p = d.map.entities.find(x => x.from === 'Tw');

@@ -100,6 +100,7 @@ important capabilities.
 | Demo output lifecycle | Find, show, history, natural-language refinement, rollback, archive, restore | demo | accepted (implementation) | `demo outputs`, `demo output` |
 | Demo reference independence | References and demos keep their own packed screens; their recording can be archived | demo | accepted (implementation) | `reference --generate`, `recording archive` |
 | Chapter identity and concepts | Permanent demo chapter ids and product concepts, the basis for Demo-to-Guide | demo | accepted (implementation) | `reference --generate` |
+| Demo-to-Guide experiences (Explore How) | Related guides inside a demo, matched to its steps, in the customer's world; return to the exact demo state; one offline file | shared | accepted | `guide compose build`, `customer build` |
 | Cross-reference composition | One demo from several references, with the user's approval | demo | accepted | `customer pack` |
 
 ## Workspace and platform
@@ -128,7 +129,6 @@ important capabilities.
 | Capability | What it would do | Scope | Maturity | Phase |
 |---|---|---|---|---|
 | Presales Demo validation and calibration | Fresh recordings; the demo lifecycle validated end to end | demo | planned | 3 |
-| Demo-to-Guide experiences | Customer-contextualized guides alongside demos; guide shortcuts from demo screens; return to the exact demo state | shared | planned | 4 |
 | Multi-product validation | A second product (Salesforce and MuleSoft as candidates); Knowledge Engine multi-product assessment; a second machine | shared | planned | 5 |
 | Production Reference Library | The production library across products | shared | planned | 6 |
 | Learning Paths | Guides organized by product, role, objective, sequence and prerequisites | guide | planned | backlog |

@@ -526,3 +526,9 @@ invented grouping options.
 told; the check asked only for a reason, and the review never looked at silent screens. Customer demos in Standard inherit it.
 **Resolution:** silence is for clicks, not for screens; the point says what a thing adds to this story; a product switch is told on both sides; the check and the review question silent screens.
 **Absorbed in:** AUTHORING-5, AUTHORING-14, AUTHORING-15, AUTHORING-33, AUTHORING-36, NARRATION-20, REVIEW-3, REVIEW-6, `factory/evidence/generate.js`, `factory/test/demos.test.js`
+
+### L-97: A customer guide still showed the recording's world in long descriptions (2026-12-11)
+**Cause:** missing check: texts over 160 characters were read by neither the context pack nor the leftover check, so "Customers in the insurance industry…" passed every check on an Almarai screen. Binding
+them then turned the kept name "Customers" into "A custome": a kept value that starts a bound one was taken for that value typed partway.
+**Resolution:** the leftover check of a customer guide reads whole descriptions; a kept value is never changed. The context pack does not list the long texts yet: the check names them.
+**Absorbed in:** `factory/guides/context.js`, `factory/test/context.test.js`

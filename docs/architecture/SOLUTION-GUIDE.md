@@ -44,7 +44,7 @@ enterprise products are intended ecosystems (not implemented, not validated; sec
 | Independence | Pinned to the reference revision it was built from | Pinned to its reference revisions; refined through its own artifacts |
 
 The two paths have independent business logic and share only generic mechanisms (capture, evidence, rendering, packing, the
-player core, the library, identity, worlds, manifests). Combined Demo-to-Guide experiences are planned (section 8).
+player core, the library, identity, worlds, manifests). A demo can also carry guides (Explore How, section 2.1.4).
 
 ### 1.3 Why it matters
 - **Real product, not a mock-up.** Deliverables show the captured product UI: the original page structure, styles, icons
@@ -171,7 +171,12 @@ elements the presenter clicked.
   point. The presenter works in the captured product itself: a directional beacon marks the recorded control, a narration card points at
   what it explains (one element, or several: touching ones share an outline, separate ones get one each, and a page as a whole is outlined too), Next carries out the click with a cursor, any other click restores the intended view. Opening, completion and chapter
   transitions; a ring control with the step number, the menu (chapters, narration, focus zoom, light or dark, accent, screen fit)
-  and a place for related Interactive Guides (off until they exist). Navigation is manual; link navigation and form submits are blocked.
+  and **Explore How**, the Interactive Guides that fit the current step. Navigation is manual; link navigation and form submits are blocked.
+- **Explore How: Interactive Guides inside a demo** (`demos/guides.js`, contract [demo-experience.md](../contracts/demo-experience.md)). The AI maps each guide to the demo
+  steps it helps with (by what the screen shows, not by titles) in `_internal/customer/guides.json`; the build embeds the built guide pages, compressed, in the one offline
+  `demo.html`. Guides of one demo are a **collection** (`guide compose`, request mode `collection`): independent guides on one page that share the player and every common
+  screen part, personalized by one `context.json`. The collection is an ordinary guide output: it works alone (its list, or `guide.html#guide=<id>`) and is refined and rolled back alone.
+  The demo's mapping is one of its artifacts, so refinement and rollback keep it. A demo needs its guide output in the workspace only when it is rebuilt. The Studio's own in-browser build leaves the guides out; rebuild with `rebuild`.
 - **Automatic target scrolling** (the shared player and the Studio's canvas; a demo follows the intended view of its contract). When a step starts, the player brings its targets into view as a viewer would:
   the main target first, then the click targets (a click target is not revealed if that would push the main target out of view);
   the scrollable panels around the target move innermost first, each only as far as needed, and the page only when the panels
@@ -333,7 +338,7 @@ The official documentation of an ecosystem is prepared by a **separate Knowledge
   supporting documents are not read (save them as DOCX or PDF).
 
 ### 2.2 Planned (not built)
-Presales Demo validation and calibration; Demo-to-Guide experiences; multi-product validation
+Presales Demo validation and calibration; multi-product validation
 (Salesforce and MuleSoft candidates); a production library; Learning Paths; Knowledge Assessment; reference packages; shared
 libraries; an MCP server for the builder; a web application; additional capture providers. They are listed with their status in
 section 8 and the [roadmap](../project/ROADMAP.md); none is described as available anywhere else in this guide.
@@ -730,8 +735,6 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 ## 8. Deferred (not implemented; each needs the user's approval)
 Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
 - **Phase 3, Presales Demo Validation & Calibration** continues with fresh recordings.
-- **Phase 4, Demo-to-Guide:** combined experiences with customer-contextualized guides, contextual guide shortcuts from demo screens, one customer
-  context shared by guides and demos.
 - **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; the Knowledge
   Engine multi-product assessment (section 5.4); independently managed knowledge bases (below); a second physical machine.
 - **Independently managed knowledge bases (Deferred, Phase 5):** several knowledge bases under `knowledge/bases/` (for example informatica-kb, mulesoft-kb,

@@ -59,7 +59,7 @@ window.DemoRuntime = function (P, D) {
   layer.innerHTML = '<div id="dx-ribbon" aria-hidden="true"></div><div id="dx-focus"></div><div id="dx-veil"></div><button id="dx-beacon" tabindex="-1" aria-label="Click to continue">' + DROP + '</button><button id="dx-edge" tabindex="-1" aria-label="Show where to click" title="Show where to click">' + DROP + '</button><div id="dx-note" role="status"></div><div id="dx-page"></div><div id="dx-fx"></div><div id="dx-ghost">' +
     '<svg class="c-system" width="24" height="30" viewBox="0 0 24 30"><path d="M3 2v21l5-4.8 3.2 7.3 3.6-1.6-3.2-7.100H19z" fill="#fff" stroke="#15181d" stroke-width="1.5" stroke-linejoin="round"/></svg></div>';
   ui.innerHTML = '<button id="dx-go" data-do="next" hidden>Continue' + I.next + '</button><div id="dx-menu" class="dx-panel" hidden></div><div id="dx-guides" class="dx-panel" hidden></div>' +
-    '<div id="dx-ctl"><button class="main" data-do="menu" title="Menu (C)" aria-label="Demo menu">' + ring(54, 3.5, CH.map(() => 0)) + '<span class="num"></span></button><button id="dx-book" data-do="guides" title="Related interactive guides (G)" aria-label="Related interactive guides" hidden>' + I.book + '</button></div>' +
+    '<div id="dx-ctl"><button class="main" data-do="menu" title="Menu (C)" aria-label="Demo menu">' + ring(54, 3.5, CH.map(() => 0)) + '<span class="num"></span></button><button id="dx-book" data-do="guides" title="Explore How (G)" aria-label="Explore How" hidden>' + I.book + '</button></div>' +
     '';
   stage.append(layer); document.body.append(ui);
   const focus = $('dx-focus'), veil = $('dx-veil'), beacon = $('dx-beacon'), edge = $('dx-edge'), note = $('dx-note'), page = $('dx-page'), fxs = $('dx-fx'), ghost = $('dx-ghost'), ctl = $('dx-ctl'), menu = $('dx-menu'), guides = $('dx-guides'), book = $('dx-book'), goBtn = $('dx-go'), ribbon = $('dx-ribbon');
@@ -547,7 +547,7 @@ window.DemoRuntime = function (P, D) {
     goBtn.hidden = moving || st.acts.length > 0 || !!st.kind || !!said() || atEnd();   // no recorded click and no narration: a way on
     drawMenu(); dock();
   }
-  const guidesHere = () => (stop().kind ? [] : GUIDES.filter(g => g.chapters.includes(stop().c)));
+  const guidesHere = () => (stop().kind ? [] : GUIDES.filter(g => g.steps.includes(point().i)));
   function dock() {   // the panels stay beside the control, wherever it was dragged
     const r = ctl.getBoundingClientRect(), up = r.top > innerHeight / 2;
     for (const e of [menu, guides, goBtn]) Object.assign(e.style, { right: Math.max(8, Math.min(innerWidth - r.right, innerWidth - e.offsetWidth - 8)) + 'px', top: up ? 'auto' : r.bottom + 12 + 'px', bottom: up ? innerHeight - r.top + 12 + 'px' : 'auto', maxHeight: e === goBtn ? '' : (up ? r.top : innerHeight - r.bottom) - 22 + 'px' });
@@ -558,13 +558,13 @@ window.DemoRuntime = function (P, D) {
     const st = stop(), fr = fractions(), back = t => '<div class="top"><button class="ib" data-view="main" aria-label="Back">' + I.prev + '</button><div><h3>' + t + '</h3></div></div>';
     const sw = (o, i, t) => '<button class="li" role="switch" aria-checked="' + (S[o] === 'on') + '" data-do="' + o + '">' + i + '<span>' + t + '</span><i class="sw"></i></button>';
     if (view === 'chapters') menu.innerHTML = back('Chapters') + CH.map((c, i) => '<button class="li ch ' + (st.kind !== 'open' && i < st.c ? 'done' : i === st.c ? 'now' : '') + '" data-ch="' + i + '"><i class="dot"></i><span>' + esc(c.t) + (c.p ? '<small>' + esc(c.p) + '</small>' : '') + '</span></button>').join('');
-    else if (view === 'guides') menu.innerHTML = back('Interactive guides') + '<div class="scroll">' + CH.map((c, i) => [c, GUIDES.filter(g => g.chapters[0] === i)]).filter(x => x[1].length).map(([c, l]) => '<h4>' + esc(c.t) + '</h4>' + l.map(guideHtml).join('')).join('') + '</div>';
+    else if (view === 'guides') menu.innerHTML = back('Explore How') + '<div class="scroll">' + CH.map((c, i) => [c, GUIDES.filter(g => CH.findLastIndex(x => x.start <= g.steps[0]) === i)]).filter(x => x[1].length).map(([c, l]) => '<h4>' + esc(c.t) + '</h4>' + l.map(guideHtml).join('')).join('') + '</div>';
     else if (view === 'look') menu.innerHTML = back('Display') + '<div class="opt"><span>Appearance</span>' + seg('mode', { light: 'Light', dark: 'Dark' }) + '</div><div class="opt"><span>Accent color</span><div class="sws">' + Object.entries(ACCENT).map(([v, [t, c]]) => '<button style="--c:' + c + '" data-set="accent:' + v + '" aria-pressed="' + (S.accent === v) + '" title="' + t + '" aria-label="' + t + '"></button>').join('') + '</div></div><div class="opt"><span>Screen</span>' + seg('fit', { fill: 'Fill', rec: 'As recorded' }) + '</div>';
     else menu.innerHTML = '<div class="top"><div><h3>' + esc(st.kind === 'open' ? 'Introduction' : CH[st.c].t) + '</h3><span>Step ' + (point().i + 1) + ' of ' + TOTAL + '</span></div><button class="ib" data-do="prev" title="Previous (left arrow)" aria-label="Previous"' + (s === 0 && n === 0 ? ' disabled' : '') + '>' + I.prev + '</button><button class="ib" data-do="next" title="Next (right arrow)" aria-label="Next"' + (atEnd() ? ' disabled' : '') + '>' + I.next + '</button></div><div class="seg7">' + fr.map(f => '<i style="--f:' + f + '"></i>').join('') + '</div>' +
-      '<button class="li" data-view="chapters">' + I.list + '<span>Chapters</span>' + I.next + '</button>' + '<button class="li" data-view="guides"' + (GUIDES.length ? '' : ' disabled') + '>' + I.book + '<span>Interactive guides</span><em>' + GUIDES.length + '</em>' + (GUIDES.length ? I.next : '') + '</button>' + '<hr>' +
+      '<button class="li" data-view="chapters">' + I.list + '<span>Chapters</span>' + I.next + '</button>' + '<button class="li" data-view="guides"' + (GUIDES.length ? '' : ' disabled') + '>' + I.book + '<span>Explore How</span><em>' + GUIDES.length + '</em>' + (GUIDES.length ? I.next : '') + '</button>' + '<hr>' +
       sw('words', I.words, 'Narration') + sw('zoom', I.zoom, 'Focus zoom') + '<button class="li" data-view="look">' + I.look + '<span>Display</span>' + I.next + '</button><hr><button class="li" data-do="full">' + I.full + '<span>' + (document.fullscreenElement ? 'Exit full screen' : 'Full screen') + '</span></button><button class="li" data-do="restart">' + I.again + '<span>Start again</span></button>';
   }
-  const guideHtml = g => '<div class="gd">' + esc(g.title) + '</div>';
+  const guideHtml = g => '<button class="li" data-guide="' + esc(g.id) + '">' + I.book + '<span>' + esc(g.title) + '</span>' + I.next + '</button>';
   function closeAll() { menu.hidden = guides.hidden = true; R.classList.remove('open'); }
   function openMenu(v) { const was = !menu.hidden; closeAll(); if (was && !v) return; view = v || 'main'; menu.hidden = false; R.classList.add('open'); drawMenu(); dock(); }
 
@@ -576,16 +576,49 @@ window.DemoRuntime = function (P, D) {
     allGuides: () => openMenu('guides'),
     guides() {
       const l = guidesHere(), was = !guides.hidden; closeAll(); if (!l.length || was) return;
-      guides.innerHTML = '<h3>Related interactive guides</h3><div class="scroll">' + l.map(guideHtml).join('') + '</div><hr><button class="li" data-do="allGuides"><span>All interactive guides</span><em>' + GUIDES.length + '</em>' + I.next + '</button>';
+      guides.innerHTML = '<h3>Explore How</h3><div class="scroll">' + l.map(guideHtml).join('') + '</div><hr><button class="li" data-do="allGuides"><span>All interactive guides</span><em>' + GUIDES.length + '</em>' + I.next + '</button>';
       guides.hidden = false; R.classList.add('open'); dock();
     },
+    closeGuide,
   };
+  // ---- interactive guides: each is a whole, independent page kept inside this file and opened over the demo, which stays exactly as it is ----
+  const pages = {};
+  let guideView = null;
+  function guidePage(n) {   // unpacked once, ahead of time; the browser keeps it outside the page's memory
+    return pages[n] || (pages[n] = (async () => {
+      const el = $('dx-guide-file-' + n), raw = el.textContent; el.textContent = '';
+      const bytes = await fetch('data:application/octet-stream;base64,' + raw).then(r => r.blob()).catch(() => new Blob([Uint8Array.from(atob(raw), c => c.charCodeAt(0))]));
+      return URL.createObjectURL(new Blob([await new Response(bytes.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type: 'text/html' }));
+    })());
+  }
+  const behind = () => [...document.body.children].filter(e => e !== ui).concat([...ui.children].filter(e => e !== guideView));
+  async function openGuide(id) {
+    const g = GUIDES.find(x => x.id === id); closeAll(); if (!g || guideView || moving || typing) return;
+    cancel();
+    const v = guideView = document.createElement('div'); v.id = 'dx-guide'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', g.title);
+    v.innerHTML = '<div class="bar"><button data-do="closeGuide">' + I.prev + '<span>Back to demo</span></button><b>' + esc(g.title) + '</b></div><div class="pg"><p>Opening the guide\u2026</p></div>';
+    ui.append(v); for (const e of behind()) e.inert = true;   // nothing behind the guide takes keys or clicks
+    v.tabIndex = -1; v.focus({ preventScroll: true });   // not on the button: a key pressed while the guide loads must not close it
+    let url; try { url = await guidePage(g.file); } catch { v.querySelector('p').textContent = 'This browser cannot open the guide.'; return; }
+    if (guideView !== v) return;
+    const f = document.createElement('iframe'); f.title = g.title; f.allow = 'fullscreen';
+    f.onload = () => { if (guideView === v && document.activeElement !== v.querySelector('button')) f.contentWindow.focus(); };
+    f.src = url + (g.open ? '#' + g.open : ''); v.querySelector('.pg').append(f);
+  }
+  function closeGuide() {
+    if (!guideView) return;
+    const v = guideView; guideView = null; v.remove();
+    for (const e of behind()) e.inert = false;
+    window.focus();
+  }
+  if (GUIDES.length) document.addEventListener('demo:ready', () => setTimeout(() => { const run = () => guidePage(0).catch(() => {}); window.requestIdleCallback ? requestIdleCallback(run, { timeout: 4000 }) : run(); }, 1500), { once: true });
   document.addEventListener('click', e => {
     if (moved) { moved = false; return; }
-    const t = e.target.closest('[data-do],[data-ch],[data-set],[data-view]');
+    const t = e.target.closest('[data-do],[data-ch],[data-set],[data-view],[data-guide]');
     if (!t) { if (!e.target.closest('.dx-panel')) closeAll(); return; }
     if (e.detail) t.blur();
     if (t.dataset.ch != null) goStep(Math.max(CH[+t.dataset.ch].start, ST[0].kind === 'open' ? 1 : 0));
+    else if (t.dataset.guide) openGuide(t.dataset.guide);
     else if (t.dataset.view) { view = t.dataset.view; drawMenu(); dock(); }
     else if (t.dataset.set) { const [o, v] = t.dataset.set.split(':'); set(o, v); if (o === 'fit') dispatchEvent(new Event('resize')); drawMenu(); dock(); }
     else DO[t.dataset.do]();
@@ -616,6 +649,7 @@ window.DemoRuntime = function (P, D) {
   P.scope.key(e => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, b = e.target.ownerDocument === document && e.target.closest('button');
     if (b && (key === ' ' || key === 'Enter')) { b.click(); return true; }
+    if (guideView) { if (e.key === 'Escape') closeGuide(); return e.key !== 'Tab'; }   // a guide is open: the demo does not move
     const m = { ArrowRight: next, PageDown: next, ' ': next, ArrowLeft: prev, PageUp: prev, Home: DO.restart, h: DO.words, z: DO.zoom, c: () => openMenu(), f: DO.full, g: DO.guides, Escape: () => { closeAll(); cancel(); } }[key];
     if (!m) return false;
     m(); return true;
