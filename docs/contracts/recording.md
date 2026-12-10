@@ -27,6 +27,11 @@ elsewhere. The one existing provider is described in [../architecture/CAPTURE-SP
 (`.cache/clean-recordings/`), visible text and hidden attributes, before evidence and authoring. The recording itself is never changed. Only mapped values change: other names
 and e-mail addresses are captured data. The evidence keeps the recording's fingerprint. `factory.js check` fails while a mapped value survives in a built page.
 
+Deliverables are cleaned once more when their screens are packed (`factory/content/clean.js`, Demos and Guides): stylesheet rules of a browser extension's
+filter list that cannot match the screen, recorded addresses in markup (links, frames, sources; they become `https://example.com/`) and the data of pictures
+cleared in place. Visible text and the look of the screens do not change. The recording, the reference's screens and the evidence keep what was captured.
+`factory.js check` fails while any of it is in a built page; rebuilding the deliverable removes it.
+
 ## Provenance and authorization
 
 `captures-manifest.json` may carry `provenance: { authorization, recorded_at }`. This is the user's own statement of why

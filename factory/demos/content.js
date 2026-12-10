@@ -12,7 +12,10 @@
  *   pairs(map, hits, recordingOf)      what a built demo adds to its context's world (content/world.js recordCustomer)
  *   known(slug, recordings)            { reuse, vocabulary }: the context world's entries of these recordings, and its others
  *   conflicts(map, slug, recordings)   entities that differ from the context world
+ *   used(map, hits, recordingOf, images)   the parts of a content map that changed something, by recording (world.js recordScreens)
+ *   unmatched(map, screens)            entities no screen shows, with the spelling the screen uses when it is nearly the same
  */
+const T = require('../content/text.js'), MEMO = require('../platform/memo.js');
 const BC = require('../content/business-content.js'), ID = require('../content/identity.js'), WD = require('../content/world.js');
 const typeOf = t => String(t || '').split('/').pop().replace(/^asset-type:/, '').replace(/-/g, ' ');
 const productOf = t => /\//.test(t || '') ? String(t).split('/')[0] : null;
@@ -52,11 +55,42 @@ function known(slug, recordings) {
 }
 function conflicts(map, slug, recordings) {
   if (!slug) return [];
-  const w = WD.customer(slug), out = [];
+  const w = WD.customer(slug), out = [], shown = WD.screenMap(slug, recordings).entities, over = (a, b) => !a.screens || !b.screens || a.screens.some(s => b.screens.includes(s));
   for (const e of map.entities || []) {
     const ids = identities(e, recordings), k = ids.length ? WD.known(w, e.from, ids).entry : null;
     if (k && k.to !== e.to) out.push('"' + e.from + '" → "' + e.to + '" differs from this context\'s world, which says "' + k.to + '" (used by ' + k.guide + '): use one name, or keep the difference deliberately');
+    const x = k ? null : shown.find(o => o.from === e.from && (o.match === 'exact') === (e.match === 'exact') && over(o, e));
+    if (x && x.to !== e.to) out.push('"' + e.from + '" → "' + e.to + '" differs from this context\'s world, which says "' + x.to + '": use one name, or keep the difference deliberately');
   }
   return out;
 }
-module.exports = { lint, continuity, identities, pairs, known, conflicts };
+const bare = x => String(x == null ? '' : x).replace(/^#/, '');
+function used(map, hits, recordingOf, images) {
+  const out = new Map(), recs = [...new Set(hits.map(h => recordingOf(h.node)).filter(Boolean))];
+  const put = (rec, kind, x) => { if (!rec) return; const m = out.get(rec) || { entities: [], elements: [], images: [], source_terms: [...new Set((map.source_terms || []).filter(Boolean))] }; if (!m[kind].includes(x)) m[kind].push(x); out.set(rec, m); };
+  for (const e of map.entities || []) for (const h of hits) if (h.entity === e.from && (!e.screens || e.screens.includes(h.node))) put(recordingOf(h.node), 'entities', e);
+  for (const e of map.elements || []) for (const h of hits) if (h.element === bare(e.id) && h.node === e.node_key) put(recordingOf(h.node), 'elements', e);
+  for (const r of map.images || []) for (const rec of images ? new Set(images.filter(x => (r.alt ? x.alt === r.alt : x.id === bare(r.id)) && (!r.screens || r.screens.includes(x.node))).map(x => recordingOf(x.node))) : recs) put(rec, 'images', r);
+  return out;
+}
+
+// every text of a screen, as the personalization reads it; kept per screen file
+function textsOf(file, baseline) {
+  const k = MEMO.key('screen-texts', MEMO.fileHash(file), baseline ? MEMO.sha(JSON.stringify(baseline)) : null), was = MEMO.get('screen-texts', k);
+  if (was) return was;
+  const s = new Set(), add = t => { const x = String(t).trim(); if (x.length > 1) s.add(x); };
+  T.walk(T.readBaseline(file).html, (t, c) => { if (c.tag !== 'title') add(t); }, (n, v) => { add(v); });
+  const l = [...s]; MEMO.put('screen-texts', k, l); return l;
+}
+const enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const flat = t => String(t).normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
+function unmatched(map, screens) {
+  const ents = (map.entities || []).filter(e => e && e.from && e.to !== undefined), found = new Set();
+  for (const s of screens) for (const h of T.personalize(s.texts.map(t => '<p>' + enc(t) + '</p>').join(''), T.compile({ entities: ents, email: false }, s.node), s.node).hits) if (h.entity) found.add(h.entity);
+  return ents.filter(e => !found.has(e.from)).map(e => {
+    const f = flat(e.from), mine = screens.filter(s => !e.screens || e.screens.includes(s.node));
+    const near = mine.flatMap(s => s.texts).find(t => flat(t).includes(f)), away = !near && screens.some(s => s.texts.some(t => t.includes(e.from)));
+    return { from: e.from, near: near || null, away };
+  });
+}
+module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, unmatched };

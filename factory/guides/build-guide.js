@@ -140,7 +140,7 @@ async function main(args) {
   fs.copyFileSync(path.join(out, 'chapters.json'), path.join(I, 'chapters.json'));
   fs.writeFileSync(path.join(I, 'report.md'), reportText);
   const tw = Date.now();
-  const packed = PACK.pack(Object.fromEntries(Object.entries(inp.captureData).filter(([k]) => ctx.nodes.includes(k))));
+  const packed = PACK.pack(require('../content/clean.js').deliverable(Object.fromEntries(Object.entries(inp.captureData).filter(([k]) => ctx.nodes.includes(k)))));
   const extraJs = '// ---- interactive guide (learner layer; internal notes and sources are not included) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8');
   const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };

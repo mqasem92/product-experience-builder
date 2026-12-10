@@ -9,9 +9,11 @@ capability enables and why it matters. The numbers below are guidelines, not rul
 meaningful capabilities, business value and accurate claims come first. The builds only warn.
 
 ## Steps
-- **NARRATION-2** **Tooltip:** usually 15–30 words in one short paragraph. Go up to about 40 when a point really needs
-  it. Shape: what the capability enables, then why it matters for this audience. Mention at most one
-  visible detail, and only when it anchors the point (a named business term, one score).
+- **NARRATION-2** **Tooltip:** usually 15–30 words, up to about 40 when a point really needs it. Say what the capability enables, then
+  why it matters for this audience. Mention at most one visible detail, and only when it anchors the point (a named business term, one score).
+- **NARRATION-32** **Easy to take in.** Two thoughts read better as two short paragraphs (two entries in `narration`), and **bold** marks the few words the
+  audience should remember: a product name on arrival, the key idea, the question that leads on. These are choices, not a pattern to repeat: one
+  thought is one paragraph, and a step without a phrase worth remembering has no bold. The same holds in Reference Demos, which stay neutral.
 - **NARRATION-3** **Modal:**
   - Only the introduction and the summary. The player shows chapter titles, so a chapter needs no opening message (a
     composed demo keeps one bridge where it switches to another reference).
@@ -48,6 +50,8 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 - **NARRATION-18** No personal data: never e-mail addresses, or the names and initials of real people seen on screen.
 
 ## Storyline
+- **NARRATION-33** **Tell it, do not list it.** Plain, warm sentences in which something happens: someone needs an answer, finds something, wonders about it,
+  looks further. A step may end on the question that the next one answers. In a Reference Demo "teams" or "people" carry the story, never a persona.
 - **NARRATION-19** Keep one coherent thread. Each chapter answers one question, and its first explanation links
   to the previous chapter's outcome.
 - **NARRATION-20** When the journey moves to another product, the first explanation there says why in one sentence ("With the meaning settled,
@@ -62,10 +66,9 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
   for audit or lineage). Real facts come only from the researched facts list.
 - **NARRATION-24** The demo opens with the business objective or the persona's scenario: who needs what, and why. It
   does not open with a description of the company.
-- **NARRATION-25** A persona carries the story at its key moments: the introduction, decision moments
-  (e.g. ordering the data) and the summary. That is typically a handful of steps.
-- **NARRATION-26** Tooltips explain the capability in neutral terms ("teams", "analysts", "the bank"). No persona names
-  in tooltip titles.
+- **NARRATION-25** In a persona-led demo the audience follows the persona's question from the introduction to the summary: what they need, find and wonder
+  about. The persona appears where it carries the story, not in every sentence; steps that explain a capability can speak of "teams" or "people".
+- **NARRATION-26** Titles name the capability: no persona names in tooltip titles.
 
 ## Audience depth
 - **NARRATION-27** **Executive:** the capability in one clause, then the business value. Fewer, richer steps.
@@ -75,6 +78,20 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 - **NARRATION-30** **Mixed or unknown:** business framing, plus one technical clause where it helps.
 
 ## Examples
+The approved style (the first is persona-led, the second the same screen in a Reference Demo):
+
+> Ahmed starts in the **Data Marketplace**, where teams publish ready-to-use data and reports.
+>
+> No need to chase different teams for data.
+
+> In the **Data Marketplace**, teams publish ready-to-use data and reports.
+>
+> People find what they need in one place.
+
+> Forty-four people already use this report, so Ahmed is not the first to rely on it.
+>
+> But popular does not always mean right. **What do these numbers really mean?**
+
 | Avoid (narrates the screen) | Prefer (capability and value) |
 |---|---|
 | "Headline figures show 11 categories, 53 data orders and 72 consumer access grants…" | **Marketplace usage insights:** "Usage figures show how often data products are ordered and accessed, so leaders see real reuse of shared data instead of assuming it." |
@@ -87,7 +104,7 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 - More than 2 figures in one step.
 - List-like tooltip narration (many commas).
 - Click narration.
-- A persona in more than about a quarter of the steps, or in tooltip titles.
+- A persona in tooltip titles.
 
 **NARRATION-31** Presenter time is estimated per step: about 25 s per tooltip, 40 s per modal and 8 s per click-only
 step, plus a little per click cue. The presenter talks around concise narration, so never pad the

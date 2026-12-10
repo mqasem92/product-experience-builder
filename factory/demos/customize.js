@@ -41,7 +41,7 @@ const RENDER = require('../capture/render.js');
 const { areas } = require('./review.js');
 const X = require('../evidence/extract.js');
 const PATHS = require('../platform/paths.js');
-const G = require('./generation.js'), XP = require('./experience.js'), BCX = require('./content.js'), STORE = require('../platform/store.js'), MEMO = require('../platform/memo.js'), M = require('../platform/metrics.js');
+const WORLD = require('../content/world.js'), G = require('./generation.js'), XP = require('./experience.js'), BCX = require('./content.js'), STORE = require('../platform/store.js'), MEMO = require('../platform/memo.js'), M = require('../platform/metrics.js');
 
 const ROOT = PATHS.ROOT;
 const [cmd, ...rest] = process.argv.slice(2);
@@ -188,6 +188,8 @@ function checkSelection(request, refDirs, revisionOf, when) {
 // screen file and viewport across the references of a demo
 const previewOf = (R, n) => PATHS.internal(R.parts[R.nodePart.get(n) ?? 0].dir, 'previews', n + '.html');
 
+// every text of the references' screens, as the content map meets it
+const shownTexts = R => R.parts.flatMap(P => { const pd = PATHS.internal(P.dir, 'previews'), bm = T.baselineMap(P.dir); return fs.readdirSync(pd).filter(f => f.endsWith('.html')).map(f => ({ node: f.slice(0, -5), texts: BCX.textsOf(path.join(pd, f), bm) })); });
 async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const R = combine(refDirs.map(d => loadReference(d, null)));
@@ -202,7 +204,7 @@ async function pack() {
   const md = ['# Experience personalization pack', '',
     'Follow factory/standards/demos/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/factory.js customer build ' + PATHS.store(out) + ' --check`.', '',
     '## Request', '', '```json', JSON.stringify(request, null, 1), '```', ''];
-  { const M_ = { standard: ['Keep the complete reference journey: every step, in order, with the reference\'s own titles, narration, highlights and clicks.', 'Write only what is new: `opening`, `closing`' + (R.multi ? ', `bridges`' : '') + ' and the content map. Reword a step only when its words do not fit the personalized data (`steps`, with `because`).'],
+  { const M_ = { standard: ['Keep the complete reference journey: every step, in order, with the reference\'s clicks.', 'Write only what is new: `opening`, `closing`' + (R.multi ? ', `bridges`' : '') + ' and the content map. Adapt the words or the highlight of a step where it serves the personalization or the storytelling style (`steps`, CUSTOMER-DEMO-66); the others stay as they are.'],
       executive: ['Business outcomes, trust and decisions: fewer, richer steps (CUSTOMER-DEMO-28).'], business: ['Capabilities in daily work, for business users and stewards (CUSTOMER-DEMO-29).'], technical: ['How it works: rules, relationships and configuration, in depth (CUSTOMER-DEMO-30).'] };
     md.push('## Mode: ' + request.mode, '', ...M_[request.mode].map(x => '- ' + x), ...(request.mode === 'standard' ? [] : ['- Decide the point for this audience first, then the highlight and the words, then what to keep. A capability\'s listed audiences inform the choice; they never filter it.']),
       ...request.needs.map(n => '- Need: ' + n.need + ' — ' + Object.entries(n.coverage).map(([r, l]) => r + ': ' + l).join(', ') + (n.note ? ' (' + n.note + ')' : '')), ''); }
@@ -217,6 +219,12 @@ async function pack() {
   const recs = [...new Set(R.parts.map(recordingOf).filter(Boolean))], kw = BCX.known(experience.world, recs);
   if (kw.reuse.length) md.push('', '## Names this context already uses for these screens (reuse them)', '', ...kw.reuse.slice(0, 120).map(e => '- "' + e.value + '" → "' + e.to + '" (' + e.identity.asset + (e.identity.field ? ' · ' + e.identity.field : '') + ')'));
   if (kw.vocabulary.length) md.push('', '## Other names of this context (from its other experiences)', '', 'Stay consistent with them. The same text in another recording is not the same business thing: reuse a name only where the meaning is the same.', '', ...[...new Set(kw.vocabulary.map(e => '"' + e.to + '"' + (e.identity ? ' (' + e.identity.asset + ')' : '')))].slice(0, 60).map(x => '- ' + x));
+  { const other = WORLD.names(experience.world, recs); if (other.length) md.push('', '## People and data this context\'s other demos show (stay consistent)', '', ...other.slice(0, 60).map(x => '- ' + x.kind + ': "' + x.to + '"')); }
+  // the context's own mapping of these screens: the content map starts from it, and the lists below leave out what it covers
+  const start = WORLD.screenMap(experience.world, recs), mapFile = path.join(cdir, 'content-map.json'), fresh = !fs.existsSync(mapFile) && start.entities.length > 0;
+  const own = fs.existsSync(mapFile) ? readJSON(mapFile) : start, coveredBy = { entities: (own.entities || []).filter(e => e && e.from && e.to !== undefined && !e.screens) };
+  const covered = t => coveredBy.entities.length > 0 && (T.personalizeText(t, coveredBy) !== t || coveredBy.entities.some(e => e.from === t));
+  if (start.entities.length) md.push('', '## Content map: ' + (fresh ? 'already started' : 'kept as it is'), '', '- ' + (fresh ? '`content-map.json` holds the ' + start.entities.length + ' names and values' + (start.elements.length ? ' and ' + start.elements.length + ' element texts' : '') + ' this context already uses on these screens. Keep them; add what the story still needs and change one only when it is wrong.' : 'This folder already has a content map.') + ' Content it covers is not listed below.');
   // shared product concepts behind the references' chapters and capabilities (PRODUCT-DOCS.md 5)
   const CN = require('../knowledge/concepts.js'), byProduct = new Map();
   for (const P of R.parts) for (const c of [...(P.knowledge?.chapters || []), ...(P.knowledge?.capabilities || [])].flatMap(x => x.concepts || [])) { const i = c.indexOf('/'); if (i > 0) byProduct.set(c.slice(0, i), new Set([...(byProduct.get(c.slice(0, i)) || []), c.slice(i + 1)])); }
@@ -297,13 +305,14 @@ async function pack() {
   let composite = 0;
   for (const [t, e] of [...vis].sort((a, b) => b[1].screens.size - a[1].screens.size || a[0].localeCompare(b[0]))) {
     const d = dom.get(t);
+    if (covered(t)) continue;
     if (!d && partsListed(t, e)) { composite++; continue; }
     md.push('- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + [...e.kinds].join('/') + ' · ' + [...(e.screens.size ? ['S' + [...e.screens].sort((a, b) => a - b).join(',S')] : []), ...(e.outside.size ? [e.outside.size + ' screen(s) outside the storyline'] : [])].join(' + ') + ' · ' + (d ? d.count + '×' : 'not a single text node'));
   }
   if (composite) console.log('Inventory: ' + composite + ' composite label(s) left out (every part is listed on its own)');
   // Long texts (descriptions, definitions) once and in full: the lists above and below shorten them, an entity needs the exact spelling
   const long = new Map();
-  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html, 4000)) if (s.text.length > 85 && !/[{}<>]|https?:/.test(s.text)) { const e = long.get(s.text) || new Set(); e.add(scr.indexOf(n) + 1); long.set(s.text, e); } }
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html, 4000)) if (s.text.length > 85 && !/[{}<>]|https?:/.test(s.text) && !covered(s.text)) { const e = long.get(s.text) || new Set(); e.add(scr.indexOf(n) + 1); long.set(s.text, e); } }
   if (long.size) md.push('', '## Long texts in full (exact spelling for `from`)', '', ...[...long].slice(0, 80).map(([t, s]) => '- "' + t + '" · S' + [...s].join(',S')));
   // Entered and selected values (search queries, filters, form fields): not in the visible inventory, but shown on screen
   const ent = new Map();
@@ -311,17 +320,17 @@ async function pack() {
   md.push('', '## Entered and selected values (search queries, filters, form fields)', '', 'Values typed or selected in the captured state. A search query or filter must match the personalized results it produced: map it (usually `exact`, in the case typed) together with the content. Product settings (search type, zoom, page number) stay.', '',
     ...([...ent.values()].map(e => '- ' + e.kind + ' "' + e.value + '"' + (e.field ? ' in "' + e.field + '"' : '') + ' · S' + [...e.screens].sort((a, b) => a - b).join(',S')) || []), ...(ent.size ? [] : ['- none']));
   // Text present in the DOM of most screens but never visible in the captured state (account menus, org names): easy to miss
-  const hidden = [...dom].filter(([t, e]) => !vis.has(t) && e.screens.length >= Math.max(2, Math.ceil(scr.length / 2))).sort((a, b) => b[1].screens.length - a[1].screens.length).slice(0, 80);
+  const hidden = [...dom].filter(([t, e]) => !vis.has(t) && !covered(t) && e.screens.length >= Math.max(2, Math.ceil(scr.length / 2))).sort((a, b) => b[1].screens.length - a[1].screens.length).slice(0, 80);
   // Hidden text shaped like a person or organization name (e.g. the capturing account, owners in collapsed panels)
   const NAME = /^\p{Lu}[\p{Ll}'-]+( \p{Lu}[\p{Ll}'-]+){1,2}$/u;
-  const names = [...dom].filter(([t, e]) => !vis.has(t) && e.screens.length >= 2 && NAME.test(t)).slice(0, 120);
+  const names = [...dom].filter(([t, e]) => !vis.has(t) && !covered(t) && e.screens.length >= 2 && NAME.test(t)).slice(0, 120);
   // Complete discovery: content reachable by scrolling (below the fold, scrollable panels) and data images
   console.log('Discovering content below the fold …');
   const vpOf = new Map(R.parts.flatMap(P => readJSON(PATHS.internal(P.dir, 'captures-manifest.json')).captures.map(c => [c.node_key, c.viewport])));
   const found = await D.discover(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })), f => T.readBaseline(f).html);
   md.push('', '## Content below the fold or in scrollable areas', '', 'Reachable by scrolling, so part of the demo, but not in the visible inventory. Personalize it like visible content (PERSONALIZATION.md).', '');
   for (const [n, r] of found) {
-    const seen = new Set(), list = r.texts.filter(x => x.state === 'scroll' && !vis.has(x.text) && !seen.has(x.text) && seen.add(x.text));
+    const seen = new Set(), list = r.texts.filter(x => x.state === 'scroll' && !vis.has(x.text) && !covered(x.text) && !seen.has(x.text) && seen.add(x.text));
     if (list.length) md.push('- S' + (scr.indexOf(n) + 1) + ': ' + list.slice(0, 150).map(x => '"' + (x.text.length > 120 ? x.text.slice(0, 120) + '…' : x.text) + '"').join(' · ') + (list.length > 150 ? ' · … ' + (list.length - 150) + ' more' : ''));
   }
   const imgs = new Map();
@@ -333,6 +342,8 @@ async function pack() {
   md.push('', '## Recurring hidden text (in the DOM of most screens, not visible in the captured state)', '', 'Mostly product menus; check for names, organizations or e-mail addresses and map them too. Names listed in the previous section are not repeated.', '', ...hidden.filter(([t]) => !named.has(t)).map(([t, e]) => '- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + e.screens.length + ' screens · ' + e.count + '×'));
   fs.mkdirSync(cdir, { recursive: true });
   fs.writeFileSync(path.join(cdir, 'pack.md'), md.join('\n') + '\n');
+  shownTexts(R);   // ready for the author's quick checks
+  if (fresh) fs.writeFileSync(mapFile, JSON.stringify({ schema_name: 'content-map', schema_version: '1', ...start }, null, 1) + '\n');
   fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
   console.log('Pack: ' + rel(path.join(cdir, 'pack.md')) + ' (' + Math.round(Buffer.byteLength(md.join('\n')) / 1024) + ' KB) · ' + pins.map(p => 'reference ' + p.reference + ' pinned at edits revision ' + p.edits_revision).join(' · '));
   console.log('Next: write customer-story.json and content-map.json there (factory/standards/demos/CUSTOMER-DEMO.md), then: node factory/factory.js customer build ' + PATHS.store(out) + ' --check');
@@ -350,15 +361,16 @@ async function build() {
   R.parts.forEach((P, i) => { if (!samePreviews(P.dir, pins[i])) die('the reference captures of ' + pins[i].reference + ' changed since this customer demo was pinned'); });
   const written = readJSON(path.join(cdir, 'customer-story.json')), mode = request.mode || null;
   if (mode && !G.MODES.includes(mode)) die('request.json: "mode" must be one of ' + G.MODES.join(', '));
+  written.style = written.style || request.style; if (written.style === 'persona' && !written.persona && request.persona) written.persona = request.persona;   // what the brief settled
   const complete = G.expand(written, mode, R), story = complete.story;   // Standard: the whole reference journey
   const map = readJSON(path.join(cdir, 'content-map.json'));
   for (const e of map.entities || []) e.except = (e.except || []).map(x => String(x).replace(/^#/, ''));
   const ref = R.eff.flow.steps, refIdx = new Map(ref.map((s, i) => [s.id, i]));
   const errors = [], warnings = [], err = m => errors.push(m), warn = m => warnings.push(m);
   complete.errors.forEach(err);
-  const audience = request.audience || 'unknown';
+  const audience = request.audience && request.audience !== 'unknown' ? request.audience : G.AUDIENCE[mode] || 'unknown';
   if (story.schema_name !== 'customer-story') err('customer-story.json: schema_name must be customer-story');
-  if (!['capability', 'persona'].includes(story.style)) err('story.style must be "capability" or "persona"');
+  if (!Object.hasOwn(G.STYLES, story.style)) err('story.style must be one of ' + Object.keys(G.STYLES).join(', '));
   if (!story.scenario?.summary) warn('story.scenario missing: the customer knowledge falls back to the reference scenario');
   if (story.style === 'persona') { const p = story.persona || {}; for (const f of ['name', 'role', 'objective', 'challenge', 'outcome']) if (!p[f]) err('persona.' + f + ' missing'); }
 
@@ -468,7 +480,7 @@ async function build() {
     if (link && !beacons.length) {
       const asReference = !ref.slice(link.i, link.j).some(x => (x.beacons || []).length);
       nav.jumps.push('step ' + (k + 1) + ' "' + s.title + '" → ' + (R.screens.get(next.node)?.name || next.node) + (asReference ? ' (the reference has no click here either)' : s.jump ? ': ' + s.jump : ''));
-      if (mode && !asReference && !s.jump) warn(where + ': Next jumps to the next screen.' + (ways.length ? ' ' + ways.map(w => '#' + w.id).join(', ') + ' is on this screen and led there in the reference (check the picture, then set "navigate").' : '') + (link.path.length ? ' Otherwise keep the route as silent steps (' + link.path.join(', ') + '),' : ' Otherwise') + ' leave out this lead-in too, or say why the jump works ("jump") and bridge it in the next explanation');
+      if (mode && !asReference && (!s.jump || ways.length || link.path.length)) warn(where + ': Next jumps to the next screen.' + (ways.length ? ' ' + ways.map(w => '#' + w.id).join(', ') + ' is on this screen and led there in the reference (check the picture, then set "navigate").' : '') + (link.path.length ? ' Otherwise keep the route as silent steps (' + link.path.join(', ') + '),' : ' Otherwise') + ' leave out this lead-in too, or say why the jump works ("jump") and bridge it in the next explanation');
     }
     if (s.type === 'INVISIBLE' && !beacons.length) err(where + ': INVISIBLE needs a navigation beacon');
     return { id: sid(s), order: k, capture_id: base.capture_id, node_key: s.node, title: s.title, appearance: s.type,
@@ -503,10 +515,12 @@ async function build() {
   if (mode && request.duration_minutes && Math.abs(minutes - request.duration_minutes) > Math.max(2, request.duration_minutes * 0.25)) warn('about ' + minutes + ' min, but ' + request.duration_minutes + ' min were requested' + (mode === 'standard' ? ' (Standard keeps the complete journey: tell the user)' : ''));
   if (errors.length) return reject(errors, warnings);
   if (args.check) {
-    // fast check: story, navigation, composition and content-map rules only; nothing is rendered or written
+    // fast check: story, navigation, composition and content-map rules, and whether the screens show each name; nothing is rendered or written
+    const key = MEMO.key('unmatched', map.entities || [], pins.map(p => [p.reference, p.previews || p]), R.parts.map(P => T.baselineMap(P.dir))), was = MEMO.get('unmatched', key), miss = was || BCX.unmatched(map, shownTexts(R)); if (!was) MEMO.put('unmatched', key, miss);
+    for (const x of miss) warn('content: no screen shows "' + x.from.slice(0, 80) + '"' + (x.near ? ': the screen writes "' + x.near.slice(0, 120) + '" (copy it exactly)' : x.away ? ' among the screens this entry names' : ': remove or correct it'));
     console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' + ' · ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click' +
       (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none') +
-      '\nNot checked here (needs the full build): content found on the screens, remaining names, images, entered values.');
+      '\nNot checked here (needs the full build): remaining names, images, entered values.');
     return;
   }
   lap('validation');
@@ -691,9 +705,20 @@ async function build() {
     // the context's world: new names only, never a silent change (shared with the guides of the same context)
     const ps = experience.world && PATHS.kindOf(out) ? BCX.pairs(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0])) : [];
     if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out)); if (w.added) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added'); }
+    if (experience.world && PATHS.kindOf(out)) for (const [rec, m] of BCX.used(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), [...emptied, ...clearedImages])) { const w = WORLD.recordScreens(experience.world, rec, m); if (w.added) console.log('Context world ' + experience.world + ': ' + w.added + ' replacement(s) of ' + rec + ' kept for its next demo'); }
     try { require('../library/manifest.js').write(out); } catch (e) { console.warn('manifest.json not written: ' + e.message); }
   }
   console.log('Timing: ' + laps.join(' · ') + ' · total ' + Math.round((Date.now() - t0) / 1000) + 's');
+}
+
+// adopt: the user's decision that one demo's mapping is the context's own. Only the context's world is written; no demo changes.
+function adopt() {
+  const { out, cdir, refDirs, experience } = demoPaths(); if (!experience.world) die('this demo has no context whose world could keep the mapping');
+  const R = combine(refDirs.map(d => loadReference(d, null))), map = readJSON(path.join(cdir, 'content-map.json')), hits = readJSON(path.join(cdir, 'replacements.json'), 'the replacements of a built demo (build it first)');
+  const rec = n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), bad = [BCX.lint(map), BCX.continuity(map, !!R.multi)].flatMap(x => x.errors); if (bad.length) die('the content map is not consistent:\n- ' + bad.join('\n- '));
+  const e = WORLD.recordCustomer(experience.world, BCX.pairs(map, hits, rec), PATHS.store(out), { adopt: true }); let added = 0, changed = 0;
+  for (const [r, m] of BCX.used(map, hits, rec)) { const w = WORLD.recordScreens(experience.world, r, m, { adopt: true }); added += w.added; changed += w.changed; }
+  console.log('Context world ' + experience.world + ': identified names ' + e.added + ' added, ' + e.changed + ' changed · screen content ' + added + ' added, ' + changed + ' changed (from ' + PATHS.store(out) + ')');
 }
 
 function reject(errors, warnings) {
@@ -705,4 +730,5 @@ const fail = e => die(e && e.message || String(e));
 if (cmd === 'library') library();
 else if (cmd === 'pack') pack().catch(fail);
 else if (cmd === 'build') build().catch(fail);
+else if (cmd === 'adopt') try { adopt(); } catch (e) { fail(e); }
 else die('usage: customize.js library | pack --output <demo-dir> | build --output <demo-dir> [--no-build]');

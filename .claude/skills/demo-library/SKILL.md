@@ -32,4 +32,4 @@ Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are insi
 - Rebuild never regenerates or uses AI. It re-applies the saved edits to the demo's own content.
 - Nothing is deleted. Set-aside files go to `archive/<date>/`, and only the user empties it.
 - Never edit or move `library/recordings/<kind>/*/original/`, `edits/` or `experiences/<customer>/profile/` by hand. The folder layout is defined once in `factory/platform/paths.js` (contract: docs/contracts/workspace.md).
-- When a name matches several demos, the command lists them. Ask which one the user means.
+- When a name matches several demos, the command lists them. Ask which one the user means (`AskUserQuestion`).

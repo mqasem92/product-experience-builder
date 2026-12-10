@@ -48,8 +48,12 @@ example in another); each is its own value.
 { "schema_name": "customer-world", "schema_version": "2", "customer": "<slug>",
   "entries": [ { "value": "<general value>", "to": "<customer value>",
                  "identity": { "product": "…", "tenant_host": "…", "world": "…", "asset": "…", "field": "…" },
-                 "customer_asset": "<context asset id>", "type": "…", "guide": "<guide slug>", "at": "YYYY-MM-DD" } ] }
+                 "customer_asset": "<context asset id>", "type": "…", "guide": "<guide slug>", "at": "YYYY-MM-DD" } ],
+  "recordings": { "<recording>": { "entities": [], "elements": [], "images": [], "source_terms": [] } } }
 ```
+
+- **`recordings`** (optional): every replacement the context's demos made on that recording's screens, as a content map. A successful demo build adds to it;
+  an existing replacement changes only through `customer adopt <demo>`. `customer pack` starts a new content map from it. It is never applied to another recording.
 
 - **Reuse:** a guide's context pack marks a value as known only for the same identity. It lists the same text with
   another identity separately, never reused. It lists v1 entries without identity as "known by text only". The

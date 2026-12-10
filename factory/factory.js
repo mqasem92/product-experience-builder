@@ -23,7 +23,7 @@
  *   refine <demo> [scope]          refinement brief (scope: --missing | --steps 3,4 | --chapter 2 | --targets | --request "…")
  *   refine <demo> --apply          apply the AI's refinement.json as a new edits revision and rebuild
  *   library [--brief] [--demos|--guides] ["<words>"]   the Reference Library: validated Demo and Guide References, searchable
- *   customer library | pack <dir> | build <dir>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
+ *   customer library | pack <dir> | build <dir> | adopt <dir>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
  *   look <appearance-file> <demo>  save a look (accent, light or dark) into a demo's edits and rebuild
  *   rebuild <name|all>             demo.html from the saved edits (no AI, no regeneration)
  *   studio <demo>                  the Studio (studio.html) of one demo; only when the user asks to edit by hand

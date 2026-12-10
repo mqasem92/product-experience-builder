@@ -25,11 +25,16 @@ test('standard: the complete journey in order, in the reference\'s own words', (
   const s = r.story.chapters[0].steps; assert.strictEqual(s[0].title, 'For Acme'); assert.strictEqual(s[1].title, undefined, 'inherited later');
   assert.strictEqual(r.story.style, 'capability');
 });
-test('standard: no own selection, highlight or unexplained wording', () => {
+test('standard: words and highlights adapt; the journey, its clicks and its silent steps do not', () => {
   const bad = x => G.expand(x, 'standard', { parts: [A()] }).errors.join();
   assert.match(bad({ chapters: [] }), /remove "chapters"/);
-  assert.match(bad({ steps: { a2: { title: 'x' } } }), /because/);
-  assert.match(bad({ steps: { a2: { explain: '9', because: 'x' } } }), /changes words only/);
+  const r = G.expand({ steps: { a2: { title: 'x', narration: ['Ahmed **looks**.'] }, a3: { explain: ['9'], because: 'the picture is gone' } } }, 'standard', { parts: [A()] }), s = r.story.chapters[0].steps;
+  assert.deepStrictEqual([r.errors, s[1].title, s[1].narration, s[2].explain, ids(r)], [[], 'x', ['Ahmed **looks**.'], ['9'], ['a1', 'a2', 'a3', 'a4']]);
+  assert.match(bad({ steps: { a2: { explain: '9' } } }), /because/);
+  assert.match(bad({ steps: { a1: { explain: '9', because: 'x' } } }), /area of an explanation/);
+  assert.match(bad({ steps: { a2: { navigate: '9' } } }), /not "navigate"/);
+  const quiet = part('q', [step('q1', 'n1', { on: 1, click: 2 }), step('q2', 'n2', { type: 'INVISIBLE', click: 3 })]);
+  assert.match(G.expand({ steps: { q2: { title: 'x' } } }, 'standard', { parts: [quiet] }).errors.join(), /silent click/);
   assert.match(bad({ steps: { zz: { because: 'x' } } }), /not a step/);
   assert.match(bad({ bridges: [{ title: 'x', narration: ['y'] }] }), /needs 0 bridge/);
 });

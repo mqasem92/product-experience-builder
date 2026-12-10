@@ -493,3 +493,30 @@ Found on the way: `--generate` on its own did not apply a missing privacy map, a
 steps even when the control was on the kept screen; search listed word matches without saying what did not match; every step was reviewed again.
 **Resolution:** the pack carries them; clicks are recovered or suggested; coverage is rated by meaning; the build labels each step against the reference and the review follows the labels.
 **Absorbed in:** CUSTOMER-DEMO-64, CUSTOMER-DEMO-67, CUSTOMER-DEMO-69, CUSTOMER-DEMO-70, `factory/demos/generation.js`, `factory/demos/customize.js`, `factory/demos/review.js`, `factory/library/library.js`, `factory/test/demo-modes.test.js`
+
+### L-92: Deliverables carried hidden content nobody had seen (2026-12-10)
+**Cause:** engine gap: the recorder's ad blocker put its filter lists (with adult-site addresses) into the captured pages; privacy detection read visible text only and skipped the recorded
+product's own addresses; a picture "cleared in place" was hidden, not removed. The report called the addresses corrected, because it looked at the visible ones.
+**Resolution:** one cleaning step where every deliverable packs its screens; the check looks inside the built file. A filter rule goes only when something it needs is not on the screen. Compared on
+284 demo and guide screens: same layout, same pixels. On the way: a pattern that backtracks without end on an ordinary stylesheet, found by the new test.
+**Absorbed in:** `factory/content/clean.js`, `factory/runtime/check.js`, `factory/test/clean.test.js`
+
+### L-93: Preparing a customer demo repeated work and questions (2026-12-10)
+**Cause:** engine and standard gap: a context kept only names with an identity, so the second demo of a customer rewrote about 77 texts and 50 came out different; a name with a wrong
+spelling showed up only after a full build; the full check ran before the corrections and again after them; commands refused some forms of a folder; discovery asked for the audience and the
+mode, and its options were cut to fit the question tool.
+**Resolution:** the context's world keeps every replacement and starts the next content map; the quick check compares names with the screens; one full check, beside the recheck; any form
+of a folder; four choices in one message.
+**Absorbed in:** CUSTOMER-DEMO-1, CUSTOMER-DEMO-20, CUSTOMER-DEMO-71, CUSTOMER-DEMO-74, `factory/content/world.js`, `factory/demos/content.js`, `factory/cli/common.js`, `factory/test/context-reuse.test.js`
+
+### L-94: Simplifying discovery removed the interactive questions (2026-12-10)
+**Cause:** standard error: to keep every option whole, CUSTOMER-DEMO-71 replaced the selectable questions with a plain-text message. The limits of a tool were read as a reason not to use it.
+The demo brief's approval lost the tool the same way. The Guide workflow was not affected.
+**Resolution:** selectable questions, several references selectable, and follow-ups where an option does not fit; no option is dropped. One shared rule covers every workflow.
+**Absorbed in:** CUSTOMER-DEMO-71, INTENT-14, INTENT-22, `.claude/skills/customer-demo/SKILL.md`
+
+### L-95: Demo discovery asked everything at once (2026-12-10)
+**Cause:** standard error: CUSTOMER-DEMO-71 asked for all open choices in one call, so the references appeared before the user had chosen that way, with "AI recommended" among them and
+invented grouping options.
+**Resolution:** the user's final design: four questions in a fixed order with fixed options, and a follow-up only after the answer that needs it. The skill states it too.
+**Absorbed in:** CUSTOMER-DEMO-1, CUSTOMER-DEMO-71, CUSTOMER-DEMO-75, `.claude/skills/customer-demo/SKILL.md`

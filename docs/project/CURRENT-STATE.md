@@ -34,20 +34,23 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
   `idmc-platform-overview` without changing it: the same highlights on all 52 steps, the same built content; pictures 117 s → 36 s (9 s after two changed steps, 2 s when nothing changed), check 106 s → 39 s,
   rebuild 8 s → 2 s. A whole generation is estimated at 15 to 16 minutes (25 before); the next real one measures it. No further optimization is planned.
 
-- **Customer Demo Generation Intelligence accepted (2026-12-10):** all five work items (D-P16, L-91): modes with inherited reference content, demo brief and coverage, reference
-  intelligence in the pack, continuity, change-focused review. Tested on synthetic demos and by rule checks with the real references; no real demo has been generated with it yet.
+- **Customer Demo Generation cycle closed (2026-12-10):** the work items of D-P16 (L-91) and Packages A (safe files, L-92), B (narration, continuity, Standard flexibility, D-P17) and C
+  (discovery, reuse, speed, L-93 to L-95) are **accepted**. Real demos approved: two for Almarai and `mobily/device-sales-marketplace`.
+- **Mobily validation (2026-12-10):** visually approved by the user: adaptive discovery, persona-led storytelling, part of a reference, and non-consecutive sections (reference steps 1-12 and
+  41-52) joined into one Marketplace journey (24 steps, about 9 minutes). Built in Business mode, because Standard always keeps the whole reference.
+- **Not yet measured:** the time the shared customer world saves has not been measured independently; Mobily was a new customer, so it could not show it.
+- The Executive Almarai demo shows its own names where they differ from the adopted ones, until it is rebuilt.
 
-## Next: test the complete Customer Demo workflow, in a fresh session
-The user runs this test independently. Until they start it, do not generate a pilot or propose a demo brief. Do not regenerate a reference without the user's go-ahead. L-89 (privacy
-detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 and 10; one engine test ("world coverage", `tasks-world.test.js`)
+## Next: the user chooses the next improvement cycle (not started)
+The deferred Reference Intelligence findings (narration coverage, cross-product transitions, empty content) are in the ROADMAP backlog, with item 9 there.
+Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
+detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 11; one engine test ("world coverage", `tasks-world.test.js`)
 fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user
 - **IDMC sample data:** `idmc-platform-overview` still shows a user name in a chat, a person-like customer name and some internal-looking addresses. The user checks them before sharing it outside.
 - **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
-- **Guide check on older guides:** `check` stops with "R.isPage is not a function" on the four existing guide outputs, built before Phase 2A.
-  The guides themselves are fine; a rebuild or a small fix in the coach template's check resolves it.
 - **Context name of the generic guide:** `experiences/data-governance-essentials/` (its own name, the default for a
   guide without a customer); rename on request.
 - **Earlier open items:** the standalone POC folder `~/claude/navattic-capture-poc/`.

@@ -11,7 +11,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
 
 1. **Read the request** by the shared intake `factory/standards/shared/INTENT.md`. It needs the tasks or a learning objective. A
    customer, a business area and other instructions are optional. Don't ask about audience, experience level or
-   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask only if neither tasks nor an objective are given. No customer named:
+   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (`AskUserQuestion`) only if neither tasks nor an objective are given. No customer named:
    a generic guide, listed in `assumptions`. A request about an existing guide output goes to "Existing guide outputs" below.
 2. **See what exists.** Run `node factory/factory.js library "<key words>" --guides` (ranked candidates, plus recorded
    tasks without a Guide Reference) and `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
@@ -67,7 +67,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
   `guide output refine <dir> --apply --check`; then `--apply` (validated build, new revision). A small, check-driven
   change can be made in the main session. On failure the last validated guide stays unchanged.
 - **Update the plan** (add, remove or reorder tasks; accept a changed reference revision): edit `request.json`,
-  `guide compose check` lists the changes since the approved plan: ask once and record the new approval; then
+  `guide compose check` lists the changes since the approved plan: ask once (`AskUserQuestion`) and record the new approval; then
   `guide compose pack` (unchanged references keep their pins), update `composition.json` and the context for new tasks,
   `--check`, build. The context pack then shows the existing entity plan and details only the new or changed tasks:
   brief the author with the folder paths and ask it to bind only those tasks (existing text and values stay).

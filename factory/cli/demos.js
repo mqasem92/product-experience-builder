@@ -267,7 +267,7 @@ function customer() {
   const sub = pos[0];
   if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : [])]);
   if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
-  if (!['pack', 'build'].includes(sub) || !pos[1]) die('customer library | customer pack <' + PATHS.outputHint('demos') + '> | customer build <' + PATHS.outputHint('demos') + '> [--check]');
+  if (!['pack', 'build', 'adopt'].includes(sub) || !pos[1]) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> | customer build <' + PATHS.outputHint('demos') + '> [--check]');
   node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : [])]);
 }
 

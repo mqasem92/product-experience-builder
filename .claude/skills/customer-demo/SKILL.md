@@ -10,10 +10,17 @@ Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are insi
 Product Experience Builder: a Presales Demo is an independent, personalized derivative of a Reference Demo. The shared intake `factory/standards/shared/INTENT.md` applies first: read what the request already says (INTENT-1), never redirect a demo
 request to another deliverable silently (INTENT-3), never ask again for anything given (INTENT-2), and propose
 separate deliverables when the capabilities do not form one story (INTENT-16). `node factory/factory.js library "<key words>" --demos` ranks Demo References.
+**Discovery: `AskUserQuestion`, in this exact order (CUSTOMER-DEMO-1, 71, 75; read them first).** Skip what is already answered; add no option or question; never use a plain-text questionnaire.
+1. *Who is this demo for?* Customer-specific · Industry-specific · Generic Demo. Then, if needed, the customer's name or the industry.
+2. *What would you like to demonstrate?* Select from the Reference Library · Describe what I want to demonstrate. Only after "Reference Library": the references, as a multi-select. After "Describe": the objectives, products or capabilities. Never show or name references before this answer.
+3. *What type of demo experience do you prefer?* Full Product Journey · Executive Overview · Business Demonstration · Technical Deep Dive
+4. *How would you like to present the story?* Persona-led · Product-led · Use Case-led. After "Persona-led": their persona and scenario, or proposed in the brief.
+
+Then one demo brief for approval. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
 **A customer is never required (CUSTOMER-DEMO-51, 52):** for an industry, a use case or a product, set `experience` in `request.json`, put the
 demo in `experiences/<context>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
 
-Follow `factory/standards/demos/CUSTOMER-DEMO.md` exactly. It covers discovery (only missing, meaningful inputs), public
+Follow `factory/standards/demos/CUSTOMER-DEMO.md` exactly. It covers discovery (the four questions above), public
 research, the mode (Standard, Executive, Business, Technical), the demo brief, the request, authoring and the report. Use these commands; they are the same tools:
 
 - Library: `node factory/factory.js customer library --brief` (shortlist), then `--only <id>,<id>` (full entries of the candidates)
@@ -21,16 +28,16 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
   (after writing `_internal/customer/request.json`)
 - Build: `node factory/factory.js customer build experiences/<context>/demos/<demo>`
   (after writing customer-story.json and content-map.json). While fixing the story, use
-  `node factory/factory.js customer build experiences/<context>/demos/<demo> --check` first (under a second, nothing written).
+  `node factory/factory.js customer build experiences/<context>/demos/<demo> --check` first (a few seconds, nothing written; it also names entries no screen shows).
+  When the context already has a demo of this recording, `pack` has started content-map.json: extend it, do not rewrite it (CUSTOMER-DEMO-74).
 - Review once: `node factory/factory.js demo output review experiences/<context>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
   CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`. One correction round, one recheck.
-- Check the built demo: `node factory/factory.js check experiences/<context>/demos/<demo>` (technical only, read-only).
+- Check the built demo: `node factory/factory.js check experiences/<context>/demos/<demo>` (technical only, read-only): once, after the corrections, while the reviewer rechecks.
 
-**One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** rate each need per reference (journey, glimpse, missing), recommend the mode and one reference
-(or a composition, CUSTOMER-DEMO-16), and ask once with AskUserQuestion. Ask even when only one reference fits or the
+**One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval with `AskUserQuestion`. Ask even when only one reference fits or the
 user named one. Record the answer with `node factory/factory.js approve <output> --statement "<the user's words>"`
 (the engine writes `selection` with the mode, the references and their edits revisions); `pack` refuses without it.
-Standard writes only the opening, closing, bridges and content map (CUSTOMER-DEMO-66); the other modes start from a plan (CUSTOMER-DEMO-67).
+Standard writes the opening, closing, bridges and content map, and adapts words or highlights where it helps (CUSTOMER-DEMO-66); the other modes start from a plan (CUSTOMER-DEMO-67).
 Never combine references on your own (CUSTOMER-DEMO-17).
 
 Product knowledge: follow `factory/standards/shared/PRODUCT-DOCS.md` (PRODUCT-DOCS-1, PRODUCT-DOCS-7). Use it for capability explanations, technical

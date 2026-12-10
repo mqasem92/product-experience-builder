@@ -11,7 +11,7 @@ Product Experience Builder: recordings become Interactive Product Guide sources 
 
 **Purpose first (factory/standards/shared/INTENT.md 1a, INTENT-5, INTENT-6).** A recording becomes a guide recording (teaching tasks: Guide References)
 or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
-user's words); when nothing says it or the words fit both, ask once, together with a missing capture authorization.
+user's words); when nothing says it or the words fit both, ask once (`AskUserQuestion`), together with a missing capture authorization.
 There is no default.
 
 **From a Navattic URL (optional Capture Assistant).** When the user gives a Navattic editor URL of a flow

@@ -228,7 +228,7 @@ function checkComposition(c, seq) {
 
   // 4. guide.html: the shared player, the Coach and the guide runtime, as for a Guide Reference
   const tw = Date.now();
-  const packed = PACK.pack(captures);
+  const packed = PACK.pack(require('../content/clean.js').deliverable(captures));
   const extraJs = '// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + JSON.stringify(GD).replace(/</g, '\\u003c') + ';\n' +
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8');
   const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };

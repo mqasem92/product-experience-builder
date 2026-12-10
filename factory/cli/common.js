@@ -15,6 +15,9 @@ const rel = p => path.relative(ROOT, p) || '.';
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const [cmd, ...rest] = process.argv.slice(2);
 const pos = [], opt = {};
+// a folder may be named from the project or from the workspace: every command gets its full path
+const whole = a => (/^(\.[\\/])?(workspace|library|experiences)[\\/]/.test(a) && [path.resolve(a), path.resolve(ROOT, a)].find(p => fs.existsSync(p))) || a;
+rest.forEach((a, i) => { const p = whole(a); if (p !== a) rest[i] = process.argv[i + 3] = p; });
 for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
 const chrome = OS.chrome;
@@ -44,7 +47,7 @@ const recordingIds = k => subdirs(PATHS.recordings(k)).join(', ') || 'none';
 // an id is taken when any recording, reference or waiting inbox item of either kind uses it
 const taken = (id, except) => PATHS.KINDS.flatMap(k => [PATHS.recordings(k, id), PATHS.references(k, id), PATHS.inbox(k, id), PATHS.inbox(k, id + '.har')]).find(p => p !== except && fs.existsSync(p));
 function resolve(name) {
-  const all = demos(), q = String(name || '').toLowerCase().replace(/\/$/, '');
+  const n = String(name || ''), all = demos(), q = (PATHS.isId(n) ? rel(PATHS.resolveStored(n)) : path.isAbsolute(n) ? rel(n) : n).toLowerCase().replace(/[\\/]+/g, path.sep).replace(/[\\/]$/, '');
   if (!q) die('which demo? e.g. ' + all.slice(0, 3).map(d => d.name).join(', '));
   const isRec = d => /recording/i.test(d.kind), pick = l => l.length > 1 && l.some(d => !isRec(d)) ? l.filter(d => !isRec(d)) : l;   // a bare name means the demo, not its recording
   const full = all.filter(d => d.name.toLowerCase() === q);

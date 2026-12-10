@@ -30,7 +30,7 @@ const read = f => fs.readFileSync(path.join(__dirname, 'studio', f), 'utf8');
 
 const { flow, captureData, captureViewports, captureNames, captureIds, chapters, missing } = B.loadInputs(dir, args.chapters);
 // every captured screen (a story may switch to any of them), shared assets stored once (platform/pack.js)
-const packed = PACK.pack(captureData);
+const packed = PACK.pack(require('../content/clean.js').deliverable(captureData));
 const DP = require('../runtime/player/demo-parts.js'), themes = DP.themes();
 const kind = args.kind || (PATHS.kindOf(dir)?.stage === 'outputs' ? 'Customer' : 'Reference');   // demo outputs (experiences/<context>/demos/ in layout 2)
 const title = flow.title || 'Demo';

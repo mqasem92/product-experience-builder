@@ -162,6 +162,18 @@ judged, with no limit on silent clicks. The review looks only at what differs fr
 **Rules out:** Standard as "mixed or unknown audience"; filtering by capability tags; a composition only for missing capabilities; a fixed questionnaire; a full review of unchanged steps.
 **Status:** accepted, with its implementation (2026-12-10).
 
+### D-P17: Narration style, Standard flexibility and demo discovery (2026-12-10)
+**Decision:** the narration sample is approved as the writing style of Reference and Customer Demos (short paragraphs, meaningful bold, a story that moves; NARRATION-32, NARRATION-33), without
+mechanical formatting rules and without a change to V5. Standard keeps every step and click and may adapt words and highlights. Discovery offers four choices (content selection, demo
+context, experience type, storytelling style) in one message and ends in one brief; the audience and the mode are not asked. Existing demos and references are not regenerated for it.
+**Why:** the user's visual approval of the sample; discovery should follow the presenter's thinking, not the question tool.
+**Rules out:** audience and generation-mode questions by default; options cut to fit a tool; a jump where the recorded path could be kept, without a reason. It replaces, from D-P16, the asked
+meeting objective and Standard's fixed words and highlights.
+**Changed 2026-12-10 (user):** discovery asks with interactive, selectable questions and follow-ups, not one plain-text message; the four choices and all their options stay (CUSTOMER-DEMO-71).
+**Final design 2026-12-10 (user):** a fixed order (context, content, experience type, storytelling style, then the brief); references appear only after "Select from the Reference Library"; "AI
+recommended" is not an option; duration and website are not asked (CUSTOMER-DEMO-1, 71, 75). It replaces the message and the order above.
+**Status:** accepted, with its discovery (2026-12-10).
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

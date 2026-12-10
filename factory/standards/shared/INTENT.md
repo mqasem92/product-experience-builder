@@ -49,13 +49,15 @@ recording could serve either, so the purpose is decided, never defaulted:
 | Deliverable | Essential (ask only when missing) | Never ask |
 |---|---|---|
 | Interactive Guide | the tasks to learn or a learning objective | audience, learner experience, preferred duration (estimated automatically from the references) |
-| Presales Demo | CUSTOMER-DEMO.md 1: what it is for (a customer, an industry, a use case or a product; a customer is never required), then whatever is missing and would change the demo: audience, objective, duration, context | a customer when the request names another context; the mode or storytelling style (recommended in the demo brief); anything already given |
+| Presales Demo | CUSTOMER-DEMO.md 1: whichever of its four questions is open (context, content, experience type, storytelling style), in that order, as interactive questions; duration, website and other context are optional | the audience; the generation mode; a customer when the request names another context; anything already given |
 
 - **INTENT-13** **Guides:** a customer named → customer guide; none named → a generic guide, stated as an editable **assumption** in
   the plan (not a question). A business area or department is optional context: use it when given (`business_area`),
   never ask for it.
-- **INTENT-14** Guides: one question to the user at most, only for genuinely missing essentials. Demos: only missing, meaningful information,
-  without a fixed number of questions (CUSTOMER-DEMO-1). Fold every other choice into the plan approval (section 5).
+- **INTENT-14** Guides: one question to the user at most, only for genuinely missing essentials. Demos: the four interactive questions that are still
+  open, with their follow-ups (CUSTOMER-DEMO-1, CUSTOMER-DEMO-71). Fold every other choice into the plan approval (section 5).
+- **INTENT-22** **Interactive questions.** Whenever the user must answer, choose or approve (guides, demos, recordings, refinement), ask with the assistant's
+  interactive question tool and selectable options, when it has one. This changes how a question is asked, never how many: the limits above stay.
 
 ## 4. Coherence across products and journeys
 - **INTENT-15** A deliverable may combine references of several products when they form one journey (a task relates to another, or

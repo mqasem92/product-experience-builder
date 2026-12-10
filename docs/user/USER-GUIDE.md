@@ -448,21 +448,32 @@ one-click undo command).
 | | |
 |---|---|
 | **When** | You need a demo for a customer, an industry, a business use case or a product capability. **A customer is never required.** |
-| **Prepare** | What the demo is for. Optionally: audience, mode, meeting objective, duration, website, persona, things to avoid. The assistant asks only for missing information that would change the demo. |
-| **Approvals** | One demo brief: mode, references, what is covered, length and limits (always, even if only one reference fits or you named it). |
+| **Prepare** | Nothing is required. The assistant asks the four questions below, in order, as selectable options, and skips what your request already answers. |
+| **Approvals** | One demo brief: context, references, what is covered, experience type, storytelling style, length and limits (always, even if only one reference fits or you named it). |
 
-**Modes**
-| Mode | What you get |
+**The questions** (say any answer in your request and it is not asked)
+| Question | Options |
 |---|---|
-| **Standard** | The complete reference journey with its own narration and highlights; your customer's names and data. Several references: each in full, joined by a bridge |
-| **Executive** | Outcomes, trust and decisions; shorter |
-| **Business** | What each capability does in daily work |
-| **Technical** | How it works, as deep as the recording |
+| 1. **Who is this demo for?** | Customer-specific (then its name) · Industry-specific (then the industry) · Generic Demo |
+| 2. **What would you like to demonstrate?** | Select from the Reference Library (then pick one or more references) · Describe what I want to demonstrate (objectives, products or capabilities; the assistant finds the references) |
+| 3. **What type of demo experience do you prefer?** | The four in the next table |
+| 4. **How would you like to present the story?** | Persona-led (give the persona and scenario, or let the brief propose them) · Product-led · Use Case-led |
 
-Ask for one ("a Standard demo for …") or let the assistant recommend it. The duration shortens the last three; a Standard demo keeps its length.
+Optional, when you want to add them: duration, website, anything else that matters. You can also ask for a recommendation in your own words.
+
+| Experience type (mode) | What you get |
+|---|---|
+| **Full Product Journey** (Standard) | The complete reference journey with every click; your customer's names and data. Narration and highlights may adapt to the customer and the storytelling style. Several references: each in full, joined by a bridge |
+| **Executive Overview** | Outcomes, trust and decisions; shorter |
+| **Business Demonstration** | What each capability does in daily work |
+| **Technical Deep Dive** | How it works, as deep as the recording |
+
+Name one in the request ("a Standard demo for …") to skip the question. The duration shortens the last three; a Standard demo keeps its length.
 
 **Prompts**
+> "I want to create a demo." (the assistant asks the four questions)
 > "Create a demo for Etisalat, for their CDO and data leadership, about 20 minutes."
+> "An Executive Overview for Almarai, persona-led: Ahmed, a dairy range manager, has to decide which products to keep."
 > "Create a demo for retail banks." (an industry: no customer questions)
 > "A demo about tracing where a reported number comes from, for business users." (a use case)
 > "Show what the data catalog can do." (a product: neutral, no industry research)
@@ -478,13 +489,14 @@ Ask for one ("a Standard demo for …") or let the assistant recommend it. The d
 1. **Research:** public, reliable sources, saved in `experiences/<slug>/profile/customer.json` and reused by all of that
    customer's demos and guides. Facts are kept apart from assumptions. For an industry or use case it researches typical
    challenges and terms only as far as the story needs; for a product demo it uses product knowledge only.
-2. **Demo brief (always):** lists what the demo must answer, how far each reference covers it (a full journey, a glimpse, missing), and recommends the mode and
-   one reference or a composition, with the reason; you approve. You can pick another or ask to combine. Generation uses exactly the approved references and
+2. **Demo brief (always):** lists what the demo must answer, how far each reference covers it (a full journey, a glimpse, missing), and proposes the storyline and
+   one reference or a composition, with the reason, the length and the limits; you approve. You can pick another or ask to combine. Generation uses exactly the approved references and
    revisions; if a reference changes before generation, it asks again.
 3. **Pack:** pins the reference revision and prepares the pack.
-4. **Authoring:** Standard: the AI writes the opening, closing and bridges. Other modes: it decides the point of every capability for the audience, then adapts
+4. **Authoring:** Standard: the AI writes the opening, closing and bridges, and adapts words or highlights where that helps the story. Other modes: it decides the point of every capability for the audience, then adapts
    highlights, words and coverage. Always a content map. The content map makes
-   coherent, illustrative datasets, terms, people and values, consistent with the context's other demos and guides.
+   coherent, illustrative datasets, terms, people and values, consistent with the context's other demos and guides. A second demo on the same recording starts from
+   the first one's names and values; say "use the names of <demo> for this customer" to choose whose (`customer adopt <demo>`).
    Product UI stays unchanged.
 5. **Build:** validates, personalizes the captured screens, checks the content, and builds.
 6. **Review:** one independent review of what differs from the approved reference, with one correction round.
@@ -559,9 +571,11 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
   control or pointing nowhere, a missing beacon, a wrong step number, script errors and attempted network requests. A short journey then tries
   clicking, Next, a wrong click, typing, the menu, the settings and a deep link.
 - Opens the Studio, where one was built, and confirms that it lists the steps.
+- Looks inside the built file for hidden content that must not leave the Factory (browser-extension filter lists, recorded addresses, removed
+  pictures). A demo or guide built before 2026-12-10 is reported until it is rebuilt (`factory.js rebuild <name>`); its look does not change.
 
-Customer builds also check their story in under a second while the assistant fixes it (`customer build … --check`).
-The full build reports names not found or still present.
+Customer builds also check their story in a few seconds while the assistant fixes it (`customer build … --check`), including names that no screen shows.
+The full build reports reference names still present.
 
 **How much is checked (validation tiers).** The assistant validates by the scope of a change: a content change (story,
 guide text, composition text) needs only the build check, which uses no browser; a player, runtime or template change
@@ -929,7 +943,7 @@ demo rather than its recording. Rules kept everywhere: final HTML beside its sou
 
 You rarely need the commands below; the assistant runs them. All of them are `node factory/factory.js …`. A guide or demo folder
 argument is its path (`experiences/<context>/guides/<guide>`, `experiences/<customer>/demos/<demo>`);
-names work for most commands.
+a path from the project folder, a logical id or a name works too.
 ```
 init [<folder>] [--use]                  create an empty layout 2 workspace (checks Node, Chromium, Knowledge Engine); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)

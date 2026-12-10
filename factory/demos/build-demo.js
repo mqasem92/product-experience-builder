@@ -20,7 +20,7 @@
 
 const fs   = require('fs');
 const path = require('path');
-const PACK = require('../platform/pack.js');
+const PACK = require('../platform/pack.js'), CLEAN = require('../content/clean.js');
 const { buildDemo } = require('../runtime/player/demo-parts.js');
 const { loadInputs, editsFileOf } = require('../runtime/inputs.js');
 
@@ -103,7 +103,7 @@ async function main() {
   log(`Chapters: ${chapters.length}${chaptersFile ? '' : ' (derived)'}`);
   // Shared assets stored once (byte-identical screens; see platform/pack.js), only for the screens this story uses
   const used = new Set(flow.steps.map(s => s.node_key));
-  const t0 = Date.now(), packed = PACK.pack(Object.fromEntries(Object.entries(captureData).filter(([k]) => used.has(k))));
+  const t0 = Date.now(), packed = PACK.pack(CLEAN.deliverable(Object.fromEntries(Object.entries(captureData).filter(([k]) => used.has(k)))));
   log(`Shared assets: ${Object.keys(packed.parts).length} parts for ${packed.stats.screens} screens (${packed.stats.cached} cached) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   let built;
   try {

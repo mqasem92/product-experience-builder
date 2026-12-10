@@ -67,10 +67,18 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 - Continuous performance improvement without compromising quality.
 - Product-agnostic: no vendor in engine code; a second ecosystem is validated, not assumed.
 
+11. **Customer Demo Generation, remaining limitations** (from the Mobily demo, approved 2026-12-10):
+   - the time the customer world saves is not yet measured independently: compare a second demo of one customer with its first;
+   - Full Product Journey (Standard) cannot take part of a reference, so such a demo is built in an adapted mode;
+   - with the steps between left out, two captures of the same page state are not one destination, so a click that looks valid becomes Next (step 12 of the Mobily demo); the jump warning stays after
+     `jump` explains it, and suggests steps outside the approved scope;
+   - the search-word warning also names screens that the demo does not use.
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |
 |---|---|---|
+| Reference Intelligence: narration coverage (a future improvement cycle) | The user's review of 2026-12-10 | Gaps the user found in the demos that also exist in the original Reference Demo, so not regressions of the narration work. To assess together: **meaningful screen coverage** (screens worth explaining that pass without a word), **narration planning** (what to say where, over the whole journey), **cross-product transitions** (why the journey moves to another product) and **empty content handling** (areas left empty, for example where a picture was removed; a highlight on an empty area). Ask the user for the specific steps at the start. No existing demo is regenerated for it |
 | Intelligent Learning Paths | Guide enhancement backlog (2026-12-07) | Organize guides by product, role, objective, sequence and prerequisites; the concept ids of Phase 2A prepare it |
 | Interactive Knowledge Assessment | Guide enhancement backlog (2026-12-07) | Optional end-of-guide questions with feedback and links back to steps |
 | Browsable product guide library | Presales Deep Dive requirement | Related to Phase 4 |

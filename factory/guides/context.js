@@ -458,6 +458,7 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
   // F1: the customer's business world (profile world.json): translations earlier guides validated
   const WD = require('../content/world.js'), ID = require('../content/identity.js'), CW = cust ? WD.customer(cust.slug) : null, nKnown = CW ? CW.entries.length : 0;
   if (cust) o.push('- Customer world `' + PATHS.relPath(PATHS.customers(cust.slug, 'world.json')) + '`: ' + nKnown + ' validated translation(s) of general-world values, keyed by business identity (marked "known" below)' + (CW && CW.v1 ? '; v1 file: its translations carry no identity (known by text only, never prefilled; factory.js workspace migrate adds them)' : '') + '. Reuse them for one consistent customer world; a different value stays in this guide\'s context and is reported as an override (the shared world never changes silently).');
+  { const shown = cust ? WD.names(cust.slug) : []; if (shown.length) o.push('- Names this customer\'s demos show (use the same ones where the meaning is the same): ' + shown.slice(0, 40).map(x => x.kind + ' "' + x.to + '"').join(', ')); }
   o.push('', '## Baseline worlds by recording');
   for (const r of recs) {
     const w = require('../content/world.js').load(r), ids = [...new Set(((w && w.entities) || []).map(e => e.asset).filter(Boolean))];

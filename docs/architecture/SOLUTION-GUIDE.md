@@ -106,6 +106,7 @@ elements the presenter clicked.
 #### 2.1.3 Presales Demos
 - **Privacy (Demos and Guides).** One module, `content/privacy.js`, finds who recorded and where (signed-in person, login e-mail, organization, internal hostnames) and replaces
   it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`.
+  When a deliverable is built, `content/clean.js` also removes what nobody sees: browser-extension filter lists, recorded addresses in markup and the data of cleared pictures.
   Synthetic business data and captured errors are kept. Other likely private values are reported, never replaced by guess. `check` fails on a mapped value left in a built page.
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
   guides): a picture of every screen with the explainable areas numbered (`demos/screens.js`: also groups, untitled panels and lists that a
@@ -130,13 +131,15 @@ elements the presenter clicked.
   manual edits are preserved (AI-INTELLIGENCE.md section 5).
 - **Experience contexts** (`demos/experience.js`). A demo is for a customer, an industry, a business use case or a product; `experience` in
   `request.json` says which. Only a customer demo asks or researches anything about a customer; other contexts keep `profile/context.json`.
-- **Modes** (`demos/generation.js`; CUSTOMER-DEMO-63, 66, 67). `request.json` names the approved mode. **Standard** is the complete reference journey with its own
-  words, highlights and clicks: the AI writes only the opening, the closing, the bridges and the content map, and the build adds the rest. **Executive**, **Business** and **Technical**
+- **Modes** (`demos/generation.js`; CUSTOMER-DEMO-63, 66, 67). `request.json` names the approved mode. **Standard** is the complete reference journey with every
+  step and click: the AI writes the opening, the closing, the bridges, the content map and the steps whose words or highlight it adapts; the build adds the rest. **Executive**, **Business** and **Technical**
   are adapted: the AI decides every capability in a `plan` (lead, support, silent, leave out) before it writes. Proposed data findings of the reference must be decided. The build
-  recovers or suggests the clicks of left-out steps that are on a kept screen, and the report lists silent paths and jumps.
+  recovers or suggests the clicks of left-out steps that are on a kept screen, warns about a jump where the recorded path could be kept, and the report lists silent paths and jumps.
 - **Change-focused review** (`demo output review`). The build labels every step against the approved reference (`changes.json`: unchanged, personalized, adapted); the review
   pictures only what differs.
-- **Tailored demo.** Discovery asks only for missing, meaningful information. Research uses reliable public sources, facts
+- **Discovery and brief** (CUSTOMER-DEMO-1, 71). Four selectable questions in a fixed order (demo context, content selection, experience type, storytelling style), only those still open, and one brief is
+  approved. The experience type is the mode and implies the audience; the style is `capability` (Product-led), `persona` or `use-case`.
+- **Tailored demo.** Research uses reliable public sources, facts
   kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI one
   pack (reference storyline, its question, conclusions, capability roles, points, highlight areas and data findings; every visible text and where it recurs, entered values, data images, hidden names).
   The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
@@ -146,7 +149,8 @@ elements the presenter clicked.
   choosing steps, never by shortening text.
 - **Business content and continuity** (`demos/content.js`). The content map may identify business things (asset, field, type). Their written
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
-  demos of the context share. The same text in another recording is never assumed to be the same thing.
+  demos of the context share. The world also keeps every replacement a demo made on a recording's screens: `customer pack` starts the next content map from it, a guide's
+  pack lists its people and data names, and `customer adopt <demo>` makes one demo's mapping the context's own. The same text in another recording is never assumed to be the same thing.
 - **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
   refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
 - **Demo brief and approval (mandatory).** The AI rates what the demo must answer (journey, glimpse or missing per reference) and compares eligible references (`customer library --brief`,

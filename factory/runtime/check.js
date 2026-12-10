@@ -35,7 +35,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const BROWSER = require('../platform/browser.js');
-const { quiet } = require('./settle.js'), M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js');
+const { quiet } = require('./settle.js'), M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js'), CLEAN = require('../content/clean.js');
 
 const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
 const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
@@ -194,7 +194,7 @@ async function checkDemo(browser, dir, T) {
   const worker = async () => {
     for (let i = next++; i < results.length; i = next++) {
       const T = results[i], t0 = Date.now(), GUIDE = !fs.existsSync(path.join(T.dir, 'demo.html')) && fs.existsSync(path.join(T.dir, 'guide.html'));
-      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]), kept = PRIVACY.survivors(T.dir);
+      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]), kept = [...PRIVACY.survivors(T.dir), ...CLEAN.leftovers(T.dir)];
       const sk = built.length ? MEMO.key('check', built, W, H, FOCUS, process.env.CHROME || 'playwright-default') : null, prev = sk && !FORCE && !kept.length && MEMO.get('check', sk);
       if (prev) { T.reused = prev; T.ms = Date.now() - t0; M.count('check.reused'); continue; }
       try {

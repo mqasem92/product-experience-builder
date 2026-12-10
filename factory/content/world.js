@@ -78,9 +78,9 @@ function known(cw, value, ids) {
 }
 // pairs: [{ value (general), to, asset?, type?, identities?: [identity] }] from a built guide context; never changes an
 // existing entry (a different translation is an override, reported). A v1 file keeps its v1 behavior and form.
-function recordCustomer(slug, pairs, guide) {
+function recordCustomer(slug, pairs, guide, opts = {}) {
   if (!slug || slug === 'general') return { added: 0, overrides: [] };
-  const w = customer(slug), ID = require('./identity.js'), at = new Date().toISOString().slice(0, 10), overrides = []; let added = 0;
+  const w = customer(slug), ID = require('./identity.js'), at = new Date().toISOString().slice(0, 10), overrides = []; let added = 0, changed = 0;
   for (const p of pairs) {
     if (!p.value || p.to === undefined || p.value === p.to) continue;
     const extra = { ...(p.asset ? { customer_asset: p.asset } : {}), ...(p.type ? { type: p.type } : {}) };
@@ -93,17 +93,47 @@ function recordCustomer(slug, pairs, guide) {
     for (const id of (p.identities && p.identities.length ? p.identities : [null])) {
       const cur = w.entries.find(e => e.value === p.value && (id ? !!e.identity && ID.same(id, e.identity) : !e.identity));
       if (!cur) { w.entries.push({ value: p.value, to: p.to, identity: id, ...extra, guide, at }); added++; }
+      else if (cur.to !== p.to && opts.adopt) { Object.assign(cur, { to: p.to, guide, at }); changed++; }
       else if (cur.to !== p.to) overrides.push({ value: p.value, shared: cur.to, guide: p.to, identity: id });
     }
   }
-  if (added) writeCustomer(slug, w);
-  return { added, overrides };
+  if (added || changed) writeCustomer(slug, w);
+  return { added, changed, overrides };
 }
 function writeCustomer(slug, w) {
   const out = w.v1
     ? { ...Object.fromEntries(Object.entries(w).filter(([k]) => !['v1', 'entries'].includes(k))), values: Object.fromEntries(w.entries.map(e => [e.value, { to: e.to, ...(e.customer_asset ? { asset: e.customer_asset } : {}), ...(e.type ? { type: e.type } : {}), guide: e.guide, at: e.at }])) }
-    : { schema_name: 'customer-world', schema_version: '2', customer: w.customer || slug, entries: w.entries };
+    : { ...w, schema_name: 'customer-world', schema_version: '2', customer: w.customer || slug, entries: w.entries };
   fs.mkdirSync(path.dirname(custFile(slug)), { recursive: true }); fs.writeFileSync(custFile(slug), JSON.stringify(out, null, 1) + '\n');
+}
+
+// ---- the whole mapping of a recording's screens in this context (world.json "recordings": { <recording>: content map }) ----
+// Every name, value and picture its demos replaced, not only the identified assets: the next demo on the same recording starts from it.
+// Like the entries, it only grows; { adopt: true } (the user's decision) makes one demo's mapping the context's own.
+const idOf = x => String(x == null ? '' : x).replace(/^#/, ''), at_ = e => [...(e.screens || [])].sort().join();
+const SCREEN_KEYS = { entities: e => JSON.stringify([e.from, e.match === 'exact', at_(e)]), elements: e => e.node_key + '#' + idOf(e.id), images: e => JSON.stringify([e.alt || '', idOf(e.id), at_(e)]), source_terms: t => String(t) };
+function screenMap(slug, recs) {
+  const w = slug ? customer(slug) : {}, out = { entities: [], elements: [], images: [], source_terms: [] };
+  for (const r of recs) for (const [k, key] of Object.entries(SCREEN_KEYS)) for (const x of ((w.recordings || {})[r] || {})[k] || []) if (!out[k].some(y => key(y) === key(x))) out[k].push(x);
+  return out;
+}
+function recordScreens(slug, rec, map, opts = {}) {
+  const w = slug && rec ? customer(slug) : null, differ = []; let added = 0, changed = 0;
+  if (!w || w.v1) return { added, changed, differ };
+  const mine = { entities: [], elements: [], images: [], source_terms: [], ...((w.recordings || {})[rec] || {}) };
+  for (const [k, key] of Object.entries(SCREEN_KEYS)) for (const x of map[k] || []) {
+    const i = mine[k].findIndex(y => key(y) === key(x));
+    if (i < 0) { mine[k].push(x); added++; }
+    else if (mine[k][i].to !== x.to) { if (opts.adopt) { mine[k][i] = x; changed++; } else differ.push({ value: x.from || key(x), shared: mine[k][i].to, demo: x.to }); }
+  }
+  if (added || changed) { w.recordings = { ...w.recordings, [rec]: mine }; writeCustomer(slug, w); }
+  return { added, changed, differ };
+}
+// the people, organizations and data the context's demos show, for another recording or a guide: [{ kind, to }]
+function names(slug, except = []) {
+  const out = new Map();
+  for (const [r, m] of Object.entries((slug && customer(slug).recordings) || {})) if (!except.includes(r)) for (const e of m.entities || []) if (/^(person|organization|dataset|business term|domain|system)$/.test(e.kind || '') && String(e.to).length <= 60) out.set(e.to, { kind: e.kind, to: e.to });
+  return [...out.values()];
 }
 
 // ---- coverage: business strings the world neither maps nor keeps (authoring time: reads the recording) ----
@@ -239,7 +269,7 @@ function check(rec, opts = {}) {
   return { E, W };
 }
 
-module.exports = { orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, coverage, check, TECH, wordRe, keepTexts };
+module.exports = { orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, check, TECH, wordRe, keepTexts };
 
 if (require.main === module) {
   const a = process.argv.slice(2), rec = a[a.indexOf('--recording') + 1];

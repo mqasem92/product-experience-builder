@@ -116,7 +116,7 @@ function tidy() {
 
 // a check target: a folder with demo.html or guide.html, a Guide Reference id, or a demo name
 function checkTarget(name) {
-  const p = path.resolve(ROOT, name || '');
+  const p = PATHS.isId(name || '') ? PATHS.resolveStored(name) : path.resolve(ROOT, name || '');
   if (name && ['demo.html', 'guide.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
   if (name && fs.existsSync(PATHS.references('guides', name, 'guide.html'))) return PATHS.references('guides', name);
   return resolve(name).dir;

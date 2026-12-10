@@ -60,14 +60,12 @@ function narrationNotes(step, opts = {}) {
   if (!opts.guide && /\bclick(s|ed|ing)?\b/i.test(text)) out.push('describes clicks (the beacon shows where to click)');
   return out;
 }
-// Demo-level persona use: the persona carries the story at key moments, not in every step.
+// Demo-level persona use: the persona may carry the narration; the titles name the capability.
 function personaNotes(steps, personaName) {
   const first = String(personaName || '').trim().split(/\s+/)[0];
   if (!first || !steps.length) return [];
   const re = new RegExp('\\b' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
-  const inSteps = steps.filter(s => re.test(s.title + ' ' + (s.paras || []).join(' '))).length;
   const out = [];
-  if (inSteps / steps.length > 0.25) out.push('persona ' + first + ' appears in ' + inSteps + ' of ' + steps.length + ' steps (guideline: introduction, chapter openings, decision moments and summary)');
   const titled = steps.filter(s => s.type === 'TOOLTIP' && re.test(s.title || '')).length;
   if (titled) out.push('persona ' + first + ' is in ' + titled + ' tooltip title(s) (titles name the capability)');
   return out;

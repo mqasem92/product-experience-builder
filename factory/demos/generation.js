@@ -14,6 +14,8 @@
  */
 const C = require('../evidence/lookup.js'), T = require('../content/text.js');
 const MODES = ['standard', 'executive', 'business', 'technical'], LEVELS = ['journey', 'glimpse', 'missing'], TREATMENTS = ['lead', 'support', 'silent', 'leave out'], ACTIONS = ['corrected', 'avoided', 'kept'];
+// the storytelling styles (request and story "style"), and who an experience type speaks to when the request names no audience
+const STYLES = { capability: 'Product-led', persona: 'Persona-led', 'use-case': 'Use case-led' }, AUDIENCE = { standard: 'mixed', executive: 'executive', business: 'business', technical: 'technical' };
 const said = v => typeof v === 'string' && !!v.trim();
 
 function requestProblems(request, refs) {
@@ -29,17 +31,17 @@ function requestProblems(request, refs) {
 }
 
 // ---- Standard ----
-// The story file of a Standard demo names only what is new: opening, closing, bridges, and (rarely) reworded steps. Everything else is
-// the reference's. Between two references, the first one's summary and the next one's introduction become the one bridge.
+// The story file of a Standard demo names only what is new: opening, closing, bridges, and the steps whose words or highlight it adapts.
+// The journey (every step, its order, its clicks) is always the reference's. Between two references, the first one's summary and the next one's introduction become the one bridge.
 function expand(story, mode, R) {
   const errors = [];
   if (mode !== 'standard') return { story, errors, dropped: new Set() };
   if (story.chapters) errors.push('Standard keeps the complete reference journey: remove "chapters" (use opening, closing, bridges and steps)');
-  const parts = R.parts, reworded = story.steps || {}, bridges = story.bridges || [], known = new Set(), dropped = new Set(), chapters = [];
+  const parts = R.parts, reworded = story.steps || {}, bridges = story.bridges || [], known = new Map(), dropped = new Set(), chapters = [];
   if (bridges.length !== parts.length - 1) errors.push('Standard with ' + parts.length + ' reference(s) needs ' + (parts.length - 1) + ' bridge(s) ("bridges"), found ' + bridges.length);
   parts.forEach((P, pi) => {
     const S = P.eff.flow.steps, first = S[0], last = S[S.length - 1], byId = new Map(S.map(s => [s.id, s])), firstPart = pi === 0, lastPart = pi === parts.length - 1;
-    S.forEach(s => known.add(s.id));
+    S.forEach(s => known.set(s.id, s));
     const drop = !lastPart && S.length > 1 && last.appearance === 'MODAL' ? last.id : null; if (drop) dropped.add(drop);
     let opened = false;
     for (const c of P.eff.structure.chapters) {
@@ -54,7 +56,7 @@ function expand(story, mode, R) {
         }
         opened = true;
         const own = reworded[id] || (id === first.id && firstPart ? story.opening : id === last.id && lastPart ? story.closing : null);
-        if (own) { if (said(own.title)) s.title = own.title; if (own.narration) s.narration = own.narration; }
+        if (own) { if (said(own.title)) s.title = own.title; if (own.narration) s.narration = own.narration; if (own === reworded[id] && 'explain' in own) s.explain = own.explain; }
         steps.push(s);
       }
       if (steps.length) chapters.push({ id: (parts.length > 1 && chapters.some(x => x.id === c.id) ? c.id + '-' + (pi + 1) : c.id), title: c.title, ...(c.product ? { product: c.product } : {}), ...(c.concepts ? { concepts: c.concepts } : {}), steps });
@@ -63,8 +65,11 @@ function expand(story, mode, R) {
   bridges.forEach((b, i) => { if (!said(b && b.title) || !(b.narration || []).length) errors.push('bridge ' + (i + 1) + ': title and narration are required'); });
   for (const [id, o] of Object.entries(reworded)) {
     if (!known.has(id)) errors.push('steps: "' + id + '" is not a step of the reference');
-    if (!said(o && o.because)) errors.push('steps: "' + id + '": say why its words change ("because"); Standard keeps the reference\'s own');
-    for (const k of Object.keys(o || {})) if (!['title', 'narration', 'because'].includes(k)) errors.push('steps: "' + id + '": Standard changes words only, not "' + k + '"');
+    const type = (known.get(id) || {}).appearance;
+    if (type === 'INVISIBLE') errors.push('steps: "' + id + '" is a silent click of the reference: it stays as it is');
+    if (o && 'explain' in o && (type === 'MODAL' || !C.targets(o.explain).length)) errors.push('steps: "' + id + '": "explain" names the area of an explanation');
+    if (o && 'explain' in o && !said(o.because)) errors.push('steps: "' + id + '": say why its highlight changes ("because")');
+    for (const k of Object.keys(o || {})) if (!['title', 'narration', 'explain', 'because'].includes(k)) errors.push('steps: "' + id + '": Standard adapts words and highlights, not "' + k + '"');
   }
   return { story: { ...story, style: story.style || 'capability', chapters }, errors, dropped };
 }
@@ -151,4 +156,4 @@ function label(s, built, screenChanged) {
   }
   return why.length ? { change: 'adapted', why } : screenChanged || s.renamed ? { change: 'personalized', why: [screenChanged ? 'screen' : 'names'] } : { change: 'unchanged', why: [] };
 }
-module.exports = { MODES, LEVELS, TREATMENTS, requestProblems, expand, inNames, inherit, capabilities, planProblems, findings, findingProblems, routes, path, moves, silentRuns, label };
+module.exports = { MODES, STYLES, AUDIENCE, LEVELS, TREATMENTS, requestProblems, expand, inNames, inherit, capabilities, planProblems, findings, findingProblems, routes, path, moves, silentRuns, label };
