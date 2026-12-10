@@ -520,3 +520,9 @@ The demo brief's approval lost the tool the same way. The Guide workflow was not
 invented grouping options.
 **Resolution:** the user's final design: four questions in a fixed order with fixed options, and a follow-up only after the answer that needs it. The skill states it too.
 **Absorbed in:** CUSTOMER-DEMO-1, CUSTOMER-DEMO-71, CUSTOMER-DEMO-75, `.claude/skills/customer-demo/SKILL.md`
+
+### L-96: Meaningful screens and product switches passed without a word (2026-12-10)
+**Cause:** standard gap and missing check: silence was judged by the click, so "on the way to X" was enough to leave a new page unexplained; only the arrival at another product had to be
+told; the check asked only for a reason, and the review never looked at silent screens. Customer demos in Standard inherit it.
+**Resolution:** silence is for clicks, not for screens; the point says what a thing adds to this story; a product switch is told on both sides; the check and the review question silent screens.
+**Absorbed in:** AUTHORING-5, AUTHORING-14, AUTHORING-15, AUTHORING-33, AUTHORING-36, NARRATION-20, REVIEW-3, REVIEW-6, `factory/evidence/generate.js`, `factory/test/demos.test.js`

@@ -41,14 +41,17 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
 - **Not yet measured:** the time the shared customer world saves has not been measured independently; Mobily was a new customer, so it could not show it.
 - The Executive Almarai demo shows its own names where they differ from the adopted ones, until it is rebuilt.
 
-## Next: the user chooses the next improvement cycle (not started)
-The deferred Reference Intelligence findings (narration coverage, cross-product transitions, empty content) are in the ROADMAP backlog, with item 9 there.
+- **Reference Intelligence cycle closed (2026-12-10, L-96):** meaningful screen coverage, narration planning, product switches and the approved writing style are **accepted**. The revised
+  `idmc-platform-overview` (51 steps, 12 silent) is visually approved and replaces the 52-step version, which is in `workspace/archive/2026-12-10/`. Demos made from the earlier version keep it.
+
+## Next: Capture Extension integration (not started; waits for the user's go-ahead)
+The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
 Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
 detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 11; one engine test ("world coverage", `tasks-world.test.js`)
 fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user
-- **IDMC sample data:** `idmc-platform-overview` still shows a user name in a chat, a person-like customer name and some internal-looking addresses. The user checks them before sharing it outside.
+- **IDMC privacy findings:** `idmc-platform-overview` still shows a signed-in person's name, a user name in a chat, a person-like customer name and internal-looking addresses (ROADMAP backlog). The user checks them before sharing it outside.
 - **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
 - **Context name of the generic guide:** `experiences/data-governance-essentials/` (its own name, the default for a

@@ -152,6 +152,17 @@ if (!args.guide) {
   for (const c of knowledge.capabilities || []) if (!(c.grounding || []).length) warn('capability "' + c.name + '" names no grounding (the screen or a source)');
   const said = new Set(steps.filter(s => s.type === 'TOOLTIP').map(s => s.id));
   for (const c of knowledge.capabilities || []) if (c.role === 'essential' && !(c.steps || []).some(id => said.has(id))) warn('capability "' + c.name + '" is essential, but no step explains it');
+  // silence is for clicks, not for screens (AUTHORING-5): silent steps on a page not shown before, or beside a product switch (NARRATION-20)
+  const pageOf = v => { const sc = visits[v] && screens.get(visits[v].node_key); return sc ? (sc.url_path || '') + '|' + (sc.name || '') : ''; }, productOf = s => s && story.chapters[s.chapter].product;
+  const shownPages = new Set(), fresh = [], switches = [];
+  steps.forEach((s, k) => {
+    const first = !k || steps[k - 1].visit !== s.visit, t = trans.get(s.visit - 1), isNew = first && t && t.same_url === false && !shownPages.has(pageOf(s.visit));
+    shownPages.add(pageOf(s.visit));
+    if (s.type !== 'INVISIBLE') return;
+    if ([steps[k - 1], steps[k + 1]].some(o => productOf(o) && productOf(s) && productOf(o) !== productOf(s))) switches.push(s.id); else if (isNew) fresh.push(s.id);
+  });
+  if (switches.length) warn('silent beside a product switch: ' + switches.join(', ') + ': is the move explained (NARRATION-20)?');
+  if (fresh.length) warn('silent on a page not shown before: ' + fresh.join(', ') + ': would the audience ask what it is or why we are here (AUTHORING-5)?');
   steps.forEach((s, k) => {
     const where = 'step ' + (k + 1) + ' (' + s.id + ')', node = visits[s.visit] && visits[s.visit].node_key, it = node && s.explain ? itemOf(node, s.explain) : null;
     if (s.type === 'MODAL' && k > 0 && k < steps.length - 1) warn(where + ': a full-screen message inside the demo interrupts it (the chapter title already shows)');

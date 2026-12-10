@@ -54,8 +54,9 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
   looks further. A step may end on the question that the next one answers. In a Reference Demo "teams" or "people" carry the story, never a persona.
 - **NARRATION-19** Keep one coherent thread. Each chapter answers one question, and its first explanation links
   to the previous chapter's outcome.
-- **NARRATION-20** When the journey moves to another product, the first explanation there says why in one sentence ("With the meaning settled,
-  the next question is where the data comes from").
+- **NARRATION-20** A move to another product is told on both sides, each with its own half. **Before it:** what connects the two, when the screen shows it (a link, a reference, a
+  shared record). **After it:** why the story goes there and what that product adds ("With the meaning settled, the next question is where the data comes from"). Coming back to a
+  known product needs only the reason. Where the connection already speaks for itself, one side is enough.
 - **NARRATION-21** The summary recalls the capabilities shown and their value, without new claims.
 
 ## Customer context and personas (customer demos)

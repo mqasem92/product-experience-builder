@@ -121,7 +121,7 @@ elements the presenter clicked.
   `demo.html`. `reference <id> --review` pictures every built step for one independent AI review (REVIEW.md: first the story, then every step; after the correction
   round only the changed steps are looked at again, and a wording fix in the reviewer's own words closes the review). Every must-fix is resolved; an optional improvement only when it is simple
   and safe. Several pages picture a chapter each, unchanged steps are reused, and the list names the areas a highlight can use; comparing versions is optional, for calibration. "Structure valid" is not a quality judgement;
-  `--check` validates in seconds and asks about highlights over more than a third of the screen (a warning). The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
+  `--check` validates in seconds and asks, as warnings, about highlights over more than a third of the screen and silent screens on a new page or beside a product switch. The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
   screen"; it gives warnings and a duration estimate per step.
 - **Supporting context.** Documents (a demo script, product documentation: PDF, Word, RTF, HTML, text, Markdown) in a `context/`
   folder, or added later with `factory.js context`, are extracted once and cached; the AI uses them for terminology and

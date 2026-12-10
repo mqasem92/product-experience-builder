@@ -186,6 +186,22 @@ test('reference story: a visit may be left out only when the plan says why', () 
   try { know('a duplicate'); const ok = run(); assert.strictEqual(ok.status, 0, ok.stderr); assert.match(ok.stdout, /2 visits shown, 1 skipped/);
     know(''); assert.match(run().stderr, /skip without a reason/); } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+test('reference story: silent pages and product switches are questioned, mechanical clicks are not', () => {
+  const { spawnSync } = require('child_process'), root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ref-silent-')), rec = path.join(root, 'rec'), intel = path.join(root, 'out', '_internal', 'intelligence');
+  const item = { id: '1', kind: 'section', label: 'P', rect: { x: 0, y: 0, w: 600, h: 400 } }, sc = (n, u) => ({ node_key: n, name: n, url_path: u, viewport: { width: 1728, height: 929 }, items: [item] });
+  put(path.join(rec, '_internal/flow.json'), { id: 'f', steps: [] }); fs.mkdirSync(path.join(rec, '_internal/previews')); put(path.join(intel, 'product-docs.md'), {});
+  // a: home · b: a menu on the same page · c: a new page · d: the page before the switch · e: the other product
+  const N = ['a', 'b', 'c', 'd', 'e'], to = { 1: true, 2: false, 3: true, 4: false };
+  put(path.join(intel, 'evidence.json'), { source_flow_id: 'f', evidence_fingerprint: 'e', recorded_sequence: N.map((n, run) => ({ run, node_key: n })), screens: N.map(n => sc(n, n === 'b' ? '/a' : '/' + n)), transitions: [0, 1, 2, 3].map(k => ({ from_run: k, to_run: k + 1, same_url: to[k + 1], candidates: [{ id: '1', label: 'x', confidence: 'medium', evidence: [] }] })) });
+  put(path.join(intel, 'knowledge.json'), { schema_name: 'reference-knowledge', evidence_fingerprint: 'e', visits: N.map((n, visit) => ({ visit, purpose: 'p', treatment: visit % 4 ? 'silent' : 'explain', reason: 'r' })) });
+  const st = (id, visit, type) => ({ id, visit, type, title: id, ...(type === 'INVISIBLE' ? { navigate: '1' } : { narration: ['Words here.'] }) });
+  const run = products => { put(path.join(intel, 'story.json'), { schema_name: 'reference-story', evidence_fingerprint: 'e', title: 'T', chapters: [{ id: 'c', title: 'C', product: products[0], steps: [st('home', 0, 'MODAL'), st('menu', 1, 'INVISIBLE'), st('page', 2, 'INVISIBLE'), st('leave', 3, 'INVISIBLE')] }, { id: 'd', title: 'D', product: products[1], steps: [st('end', 4, 'MODAL')] }] });
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../evidence/generate.js'), '--input', rec, '--intel', intel, '--output', path.join(root, 'out'), '--check'], { encoding: 'utf8' }); return r.stdout + r.stderr; };
+  try {
+    const two = run(['One', 'Two']); assert.match(two, /Structure valid/); assert.match(two, /product switch: leave:/); assert.match(two, /not shown before: page:/); assert.doesNotMatch(two, /menu/);
+    assert.doesNotMatch(run(['One', 'One']), /product switch/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
 test('library: a Reference Demo with chapter ids is listed (chapters.json is an object, not a list)', () => {
   const dir = PATHS.references('demos', 'ref-x'), LIB = require('../library/library.js');
   put(path.join(dir, '_internal/flow.json'), { id: 'f', title: 'T', steps: [{ id: 'a', node_key: 'n' }] });

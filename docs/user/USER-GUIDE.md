@@ -162,7 +162,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
    accurate highlight targets, the product concepts the screens show, and a numbered picture of every screen.
 3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans what is new for the viewer on
-   each screen, then writes the story (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). A step may highlight several elements. Necessary clicks with nothing to say are silent; duplicate or incidental
+   each screen, then writes the story (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). A step may highlight several elements. Mechanical clicks are silent, meaningful screens and product switches are explained; duplicate or incidental
    screens may be left out with a stated reason.
 4. Validates the story against the recording, builds the reference, has it reviewed once by an independent AI context
    (`REVIEW.md`), corrects everything important (optional ideas only when they are simple and safe) and has the changed steps looked at again.

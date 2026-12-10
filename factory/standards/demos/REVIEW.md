@@ -14,8 +14,9 @@ Read nothing else unless a claim is doubtful.
 ## First the story
 Read `steps.md` from start to end, then look through the pictures. Form your own view of what this journey should tell before you judge how it does.
 - **REVIEW-3** **What is missing or weak?** Something essential that the screens show and the story leaves out, rushes or gives to a side topic; an arrival
-  (the opening screen, a product, a new kind of record) where the audience is not told what it is and why it matters. Do you agree with the plan's roles?
-- **REVIEW-6** **What is too much?** A step that only announces or describes what everyone sees; the same thing said twice without a new side to it.
+  (the opening screen, a product, a new kind of record) where the audience is not told what it is and why it matters;
+  a silent screen (`steps.md` marks them) that leaves you asking what it is or why we are there; a move to another product that nobody explains. Do you agree with the plan's roles?
+- **REVIEW-6** **What is too much?** A step that only announces or describes what everyone sees, or explains a mechanical click; the same thing said twice without a new side to it.
 - **REVIEW-8** **Does it hold together?** A sensible order, a thread from one step to the next, steps of the same kind looking at the same part of the screen.
 
 ## Then the steps
@@ -28,7 +29,7 @@ Look at every picture.
 
 ## Output
 At most 20 findings, most important first, one line each: step number, problem, concrete fix. Mark each **must** (wrong, misleading, or something essential
-is lost) or **should** (clearly better). Every must is fixed. A should is applied only when it is simple, safe and needs no new judgement, so propose nothing that
+is lost, which includes an unexplained product switch or meaningful screen) or **should** (clearly better). Every must is fixed. A should is applied only when it is simple, safe and needs no new judgement, so propose nothing that
 reworks a good step. For a wording fix, give the exact sentence; for a highlight, name the ids to use, from `steps.md` (an area that is not there cannot be assumed to exist).
 A fix keeps or improves the point: never solve a repetition or a highlight by replacing an important point with a lesser
 one. Wording variants are taste and not findings. If a step is good, say nothing. End with one sentence: would you present this demo as it is?

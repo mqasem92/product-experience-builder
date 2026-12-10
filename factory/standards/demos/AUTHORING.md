@@ -24,7 +24,8 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
    - **What matters.** Give each capability a `role` in this story and say why (`because`): *essential* (without it the story loses its point),
      *supporting* or *incidental*. Judge it from the central question, the value for the audience, and what the recording takes the trouble to show.
      It belongs to this story: the same capability can be essential in one demo and incidental in another.
-   - **What each visit is for.** Write the `point` the audience should take away, then choose the treatment. Where several things on a screen could be
+   - **What each visit is for.** Write the `point` the audience should take away: what this thing is and what it adds to the central question, not what such a page is for in
+     general ("this order is the one that is late", not "an order page shows its details"). Then choose the treatment, and the highlight that shows the point. Where several things on a screen could be
      explained, the more important one wins, even if it has been mentioned before. Coming back to a capability is worthwhile when it is seen from
      another side: the idea, then the proof; a company, then a person. Saying the same thing twice is not.
    Then read the plan alone, as a story. Does the audience learn where they are, what the product does and why it matters? Is anything essential
@@ -102,9 +103,11 @@ scenario, the products or the capabilities writes this file again, without those
 
 ## Story rules (validated by `generate.js`; violations block generation)
 1. **AUTHORING-5** **Complete journey, meaningful steps.** Cover every meaningful capability and keep every interaction the story depends on,
-   in recorded order. Coverage means capabilities, not a step per screen. The plan gives each visit a treatment:
+   in recorded order. Coverage means the capabilities and what the audience meets on the way to them, not a step per visit. The plan gives each visit a treatment:
    - `explain`: it shows something worth saying, in one step or several (the opening screen can carry the introduction and its own explanation);
-   - `silent`: a necessary click with nothing to say (an INVISIBLE step);
+   - `silent`: a mechanical click (an INVISIBLE step): typing, a menu or panel opening, a choice, loading, a screen that is already familiar. **Silence is for clicks, not for
+     screens:** a page or state that is new to the audience is explained, even on the way to something else, if someone seeing it for the first time would ask what it is or why
+     we are here. One sentence can be enough. "On the way to X" and "the next screen carries the point" are not reasons;
    - `skip`: a duplicate, loading or incidental screen that the journey does not need: the control that opens the next shown screen is already
      on the screen before it (`--check` accepts that click). State the reason.
 
@@ -127,7 +130,7 @@ scenario, the products or the capabilities writes this file again, without those
    graph, a glossary definition), not decoration. Each `explain` id must be listed on that visit's screen.
    - **AUTHORING-36** **Arrivals.** When the story arrives somewhere (the opening screen, a product, a new kind of record, a change of subject) the audience
      wonders what they are looking at and why. Answer that first: what it is and what it contributes to the story. Details come after, if they earn it.
-     Moves within something familiar (from results to a record, to the next tab, through a filter) go straight to their point or pass silently.
+     Moves within something familiar (a filter, a menu, a second look) go straight to their point or pass silently; a tab or record that shows something new has a point of its own.
 
      | Moment | Judgement |
      |---|---|
@@ -158,10 +161,10 @@ For the reference specifically:
 - **AUTHORING-13** Neutral tone: no customer and no persona. Generic value statements are fine when they follow from
   the visible capability. Do not invent features, numbers, integrations or outcomes (PRODUCT-DOCS-4).
 - **AUTHORING-14** Chapters follow the journey's business arc (typically 3–8, e.g. discover → evaluate → understand →
-  trust). The first step is a MODAL introduction; the last is a MODAL summary of the value shown. A chapter or product change is
-  carried by the first explanation of the new chapter.
+  trust). The first step is a MODAL introduction; the last is a MODAL summary of the value shown. A new chapter is
+  carried by its first explanation, a product switch by the steps on both sides of it (NARRATION-20).
 - **AUTHORING-15** Comprehensive in **capabilities**, not in step count: rich screens get several concise explanations of different capabilities, thin
-  screens none. Several screens that build one point (opening a menu, choosing, applying) get one explanation, where the result is visible.
+  screens a sentence, or none when they add nothing. Several screens that build one point (opening a menu, choosing, applying) get one explanation, where the result is visible.
 - **AUTHORING-37** **Consistent claims.** A statement holds for the whole journey: do not promise what a later screen contradicts (for example
   an approver's review where the order is approved automatically).
 
