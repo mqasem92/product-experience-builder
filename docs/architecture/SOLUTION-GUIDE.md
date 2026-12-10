@@ -130,25 +130,31 @@ elements the presenter clicked.
   manual edits are preserved (AI-INTELLIGENCE.md section 5).
 - **Experience contexts** (`demos/experience.js`). A demo is for a customer, an industry, a business use case or a product; `experience` in
   `request.json` says which. Only a customer demo asks or researches anything about a customer; other contexts keep `profile/context.json`.
-- **Tailored demo.** Discovery asks only for missing inputs in one question set. Research uses reliable public sources, facts
+- **Modes** (`demos/generation.js`; CUSTOMER-DEMO-63, 66, 67). `request.json` names the approved mode. **Standard** is the complete reference journey with its own
+  words, highlights and clicks: the AI writes only the opening, the closing, the bridges and the content map, and the build adds the rest. **Executive**, **Business** and **Technical**
+  are adapted: the AI decides every capability in a `plan` (lead, support, silent, leave out) before it writes. Proposed data findings of the reference must be decided. The build
+  recovers or suggests the clicks of left-out steps that are on a kept screen, and the report lists silent paths and jumps.
+- **Change-focused review** (`demo output review`). The build labels every step against the approved reference (`changes.json`: unchanged, personalized, adapted); the review
+  pictures only what differs.
+- **Tailored demo.** Discovery asks only for missing, meaningful information. Research uses reliable public sources, facts
   kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI one
-  pack (reference storyline, knowledge, every visible text and where it recurs, entered values, data images, hidden names).
+  pack (reference storyline, its question, conclusions, capability roles, points, highlight areas and data findings; every visible text and where it recurs, entered values, data images, hidden names).
   The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
   e-mail addresses and optional data images, re-measures the screens, checks that every mapped name was found and no reference
   name remains, and writes `demo.html` and `report.md`. Product UI (menus, field labels, configured model, product
-  names) stays; data changes. Audience controls depth (executive, business or steward, technical, mixed); duration is reached by
-  choosing steps, never by shortening text; with an unknown audience and duration and no focus every reference step is kept.
+  names) stays; data changes. In an adapted mode the audience controls the point, highlights and depth, and duration is reached by
+  choosing steps, never by shortening text.
 - **Business content and continuity** (`demos/content.js`). The content map may identify business things (asset, field, type). Their written
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
   demos of the context share. The same text in another recording is never assumed to be the same thing.
 - **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
   refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
-- **Reference selection and approval (mandatory).** The AI compares eligible references (`customer library --brief`,
+- **Demo brief and approval (mandatory).** The AI rates what the demo must answer (journey, glimpse or missing per reference) and compares eligible references (`customer library --brief`,
   `--only <id>,<id>`), recommends one (or a composition) with the reason, and asks once. The answer is recorded in `request.json`
-  as `selection` (approved references with their edits revisions); `customer pack` refuses without it, and `customer build`
+  as `selection` (mode, approved references with their edits revisions); `customer pack` refuses without it, and `customer build`
   checks the pinned revisions against it.
-- **Cross-reference composition.** When no single reference covers a request, the AI proposes a composition plan, approved once:
-  one sequential segment per reference, a modal bridge at each product switch that never claims an integration or a click the
+- **Cross-reference composition.** Recommended on customer relevance, complementary capabilities and storyline coherence, approved once:
+  one sequential segment per reference (Standard: each in full, the closing and next opening replaced by the bridge), a modal bridge at each product switch that never claims an integration or a click the
   screens do not show, one persona and content map. References stay unchanged.
 - **Independence.** Captures are never modified; a customer demo copies the screens it needs and pins the reference revision;
   rebuilding a reference never changes a customer demo; step edits are a separate layer. Screens are stored packed per folder; pins compare
@@ -386,7 +392,7 @@ only the documented commands and the standards.
 | Rendering and packaging | `capture/render.js`, `capture/reach.js`, `platform/pack.js`, `platform/store.js` | Opens screens in an offline browser to measure what is visible (cached by content); shares stylesheets and assets once per deliverable |
 | Evidence and generation | `evidence/extract.js`, `evidence/generate.js`, `evidence/anchors.js`, `evidence/excerpt.js`, `evidence/docs.js` | Evidence, validation and generation of references, anchor measurement, selective evidence, document text extraction |
 | Content | `content/text.js`, `content/world.js`, `content/identity.js`, `content/native.js`, `content/business-content.js`, `content/writing.js` | Scoped personalization, business worlds and customer worlds, identity, the native-label rule, content and writing lints |
-| Demos | `demos/customize.js`, `demos/experience.js`, `demos/content.js`, `demos/outputs.js`, `demos/brief.js`, `demos/screens.js`, `demos/review.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
+| Demos | `demos/customize.js`, `demos/generation.js`, `demos/experience.js`, `demos/content.js`, `demos/outputs.js`, `demos/brief.js`, `demos/screens.js`, `demos/review.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
 | Guides | `guides/tasks.js`, `guide.js`, `build-guide.js`, `compose.js`, `build-composed.js`, `context.js`, `outputs.js`, `guide-refine.js`, `auto.js` | Task discovery, Guide References, composition, business context, output lifecycle |
 | Library | `library/library.js`, `catalog.js`, `manifest.js` | The Reference Library and item manifests |
 | Runtime | `runtime/player/` (core, assemble; demo-runtime, demo-stops, demo-parts, anchor; guide-runtime), `runtime/themes/` (presenter for demos, coach for guides), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
@@ -559,7 +565,7 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 | Bring in a recording | Authorized HAR into the inbox (or captured from a Navattic URL), imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import`, `capture` |
 | A Reference Demo | Evidence, AI story and knowledge, validation, `demo.html` | `reference <id>` |
 | Change a demo | Natural-language refinement validated before promotion; history, rollback, archive | `demo output refine`, `refine`, `demo outputs` |
-| A Presales Demo (customer, industry, use case, product) | Discovery, research, reference selection (approved once), pack, AI story and content map, build | `customer library`, `customer pack`, `customer build` |
+| A Presales Demo (customer, industry, use case, product) | Discovery, research, demo brief (mode and references, approved once), pack, AI story and content map, build, one focused review | `customer library`, `customer pack`, `customer build`, `demo output review` |
 | Find the tasks in a guide recording | Deterministic outline, AI catalog, review of one consolidated plan | `guide discover`, `guide plan`, `guide tasks` |
 | A Guide Reference | `guide new` from a task, AI writes the learner layer, build validates | `guide new`, `guide brief`, `guide build` |
 | An interactive guide (generic or customer) | Request in words, plan approved once, context, composed build | `guide compose`, `approve` |
@@ -707,6 +713,8 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Incremental validation:** stamps cover the guide path; Demo Reference generation is not stamped; any Factory code change invalidates every stored
   result (safe, but the next run is cold); `.cache/memo` keeps old entries until `tidy --clear-cache`.
 - **Telemetry:** AI usage is recorded per subagent; main-session tokens are not.
+- **Demo generation modes (accepted 2026-12-10 as implementation):** tested on synthetic demos and on rule checks with the real references; no customer demo has been generated with them yet. The
+  engine checks that plans, needs and findings are decided, not whether the decisions are good; that is the reviewer's and the user's judgement.
 - **Presales Demos after Phase 2B (accepted 2026-12-10 as implementation):** piloted on one existing recording; tested automatically only: use-case and
   product contexts, world reuse by a second demo, the continuity error of composed demos. The calibration items are in
   [../project/ROADMAP.md](../project/ROADMAP.md). `customer build --check` cannot say whether a mapped name is found; personalization is not
@@ -718,7 +726,6 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 ## 8. Deferred (not implemented; each needs the user's approval)
 Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
 - **Phase 3, Presales Demo Validation & Calibration** continues with fresh recordings.
-- **Demo Generation Intelligence** (Standard, Executive, Business and Technical modes; AI-INTELLIGENCE.md section 4a): not built.
 - **Phase 4, Demo-to-Guide:** combined experiences with customer-contextualized guides, contextual guide shortcuts from demo screens, one customer
   context shared by guides and demos.
 - **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; the Knowledge

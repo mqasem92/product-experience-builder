@@ -7,7 +7,7 @@
  *   - a guide output plan (<folder>/_internal/compose/request.json): approval { approved, on, references, revisions,
  *     statement } for exactly the current, valid sequence (COMPOSITION.md 4); the plan must be valid apart from its approval
  *   - a customer demo request (<folder>/_internal/customer/request.json): selection { approved, approved_on,
- *     references, revisions (edits revisions), note, statement }; with several references also composition_approved
+ *     references, revisions (edits revisions), mode (when the request names one), note, statement }; with several references also composition_approved
  *     (one question approves both, CUSTOMER-DEMO.md 3a)
  * The statement is required: the user's answer in their words. Nothing is written when the check fails.
  */
@@ -39,7 +39,9 @@ function approveSelection(dir, file, statement) {
     if (!fs.existsSync(PATHS.internal(d, 'flow.json'))) die('reference ' + r + ' not found (no ' + rel(PATHS.internal(d, 'flow.json')) + ')');
     revisions[r] = (readJSON(editsFileOf(d)) || {}).revision || 0;
   }
-  q.selection = { approved: true, approved_on: today(), references: list, revisions, note: (q.selection && q.selection.note) || statement, statement, recorded_by: 'factory.js approve' };
+  const { MODES } = require('../demos/generation.js');
+  if (q.mode !== undefined && !MODES.includes(q.mode)) die('request.json: "mode" must be one of ' + MODES.join(', '));
+  q.selection = { approved: true, approved_on: today(), references: list, revisions, ...(q.mode ? { mode: q.mode } : {}), note: (q.selection && q.selection.note) || statement, statement, recorded_by: 'factory.js approve' };
   if (q.references) q.composition_approved = true;
   write(file, q);
   return { kind: 'demo selection', file: rel(file), approval: q.selection, composition_approved: !!q.references, next: 'factory.js customer pack ' + PATHS.store(dir) };

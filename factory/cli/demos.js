@@ -257,7 +257,7 @@ function refine() {
 // experience demos: list, show, history, refine, rollback, archive, restore (factory/demos/outputs.js; mirrors guide outputs)
 function demo() {
   const sub = pos[0];
-  if (!['outputs', 'output'].includes(sub)) die('usage: factory.js demo outputs ["<words>"] [--json] | demo output show|history|refine|rollback|archive|restore <folder>   (folders: ' + PATHS.outputHint('demos') + ')');
+  if (!['outputs', 'output'].includes(sub)) die('usage: factory.js demo outputs ["<words>"] [--json] | demo output show|history|refine|review|rollback|archive|restore <folder>   (folders: ' + PATHS.outputHint('demos') + ')');
   const raw = process.argv.slice(process.argv.indexOf(sub) + 1);
   if (sub === 'output' && PATHS.isId(raw[1] || '')) raw[1] = PATHS.resolveStored(raw[1]);
   if (sub === 'output' && raw[1] && !raw[1].startsWith('--') && raw[0] !== 'restore' && !fs.existsSync(path.resolve(raw[1])) ) raw[1] = resolve(raw[1]).dir;

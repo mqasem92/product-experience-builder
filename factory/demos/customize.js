@@ -15,7 +15,8 @@
  *                                knowledge, report), builds demo.html and records the revision
  *                                (outputs.js); the Studio is built only on request (factory.js studio)
  *
- * A demo is made for a customer, an industry, a business use case or a product (experience.js).
+ * A demo is made for a customer, an industry, a business use case or a product (experience.js), in the mode the user approved
+ * (request.json "mode": standard, executive, business or technical; the rules are in generation.js).
  *
  * Cross-reference composition (only after the user approved the composition plan): request.json lists
  * "references": [ … ] (two or more, in story order) and "composition_approved": true. Each reference is pinned;
@@ -37,9 +38,10 @@ const C = require('../evidence/lookup.js');
 const T = require('../content/text.js');
 const D = require('./discover.js');
 const RENDER = require('../capture/render.js');
+const { areas } = require('./review.js');
 const X = require('../evidence/extract.js');
 const PATHS = require('../platform/paths.js');
-const XP = require('./experience.js'), BCX = require('./content.js'), STORE = require('../platform/store.js'), MEMO = require('../platform/memo.js'), M = require('../platform/metrics.js');
+const G = require('./generation.js'), XP = require('./experience.js'), BCX = require('./content.js'), STORE = require('../platform/store.js'), MEMO = require('../platform/memo.js'), M = require('../platform/metrics.js');
 
 const ROOT = PATHS.ROOT;
 const [cmd, ...rest] = process.argv.slice(2);
@@ -129,12 +131,15 @@ function library() {
       '- ' + (eff.flow.title || '') + ' · ' + eff.flow.steps.length + ' steps · ' + new Set(eff.flow.steps.map(s => s.node_key)).size + ' screens · ' + eff.structure.chapters.length + ' chapters · ≈' + mins + ' min in full' + (edits ? ' · edits revision ' + edits.revision : ''));
     if (k) {
       const ids = new Set(eff.flow.steps.map(s => s.id)), src = flow.generated?.source_flow_id;
-      const caps = '- Capabilities (steps in the current storyline): ' + (k.capabilities || []).map(c => c.name + (src ? ' (' + (c.steps || []).filter(x => ids.has('gs-' + sha(src + ':' + x).slice(0, 20))).length + ')' : '')).join('; ');
+      const depth = c => src ? (c.steps || []).filter(x => ids.has('gs-' + sha(src + ':' + x).slice(0, 20))).length : null;
+      const caps = '- Capabilities (role in the story, steps): ' + (k.capabilities || []).map(c => c.name + ' (' + [c.role, depth(c)].filter(x => x !== null && x !== undefined).join(', ') + ')').join('; ');
+      if (k.storyline?.question) md.push('- Answers: ' + k.storyline.question);
       md.push('- Products: ' + (k.products || []).map(p => p.name).join('; '));
       if (args.brief) md.push(caps);
       else md.push('- Scenario: ' + (k.scenario?.title || '') + ' — ' + (k.scenario?.summary || ''),
         '- Personas in the scenario: ' + (k.scenario?.personas || []).join('; '), caps,
         '- Chapters: ' + eff.structure.chapters.map(c => c.title).join(' → '),
+        ...(k.capabilities || []).map(c => '  - ' + c.name + (c.role ? ' [' + c.role + ']' : '') + ' · matters to ' + ((c.audiences || []).join(', ') || 'anyone') + ': ' + (c.why_it_matters || c.what || '')),
         '- Personalizable content: ' + (k.personalization_opportunities || []).map(p => p.kind + ' "' + p.label + '"').join(', '));
     }
     const same = fs.readdirSync(base).filter(o => o !== id && (fs.existsSync(PATHS.internal(path.join(base, o), 'flow.json')) ? readJSON(PATHS.internal(path.join(base, o), 'flow.json')) : null)?.generated?.source_flow_id === flow.generated?.source_flow_id && flow.generated?.source_flow_id);
@@ -170,6 +175,7 @@ function checkSelection(request, refDirs, revisionOf, when) {
   const s = request.selection;
   if (!s) { if (when === 'pack') die('request.json: the reference selection has not been approved. Present the comparison and recommendation (CUSTOMER-DEMO.md 3), ask the user, then record "selection": { "approved": true, … }'); return; }
   if (s.approved !== true) die('request.json: "selection.approved" must be true (the user\'s explicit approval)');
+  if ((s.mode || null) !== (request.mode || null)) die('request.json: the mode "' + (request.mode || 'none') + '" differs from the approved one ("' + (s.mode || 'none') + '"): ask the user, then record the answer with factory.js approve');
   const approved = (s.references || []).map(r => PATHS.resolveStored(r));
   if (approved.length !== refDirs.length || approved.some((d, i) => d !== refDirs[i])) die('request.json: the reference(s) to use (' + refDirs.map(rel).join(', ') + ') differ from the approved selection (' + (s.references || []).join(', ') + '); ask the user again');
   for (const d of refDirs) {
@@ -186,6 +192,7 @@ async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const R = combine(refDirs.map(d => loadReference(d, null)));
   checkSelection(request, refDirs, d => R.parts.find(P => P.dir === d)?.edits?.revision || 0, 'pack');
+  { const bad = G.requestProblems(request, request.references || [request.reference]); if (bad.length) die('request.json:\n- ' + bad.join('\n- ')); }
   XP.ensureProfile(experience);
   const pins = R.parts.map(pinOf), pin = pins[0];
   const steps = R.eff.flow.steps;
@@ -195,6 +202,10 @@ async function pack() {
   const md = ['# Experience personalization pack', '',
     'Follow factory/standards/demos/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/factory.js customer build ' + PATHS.store(out) + ' --check`.', '',
     '## Request', '', '```json', JSON.stringify(request, null, 1), '```', ''];
+  { const M_ = { standard: ['Keep the complete reference journey: every step, in order, with the reference\'s own titles, narration, highlights and clicks.', 'Write only what is new: `opening`, `closing`' + (R.multi ? ', `bridges`' : '') + ' and the content map. Reword a step only when its words do not fit the personalized data (`steps`, with `because`).'],
+      executive: ['Business outcomes, trust and decisions: fewer, richer steps (CUSTOMER-DEMO-28).'], business: ['Capabilities in daily work, for business users and stewards (CUSTOMER-DEMO-29).'], technical: ['How it works: rules, relationships and configuration, in depth (CUSTOMER-DEMO-30).'] };
+    md.push('## Mode: ' + request.mode, '', ...M_[request.mode].map(x => '- ' + x), ...(request.mode === 'standard' ? [] : ['- Decide the point for this audience first, then the highlight and the words, then what to keep. A capability\'s listed audiences inform the choice; they never filter it.']),
+      ...request.needs.map(n => '- Need: ' + n.need + ' — ' + Object.entries(n.coverage).map(([r, l]) => r + ': ' + l).join(', ') + (n.note ? ' (' + n.note + ')' : '')), ''); }
   md.push('## Context: ' + experience.type + ' "' + experience.name + '"', '', ...(experience.customer ? [] : ['- No customer: address the audience as ' + ({ industry: 'an organization of this industry', 'use-case': 'any organization with this need', product: 'anyone who evaluates the product' })[experience.type] + '. Never name or invent a customer; a fictional organization name is fine where the screens need one.']));
   if (customer) {
     md.push('- ' + customer.name + [customer.industry, customer.region, customer.researched_at && 'researched ' + customer.researched_at].filter(Boolean).map(x => ' · ' + x).join(''));
@@ -220,13 +231,16 @@ async function pack() {
     md.push('', '## Reference `' + p.reference + '` (pinned: flow ' + p.flow_id + ', edits revision ' + p.edits_revision + ')', '');
     if (k) {
       md.push('- Scenario: ' + k.scenario?.title + ' — ' + k.scenario?.summary, '- Business problem: ' + (k.scenario?.business_problem || ''), '- Outcome: ' + (k.scenario?.outcome || ''),
-        '- Products: ' + (k.products || []).map(p => p.name + ' (' + p.role_in_journey + ')').join('; '), '- Business value: ' + (k.business_value || []).join(' · '), '', '### Capabilities');
+        '- Products: ' + (k.products || []).map(p => p.name + ' (' + p.role_in_journey + ')').join('; '), '- Business value: ' + (k.business_value || []).join(' · '),
+        ...(k.storyline?.question ? ['- The question it answers: ' + k.storyline.question, ...(k.storyline.chapters || []).map(c => '  - ' + c.id + ': ' + c.question + ' → ' + c.conclusion)] : []),
+        '- Pictures of every step: `node factory/factory.js reference ' + path.basename(P.dir) + ' --review` (kept; look at them before planning)',
+        ...(fs.existsSync(PATHS.internal(P.dir, 'intelligence', 'product-docs.md')) ? ['- Product knowledge already found: `' + PATHS.relPath(PATHS.internal(P.dir, 'intelligence', 'product-docs.md')) + '`'] : []), '', '### Capabilities');
       // depth: the capability's steps still in the current storyline (generated references: gs-<hash of source flow + story step id>)
       const src = P.flow.generated?.source_flow_id, ids = new Set(P.eff.flow.steps.map(s => s.id));
       for (const c of k.capabilities || []) {
         const st = src ? (c.steps || []).map(x => 'gs-' + sha(src + ':' + x).slice(0, 20)).filter(x => ids.has(x)) : [];
         const depth = R.multi && st.length ? ' (' + st.length + ' steps, ≈' + Math.max(1, Math.round(P.eff.flow.steps.filter(s => st.includes(s.id)).reduce((a, s) => a + seconds(s.appearance, (s.beacons || []).length), 0) / 60)) + ' min)' : '';
-        md.push('- **' + c.name + '**' + depth + ': ' + c.what + ' Why: ' + c.why_it_matters + ' Value: ' + c.value);
+        md.push('- `' + (R.multi ? (pi + 1) + '/' : '') + c.id + '` **' + c.name + '**' + (c.role ? ' [' + c.role + (c.because ? ': ' + c.because : '') + ']' : '') + ((c.audiences || []).length ? ' · matters most to ' + c.audiences.join(', ') : '') + depth + ': ' + c.what + ' Why: ' + c.why_it_matters + ' Value: ' + c.value);
       }
       md.push('', '### Personalization opportunities (from the reference analysis)');
       for (const p of k.personalization_opportunities || []) md.push('- ' + p.kind + ' "' + p.label + '": ' + (p.note || '') + ' — at ' + (p.where || []).map(w => (scr.includes(w.node_key) ? 'S' + (scr.indexOf(w.node_key) + 1) : 'a screen outside the storyline') + ' #' + w.id).join(', '));
@@ -234,6 +248,15 @@ async function pack() {
   });
   const kOf = n => R.parts[R.nodePart.get(n) ?? 0].knowledge;
   md.push('', '## Screens', '', ...scr.map((n, i) => '- S' + (i + 1) + ' `' + n + '` ' + sname(n) + (kOf(n)?.screens?.find(x => x.node_key === n)?.purpose ? ' — ' + kOf(n).screens.find(x => x.node_key === n).purpose : '')));
+  { const list = G.findings(R);   // what the reference found wrong in its sample data: corrected, avoided or kept in this demo
+    if (list.length) md.push('', '## Data findings of the reference (decide each `proposed` one in `data`)', '', ...list.map(f => '- ' + f.id + ' ' + f.kind + ' [' + f.status + '] ' + (f.nodes.map(n => scr.includes(n) ? 'S' + (scr.indexOf(n) + 1) : 'not shown').join(', ') || 'no screen named') + ': ' + f.found + (f.proposal ? ' → ' + f.proposal : ''))); }
+  if (request.mode !== 'standard') {   // the same screen can make another point for another audience
+    md.push('', '## What each screen can show (points, and the areas a highlight can use)', '', 'The share is of the recorded screen. Any other element of the evidence works too (`factory.js evidence`).', '');
+    for (const [i, n] of scr.entries()) {
+      const P = R.parts[R.nodePart.get(n) ?? 0], seq = P.evidence.recorded_sequence || [], pts = (P.knowledge?.visits || []).filter(v => seq[v.visit]?.node_key === n && v.point && v.treatment === 'explain').map(v => v.point), ar = pts.length || !P.knowledge?.visits ? areas(R.screens.get(n)) : [];   // a screen the reference only passes through: see the evidence
+      if (pts.length || ar.length) md.push('- S' + (i + 1) + (pts.length ? ' · ' + pts.join(' / ') : '') + (ar.length ? ' · areas: ' + ar.map(a => '#' + a.id + ' ' + a.kind + (a.label ? ' "' + a.label + '"' : '') + ' ' + a.pct + '%').join(', ') : ''));
+    }
+  }
   md.push('', '## Reference storyline (current; use these step ids in `from`)', '');
   for (const c of R.eff.structure.chapters) {
     if (R.multi && c === R.parts.find(P => P.eff.structure.chapters[0] === c)?.eff.structure.chapters[0]) md.push('', '### — Reference `' + pins[R.parts.findIndex(P => P.eff.structure.chapters[0] === c)].reference + '` —');
@@ -325,11 +348,14 @@ async function build() {
   checkSelection(request, refDirs, d => pins.find(p => PATHS.resolveStored(p.reference) === d).edits_revision, 'build');
   const R = combine(refDirs.map((d, i) => loadReference(d, pins[i])));
   R.parts.forEach((P, i) => { if (!samePreviews(P.dir, pins[i])) die('the reference captures of ' + pins[i].reference + ' changed since this customer demo was pinned'); });
-  const story = readJSON(path.join(cdir, 'customer-story.json'));
+  const written = readJSON(path.join(cdir, 'customer-story.json')), mode = request.mode || null;
+  if (mode && !G.MODES.includes(mode)) die('request.json: "mode" must be one of ' + G.MODES.join(', '));
+  const complete = G.expand(written, mode, R), story = complete.story;   // Standard: the whole reference journey
   const map = readJSON(path.join(cdir, 'content-map.json'));
   for (const e of map.entities || []) e.except = (e.except || []).map(x => String(x).replace(/^#/, ''));
   const ref = R.eff.flow.steps, refIdx = new Map(ref.map((s, i) => [s.id, i]));
   const errors = [], warnings = [], err = m => errors.push(m), warn = m => warnings.push(m);
+  complete.errors.forEach(err);
   const audience = request.audience || 'unknown';
   if (story.schema_name !== 'customer-story') err('customer-story.json: schema_name must be customer-story');
   if (!['capability', 'persona'].includes(story.style)) err('story.style must be "capability" or "persona"');
@@ -357,10 +383,13 @@ async function build() {
     if (!R.screens.has(s.node)) err(where + ': screen ' + s.node + ' has no evidence');
     s.type = s.type || s.base?.appearance || 'TOOLTIP';
     if (!['MODAL', 'TOOLTIP', 'INVISIBLE'].includes(s.type)) err(where + ': type must be MODAL, TOOLTIP or INVISIBLE');
+    if (s.base) G.inherit(s, s.base, map);   // words the story does not change come from the reference
+    const asApproved = s.base && !s.own.title && !s.own.narration;
     if (!s.title) err(where + ': title missing'); else if (s.title.length > 70) warn(where + ': title longer than 70 characters');
     const w = words(s.narration);
     if (s.type !== 'INVISIBLE' && !w) err(where + ': narration missing');
-    for (const n of C.narrationNotes({ type: s.type, title: s.title, paras: s.narration })) warn(where + ': ' + n);   // NARRATION.md guidelines
+    if (!asApproved) for (const n of C.narrationNotes({ type: s.type, title: s.title, paras: s.narration })) warn(where + ': ' + n);   // NARRATION.md guidelines
+    else for (const e of map.entities || []) if (e.match === 'exact' && e.from && /\p{L}{3}/u.test(e.from) && (!e.screens || e.screens.includes(s.node)) && new RegExp(T.bounded(e.from), 'u').test((s.narration || []).join(' '))) warn(where + ': the reference\'s words name "' + e.from + '", which this screen no longer shows: reword the step');
     if (C.EMAIL.test((s.narration || []).join(' ') + s.title)) err(where + ': contains an e-mail address');
   });
   // new steps only on the screen of a neighbour (no invented routes)
@@ -374,12 +403,17 @@ async function build() {
     flat.forEach((s, k) => {
       if (!s.from) return;
       const part = R.partOf.get(s.from);
-      if (prev && part !== prev.part && !flat.slice(prev.k + 1, k).some(x => !x.from && x.type === 'MODAL')) err('step ' + (k + 1) + ' (' + s.id + '): the switch from ' + pins[prev.part].reference + ' to ' + pins[part].reference + ' needs a new MODAL bridge step before it');
+      if (prev && part !== prev.part && !(s.bridge && s.type === 'MODAL') && !flat.slice(prev.k + 1, k).some(x => !x.from && x.type === 'MODAL')) err('step ' + (k + 1) + ' (' + s.id + '): the switch from ' + pins[prev.part].reference + ' to ' + pins[part].reference + ' needs a new MODAL bridge step before it');
       prev = { part, k };
     });
   }
   // a stated focus is a request for a selection; with nothing stated, nothing is left out
-  if (audience === 'unknown' && !request.duration_minutes && !(request.focus || []).some(x => String(x).trim()) && omitted.length) err('audience and duration are unknown: keep every reference step (' + omitted.length + ' omitted). Unknown means no automatic simplification.');
+  if (!mode && audience === 'unknown' && !request.duration_minutes && !(request.focus || []).some(x => String(x).trim()) && omitted.length) err('audience and duration are unknown: keep every reference step (' + omitted.length + ' omitted). Unknown means no automatic simplification.');
+  const found = G.findings(R), shown = new Set(flat.map(s => s.node));
+  if (mode) {
+    G.planProblems(story, mode, R).forEach(err); G.findingProblems(story, found, shown).forEach(err);
+    if (!R.multi) flat.forEach((s, k) => { if (s.type === 'MODAL' && k && k < flat.length - 1) warn('step ' + (k + 1) + ' (' + s.id + '): a message inside the demo interrupts it (NARRATION-3: only the introduction and the summary)'); });
+  }
   if (errors.length) return reject(errors, warnings);
 
   // ---- targets and navigation ----
@@ -392,7 +426,13 @@ async function build() {
   const manifests = R.parts.map(P => readJSON(PATHS.internal(P.dir, 'captures-manifest.json')));
   const caps = R.multi ? { ...manifests[0], source_fingerprint: sha(manifests.map(m => m.source_fingerprint).join()), source_files: manifests.flatMap(m => m.source_files || []), composed_from: pins.map(p => p.reference), captures: manifests.flatMap(m => m.captures) } : manifests[0];
   const capId = new Map(caps.captures.map(c => [c.node_key, c.id]));
-  const nav = { kept: 0, dropped: [], added: 0 };
+  const nav = { kept: 0, dropped: [], added: 0, recovered: 0, jumps: [] };
+  // the kept reference steps on both sides of a screen change, and the recorded clicks that still connect them
+  const around = k => {
+    let a = k, b = k + 1; while (a >= 0 && flat[a].node === flat[k].node && !flat[a].from) a--; while (b < flat.length && flat[b].node === flat[k + 1].node && !flat[b].from) b++;
+    const i = a >= 0 && flat[a].node === flat[k].node ? refIdx.get(flat[a].from) : undefined, j = b < flat.length && flat[b].node === flat[k + 1].node ? refIdx.get(flat[b].from) : undefined;
+    return i === undefined || j === undefined || i >= j || R.partOf.get(ref[i].id) !== R.partOf.get(ref[j].id) ? null : { i, j, ways: G.routes(R, ref, i, j), path: G.path(ref, i, j) };
+  };
   const steps = flat.map((s, k) => {
     const where = 'step ' + (k + 1) + ' (' + s.id + ')', sc = R.screens.get(s.node), next = flat[k + 1];
     const base = s.base ? E.clone(s.base) : { capture_id: capId.get(s.node) || 'cap-' + s.node, node_key: s.node, selector: null, beacons: [], settings: { backdrop: false }, patches: [] };
@@ -401,14 +441,15 @@ async function build() {
     if (s.type === 'MODAL') selector = null;
     if (s.type === 'TOOLTIP' && !selector) warn(where + ': tooltip without explanation target (a card without a highlight)');
     let beacons = [];
+    const link = next && next.node !== s.node ? around(k) : null, ways = link ? link.ways : [];
     if ('navigate' in s) {
       const nv = C.bare(s.navigate);
       if (nv !== null) {
         const t = next && trans.find(x => x.from === s.node && x.to === next.node);
         const it = C.itemOn(sc, nv);
         if (!next || next.node === s.node) err(where + ': navigate only where the next step shows another screen');
-        else if (!t) err(where + ': the reference never moves from ' + s.node + ' to ' + next.node + ' (no recorded route)');
-        else if (!it || !t.candidates.some(c => c.id === nv)) err(where + ': #' + nv + ' is not a navigation candidate for that screen change');
+        else if (!t && !ways.some(w => w.id === nv)) err(where + ': the reference never moves from ' + s.node + ' to ' + next.node + ' (no recorded route)');
+        else if (!it || !((t && t.candidates.some(c => c.id === nv)) || ways.some(w => w.id === nv))) err(where + ': #' + nv + ' is not a navigation candidate for that screen change');
         else { beacons = [{ id: 'cb-' + sha(flowId + ':' + s.id).slice(0, 16), selector: C.selectorFor(sc, it), actions: [{ type: 'next' }], show_highlight: false, hide_beacon: false, ...(C.beaconPosition(sc, it) !== 'center' ? { beacon_position: C.beaconPosition(sc, it) } : {}) }]; nav.added++; }
       }
     } else if (s.base) {
@@ -421,7 +462,13 @@ async function build() {
       }
       // a lead-in whose recorded click went into an omitted beat has lost its purpose (orphaned step)
       const nx = ref[i + 1];
-      if ((s.base.beacons || []).length && !beacons.length && nx && R.partOf.get(nx.id) === R.partOf.get(s.from) && !kept.has(nx.id)) warn(where + ': its recorded click led into the omitted step "' + nx.title + '" — omit this lead-in too, or make sure it stands on its own (no reference to where it led)');
+      if (!mode && (s.base.beacons || []).length && !beacons.length && nx && R.partOf.get(nx.id) === R.partOf.get(s.from) && !kept.has(nx.id)) warn(where + ': its recorded click led into the omitted step "' + nx.title + '" — omit this lead-in too, or make sure it stands on its own (no reference to where it led)');
+    }
+    if (!beacons.length && !('navigate' in s)) { const w = ways.find(x => x.same); if (w) { beacons = [{ ...E.clone(w.beacon), id: 'cb-' + sha(flowId + ':' + s.id + ':' + w.id).slice(0, 16) }]; nav.recovered++; } }   // the click of a left-out step on this very screen
+    if (link && !beacons.length) {
+      const asReference = !ref.slice(link.i, link.j).some(x => (x.beacons || []).length);
+      nav.jumps.push('step ' + (k + 1) + ' "' + s.title + '" → ' + (R.screens.get(next.node)?.name || next.node) + (asReference ? ' (the reference has no click here either)' : s.jump ? ': ' + s.jump : ''));
+      if (mode && !asReference && !s.jump) warn(where + ': Next jumps to the next screen.' + (ways.length ? ' ' + ways.map(w => '#' + w.id).join(', ') + ' is on this screen and led there in the reference (check the picture, then set "navigate").' : '') + (link.path.length ? ' Otherwise keep the route as silent steps (' + link.path.join(', ') + '),' : ' Otherwise') + ' leave out this lead-in too, or say why the jump works ("jump") and bridge it in the next explanation');
     }
     if (s.type === 'INVISIBLE' && !beacons.length) err(where + ': INVISIBLE needs a navigation beacon');
     return { id: sid(s), order: k, capture_id: base.capture_id, node_key: s.node, title: s.title, appearance: s.type,
@@ -452,10 +499,12 @@ async function build() {
     for (const n of C.personaNotes(flat.map(s => ({ type: s.type, title: s.title, paras: s.narration })), story.persona.name)) warn(n);
   }
   if (!/illustrative|sample|synthetic|fictional/i.test((flat[0].narration || []).join(' '))) warn('the first step does not say that the data is illustrative');
+  const minutes = Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60), moves = G.moves(steps), runs = G.silentRuns(steps);
+  if (mode && request.duration_minutes && Math.abs(minutes - request.duration_minutes) > Math.max(2, request.duration_minutes * 0.25)) warn('about ' + minutes + ' min, but ' + request.duration_minutes + ' min were requested' + (mode === 'standard' ? ' (Standard keeps the complete journey: tell the user)' : ''));
   if (errors.length) return reject(errors, warnings);
   if (args.check) {
     // fast check: story, navigation, composition and content-map rules only; nothing is rendered or written
-    console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' +
+    console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' + ' · ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click' +
       (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none') +
       '\nNot checked here (needs the full build): content found on the screens, remaining names, images, entered values.');
     return;
@@ -515,12 +564,16 @@ async function build() {
   }
   if (R.multi) fs.writeFileSync(path.join(oi, 'captures-manifest.json'), JSON.stringify(caps, null, 1));
   else fs.copyFileSync(PATHS.internal(R.dir, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
+  // what changed against the approved reference, step by step: the review looks at nothing else (review.js)
+  const touched = new Set([...hits, ...emptied, ...clearedImages].map(h => h.node));
+  const changes = flat.map((s, k) => ({ id: steps[k].id, step: k + 1, ...G.label(s, steps[k], touched.has(s.node)) })), count = c => changes.filter(x => x.change === c).length;
+  fs.writeFileSync(path.join(cdir, 'changes.json'), JSON.stringify({ schema_name: 'demo-changes', schema_version: '1', mode, steps: changes }, null, 1) + '\n');
   const storyHash = sha(JSON.stringify(story) + JSON.stringify(map)).slice(0, 16);
   const flow = {
     schema_version: R.flow.schema_version, schema_name: R.flow.schema_name, id: flowId, title: story.title || R.flow.title,
     source_fingerprint: sha(flowId + (R.multi ? JSON.stringify(pins.map(p => ({ ...p, pinned_at: undefined }))) : JSON.stringify({ ...pin, pinned_at: undefined })) + steps.map(x => x.id).join()).slice(0, 32),   // the structure Studio edits rely on: content fixes keep saved edits valid
     settings: R.flow.settings,
-    generated: { by: 'factory/demos/customize.js', kind: experience.customer ? 'customer' : experience.type, customer: experience.customer ? customer?.name || request.customer_name || null : null, ...(experience.customer ? {} : { experience: { type: experience.type, name: experience.name } }), ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style },
+    generated: { by: 'factory/demos/customize.js', kind: experience.customer ? 'customer' : experience.type, customer: experience.customer ? customer?.name || request.customer_name || null : null, ...(experience.customer ? {} : { experience: { type: experience.type, name: experience.name } }), ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style, ...(mode ? { mode } : {}) },
     steps,
   };
   fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
@@ -566,7 +619,7 @@ async function build() {
     schema_name: 'customer-knowledge', schema_version: '1', demo_id: flowId,
     experience: { type: experience.type, name: experience.name },
     customer: !experience.customer ? null : customer ? { name: customer.name, industry: customer.industry, region: customer.region, website: customer.website, researched_at: customer.researched_at, facts: customer.facts, assumptions: customer.assumptions } : { name: request.customer_name || null },
-    request, style: story.style, persona: story.persona || null, ...(R.multi ? { references: pins } : { reference: pin }),
+    request, ...(mode ? { mode, plan: story.plan || null, data: story.data || {} } : {}), style: story.style, persona: story.persona || null, ...(R.multi ? { references: pins } : { reference: pin }),
     scenario: story.scenario || pk(rk.scenario) || null, products: rks.flatMap(k => k.products || []), business_value: story.business_value || pk(rk.business_value) || [],
     capabilities: [],
     screens: pk(rks.flatMap(k => k.screens || [])),
@@ -591,14 +644,21 @@ async function build() {
   const report = [
     '# Experience demo report — ' + (customer?.name || experience.name), '',
     '- Demo: `' + flowId + '` · ' + rel(out) + ' · ' + steps.length + ' steps · ' + chapterStarts.length + ' chapters · ≈' + Math.round(secs / 60) + ' min (requested: ' + (request.duration_minutes ? request.duration_minutes + ' min' : 'not specified') + ')',
+    ...(mode ? ['- Mode: ' + mode] : []),
     '- Audience: ' + audience + ' · style: ' + story.style + (story.persona ? ' · persona: ' + story.persona.name + ', ' + story.persona.role : ''),
     ...pins.map(p => '- Reference: `' + p.reference + '` (flow ' + p.flow_id + ', edits revision ' + p.edits_revision + ', pinned ' + p.pinned_at + '); captures copied and personalized; the reference is not used again'),
     '- Reference steps kept ' + kept.size + ' of ' + ref.length + ' · new steps ' + flat.filter(s => !s.from).length + ' · screen visits ' + custVisits.length + ' of ' + refVisits.length,
-    '- Navigation beacons: ' + nav.kept + ' recorded kept, ' + nav.added + ' set by the story, ' + nav.dropped.length + ' replaced by Next',
+    '- Navigation beacons: ' + nav.kept + ' recorded kept, ' + nav.added + ' set by the story, ' + nav.recovered + ' recovered from left-out steps, ' + nav.dropped.length + ' replaced by Next',
+    '- Continuity: ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click · ' + (runs.length ? runs.length + ' silent path(s), longest ' + Math.max(...runs) + ' click(s)' : 'no silent clicks'),
+    '- Against the reference: ' + count('unchanged') + ' steps unchanged, ' + count('personalized') + ' personalized, ' + count('adapted') + ' adapted',
     '- Content: ' + hits.length + ' replacements · ' + ents.length + ' entities · ' + (map.elements || []).length + ' element texts · ' + notFound.length + ' entities not found · ' + remaining.length + ' reference names remain · ' + controlCount + ' controls renamed (review: content names in trees/links are expected)',
     '- Discovery: ' + [...reach.values()].reduce((a, r) => a + r.texts.length, 0) + ' reachable texts checked on ' + reach.size + ' screens (' + [...reach.values()].reduce((a, r) => a + r.texts.filter(x => x.state === 'scroll').length, 0) + ' below the fold or in scrollable areas) · ' + (terms.length ? sourceLeft.size + ' with industry-specific terms kept' : 'no source_terms') + ' · images: ' + emptied.length + ' set to the empty state, ' + clearedImages.length + ' cleared in place, ' + shownImages.length + ' data images shown',
     ...(R.multi ? ['', '## Composition (one segment per reference)', '', ...R.parts.map((P, i) => { const own = P.eff.flow.steps, k2 = own.filter(s => kept.has(s.id)).length, first = flat.findIndex(s => s.from && R.partOf.get(s.from) === i); return '- ' + (i + 1) + ' `' + pins[i].reference + '`: ' + k2 + ' of ' + own.length + ' steps kept · starts at demo step ' + (first + 1) + (i ? ' (after the bridge "' + [...flat.slice(0, first)].reverse().find(x => !x.from && x.type === 'MODAL')?.title + '")' : ''); })] : []),
     '', '## Omitted reference steps', '', ...(omitted.length ? omitted.map(s => '- ' + (refIdx.get(s.id) + 1) + ' "' + s.title + '"') : ['- none']),
+    ...(mode ? ['', '## Needs and coverage', '', ...(request.needs || []).map(n => '- ' + n.need + ': ' + Object.entries(n.coverage || {}).map(([r, l]) => r + ' ' + l).join(', ')),
+      ...(mode === 'standard' ? [] : ['', '## Plan', '', '- Question: ' + (story.plan?.need || ''), ...(story.plan?.capabilities || []).map(x => '- ' + x.capability + ': ' + x.treatment + (x.point ? ' — ' + x.point : '') + (x.because ? ' (' + x.because + ')' : ''))]),
+      '', '## Data findings of the reference', '', ...(found.length ? found.map(f => '- ' + f.id + ' ' + f.kind + ': ' + (story.data?.[f.id] ? story.data[f.id].action + (story.data[f.id].note ? ' (' + story.data[f.id].note + ')' : '') : f.status + ' in the reference') + ' — ' + f.found) : ['- none']),
+      '', '## Jumps (Next without a click)', '', ...(nav.jumps.length ? nav.jumps.map(j => '- ' + j) : ['- none'])] : []),
     '', '## Navigation replaced by Next', '', ...(nav.dropped.length ? nav.dropped.map(d => '- ' + d) : ['- none']),
     '', '## Content personalization', '', ...[...per].map(([k, v]) => '- ' + k + ': ' + v.n + ' × on ' + v.screens.size + ' screen(s)'),
     ...(notFound.length ? ['', 'Not found in the captures:', ...notFound.map(e => '- "' + e.from + '"')] : []),

@@ -49,13 +49,13 @@ recording could serve either, so the purpose is decided, never defaulted:
 | Deliverable | Essential (ask only when missing) | Never ask |
 |---|---|---|
 | Interactive Guide | the tasks to learn or a learning objective | audience, learner experience, preferred duration (estimated automatically from the references) |
-| Presales Demo | CUSTOMER-DEMO.md 1: what it is for (a customer, an industry, a use case or a product; a customer is never required), audience, duration, storytelling style | a customer when the request names another context; anything already given |
+| Presales Demo | CUSTOMER-DEMO.md 1: what it is for (a customer, an industry, a use case or a product; a customer is never required), then whatever is missing and would change the demo: audience, objective, duration, context | a customer when the request names another context; the mode or storytelling style (recommended in the demo brief); anything already given |
 
 - **INTENT-13** **Guides:** a customer named → customer guide; none named → a generic guide, stated as an editable **assumption** in
   the plan (not a question). A business area or department is optional context: use it when given (`business_area`),
   never ask for it.
-- **INTENT-14** One question to the user at most, only for genuinely missing essentials; fold every other choice into the plan
-  approval (section 5).
+- **INTENT-14** Guides: one question to the user at most, only for genuinely missing essentials. Demos: only missing, meaningful information,
+  without a fixed number of questions (CUSTOMER-DEMO-1). Fold every other choice into the plan approval (section 5).
 
 ## 4. Coherence across products and journeys
 - **INTENT-15** A deliverable may combine references of several products when they form one journey (a task relates to another, or
@@ -80,7 +80,7 @@ something would be deleted, or the user's edits overwritten.
 - **INTENT-17** The plan states: deliverable and owner (generic or customer), objective, coverage per request item, sequence with
   why, included or left-out prerequisites, assumptions, missing coverage with candidates, separate deliverables, the
   estimated duration, and for guides the proposed business context.
-- Guides: `request.json` + `guide compose check` print it (COMPOSITION.md 4). Demos: the reference selection
+- Guides: `request.json` + `guide compose check` print it (COMPOSITION.md 4). Demos: the demo brief
   (CUSTOMER-DEMO.md 3).
 - **INTENT-18** Ask once: your plan first (Recommended), a real alternative only when one exists. The user edits it in free text;
   record the approval exactly as the user gave it. Never write an approval without the user's answer.

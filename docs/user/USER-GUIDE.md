@@ -448,14 +448,25 @@ one-click undo command).
 | | |
 |---|---|
 | **When** | You need a demo for a customer, an industry, a business use case or a product capability. **A customer is never required.** |
-| **Prepare** | What the demo is for. Optionally: website, audience, duration, style (capability or persona), persona, focus areas, objectives, things to avoid. The assistant asks only for what you didn't say, in one short question set. |
-| **Approvals** | The reference selection (always, even if only one fits or you named it). |
+| **Prepare** | What the demo is for. Optionally: audience, mode, meeting objective, duration, website, persona, things to avoid. The assistant asks only for missing information that would change the demo. |
+| **Approvals** | One demo brief: mode, references, what is covered, length and limits (always, even if only one reference fits or you named it). |
+
+**Modes**
+| Mode | What you get |
+|---|---|
+| **Standard** | The complete reference journey with its own narration and highlights; your customer's names and data. Several references: each in full, joined by a bridge |
+| **Executive** | Outcomes, trust and decisions; shorter |
+| **Business** | What each capability does in daily work |
+| **Technical** | How it works, as deep as the recording |
+
+Ask for one ("a Standard demo for …") or let the assistant recommend it. The duration shortens the last three; a Standard demo keeps its length.
 
 **Prompts**
 > "Create a demo for Etisalat, for their CDO and data leadership, about 20 minutes."
 > "Create a demo for retail banks." (an industry: no customer questions)
 > "A demo about tracing where a reported number comes from, for business users." (a use case)
 > "Show what the data catalog can do." (a product: neutral, no industry research)
+> "A Standard Customer 360 demo for Al Rajhi Bank." · "Now an executive version, 10 minutes."
 > "Make a persona-based demo for Emirates NBD's data stewards on regulatory reporting."
 > "Generate a personalized Customer 360 demo for Al Rajhi Bank using the latest revision of <reference>."
 > "Compare the governance references for a retail data team and recommend one before generating."
@@ -467,14 +478,16 @@ one-click undo command).
 1. **Research:** public, reliable sources, saved in `experiences/<slug>/profile/customer.json` and reused by all of that
    customer's demos and guides. Facts are kept apart from assumptions. For an industry or use case it researches typical
    challenges and terms only as far as the story needs; for a product demo it uses product knowledge only.
-2. **Reference approval (always):** compares the suitable references, recommends one (or a composition) with the reason,
-   and asks you to approve. You can pick another or ask to combine. Generation uses exactly the approved references and
+2. **Demo brief (always):** lists what the demo must answer, how far each reference covers it (a full journey, a glimpse, missing), and recommends the mode and
+   one reference or a composition, with the reason; you approve. You can pick another or ask to combine. Generation uses exactly the approved references and
    revisions; if a reference changes before generation, it asks again.
 3. **Pack:** pins the reference revision and prepares the pack.
-4. **Authoring:** the AI writes the story for the audience and duration, plus a content map. The content map makes
+4. **Authoring:** Standard: the AI writes the opening, closing and bridges. Other modes: it decides the point of every capability for the audience, then adapts
+   highlights, words and coverage. Always a content map. The content map makes
    coherent, illustrative datasets, terms, people and values, consistent with the context's other demos and guides.
    Product UI stays unchanged.
 5. **Build:** validates, personalizes the captured screens, checks the content, and builds.
+6. **Review:** one independent review of what differs from the approved reference, with one correction round.
 
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
 `customer pack experiences/<context>/demos/<demo>` → AI → `customer build experiences/<context>/demos/<demo> [--check]`.
@@ -482,7 +495,7 @@ A demo keeps its identifiers across rebuilds.
 
 **Results** in `experiences/<context>/demos/<demo>/`:
 - `demo.html`;
-- `_internal/customer/report.md`: what was personalized, omitted steps, assumptions, content kept as captured and
+- `_internal/customer/report.md`: what was personalized, changes against the reference, omitted steps, jumps, data findings, assumptions, content kept as captured and
   limitations.
 
 **Review and next**
@@ -497,7 +510,7 @@ A demo keeps its identifiers across rebuilds.
 
 | | |
 |---|---|
-| **When** | The request needs capabilities that no single reference covers, e.g. governance and customer master data in one story. |
+| **When** | Two references matter to the customer, complement each other and tell one story, e.g. governance and customer master data. |
 | **Prepare** | Same as section 6. |
 | **Approvals** | The composition plan (it also confirms the references). |
 
@@ -512,8 +525,8 @@ A demo keeps its identifiers across rebuilds.
 1. Presents a **composition plan** and waits for your approval. The plan covers the references in story order and why each
    one; the capabilities included and excluded; the storyline with bridges at each product switch; the persona; and the
    limitations. In particular, bridges can't claim an integration the screens don't show.
-2. Only after your approval does it build one demo. Each reference contributes one segment, only relevant beats are
-   selected, there is one persona and terminology, the demo owns its copy of the screens, and the references
+2. Only after your approval does it build one demo. Each reference contributes one segment (Standard: the whole reference; other modes: the relevant
+   beats), there is one persona and terminology, the demo owns its copy of the screens, and the references
    stay unchanged.
 3. The build warns about orphaned lead-ins and repeated explanations.
 
@@ -939,6 +952,7 @@ customer pack <experiences/c/demos/d>      pin the approved reference(s), prepar
 customer build <experiences/c/demos/d> [--check]   validate, personalize, build (--check: rules only, < 1 s)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions
+demo output review <folder>              pictures of the steps that differ from the approved reference
 demo output refine <folder> --request "…" | --apply [--check] | --discard   change its story or content (validated before it replaces the demo)
 demo output rollback <folder> --to rNNN  restore a revision and rebuild
 demo output archive <folder> · demo output restore <archived folder>   set a demo aside / back
@@ -982,8 +996,7 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
-- **Standard, Executive, Business and Technical demo modes** as a separate generation step (today a demo is tailored to an audience when it
-  is requested: section on customer demos), **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
+- **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
   **Learning Paths** and **Knowledge Assessments**; no folders for combined outputs exist.
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**

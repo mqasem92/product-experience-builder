@@ -15,7 +15,7 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
   Guides, Guide References, guide recordings, worlds, customer profiles and knowledge are unchanged.
 - **Phase 3 in progress; first half accepted (2026-12-10).** The V5 demo experience (`docs/contracts/demo-experience.md`) and the calibrated Reference
   Intelligence (D-P12) are **fully approved**. Reference Demos keep their captured data (D-P13) and are separate from Demo Generation Intelligence
-  (D-P14, not started). The workspace is local and not in Git.
+  (D-P14, D-P16). The workspace is local and not in Git.
 - Live deliverables were not rebuilt; each adopts the runtime batch (deep link, page types) at its next build.
 - All current recordings, references and outputs are development test assets (D-S1).
 
@@ -34,10 +34,13 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
   `idmc-platform-overview` without changing it: the same highlights on all 52 steps, the same built content; pictures 117 s → 36 s (9 s after two changed steps, 2 s when nothing changed), check 106 s → 39 s,
   rebuild 8 s → 2 s. A whole generation is estimated at 15 to 16 minutes (25 before); the next real one measures it. No further optimization is planned.
 
-## Next: Customer Demo Generation Intelligence, in a fresh session
-Chosen by the user (2026-12-10; D-P14). Nothing is started: begin with an assessment only, and implement after approval. Nothing else is in progress; do not regenerate a reference without
-the user's go-ahead. L-89 (privacy detection) is best done before a new recording.
-Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 and 10.
+- **Customer Demo Generation Intelligence accepted (2026-12-10):** all five work items (D-P16, L-91): modes with inherited reference content, demo brief and coverage, reference
+  intelligence in the pack, continuity, change-focused review. Tested on synthetic demos and by rule checks with the real references; no real demo has been generated with it yet.
+
+## Next: test the complete Customer Demo workflow, in a fresh session
+The user runs this test independently. Until they start it, do not generate a pilot or propose a demo brief. Do not regenerate a reference without the user's go-ahead. L-89 (privacy
+detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 and 10; one engine test ("world coverage", `tasks-world.test.js`)
+fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user
 - **IDMC sample data:** `idmc-platform-overview` still shows a user name in a chat, a person-like customer name and some internal-looking addresses. The user checks them before sharing it outside.
@@ -64,7 +67,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 | Recordings | `import <file> --id <id> [--authorization "…"]` · `recording list\|archive\|restore\|verify <id>` · `recording organization [<scope> --recordings a,b --statement "…"]` |
 | Reference Demo | `reference <id>` → AI (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review` |
 | Presales Demo (customer, industry, use case, product) | `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` |
-| Demo outputs | `demo outputs` · `demo output show\|history\|refine\|rollback\|archive\|restore <dir>` · `studio <demo>` (only on request) |
+| Demo outputs | `demo outputs` · `demo output show\|history\|refine\|review\|rollback\|archive\|restore <dir>` · `studio <demo>` (only on request) |
 | Refinement, rebuild | `refine <demo> …` → AI → `refine <demo> --apply` · `rebuild <name\|all>` · `look <file> <demo>` |
 | Guide References | `guide discover <recording>` → AI → `guide tasks` · `guide new --task "…"` · `guide brief <id>` → AI → `guide build <id> [--check]` |
 | Guide outputs | `guide compose list` → plan → `guide compose check <dir>` → `approve <dir> --statement "…"` → `guide compose pack <dir>` → AI → `guide compose build <dir>` · `guide outputs` · `guide output show\|history\|refine\|rollback\|archive\|restore <dir>` |

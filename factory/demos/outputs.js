@@ -11,6 +11,7 @@
  *   rollback <dir> --to rNNN                            restore a revision and rebuild (a failure changes nothing)
  *   refine <dir> --request "…"                          work copies of the story and the content map, and a brief
  *   refine <dir> --apply [--check] | --discard          validate (and build) the work copies; the previous revision stays in history
+ *   review <dir>                                        pictures of what differs from the approved reference (review.js)
  *   archive <dir> · restore <archived dir>              the whole demo → archive/<date>/…, and back
  */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -37,7 +38,7 @@ function status(dir) {
     const d = PATHS.resolveStored(p.reference), f = readJSON(PATHS.internal(d, 'flow.json')), e = readJSON(path.join(d, editsRel(d)));
     return { reference: PATHS.keyOf(p.reference), revision: 'edits r' + (p.edits_revision || 0), current: !f ? 'missing' : f.id !== p.flow_id || (f.source_fingerprint || null) !== p.source_fingerprint ? 'regenerated since' : ((e && e.revision) || 0) !== p.edits_revision ? 'newer edits (r' + e.revision + ')' : 'current' };
   });
-  return { path: PATHS.store(dir), title: flow ? flow.title : null, context: k.owner || null, experience: { type: x.type, name: x.name }, audience: q.audience || 'unknown', steps: flow ? flow.steps.length : 0, chapters: ch.map(c => c.title), references: refs,
+  return { path: PATHS.store(dir), title: flow ? flow.title : null, context: k.owner || null, experience: { type: x.type, name: x.name }, audience: q.audience || 'unknown', mode: q.mode || null, steps: flow ? flow.steps.length : 0, chapters: ch.map(c => c.title), references: refs,
     edits_revision: ed ? ed.revision : 0, revision: last ? last.id : null, revisions: h.length, pending: fs.existsSync(path.join(R_(dir), 'base.json')),
     state: !fs.existsSync(path.join(dir, 'demo.html')) ? 'not built' : last && last.artifacts !== now ? 'changed since ' + last.id : 'built' };
 }
@@ -47,7 +48,7 @@ function find(list, words) {
   return !w.length ? list : list.filter(s => { const t = [s.path, s.title, s.experience.name, s.experience.type, ...s.chapters, ...s.references.map(r => r.reference)].join(' ').toLowerCase(); return w.every(x => t.includes(x)); });
 }
 const line = s => '- ' + s.path + ' · ' + (s.title || '(no title)') + ' · ' + s.experience.type + ' ' + s.experience.name + ' · ' + s.steps + ' steps · ' + s.state + (s.revision ? ' · ' + s.revision : '') + (s.pending ? ' · refinement pending' : '');
-const show = s => [line(s).slice(2), 'Audience: ' + s.audience, 'Chapters: ' + s.chapters.join(' → '), 'References: ' + s.references.map(r => r.reference + ' @ ' + r.revision + ' (' + r.current + ')').join(', '), 'Saved step edits: ' + (s.edits_revision ? 'revision ' + s.edits_revision : 'none'), 'Revisions: ' + s.revisions].join('\n');
+const show = s => [line(s).slice(2), 'Mode: ' + (s.mode || 'none (made before the modes)') + ' · audience: ' + s.audience, 'Chapters: ' + s.chapters.join(' → '), 'References: ' + s.references.map(r => r.reference + ' @ ' + r.revision + ' (' + r.current + ')').join(', '), 'Saved step edits: ' + (s.edits_revision ? 'revision ' + s.edits_revision : 'none'), 'Revisions: ' + s.revisions].join('\n');
 
 // restore a revision's artifacts. Saved edits come back as a new edits revision (one number never names two states)
 function rollback(dir, to) {
@@ -71,10 +72,13 @@ function refinePrepare(dir, request) {
   const W = path.join(R_(dir), 'work');
   for (const f of SOURCE) { fs.mkdirSync(path.dirname(path.join(W, f)), { recursive: true }); fs.copyFileSync(path.join(dir, f), path.join(W, f)); }
   fs.writeFileSync(path.join(R_(dir), 'base.json'), JSON.stringify({ artifacts: REV.hash(dir, artifacts(dir)), request, at: new Date().toISOString() }, null, 2) + '\n');
-  const story = readJSON(path.join(dir, SOURCE[0])) || { chapters: [] }; let n = 0;
+  // a Standard demo's story file holds only what is new: its complete journey is listed from the built demo
+  const own = readJSON(path.join(dir, SOURCE[0])) || {}, L = require('../evidence/lookup.js'), flow = readJSON(PATHS.internal(dir, 'flow.json')) || { steps: [] }, ch = (readJSON(path.join(dir, 'chapters.json')) || {}).chapters || [];
+  const story = own.chapters ? own : { chapters: ch.map((c, i) => ({ id: c.id, title: c.title, steps: flow.steps.slice(c.from_step - 1, ch[i + 1] ? ch[i + 1].from_step - 1 : undefined).map(s => ({ id: s.id, type: s.appearance, title: s.title, narration: L.stepParas(s) })) })) }; let n = 0;
+  const standard = s.mode === 'standard' ? ['', 'This is a **Standard** demo: it keeps every reference step. Only words (`opening`, `closing`, `bridges`, `steps` by reference step id, with `because`) and the content map can change. Shortening it or changing highlights means another mode, which the user approves first.'] : [];
   fs.writeFileSync(path.join(R_(dir), 'request.md'), ['# Demo refinement: ' + s.path, '', '- Request: ' + request, '- For: ' + s.experience.type + ' ' + s.experience.name + ' · audience ' + s.audience + ' · base ' + (history(dir).pop() || {}).id, '',
     'Edit only `work/' + SOURCE[0] + '` (title, chapters, steps, narration, targets, omitted or restored beats) and `work/' + SOURCE[1] + '` (personalized content), following factory/standards/demos/CUSTOMER-DEMO.md, NARRATION.md and PERSONALIZATION.md. Change what the request asks and what it makes inconsistent, nothing else; keep step and chapter ids. Reference steps, screens, targets and content are in `' + PATHS.relPath(path.join(dir, C_ + 'pack.md')) + '`.',
-    ...(s.edits_revision ? ['', '**Saved step edits (revision ' + s.edits_revision + ') are applied on top** of the story: wording they set wins. Change those steps with `factory.js refine ' + path.basename(dir) + ' --steps …` instead.'] : []),
+    ...standard, ...(s.edits_revision ? ['', '**Saved step edits (revision ' + s.edits_revision + ') are applied on top** of the story: wording they set wins. Change those steps with `factory.js refine ' + path.basename(dir) + ' --steps …` instead.'] : []),
     '', 'Iterate `factory.js demo output refine ' + PATHS.relPath(dir) + ' --apply --check`, then `--apply`.', '', '## Steps', '',
     ...(story.chapters || []).flatMap(c => ['### ' + c.title + (c.id ? ' (`' + c.id + '`)' : ''), ...(c.steps || []).map(x => '- ' + (++n) + ' `' + x.id + '` ' + (x.type || '') + ' "' + (x.title || '') + '" — ' + (x.narration || []).join(' '))]), ''].join('\n'));
   return R_(dir);
@@ -115,6 +119,7 @@ if (require.main === module) {
       try { REV.transact(d, () => artifacts(d), () => { rollback(d, to); const out = build(d, ['--reason', 'rollback to ' + to]); console.log('Restored ' + to + ' and rebuilt. ' + (out.match(/^Revision .*$/m) || [''])[0]); }); }
       catch (e) { if (e.stdout === undefined) throw e; die(messageOf(e) + '\nThe rollback did not validate (the reference may have changed since ' + to + '): the demo and its files are unchanged.'); }
     }
+    else if (cmd === 'review') { const d = need(); if (!fs.existsSync(path.join(d, 'demo.html'))) die('build the demo first (customer build ' + PATHS.store(d) + ')'); execFileSync(process.execPath, ['--max-old-space-size=12288', path.join(__dirname, 'review.js'), '--input', d], { stdio: 'inherit' }); }
     else if (cmd === 'archive') { const r = archiveOutput(need()); console.log('Archived ' + r.from + ' → ' + r.to + ' (the whole demo, nothing deleted).\nRestore: factory.js demo output restore ' + r.to); }
     else if (cmd === 'restore') { const r = restoreOutput(dirArg && fs.existsSync(dirArg) ? dirArg : die('give the archived demo folder (archive/<date>/…)')); console.log('Restored ' + r.from + ' → ' + r.to + '.'); }
     else if (cmd === 'refine') {
@@ -123,6 +128,6 @@ if (require.main === module) {
       else if (a.includes('--apply')) { const r = refineApply(d, a.includes('--check')); console.log(r.out.split('\n').filter(l => /^(Warnings|  - |Check passed|Revision|Demo written|Context world)/.test(l)).join('\n') + '\n' + (r.check ? 'Refinement check passed; nothing changed yet.' : 'Refined: ' + r.changed.map(f => path.basename(f)).join(', ') + '.')); }
       else { const r = refinePrepare(d, val('request')); console.log('Prepared ' + PATHS.relPath(r) + '. Next (AI): read request.md, edit the files in work/, then --apply --check, then --apply.'); }
     }
-    else die('usage: outputs.js list ["<words>"] [--json] | show <dir> | history <dir> | rollback <dir> --to rNNN | refine <dir> --request "…" | refine <dir> --apply [--check] | --discard | archive <dir> | restore <archived dir>');
+    else die('usage: outputs.js list ["<words>"] [--json] | show <dir> | history <dir> | rollback <dir> --to rNNN | refine <dir> --request "…" | refine <dir> --apply [--check] | --discard | review <dir> | archive <dir> | restore <archived dir>');
   } catch (e) { die(e.message); }
 }

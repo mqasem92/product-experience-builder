@@ -7,22 +7,31 @@ Natural-language entry: "Generate a demo for <customer> …", "a demo for retail
 code is `factory/demos/customize.js`. The assistant handles the interview, research, selection and the story.
 
 ## 1. Discovery (native interactive questions)
-**CUSTOMER-DEMO-1** First collect what the request already says. Then ask **only** what is missing, in one question to the user:
-one call, at most 4 questions. Every option allows "Other" for free text. Never ask again for anything
-already given in this conversation or in `experiences/<slug>/profile/customer.json` (INTENT-2, INTENT-14).
+**CUSTOMER-DEMO-1** Read what the request, the conversation and the context's profile already say. Then ask **only** what is missing and
+would change the demo, in as few questions as the situation needs. There is no fixed number and no fixed form. Never ask again for anything already given (INTENT-2).
 
-| Input | Ask when missing | Options |
+| Input | Ask when | What the answer changes |
 |---|---|---|
-| What the demo is for | only when the request names none of: a customer, an industry, a use case, a product capability | A customer · An industry · A business use case · The product in general |
-| Audience (who watches) | yes | Executive · Business users & data stewards · Technical · Mixed / unknown |
-| Duration | yes | ~10 min · ~20 min · ~30 min · No limit / unknown |
-| Storytelling style | yes | Let AI recommend (Recommended) · Product capability demo · Persona-based demo |
-| Persona (persona style only) | if persona style and none given | Let AI create one (Recommended) · I'll describe it (Other) |
-| Focus areas, meeting objectives, website, other context | optional: add as a 4th question only if a slot is free; otherwise accept what is given | No preference · Other |
+| What the demo is for | the request names no customer, industry, use case or product capability | the context and the research |
+| Audience (who watches) | not given | the recommended mode, the point and the depth |
+| Objective of the meeting | not given and more than one is plausible | which needs the demo must answer |
+| Duration | not given | the length of an adapted mode; only a remark for Standard |
+| Website, priorities, other context | a customer is named and nothing is known about it: offer it, never insist | the personalization |
 
-**CUSTOMER-DEMO-2** The audience is who watches. The persona is whose business journey the demo follows, for example a
-claims data steward. They are independent. Skip the interview only when every essential input is
-given or the user says so. Testing or editing commands need no interview.
+The mode and the storytelling style are not questions: recommend them in the demo brief (section 3), where the user can change them.
+
+- **CUSTOMER-DEMO-2** The audience is who watches. The persona is whose business journey the demo follows, for example a claims data steward.
+  They are independent of each other and of the mode. Testing or editing commands need no interview.
+- **CUSTOMER-DEMO-63** **The mode says how the reference is used.** The user approves it with the demo brief.
+
+  | `mode` | The demo |
+  |---|---|
+  | `standard` | The complete approved reference journey, with its own narration and highlights; only the content is personalized. Any audience |
+  | `executive` | Business outcomes, trust and decisions |
+  | `business` | Capabilities in daily work |
+  | `technical` | How it works, as far as the recording shows it |
+
+  Executive, business and technical are **adapted** modes. A technical demo cannot go deeper than the recording: when the request needs more, say so in the brief.
 
 - **CUSTOMER-DEMO-51** **A customer is optional.** Never ask for one, and never invent one, when the request is for:
 
@@ -34,17 +43,17 @@ given or the user says so. Testing or editing commands need no interview.
   | `product` | what the product can do | `experiences/<product or theme>/`; product knowledge only, no industry research |
 
 - **CUSTOMER-DEMO-52** **No irrelevant questions.** For an industry, use-case or product demo, ask neither for a website, a meeting
-  objective nor a persona. Audience and duration are asked only when they change which capabilities are shown;
-  with a clear focus and nothing said, use a mixed audience and the beats that serve the focus, and say so as an
-  assumption in the selection question.
+  objective nor a persona. Audience and duration are asked only when they change the demo;
+  with a clear focus and nothing said, recommend a mode and say so as an assumption in the demo brief.
 
 ## 2. Research (reliable public sources)
 - **CUSTOMER-DEMO-3** Use the customer's website (if given) and other reliable public sources: official sites, annual
   reports, regulators, reputable press. Use WebFetch or WebSearch. Never send capture content or private
   data to outside services (PRODUCT-DOCS-6); send only the customer's public name or URL.
 - **CUSTOMER-DEMO-4** Record **facts** (with source URL and date) separately from **assumptions** (illustrative, e.g.
-  likely data domains). Never invent internal systems, staff, figures or requirements (PRODUCT-DOCS-4).
-- **CUSTOMER-DEMO-5** Research shapes the use case, persona and personalized content. It is not presented as such: the
+  likely data domains). In the brief, mark each one *you told us*, *sourced* or *assumed*. A fact the narration states needs a
+  primary source (the organization, a regulator, a report); an encyclopedia or a news summary is background only. Never invent internal systems, staff, figures or requirements (PRODUCT-DOCS-4).
+- **CUSTOMER-DEMO-5** Look for what the recorded capabilities can answer: priorities, programmes, obligations. Research shapes the use case, persona and personalized content. It is not presented as such: the
   narration uses a fact only where it directly changes the meaning of a step (NARRATION-23).
 - **CUSTOMER-DEMO-6** Save `experiences/<slug>/profile/customer.json`, which is reusable by this customer's demos. Refresh it when it
   is older than ~90 days.
@@ -63,7 +72,8 @@ given or the user says so. Testing or editing commands need no interview.
 **CUSTOMER-DEMO-7** Generation never starts without the user's explicit approval of the references, even when only one reference fits or
 the user already named one. `pack` refuses a request without a recorded approval.
 1. **CUSTOMER-DEMO-8** **Shortlist.** `node factory/factory.js customer library --brief` (products and capabilities with depth for every
-   reference). Match the focus areas, objectives, audience and duration. Keep the relevant references only.
+   reference). Write down what the demo must answer (the **needs**), from the objective, the focus and the research. Search results match
+   words: judge coverage by meaning. Keep the relevant references only.
 2. **CUSTOMER-DEMO-9** **Compare the candidates.** `node factory/factory.js customer library --only <id>,<id>` (full entries: scenario,
    personas, chapters, personalizable content). Read nothing else about the references. When several fit, give a concise
    comparison, a few lines each, no scores:
@@ -71,27 +81,32 @@ the user already named one. `pack` refuses a request without a recorded approval
    - the requested capabilities it covers and their depth (steps; one or two steps is a glimpse, not a journey);
    - unique versus overlapping content with the other candidates;
    - audience fit and limitations (what it does not show, personalization limits).
+   **CUSTOMER-DEMO-64** Rate every need for every candidate: `journey` (shown and explained from start to result), `glimpse` (seen in passing) or
+   `missing`. A glimpse is never presented as coverage.
    References marked "Same recording as" are versions of one journey: compare them as versions (edits, length).
-3. **CUSTOMER-DEMO-10** **Recommend** the best reference, or a composition when no single reference covers the request (3a), with the reason
-   in one or two sentences.
-4. **CUSTOMER-DEMO-11** **Ask once** (one question to the user): the recommendation first (marked Recommended), then the other suitable
+3. **CUSTOMER-DEMO-10** **Recommend** the best reference, or a composition (3a), with the reason in one or two sentences.
+4. **CUSTOMER-DEMO-11** **Ask once, with the demo brief:** the needs, mode, references, coverage per need, expected length (Standard: the reference's full
+   length; say when it exceeds the requested time), storytelling style, facts and assumptions, and limits. One question to the user: the recommendation first (marked Recommended), then the other suitable
    references, then "Combine <a> + <b>" when that makes sense. The user may choose another reference or ask for a
    composition (then present the 3a plan and ask once more, only for that). With a single suitable reference, or when
    the user named one, still show the short summary (what it covers, depth, limitations) and ask for confirmation.
 5. **CUSTOMER-DEMO-12** **Record the approval** with `node factory/factory.js approve <output> --statement "<the user's words>"` after the
-   request names the chosen `reference` (or `references`). The engine writes `selection` (section 4) with the exact
+   request names the `mode`, the `needs` and the chosen `reference` (or `references`). The engine writes `selection` (section 4) with the exact
    references and their current edits revisions; do not write it by hand. If a reference changes before `pack` (new
-   edits revision), `pack` stops: show what changed and ask again.
+   edits revision) or the mode is another one, `pack` stops: show what changed and ask again.
 - **CUSTOMER-DEMO-13** **No match:** say so plainly (e.g. "no captured journey covers MDM customer 360"), name the closest reference and
   what is missing, and suggest recording a new journey. Do not stitch unrelated journeys together.
 - **CUSTOMER-DEMO-14** Only references with reference knowledge are eligible; others need the M05.1 pipeline first.
-- **CUSTOMER-DEMO-15** **One reference is the normal case.** Recommend it whenever it meets the request sufficiently.
+- **CUSTOMER-DEMO-15** **One reference is the starting point,** and enough when it tells the customer's story fully. Compare it with a composition whenever another
+  reference adds something the customer cares about.
 
 ### 3a. Cross-reference composition (only with the user's approval)
-**CUSTOMER-DEMO-16** When the request needs capabilities that no single reference covers and several references together do, recommend a
-composition with a concise **composition plan**; the approval of this plan is the selection approval (one question):
+**CUSTOMER-DEMO-16** Recommend a composition when all three hold: **customer relevance** (each reference answers a need this customer has),
+**complementary capabilities** (each shows as a journey what the other lacks or only touches) and **storyline coherence** (one business question runs through
+both). A missing essential capability is the strongest case, not the only one. When the thread is weak or the journeys overlap, recommend one reference or
+separate demos. Give a concise **composition plan**, part of the demo brief (one question):
 - the references, in story order, and why each one;
-- the capabilities included from each, and those excluded (with the reason);
+- the capabilities included from each, and in an adapted mode those excluded (with the reason);
 - the proposed storyline: segments, bridges at each product switch, persona;
 - the limitations: what the bridges may not claim (no captured link between the products), personalization limits.
   Check what each product really does before writing the bridges: local documentation and official web sources (PRODUCT-DOCS.md).
@@ -106,15 +121,17 @@ Demo folder: `experiences/<customer-slug>/demos/<demo-slug>/`. Write `_internal/
 ```json
 { "experience": { "type": "customer | industry | use-case | product", "name": "Retail banking" },
   "customer": "customer:<slug> (customer demos only)", "customer_name": "", "reference": "demo-reference:<id>",
+  "mode": "standard | executive | business | technical",
+  "needs": [{ "need": "what the demo must answer", "coverage": { "demo-reference:<id>": "journey | glimpse | missing" }, "note": "" }],
   "audience": "executive | business | technical | mixed | unknown", "duration_minutes": 20,
-  "style": "capability | persona | recommend", "persona": null, "focus": [""], "objectives": [""], "context": "",
-  "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"],
+  "style": "capability | persona", "persona": null, "focus": [""], "objectives": [""], "context": "",
+  "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"], "mode": "standard",
                  "revisions": { "demo-reference:<id>": 0 }, "note": "why, in the user's terms" } }
 ```
 **CUSTOMER-DEMO-54** Without a customer, leave `customer` and `customer_name` out. Put the capabilities that matter in `focus`: the
-request is then a selection, and the demo shows only the beats that serve it.
+an adapted demo shows only the beats that serve it.
 
-**CUSTOMER-DEMO-18** `selection` records the user's approval (section 3): `references` equals `reference` (or `references`, same order) and
+**CUSTOMER-DEMO-18** `selection` records the user's approval (section 3): `references` equals `reference` (or `references`, same order), `mode` equals the request's and
 `revisions` holds each one's approved edits revision. `pack` and `build` enforce it; never fill it without the user's answer (INTENT-18).
 Then:
 ```
@@ -130,10 +147,11 @@ after a story fix takes seconds.
 
 **CUSTOMER-DEMO-20** Read `_internal/customer/report.md`. Fix any rejection or warning that matters, then rebuild. Run
 `node factory/factory.js check experiences/<customer>/demos/<demo>` once (about a second per step, read-only): it reports
-screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Present
+screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Review it once (CUSTOMER-DEMO-70). Present
 `demo.html`, then summarise:
 - what was personalized;
-- the reference steps that were omitted;
+- the reference steps that were omitted, and the jumps that remain;
+- the data findings and what was done about each;
 - the illustrative assumptions;
 - the content and data images kept as captured, and why (report: remaining industry-specific content, data images);
 - the remaining limitations.
@@ -165,11 +183,25 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-26** **Persona-based demo:** one realistic, fictional persona (role, objective, challenge, outcome)
   whose business journey shapes the chapters and the personalized content: the datasets, terms and
   stakeholders the persona works with. The persona appears where it carries the story: the
-  introduction, chapter openings, decision moments and the summary. Tooltips explain the capability
+  introduction, decision moments and the summary (no messages between chapters, NARRATION-3). Tooltips explain the capability
   in neutral terms (NARRATION-25, NARRATION-26). Never use a real employee's name.
-- **CUSTOMER-DEMO-27** **"recommend":** choose the style. Persona-based suits business and mixed audiences and journeys
+- **CUSTOMER-DEMO-27** **Recommend the style** in the demo brief. Persona-based suits business and mixed audiences and journeys
   with a clear end-to-end task. Capability suits executives who want breadth, and technical audiences.
   State the choice and the reason in `story.rationale`.
+
+### Standard
+- **CUSTOMER-DEMO-66** **The complete journey.** Every reference step, in order, with its title, narration, highlight and click. Write only what is new in
+  `customer-story.json`: `opening` and `closing` (the introduction and the summary, framed for this context), one entry in `bridges` between two references,
+  and `data`; there is no `chapters`. The build adds the rest and applies the content map's names to the reference's words.
+  - Reword a step (`steps`, by reference step id, with `because`) only when its words do not fit the personalized screen. Never to add customer flavour.
+  - **Several references:** each one in full. The first one's summary and the next one's introduction become one bridge, which closes the first part's
+    thought and opens the next part's question; no journey step is lost. CUSTOMER-DEMO-40 says what a bridge may not claim.
+
+### Adapted modes: the plan
+- **CUSTOMER-DEMO-67** **Adapt, never just filter.** Look at the reference's pictures and the pack's points and areas first. Then decide, in this order: the question this
+  audience brings, the point each capability makes for them, the highlight that shows that point, the words, and last what to leave out. The same screen may carry
+  another point, highlight and narration. Record it in `plan`: the `need`, and for every capability a `treatment`: `lead`, `support` (both with their `point`),
+  `silent` or `leave out` (an essential one with `because`). A step without its own title or narration keeps the reference's words.
 
 ### Business value and selection
 - **CUSTOMER-DEMO-55** **Start from the need.** Write the context's business question first ("Can we trust the numbers we report?"). Keep the
@@ -188,10 +220,10 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-30** **Technical:** how it works (relevant fields, relationships, rules and configuration), with full
   functional depth, but still without listing the screen (NARRATION-29).
 - **CUSTOMER-DEMO-31** **Mixed:** business framing, with a technical clause where it helps (NARRATION-30).
-- **CUSTOMER-DEMO-32** **Unknown audience and duration, and no focus:** keep every reference step (enforced). Personalize the content and the narration only.
+- **CUSTOMER-DEMO-32** **Unknown audience and duration, and no focus:** recommend Standard. (A demo made before the modes keeps every reference step, enforced.)
 - **CUSTOMER-DEMO-33** **Duration** is estimated per step (NARRATION-31),
-  because the presenter talks around concise narration. Reach the requested time by choosing which
-  steps to keep, never by lengthening the text.
+  because the presenter talks around concise narration. An adapted mode reaches the requested time by choosing which
+  steps to keep, never by lengthening the text. Standard keeps its length: tell the user.
 
 ### `customer-story.json`
 ```json
@@ -200,22 +232,28 @@ in `customer.json` (section 2).
   "persona": { "name": "", "role": "", "objective": "", "challenge": "", "outcome": "" },
   "scenario": { "title": "", "summary": "", "business_problem": "", "outcome": "" },
   "business_value": [""],
+  "data": { "D1": { "action": "corrected | avoided | kept", "note": "" } },
+  "plan": { "need": "", "capabilities": [{ "capability": "id in the pack", "treatment": "lead | support | silent | leave out", "point": "", "because": "" }] },
   "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "product": "product shown, optional (AUTHORING-30)", "concepts": ["<product>/<concept id>, optional"], "steps": [
     { "id": "kebab-id", "from": "<reference step id or null>", "screen": "<node_key, new steps only>",
       "type": "MODAL | TOOLTIP | INVISIBLE", "title": "", "narration": ["…"],
-      "explain": "capture id or list of ids (optional override)", "navigate": "capture id (optional override)", "spotlight": false } ] } ] }
+      "explain": "capture id or list of ids (optional override)", "navigate": "capture id (optional override)", "jump": "why Next works here, optional", "spotlight": false } ] } ] }
 ```
+Standard (no `plan`, no `chapters`): `"opening": { "title": "", "narration": [""] }, "closing": { … }, "bridges": [{ "title": "", "narration": [""] }], "steps": { "<reference step id>": { "title": "", "narration": [""], "because": "" } }`.
 Rules (validated by `build`):
 1. **CUSTOMER-DEMO-34** **Steps from the reference** (`from`) keep their reference order. Their screen, explanation target and
    beacons are inherited unless overridden. Omit only whole beats that do not serve the audience; never
    reorder screens or invent routes.
-2. **CUSTOMER-DEMO-35** **New steps** (no `from`) are introductions, persona moments, chapter openings, bridges or summaries
-   (MODAL), or an extra explanation (TOOLTIP with `explain`). Each needs `screen` equal to the screen of
+2. **CUSTOMER-DEMO-35** **New steps** (no `from`) are introductions, bridges between references or summaries
+   (MODAL, NARRATION-3), or an extra explanation (TOOLTIP with `explain`). Each needs `screen` equal to the screen of
    the step before or after it.
 3. **CUSTOMER-DEMO-36** **Navigation:**
    - A recorded beacon is kept only where the next step shows the screen it led to in the reference.
-     Otherwise the presenter uses Next, and a narration bridge should cover the jump.
-   - `navigate` overrides it: only before a screen change the reference recorded, and only with a listed candidate.
+     Otherwise the presenter uses Next.
+   - **CUSTOMER-DEMO-69** **Continuity is a judgement.** For each screen change choose the direct click (the control is on the kept screen; the build
+     recovers or suggests it), a silent path (keep the steps between as INVISIBLE) or a bridged jump (the next explanation connects, and `jump` says why it
+     works). No limit on silent clicks: a path is too long when it adds nothing to the point, and a jump too abrupt when the audience would ask how we got here.
+   - `navigate` overrides it: only before a screen change the reference recorded, with a listed candidate or the click of a left-out step whose control is on this screen.
    - `explain` must be an id listed on that screen.
 4. **CUSTOMER-DEMO-37** **The first step** is a MODAL introduction that opens with the business objective or the persona's
    scenario, not a company description (NARRATION-24). It says the content is illustrative sample data, e.g. "The
@@ -228,7 +266,7 @@ Rules (validated by `build`):
    still uses a reference name the screens no longer show.
 7. **CUSTOMER-DEMO-40** **Composed demos** (`references`, approved plan; the pack has a "Composition" section and screens numbered
    across all references):
-   - **Select, don't concatenate.** Choose the journeys and capabilities that serve the request from each
+   - **Select, don't concatenate** (adapted modes; Standard: CUSTOMER-DEMO-66). Choose the journeys and capabilities that serve the request from each
      reference (whole beats; rule 1 applies inside each reference).
    - **One sequential segment per reference**, in the request's order. Every reference contributes at least one step.
    - **Every product switch opens with a new MODAL bridge step** on the screen of a neighbouring step. A beacon
@@ -245,9 +283,23 @@ Rules (validated by `build`):
    - **Keep what made steps distinct.** The reference often explains one element in two steps that differ only
      by their specifics (named fields vs. the count of elements; the whole flow vs. one layer). When rewriting
      narration for the customer, keep those specifics (personalized), or merge the steps into one.
-   - **New openings don't repeat transitions.** A persona or chapter-opening MODAL must not restate the
+   - **New openings don't repeat transitions.** An opening or bridge MODAL must not restate the
      question or transition an adjacent reference step already makes; trim the reference step to its action.
    - **Read the final storyline once in order** before building: no two neighbouring steps make the same point.
+
+9. **CUSTOMER-DEMO-68** **Data findings.** The pack numbers what the reference found wrong in its sample data. For each *proposed* one on a shown screen, `data` says
+   `corrected` (through the content map), `avoided` (the story does not rely on it) or `kept`, and the summary reports it. Private ones are corrected.
+
+### Review (once, before presenting)
+**CUSTOMER-DEMO-70** `node factory/factory.js demo output review <dir>` pictures only what differs from the approved reference and lists every step in `steps.md`.
+An **adapted** step is checked in full; a **personalized** one for whether its words and highlight still fit the new data; an **unchanged** one was approved with the reference.
+A fresh reviewer who did not write the story looks at four things:
+- **Relevance:** does the demo answer the needs of the brief, for this audience?
+- **Personalization:** one world on every screen, words that match what the screen shows, nothing of the reference's names left.
+- **Audience adaptation:** would an executive, a steward or a specialist hear their own point, and does the highlight show it?
+- **Continuity:** silent paths, jumps and bridges, read in order.
+
+One review, one correction round, one recheck of what was corrected. Must-fix findings are corrected; others only when simple and safe.
 
 ### `content-map.json`: personalize the product content (scoped, not a global search and replace)
 ```json

@@ -17,7 +17,8 @@ surrounding storyline and the demo's knowledge.
 
 - **REFINING-12** **Output refinement:** start with `_internal/refine/request.md` and edit only the files in `_internal/refine/work/`,
   following CUSTOMER-DEMO.md, NARRATION.md and PERSONALIZATION.md. Change what the request asks and what it makes inconsistent;
-  keep step and chapter ids. The build validates it; a failure changes nothing, and the previous revision stays in history.
+  keep step and chapter ids. A Standard demo keeps every reference step: a request to shorten it or change its highlights is a change of mode,
+  which the user approves first (CUSTOMER-DEMO-63, 66). The build validates it; a failure changes nothing, and the previous revision stays in history.
 - **REFINING-13** The user describes the change in words and reviews the result. Never ask the user to edit a demo by hand.
 
 ## Input

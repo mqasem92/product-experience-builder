@@ -487,3 +487,9 @@ the library metadata; and the generation ran in a conversation that was already 
 findings only when simple and safe; a warning for large highlights and a list of usable areas; the author writes the metadata; a fresh session for each generation.
 Found on the way: `--generate` on its own did not apply a missing privacy map, and the check could miss the moving cursor on a busy machine; both are fixed.
 **Absorbed in:** REVIEW-9, AUTHORING-42, `factory/demos/review.js`, `factory/runtime/check.js`, `factory/runtime/settle.js`, `factory/platform/store.js`, `factory/runtime/inputs.js`, `factory/cli/demos.js`, `factory/test/generation.test.js`, `.claude/skills/new-recording/SKILL.md`
+
+### L-91: What the reference knows did not reach the demos made from it (2026-12-10)
+**Cause:** engine and standard gap: the pack left out the reference's question, capability roles, points, highlight areas and data findings; a cut lost the recorded clicks of left-out
+steps even when the control was on the kept screen; search listed word matches without saying what did not match; every step was reviewed again.
+**Resolution:** the pack carries them; clicks are recovered or suggested; coverage is rated by meaning; the build labels each step against the reference and the review follows the labels.
+**Absorbed in:** CUSTOMER-DEMO-64, CUSTOMER-DEMO-67, CUSTOMER-DEMO-69, CUSTOMER-DEMO-70, `factory/demos/generation.js`, `factory/demos/customize.js`, `factory/demos/review.js`, `factory/library/library.js`, `factory/test/demo-modes.test.js`

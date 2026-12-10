@@ -133,8 +133,10 @@ function rank(list, words, hay = hayOf) {
   if (!w.length) return list.map(e => ({ e, score: 1, matched: [] }));
   const phrase = String(words).toLowerCase().trim();
   return list.map(e => { const h = hay(e), have = new Set(WR.stems(h)), matched = w.filter(t => have.has(t)); return { e, score: matched.length / w.length + (h.toLowerCase().includes(phrase) ? 1 : 0), matched }; })
-    .filter(x => x.matched.length).sort((a, b) => b.score - a.score);
+    .filter(x => x.matched.length).sort((a, b) => b.score - a.score || (a.e.kind === 'demo' && b.e.kind === 'demo' ? focus(hay, b) - focus(hay, a) : 0));
 }
+// demos that match equally: the one that is more about these words comes first
+const focus = (hay, x) => x.matched.length / (new Set(require('../content/writing.js').stems(hay(x.e))).size || 1);
 const find = (list, words) => rank(list, words).map(x => x.e);
 // recorded tasks that no Guide Reference teaches yet (Task Catalogs): candidates for `guide new`, never composable
 function candidates(words) {
@@ -144,10 +146,12 @@ function candidates(words) {
   return words ? rank(out, words, t => [t.title, t.goal].join(' | ')).map(x => ({ ...x.e, matched: x.matched })) : out;
 }
 
-function render(list, brief) {
+function render(list, brief, words) {
+  const found = new Map(words ? rank(list, words).map(x => [x.e, x.matched]) : []), all = words ? [...new Set(require('../content/writing.js').stems(String(words)))] : [];
   const md = ['# Reference Library · ' + list.filter(e => e.kind === 'demo').length + ' Demo References, ' + list.filter(e => e.kind === 'guide').length + ' Guide References', ''];
   for (const e of list) {
     md.push('## `' + e.path + '` · ' + e.kind + ' · ' + e.state + ' · revision ' + e.revision, '- ' + e.title + ' · ' + e.steps + ' steps');
+    if (e.kind === 'demo' && found.has(e)) { const no = all.filter(t => !found.get(e).includes(t)); md.push('- Matches words: ' + found.get(e).join(', ') + (no.length ? ' · not found: ' + no.join(', ') + ' (a word match is not coverage)' : '')); }
     md.push('- Products: ' + (e.products.join('; ') || '—'));
     if (e.superseded_by) md.push('- Superseded by `' + e.superseded_by + '` (kept; nothing removed)');
     if (!brief) md.push('- Capabilities: ' + (e.capabilities.join('; ') || '—'));
@@ -246,5 +250,5 @@ if (require.main === module) {
   const list = find(all.filter(e => flag('superseded') || !e.superseded_by), words);
   if (flag('json')) console.log(JSON.stringify(list, null, 2));
   const cand = words && !flag('demos') && !flag('json') ? candidates(words) : [], NL = '\n';
-  if (!flag('json')) console.log((list.length ? render(list, flag('brief')) : 'The Reference Library has no entry' + (words ? ' for "' + words + '"' : '') + '.') + (cand.length ? NL + '## Recorded tasks without a Guide Reference (candidates for guide new; not composable)' + NL + cand.map(c => '- ' + c.recording + ' ' + c.task + ': ' + c.title + ' (steps ' + c.steps.join('–') + ')').join(NL) + NL : '') + (hidden ? '\n(' + hidden + ' superseded hidden: --superseded shows them; they stay in place and keep their dependents)' : ''));
+  if (!flag('json')) console.log((list.length ? render(list, flag('brief'), words) : 'The Reference Library has no entry' + (words ? ' for "' + words + '"' : '') + '.') + (cand.length ? NL + '## Recorded tasks without a Guide Reference (candidates for guide new; not composable)' + NL + cand.map(c => '- ' + c.recording + ' ' + c.task + ': ' + c.title + ' (steps ' + c.steps.join('–') + ')').join(NL) + NL : '') + (hidden ? '\n(' + hidden + ' superseded hidden: --superseded shows them; they stay in place and keep their dependents)' : ''));
 }

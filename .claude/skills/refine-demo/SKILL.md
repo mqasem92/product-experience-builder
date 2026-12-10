@@ -21,6 +21,7 @@ a failure changes nothing, fix the work files and apply again; `--discard` drops
 2. One `factory-author` subagent (Opus): "Follow factory/standards/demos/REFINING.md (REFINING-12). Start with `<dir>/_internal/refine/request.md`; edit only
    the files in `<dir>/_internal/refine/work/`; iterate `factory.js demo output refine <dir> --apply --check`."
 3. `demo output refine <dir> --apply` (a failure changes nothing; `--discard` drops it). Tell the user what changed and to reload `demo.html`.
+   `demo output review <dir>` pictures only what differs from the approved reference. A Standard demo keeps every step: shortening it is a change of mode (ask).
 - Earlier versions: `demo output history <dir>` · `demo output rollback <dir> --to rNNN`. Set aside and back: `demo output archive <dir>` ·
   `demo output restore <archived dir>` (archive only when the user asks).
 

@@ -94,6 +94,7 @@ important capabilities.
 | Flexible experience contexts | Demos for a customer, an industry, a business use case or a product; no customer required, no irrelevant questions | demo | accepted (implementation) | `customer pack` |
 | Reference Intelligence | The author sees every screen, learns the capabilities, plans, writes and looks again; captured data stays as recorded; one independent review | demo | accepted | `reference <id>`, `reference <id> --check`, `reference <id> --review` |
 | Presales Demo experience (V5) | One approved demo template: beacon, assisted cursor, narration cards, chapters, opening and completion | demo | accepted | `reference <id> --generate` |
+| Demo generation modes | Standard (the complete reference, personalized) or Executive, Business, Technical (adapted points, highlights, words, coverage); needs and coverage in one demo brief; review of changes only | demo | accepted (implementation) | `customer pack`, `customer build`, `demo output review` |
 | Demo business content and worlds | Business-content checks, asset identities, one shared world per context, continuity in composed demos | demo | accepted (implementation) | `customer build --check` |
 | Demo output lifecycle | Find, show, history, natural-language refinement, rollback, archive, restore | demo | accepted (implementation) | `demo outputs`, `demo output` |
 | Demo reference independence | References and demos keep their own packed screens; their recording can be archived | demo | accepted (implementation) | `reference --generate`, `recording archive` |

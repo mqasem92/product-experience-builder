@@ -62,7 +62,7 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
   for audit or lineage). Real facts come only from the researched facts list.
 - **NARRATION-24** The demo opens with the business objective or the persona's scenario: who needs what, and why. It
   does not open with a description of the company.
-- **NARRATION-25** A persona carries the story at its key moments: the introduction, chapter openings, decision moments
+- **NARRATION-25** A persona carries the story at its key moments: the introduction, decision moments
   (e.g. ordering the data) and the summary. That is typically a handful of steps.
 - **NARRATION-26** Tooltips explain the capability in neutral terms ("teams", "analysts", "the bank"). No persona names
   in tooltip titles.

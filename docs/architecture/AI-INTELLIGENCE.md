@@ -68,27 +68,24 @@ Player change (shared by every demo): a narration tooltip never hides a navigati
 
 ## 4a. Reference Intelligence and Demo Generation Intelligence
 
-Two separate responsibilities (decision D-P14). The first is built; the second is not.
+Two separate responsibilities (decisions D-P14 and D-P16).
 
-| | Reference Intelligence (built) | Demo Generation Intelligence (future) |
+| | Reference Intelligence | Demo Generation Intelligence |
 |---|---|---|
 | Produces | The Reference Demo: one complete, reusable, audience-neutral master experience, good enough to present as it is | Demos derived from an approved reference |
-| Decides | What the recording shows, the storyline, what each screen explains, the narration, which interactions are kept | Which parts to keep and how to frame them for an audience, customer, industry or duration |
-| Business data | As captured (AUTHORING-21); contradictions are reported in `data_findings` | May correct and personalize it consistently |
+| Decides | What the recording shows, the storyline, what each screen explains, the narration, which interactions are kept | The mode, and in an adapted mode the points, highlights, words and coverage for this audience |
+| Business data | As captured (AUTHORING-21); contradictions are reported in `data_findings` | Personalizes it consistently; decides every proposed finding (CUSTOMER-DEMO-68) |
 | Never | Depends on a customer, audience or duration | Invents screens, breaks the recorded navigation or changes its reference |
 
-The planned modes:
-
-| Mode | Intended for |
+| Mode | The demo |
 |---|---|
-| **Standard** | The complete, balanced demo; always available, for mixed or unknown audiences |
+| **Standard** | The complete approved reference journey, personalized; any audience |
 | **Executive** | Business outcomes, trust and decisions; fewer, richer steps |
 | **Business** | Capabilities in daily work, for business users and stewards |
-| **Technical** | How it works: rules, relationships and configuration, in depth |
+| **Technical** | How it works: rules, relationships and configuration, as deep as the recording |
 
-The principle is build once, validate once, personalize many times: generation reuses the reference's plan, capabilities, sources and
-data findings (`knowledge.json`, `product-docs.md`) instead of analysing the recording again. Today's tailored demos (`customer pack`, CUSTOMER-DEMO.md) already adapt to a
-stated audience and duration; the modes will build on them.
+Build once, validate once, personalize many times: generation reuses the reference's plan, capabilities, sources and data findings (the pack) instead of
+analysing the recording again. The deterministic part is `factory/demos/generation.js`; the rules are CUSTOMER-DEMO-63 to 70.
 
 ## 5. Refinement of a demo (reference or customer)
 
@@ -138,12 +135,12 @@ Since Phase 2B a demo is for a customer, an industry, a use case or a product (S
 demo's context. Natural-language refinement of a built demo is `demo output refine` (REFINING-11, 12).
 
 "Generate a demo for <customer>" makes Claude Code follow `factory/standards/demos/CUSTOMER-DEMO.md`:
-1. **Discovery:** one native interactive question set that asks only for what is missing: customer, audience, duration, storytelling style (product capability, persona-based, or "AI recommends"), persona (AI-created or described by the user), focus, objectives, website and context.
+1. **Discovery:** only missing, meaningful information (what it is for, audience, objective, duration, optional website and context). The mode and the storytelling style are recommended in the demo brief.
 2. **Research:** public sources only. Facts carry a source and date; illustrative assumptions are kept separately. The result is saved in `experiences/<slug>/profile/customer.json`, which this customer's demos reuse.
-3. **Selection:** `node factory/demos/customize.js library` summarises every reference in `library/references/demos/` with knowledge (scenario, products, personas, capabilities, chapters, personalizable content, full length). One clear match is used; several suitable references are offered; an uncovered scenario is reported with the closest journey and what is missing (no stitching).
+3. **Selection:** `node factory/demos/customize.js library` summarises every reference in `library/references/demos/` with knowledge (scenario, products, personas, capabilities, chapters, personalizable content, full length). Each need is rated per reference (journey, glimpse, missing); the demo brief is always approved (6.1); an uncovered scenario is reported with the closest journey and what is missing.
 4. **Pack, author, build:**
-   - `pack` pins the reference revision (flow fingerprint, edits revision and hash, captures) and writes the AI's pack: request, customer facts, reference knowledge, full current storyline with step ids, screen changes with navigation candidates, an inventory of visible content strings (kind, screens, DOM occurrences), recurring hidden text and hidden person/organization names.
-   - The AI writes `customer-story.json` (style, persona, scenario, chapters; steps `from` reference steps or new on an adjacent screen; titles, narration, optional explanation/navigation overrides) and `content-map.json` (entities: `from` → `to`, whole-word or exact, optional screens/except; element texts).
+   - `pack` pins the reference revision (flow fingerprint, edits revision and hash, captures) and writes the AI's pack: request and mode, customer facts, reference knowledge (question, conclusions, capability roles, data findings, points and highlight areas), full current storyline with step ids, screen changes with navigation candidates, an inventory of visible content strings (kind, screens, DOM occurrences), recurring hidden text and hidden person/organization names.
+   - The AI writes `customer-story.json` (style, persona, scenario, chapters; steps `from` reference steps or new on an adjacent screen; titles, narration, optional explanation/navigation overrides; Standard: only what is new) and `content-map.json` (entities: `from` → `to`, whole-word or exact, optional screens/except; element texts).
    - `build` validates and writes the customer demo.
 
 **Validation in `build`:**
@@ -152,11 +149,12 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
   - new steps on a non-adjacent screen;
   - navigation without a recorded route or candidate;
   - explanation targets not on the screen;
-  - unknown audience and duration with any step omitted;
+  - a mode other than the approved one; a Standard story that selects steps; a missing plan, capability decision or data-finding decision (adapted modes: plan; all modes: findings);
+  - without a mode (older demos): unknown audience and duration with any step omitted;
   - persona fields missing in persona style;
   - narration or titles that still use a reference name the screens no longer show;
   - e-mail addresses.
-- **Navigation:** a recorded beacon is kept only where the next step shows the screen it led to; otherwise the presenter uses Next.
+- **Navigation:** a recorded beacon is kept only where the next step shows the screen it led to; the click of a left-out step on the same screen is recovered, and one on an earlier screen is suggested; otherwise the presenter uses Next (a jump).
 - **Warnings:** persona absent from a chapter; no "illustrative data" statement in the introduction; no scenario.
 
 **Personalization of the captured product content** (`factory/content/text.js`):
@@ -166,7 +164,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 - After personalization the screens are re-extracted (evidence of the customer demo itself). The report lists entities not found, visible reference names that remain, and product controls renamed.
 
 **Independent customer demo** `experiences/<customer>/demos/<demo>/`:
-- Contents: its own personalized captures, flow (`cust-…` id, stable `cs-…` step ids), chapters, evidence, `customer-knowledge.json` (the reference knowledge personalized through the same map, plus customer facts, persona, synthetic-content register, omitted steps), report, demo.html and studio.html (kind Customer).
+- Contents: its own personalized captures, flow (`cust-…` id, stable `cs-…` step ids), chapters, evidence, `customer-knowledge.json` (the reference knowledge personalized through the same map, plus customer facts, persona, synthetic-content register, omitted steps), report, step changes against the reference (`changes.json`, used by `demo output review`), demo.html, and studio.html on request.
 - It never reads the reference again. Rebuilding it uses only its folder.
 - Running `build` again reproduces from the pinned reference revision (byte-identical) and refuses if the reference was regenerated.
 - Studio edits and AI refinement (`refine.js`, which reads customer knowledge) work as for references.
@@ -185,7 +183,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 - **Layout is fixed:** longer replacements may wrap or truncate, as the original labels do.
 - **Quality scores and counts** stay as captured unless mapped, which keeps their arithmetic consistent.
 - **Research quality** depends on what is reachable: a site that refuses automated access is replaced by another source and flagged in customer.json. Web search may not be available.
-- **Not available:** cross-product journeys, adopting a newer reference revision into an existing customer demo (today: create a new demo).
+- **Not available:** adopting a newer reference revision into an existing customer demo (today: create a new demo).
 
 ### 6.1 Reference selection and approval (mandatory)
 
@@ -195,12 +193,12 @@ The library is read in two views, from the existing reference metadata (no new a
 - `customer library --only <id>,<id>`: the full entries of the candidates: scenario, personas, chapters,
   personalizable content, edits revision, versions of the same recording.
 
-The AI compares the suitable references concisely: storyline and journey, capability coverage and depth, unique versus
+The AI rates each need per reference and compares the suitable references concisely: storyline and journey, capability coverage and depth, unique versus
 overlapping content, audience and duration fit, and limitations. It then recommends one reference, or a composition
 (section 6.2), with the reason, and asks you once. You can choose another reference or ask for a composition. It asks even
 when only one reference fits or you named one; it says plainly when no recording covers the request.
 
-Your answer is recorded in `request.json` as `selection` (approved references in order, each with its edits revision).
+Your answer is recorded in `request.json` as `selection` (the mode and the approved references in order, each with its edits revision).
 **Enforcement:** `customer pack` refuses without an approved selection, with references other than the approved ones
 (or in another order), or when a reference has a newer edits revision than the approved one; then the AI shows what
 changed and asks again. `customer build` checks the pinned references and revisions against the selection. Demos made
@@ -208,7 +206,7 @@ before this rule have no selection; they still build, but packing them again nee
 
 ### 6.2 Cross-reference composition (demos)
 
-When no single reference covers a request, the AI recommends a composition with a **composition plan** (approving it
+The AI recommends a composition when the references are relevant to the customer, complement each other and share one storyline (CUSTOMER-DEMO-16), with a **composition plan** (approving it
 is also the reference selection: one question):
 - the references and why each one;
 - the capabilities included and excluded;
@@ -216,8 +214,8 @@ is also the reference selection: one question):
 - the limitations.
 
 Nothing is built until **you approve it**. After approval:
-- One sequential segment comes from each reference, and only the relevant beats are selected.
-- A new modal "bridge" opens every product switch. Bridges tell the business story and never claim an integration
+- One sequential segment comes from each reference: in Standard the whole reference, in an adapted mode the relevant beats.
+- A modal "bridge" opens every product switch (in Standard it replaces the summary before it and the introduction after it). Bridges tell the business story and never claim an integration
   or a click the screens don't show.
 - One persona, terminology and content map run across all screens.
 - All screens of the chosen references are copied, so the demo is independent. The references stay unchanged.

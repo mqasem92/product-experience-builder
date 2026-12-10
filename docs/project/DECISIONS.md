@@ -143,7 +143,7 @@ a few small text corrections and stays as approved. (Replaced later the same day
 Standard, Executive, Business and Technical demos from it; Standard is always available (AI-INTELLIGENCE.md section 4a).
 **Why:** build once, validate once, personalize many times.
 **Rules out:** audience, customer or duration logic in reference authoring; generation that invents screens, breaks navigation or modifies its reference.
-**Status:** accepted; generation is not started.
+**Status:** accepted; the modes are defined by D-P16.
 
 ### D-P15: The Reference Intelligence calibration milestone (2026-12-10)
 **Decision:** `mdm-c360-basic-readiness` V3 is accepted as the current calibration milestone, with the rebalanced standards, the strengthened V5 outline (an even line, same colour and
@@ -152,6 +152,15 @@ weight) and several highlighted elements per step. Comparing versions (REVIEW-10
 **Rules out:** product-specific checklists of capabilities; a mandatory comparison on every regeneration; more MDM calibration now; overwriting the approved
 `idmc-platform-overview` without the user's go-ahead.
 **Status:** accepted.
+
+### D-P16: Customer demo modes, coverage and review (2026-12-10)
+**Decision:** Standard is the complete approved reference journey, personalized; with several references, each in full, the closing and next opening messages replaced by one bridge.
+Executive, Business and Technical adapt points, highlights, words and coverage. Composition is recommended on customer relevance, complementary capabilities and
+storyline coherence. The interview asks only missing, meaningful information, without a fixed number; the meeting objective is asked, the storytelling style is recommended. Continuity is
+judged, with no limit on silent clicks. The review looks only at what differs from the approved reference.
+**Why:** reuse the validated reference; adapt by meaning; spend review time where something changed.
+**Rules out:** Standard as "mixed or unknown audience"; filtering by capability tags; a composition only for missing capabilities; a fixed questionnaire; a full review of unchanged steps.
+**Status:** accepted, with its implementation (2026-12-10).
 
 ## Roadmap reconciliation — 2026-12-09
 
