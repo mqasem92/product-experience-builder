@@ -1,4 +1,4 @@
-# Product Experience Builder
+# Product Experience Builder (PEB)
 
 Type: reference
 

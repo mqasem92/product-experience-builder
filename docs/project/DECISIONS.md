@@ -35,7 +35,7 @@ redesign.
 identity contradicted the product-agnostic goal.
 **Rules out:** renaming internal modules, commands or identifiers for branding; rewriting historical records (docs/history, earlier
 decisions and lessons) to the new name; presenting Salesforce or MuleSoft support as available; treating either deliverable as secondary.
-**Status:** accepted.
+**Status:** accepted; D-P18 replaces the package name.
 
 ### D-P4: Tenant isolation: a shared host is no evidence (2026-12-09)
 **Decision:** a shared or regional application host is never evidence of one organization (captures record no organization id).
@@ -173,6 +173,13 @@ meeting objective and Standard's fixed words and highlights.
 **Final design 2026-12-10 (user):** a fixed order (context, content, experience type, storytelling style, then the brief); references appear only after "Select from the Reference Library"; "AI
 recommended" is not an option; duration and website are not asked (CUSTOMER-DEMO-1, 71, 75). It replaces the message and the order above.
 **Status:** accepted, with its discovery (2026-12-10).
+
+### D-P18: One naming convention for the three projects (2026-12-10)
+**Decision:** Product Experience Builder (PEB, `product-experience-builder`), Product Experience Capture (`product-experience-capture`) and Product Experience Knowledge
+(`product-experience-knowledge`). The GitHub repository, the local folder and the package name of this project follow it (before: `infa-demo-factory`, `demo-factory-next`).
+**Why:** the user's decision: three related projects, named alike.
+**Rules out:** renaming internal modules, commands, schema ids or persisted identifiers; rewriting historical records.
+**Status:** accepted.
 
 ## Roadmap reconciliation — 2026-12-09
 

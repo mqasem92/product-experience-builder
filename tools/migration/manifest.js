@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * INFA Demo Factory — migration data bundle manifest (docs/MIGRATION.md). Plain Node.js, macOS and Windows.
+ * Product Experience Builder — migration data bundle manifest (docs/MIGRATION.md). Plain Node.js, macOS and Windows.
  * It is not part of the Factory and has no effect on it.
  *
  *   node tools/migration/manifest.js create --out <manifest> [--memory <Claude project memory dir>] [--list <tar list>]

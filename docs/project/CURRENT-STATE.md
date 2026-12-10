@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-10. Product: **Product Experience Builder** (Factory Engine in
+One page, overwritten at each step. Updated 2026-12-10. Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 

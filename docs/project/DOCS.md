@@ -50,7 +50,7 @@ line near the top. Documents moved to `docs/history/` are records.
   (accepted, or superseded by another id). Ids are unique. A decision that constrains future work is also stated in the
   relevant standard or in CLAUDE.md. A new decision never rewrites an earlier entry: it is added, and the earlier entry's
   Status names what supersedes it.
-- **Identity.** The official name is Product Experience Builder; the engine is the Factory Engine (`factory/`). The earlier names
+- **Identity.** The official name is Product Experience Builder (PEB; repository and folder `product-experience-builder`); the engine is the Factory Engine (`factory/`). The earlier names
   (INFA Demo Factory, Demo Factory) appear only in records and in the one-line note of the vision and the solution guide. Records
   are not rewritten.
 - **Plans.** A phase or milestone plan is a state document while it runs. On acceptance it moves to `docs/history/`.

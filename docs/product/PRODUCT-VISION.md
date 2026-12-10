@@ -3,7 +3,7 @@
 Type: reference
 
 ## Identity
-The **Product Experience Builder** is an AI-powered product experience and enablement platform. It was developed as a proof
+The **Product Experience Builder** (PEB) is an AI-powered product experience and enablement platform. It was developed as a proof
 of concept under the name *INFA Demo Factory*; that name and "Demo Factory" are historical. The engine keeps its internal name,
 **Factory Engine** (the `factory/` folder, `factory.js`, schemas and stored identifiers), so nothing technical is renamed for branding.
 There is no logo, visual rebranding or template redesign.

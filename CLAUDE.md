@@ -24,7 +24,7 @@ Added line:
 
 # Project instructions — Product Experience Builder
 
-Product Experience Builder is the product's name; its engine is the Factory Engine (`factory/`, `node factory/factory.js …`). It produces Presales Demos and Interactive Product Guides, equally important, from captured recordings. Informatica is the first supported ecosystem, not the boundary.
+Product Experience Builder (PEB) is the product's name; its engine is the Factory Engine (`factory/`, `node factory/factory.js …`). It produces Presales Demos and Interactive Product Guides, equally important, from captured recordings. Informatica is the first supported ecosystem, not the boundary.
 
 Read docs/project/CURRENT-STATE.md first (checkpoint, commands, open decisions). Then read only what the task needs (routing below; document types in docs/project/DOCS.md). The user owns product decisions and visual acceptance. Start with assessment only; do not begin implementation before approval.
 
