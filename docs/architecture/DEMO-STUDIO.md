@@ -49,7 +49,7 @@ DOM and SVG. Links and actions never run while editing.
 
 **Right, properties (tabs).**
 - **Step:** *Content* (title, step type, narration in a small rich-text editor that round-trips to the player's own
-  document format), *Tooltip anchor* (the element the card points at; optional), *Interactive elements*, *Settings*
+  document format), *Tooltip anchor* (the element the card points at; optional), *Interactive elements*
   and *Screen* (change the step's screen).
 - **Element:** what was picked on the canvas (tag, label, size, position, path) with buttons to use it as the tooltip
   anchor, a beacon or an outline.
@@ -64,8 +64,8 @@ screen, a beacon position (top, bottom, left, right or centre; edge positions pu
 target; hidden for outline-only) and a click action: next, previous, go to a specific step, or finish the demo. Picking a
 target stores the stable capture id plus a bounding-box fallback.
 
-**Settings per step.** *Dim around the anchor* (modals always dim) and *Hide player navigation*. Other step and flow
-settings are not available (section 6).
+**Canvas and Preview.** The edit canvas shows a step's target and text in a plain editing view. Preview and Build show the
+Presales Demo template, as the audience sees it.
 
 **Screen picker.** Adding a step or changing its screen opens a picker of every captured screen of the reference with live
 thumbnails, the screen name, its size and how many steps use it. Changing a screen clears the step's anchor and interactive
@@ -111,9 +111,8 @@ _internal/                original captures and flow, never modified
 - Edits files are full documents, not deltas: applying the same revision twice gives the same demo.
 
 **Appearance files.** Demo tab → Default appearance → Export, Import, Reset (also in ⋯). `<id>.appearance.json` is
-`{ schema_name: "demo-appearance", schema_version: "1", theme, accent, tooltip }`: no content and no demo identity, so one
-look can be reused across demos. Import changes only appearance (undoable). The Studio uses the same Appearance component as
-the player's ⋯ menu. There is no preset library.
+`{ schema_name: "demo-appearance", schema_version: "1", accent, mode }`: no content and no demo identity, so one
+look can be reused across demos. Import changes only appearance (undoable). `mode` is `light` or `dark`. There is no preset library.
 
 ## 4. The edits layer
 
@@ -123,7 +122,7 @@ effective demo). Schema `demo-edits` v2:
 - `added{}`: new and duplicated steps (their own ids; any captured screen);
 - `steps{}`: per-step overrides (title, narration, appearance, settings, selector, beacons with an optional
   `beacon_position`, and `capture_id` / `node_key` for a screen change);
-- `appearance`: theme, accent and tooltip style.
+- `appearance`: accent and mode (light or dark).
 
 v1 files migrate automatically. `build-demo.js --edits` embeds only the screens the edited story uses and refuses edits
 that leave no steps or belong to another demo or source version. Every revision a build applies is archived under

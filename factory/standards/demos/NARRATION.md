@@ -13,10 +13,10 @@ meaningful capabilities, business value and accurate claims come first. The buil
   it. Shape: what the capability enables, then why it matters for this audience. Mention at most one
   visible detail, and only when it anchors the point (a named business term, one score).
 - **NARRATION-3** **Modal:**
-  - A chapter opening or transition is usually 20–40 words. It states the question the chapter answers
-    and how it follows from the previous one.
+  - Only the introduction and the summary. The player shows chapter titles, so a chapter needs no opening message (a
+    composed demo keeps one bridge where it switches to another reference).
   - An introduction or summary may run to about 60 words, in one or two paragraphs.
-- **NARRATION-4** **Click-only (INVISIBLE):** a few words, or none.
+- **NARRATION-4** **Click-only (INVISIBLE):** none; a silent step needs no words.
 
 ## Titles
 **NARRATION-5** Name the actual capability or feature in plain words, usually 2–6 words: "End-to-end data lineage",
@@ -48,9 +48,9 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 - **NARRATION-18** No personal data: never e-mail addresses, or the names and initials of real people seen on screen.
 
 ## Storyline
-- **NARRATION-19** Keep one coherent thread. Each chapter opens with the question it answers and links to the previous
-  chapter's outcome.
-- **NARRATION-20** When the journey moves to another product, one bridge sentence says why ("With the meaning settled,
+- **NARRATION-19** Keep one coherent thread. Each chapter answers one question, and its first explanation links
+  to the previous chapter's outcome.
+- **NARRATION-20** When the journey moves to another product, the first explanation there says why in one sentence ("With the meaning settled,
   the next question is where the data comes from").
 - **NARRATION-21** The summary recalls the capabilities shown and their value, without new claims.
 

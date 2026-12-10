@@ -51,7 +51,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 13. [Not available yet](#not-available-yet)
 
 **Tips that apply to every journey**
-- **Names:** any unique part of a demo's or guide's folder name works, e.g. "stc", "persona-customer-360",
+- **Names:** any unique part of a demo's or guide's folder name works, e.g. "stc", "customer-360",
   "emirates-nbd/steward".
 - **Analysis first:** add "planning only" or "don't generate anything yet" to get a proposal first.
 - **Nothing is deleted.** Replaced edits go to `edits/history/`, every validated guide build is a kept revision, and
@@ -153,19 +153,23 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 > "I added a new recording to the inbox."
 > "Process the inbox and create the reference demo."
 > "Import the recording in the inbox as `cdgc-lineage-review` and create its reference."
-> "Create the reference blind, without using the recording's own titles and narration."
+> "Create the reference and also use the recording's own titles and narration." (they are left out by default)
 
 **What the assistant does** (skill `/new-recording`)
 1. Imports the recording into `library/recordings/demos/<id>/` and verifies it. Only then does it move the original into
    `library/recordings/demos/<id>/original/`, compressed losslessly as `.har.gz` (about 7× smaller; the plain HAR is
    removed only after the compressed copy is verified). Missing assets are reported.
 2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
-   accurate highlight targets and the product concepts the screens show.
-3. A fresh AI context writes the story (chapters, steps, narration, highlights, click targets) and the reference
-   knowledge, following `factory/standards/demos/AUTHORING.md` and `NARRATION.md`.
-4. Validates the story against the recording, builds the reference and writes its library metadata.
+   accurate highlight targets, the product concepts the screens show, and a numbered picture of every screen.
+3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans the story, then writes it
+   (`factory/standards/demos/AUTHORING.md`, `NARRATION.md`). Necessary clicks with nothing to say are silent; duplicate or incidental
+   screens may be left out with a stated reason.
+4. Validates the story against the recording, builds the reference, has it reviewed once by an independent AI context
+   (`REVIEW.md`), corrects it and writes its library metadata.
+5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
+   corrections and personalization happen in the demos made from it.
 
-**Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate`.
+**Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review`.
 
 **Results**
 - `library/references/demos/<id>/demo.html`. The reference keeps its own copy of its screens, so its recording can later
@@ -228,7 +232,7 @@ computer.
 
 **Prompts**
 > "I added a new recording with a context folder to the inbox; create the reference."
-> "Add the documents in <folder> to the mdm-c360-foundation recording."
+> "Add the documents in <folder> to the <recording> recording."
 > "Regenerate the reference using the supporting documents I added."
 
 **What the assistant does** (`factory.js context <id> [<folder>]`, then the reference steps of section 1)
@@ -260,7 +264,7 @@ its supporting documents and its own reasoning. Everything below uses the Inform
 | **Prepare** | Nothing. The Knowledge Engine is optional: without it, the assistant uses web sources and the screens. |
 
 **Prompts**
-> "Use the official documentation to make chapter 3 of mdm-c360-foundation more precise for a technical audience."
+> "Use the official documentation to make chapter 3 of <reference> more precise for a technical audience."
 > "What does the documentation say about survivorship in Customer 360? Is it shown in any recording?"
 > "Check the latest release notes and docs: is CLAIRE GPT available for data discovery, and since which release?"
 > "Make the lineage narration of the DEWA demo relevant to utility regulators, using official docs and public sources."
@@ -344,7 +348,7 @@ the audience sees. Its requirements and behavior are described in
 
 **Do**
 1. Edit: add or duplicate steps (⋯ menu), drag to reorder, change a step's screen, click an element to make it the
-   explanation target, add beacons and outlines, and set the beacon position and dimming.
+   explanation target, add beacons and outlines, and set the beacon position.
 2. Check your changes with **Preview**.
 3. **Save** (⌘S / Ctrl+S). The first time, choose the demo's `edits` folder; after that, Save is silent.
 4. **Build demo** writes `demo.html`. The first time, choose the demo's folder. Or ask the assistant to rebuild it.
@@ -353,7 +357,7 @@ the audience sees. Its requirements and behavior are described in
 **Prompts (after editing)**
 > "I saved my Studio edits for the stc demo; rebuild it."
 > "I exported my Studio edits." (the assistant finds the file in `inbox/demos/`, `~/Downloads` or the demo's `edits/` folder)
-> "Apply my latest edits to mdm-c360-with-context and rebuild it without changing the narration."
+> "Apply my latest edits to <reference> and rebuild it without changing the narration."
 
 **What the Factory does** (`inbox`, `rebuild`)
 - Installs the newest edits revision, keeps the previous one in `edits/history/`, rebuilds `demo.html`.
@@ -416,7 +420,7 @@ one-click undo command).
 > "Which reference best fits a banking CDO meeting on governance and data quality? Planning only."
 > "Can we show data marketplace and lineage for a government entity? Recommend references and say what is missing."
 > "Propose an end-to-end storyline for a bank covering discovery, governance and MDM. Planning only; don't generate anything."
-> "For a 20-minute executive demo, which steps of idmc-platform-overview would you keep?"
+> "For a 20-minute executive demo, which steps of <reference> would you keep?"
 > "Does the platform support hierarchy management in Customer 360, and do we have a recording that shows it?"
 
 **What the assistant does** (`library "<words>"`, `customer library --brief`)
@@ -449,9 +453,9 @@ one-click undo command).
 > "A demo about tracing where a reported number comes from, for business users." (a use case)
 > "Show what the data catalog can do." (a product: neutral, no industry research)
 > "Make a persona-based demo for Emirates NBD's data stewards on regulatory reporting."
-> "Generate a personalized Customer 360 demo for Al Rajhi Bank using the latest revision of mdm-c360-with-context."
+> "Generate a personalized Customer 360 demo for Al Rajhi Bank using the latest revision of <reference>."
 > "Compare the governance references for a retail data team and recommend one before generating."
-> "Use ref-advanced-34step-generated instead." · "Combine cdgc-unity-retail and mdm-c360-with-context."
+> "Use <reference> instead." · "Combine <reference A> and <reference B>."
 > "Create a technical demo of lineage for DEWA, no time limit; website dewa.gov.ae."
 > "Build an executive demo for stc, 10 minutes, focus on trusted revenue data; avoid data quality details."
 
@@ -523,8 +527,8 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 | **When** | After any build, before presenting, or after a player update. |
 
 **Prompts**
-> "Check the end-to-end-idmc demo."
-> "Check persona-customer-360 at 1280x720 with focus zoom."
+> "Check the <demo> demo."
+> "Check <demo> at 1280x720 with focus zoom."
 > "Run a quick check on all Al Rajhi demos."
 > "Check the Create Policy guide and the composed governance guide."
 > "How long did validation take today?" (the assistant runs `factory.js metrics`)
@@ -534,9 +538,9 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 - Guides (Guide References and composed guides) get one complete suite in the same walk: runtime checks, the Coach's panel
   and semantic checks (examples, highlights, no raw bold) and its interaction journey (keys, Contents drawer, appearance
   and persistence, task and completion pages, narrow widths).
-- Demos report screens that don't load, script errors, attempted network requests, tooltips outside the window,
-  highlights covered by sticky product bars or cut off at the top, and, after the automatic scrolling, targets still out
-  of view (the direction pill shows), click targets not in view, or a pill shown although the target is visible.
+- Demos report, for every step: a screen that doesn't load, a missing target, a narration card outside the window, over the next
+  control or pointing nowhere, a missing beacon, a wrong step number, script errors and attempted network requests. A short journey then tries
+  clicking, Next, a wrong click, typing, the menu, the settings and a deep link.
 - Opens the Studio, where one was built, and confirms that it lists the steps.
 
 Customer builds also check their story in under a second while the assistant fixes it (`customer build … --check`).
@@ -577,7 +581,13 @@ review. A clean check is not visual acceptance.
 **Share a deliverable and open a step.** A `demo.html` or `guide.html` is one self-contained offline file: send or present
 that file. `<file>.html#step=<step id>` opens it at a given step (an unknown id opens the start); step ids are stable across
 rebuilds (contract: `docs/contracts/addressing.md`). Pages built before the closure adopt deep links at their next
-rebuild. Appearance parameters (`?theme`, `?accent`, `?tooltip` for demos; `?mode`, `?accent` for guides) can be added.
+rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without `#`) can be added.
+
+**Present a demo.** Click the control the beacon points at, or use Next and the demo performs the click.
+- Keys: → / Space next, ← previous, C menu, H narration on or off, Z focus zoom, F full screen, Home start again.
+- A click anywhere else is harmless: the demo brings the step's view back and shows where to click.
+- The ring shows the step number (use it when you ask for a change: "shorten step 12") and opens the menu: chapters, narration, focus zoom, and
+  Display (light or dark, accent, screen fit). Drag it out of the way if needed. The menu's *Interactive guides* entry stays off for now.
 
 **Results**
 - `status`: demo and guide recordings, Reference Demos, Guide References, customer demos and guides, with edits revision
@@ -602,7 +612,7 @@ rebuild. Appearance parameters (`?theme`, `?accent`, `?tooltip` for demos; `?mod
 | Highlight a different element | "Step 12 should highlight the lineage graph instead." |
 | Add, remove or reorder steps of a demo | "Add a closing summary to <demo>." · "Remove the chat steps." · "Start with lineage." |
 | Rename or regroup chapters | "Improve the chapter titles of <demo>." |
-| Change theme, accent or light/dark mode | Open the demo with `?theme=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
+| Change accent or light/dark mode | In the demo's menu, Display; or open it with `?mode=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
 | Change personalized data (a name or value) | "In the Al Rajhi C360 demo, rename the customer 'X' to 'Y' everywhere." The assistant refines the demo's content and rebuilds it. |
 | Remove a picture that doesn't fit | "Use the empty image state for the product photos in <demo>." |
 | Undo the last change | "Go back to the previous version of <demo>." (`demo output rollback`) |
@@ -911,7 +921,7 @@ approve <folder> --statement "<your words>" [--json]   record your approval of a
 status [--json]                          everything, with edits and build state
 inbox                                    process inbox/demos/ and inbox/guides/ (and Studio exports in ~/Downloads)
 import <file> [--id <id>] [--demo|--guide] [--authorization "…"]   import a recording (kind from the inbox subfolder; a flag for files elsewhere; the note goes into its provenance)
-reference <id> [--blind] | --check | --generate   prepare evidence and the authoring brief / validate only (seconds) / validate and build the reference
+reference <id> [--blind|--with-source] | --check | --generate | --review   prepare evidence, pictures and the authoring brief / validate the structure (seconds) / validate and build / picture every step for the review
 context <id> [<folder>]                  add supporting documents
 refine <demo> [--missing|--steps 3,4|--chapter 2] [--targets] [--request "…"]   AI refinement brief
 refine <demo> --apply                    apply the AI's refinement as a new edits revision
@@ -968,7 +978,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
-- **Phase 3 Presales Demo validation and calibration**, **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
+- **Standard, Executive, Business and Technical demo modes** as a separate generation step (today a demo is tailored to an audience when it
+  is requested: section on customer demos), **Phase 4 Demo-to-Guide** (a combined demo with guide experience),
   **Learning Paths** and **Knowledge Assessments**; no folders for combined outputs exist.
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**

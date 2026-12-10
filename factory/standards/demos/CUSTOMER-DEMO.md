@@ -200,7 +200,7 @@ in `customer.json` (section 2).
   "persona": { "name": "", "role": "", "objective": "", "challenge": "", "outcome": "" },
   "scenario": { "title": "", "summary": "", "business_problem": "", "outcome": "" },
   "business_value": [""],
-  "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "concepts": ["<product>/<concept id>, optional"], "steps": [
+  "chapters": [ { "id": "ch-kebab", "title": "≤ 40 chars", "product": "product shown, optional (AUTHORING-30)", "concepts": ["<product>/<concept id>, optional"], "steps": [
     { "id": "kebab-id", "from": "<reference step id or null>", "screen": "<node_key, new steps only>",
       "type": "MODAL | TOOLTIP | INVISIBLE", "title": "", "narration": ["…"],
       "explain": "capture id (optional override)", "navigate": "capture id (optional override)", "spotlight": false } ] } ] }

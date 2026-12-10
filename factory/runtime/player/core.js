@@ -1,13 +1,12 @@
 'use strict';
 /**
  * Product Experience Builder: the shared player runtime (Phase 2A; moved verbatim from the demo builder). Everything a built
- * page embeds: the player CSS and browser code, the stage, the default shell, the player controls and the themes.
- * Used by the Demo path (demos/build-demo.js, demos/build-studio.js) and the Guide path (guides/build-guide.js,
+ * page embeds: the player CSS and browser code, the stage and the templates.
+ * Used by the Demo path (demo-parts.js) and the Guide path (guides/build-guide.js,
  * guides/build-composed.js). Changing any embedded text changes every deliverable (land such changes together, deliberately).
  *
- *   loadThemes(family)   the themes of a template family ('demo' or 'guide')
- *   buildDemo(...)       assemble one self-contained page (runtime/player/assemble.js)
- *   CSS, PLAYER_JS, STAGE_HTML, CONTROLS_CSS, CONTROLS_JS   the embedded parts
+ *   loadThemes(family)   the templates of a family ('demo': the Presales Demo template; 'guide': the Coach)
+ *   CSS, PLAYER_JS, STAGE_HTML   the embedded parts
  */
 const fs   = require('fs');
 const path = require('path');
@@ -16,13 +15,11 @@ const REACH = require('../../capture/reach.js');
 const PACK = require('../../platform/pack.js');
 const die = msg => { console.error('ERROR:', msg); process.exit(1); };
 
-// Each factory/runtime/themes/<name>/ has shell.html (page chrome with {{STAGE}}, optional {{TOOLS}}
-// and {{TITLE}}), optional theme.css and theme.js. "plain" is the original M02 shell.
-// Template families: a theme.json { "family": "guide" } marks a Guide Template (e.g. coach); demos embed only
-// the demo family (themes without theme.json), guides only the guide family.
+// Each factory/runtime/themes/<name>/ is a template: shell.html (page chrome with {{STAGE}}), optional theme.css and theme.js.
+// A theme.json { "family": "guide" } marks a Guide Template (the Coach); the one without it is the Presales Demo template.
 function loadThemes(family = 'demo') {
   const root = path.join(__dirname, '..', 'themes');
-  const themes = family === 'demo' ? { plain: { css: '', shell: DEFAULT_SHELL, js: '' } } : {};
+  const themes = {};
   for (const name of fs.existsSync(root) ? fs.readdirSync(root).sort() : []) {
     const dir = path.join(root, name);
     const read = f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : '';
@@ -35,9 +32,6 @@ function loadThemes(family = 'demo') {
   return themes;
 }
 
-const CONTROLS_CSS = fs.readFileSync(path.join(__dirname, 'controls.css'), 'utf8');
-const CONTROLS_JS  = fs.readFileSync(path.join(__dirname, 'appearance.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'controls.js'), 'utf8');
-
 const STAGE_HTML = `<div id="stage">
     <div id="demo-wrap">
       <div id="scaler">
@@ -48,28 +42,6 @@ const STAGE_HTML = `<div id="stage">
     </div>
     <div id="loading-indicator" aria-live="polite" aria-label="Loading…"></div>
   </div>`;
-
-const DEFAULT_SHELL = `<div id="app">
-  {{STAGE}}
-  <div id="nav-bar">
-    <button id="btn-prev" aria-label="Previous step" disabled>&#8592;</button>
-    <div id="nav-center" data-pc-chapters role="button" tabindex="0" title="Chapters (K)" aria-label="Chapters (K)">
-      <div id="step-title"></div>
-      <div id="progress-bar"><div id="progress-fill"></div></div>
-      <div id="step-count"></div>
-    </div>
-    <button id="btn-next" aria-label="Next step">&#8594;</button>
-    {{TOOLS}}
-  </div>
-</div>`;
-
-const { assembleDemo } = require('./assemble.js');
-const PARTS = () => ({ css: CSS, controlsCss: CONTROLS_CSS, playerJs: PLAYER_JS, controlsJs: CONTROLS_JS, stage: STAGE_HTML });
-// packed: { parts, uses } from platform/pack.js when captureData holds packed screens
-function buildDemo(title, flow, captureData, captureViewports, themes, defaultTheme, chapters = [], appearance = {}, source = {}, packed = null) {
-  return assembleDemo(PARTS(), { title, flow, chapters, captures: captureData, parts: packed?.parts, uses: packed?.uses, viewports: captureViewports, themes, defaultTheme, appearance, source });
-}
-function buildDemoHtml(...a) { return buildDemo(...a).html; }
 
 // ---------------------------------------------------------------------------
 // Player CSS
@@ -1574,4 +1546,4 @@ function esc(s) {
 })();
 `;
 
-module.exports = { loadThemes, buildDemo, buildDemoHtml, CSS, PLAYER_JS, CONTROLS_CSS, CONTROLS_JS, STAGE_HTML, DEFAULT_SHELL };
+module.exports = { loadThemes, CSS, PLAYER_JS, STAGE_HTML };

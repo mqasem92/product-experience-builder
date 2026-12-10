@@ -120,6 +120,31 @@ reference rebuilding identically; an existing 78-step composed demo, an older de
 **Rules out:** treating the pilot as quality acceptance; starting Phase 3 or deleting the old Demo content without the user's go-ahead.
 **Status:** accepted.
 
+### D-P12: Reference Demo intelligence: plan-led, seen, reviewed once (2026-12-10)
+**Decision:** Reference Demos keep the interactions their journey needs; incidental or redundant ones may be left out with a declared reason. Silent navigation
+is allowed and chapter-opening messages are removed. Authoring combines pictures, DOM evidence and Knowledge Engine knowledge, the last before the story
+is planned. Contradictory sample data is reported with proposed corrections, never changed silently. One focused independent review.
+**Why:** the first reference was structurally valid but weak: secondary targets, repetition and contradictions no check could see.
+**Rules out:** one step per recorded screen; a fixed step count; using the recorder's editorial content by default.
+**Status:** accepted 2026-12-10 (the user approved the regenerated demo); its sample-data sentence is superseded by D-P13 for Reference Demos.
+
+### D-P13: Reference Demos keep the original captured data (2026-12-10)
+**Decision:** a Reference Demo shows the business data as captured, without correcting or personalizing it. The 57-step `idmc-platform-overview` demo and
+the V5 experience are fully approved; the proposed data corrections of that demo are not applied.
+**Why:** the reference is the reusable master. Corrections and personalization belong to the demos generated from it.
+**Rules out:** content cleanup or enrichment in a Reference Demo; asking the user to approve sample-data corrections for it. Contradictions are still found
+and kept in `data_findings` for later generation.
+**Note:** masking the names of real people stays, as privacy protection. The approved demo was made before this decision: besides that masking, it contains
+a few small text corrections and stays as approved.
+**Status:** accepted.
+
+### D-P14: Reference Intelligence is separate from Demo Generation Intelligence (2026-12-10)
+**Decision:** Reference Intelligence builds one complete, audience-neutral, validated master demo. Demo Generation Intelligence, a later milestone, derives
+Standard, Executive, Business and Technical demos from it; Standard is always available (AI-INTELLIGENCE.md section 4a).
+**Why:** build once, validate once, personalize many times.
+**Rules out:** audience, customer or duration logic in reference authoring; generation that invents screens, breaks navigation or modifies its reference.
+**Status:** accepted; generation is not started.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

@@ -1,0 +1,89 @@
+{
+ "schema_name": "product-concepts",
+ "schema_version": "1",
+ "product": "product-360",
+ "title": "Product 360",
+ "knowledge": {
+  "generation": 2,
+  "checked_at": "2026-12-10"
+ },
+ "concepts": [
+  {
+   "id": "asset-type:master-record",
+   "name": "Master record",
+   "kind": "asset-type",
+   "definition": "The consolidated record of a product that holds the most trustworthy values from its source systems (the best version of the truth).",
+   "native": [
+    "Master Record"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:source-record",
+     "label": "consolidates"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "P360_October2026_Product360SaaS_en.pdf",
+     "page": 137,
+     "chunk": "8406"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:source-record",
+   "name": "Source record",
+   "kind": "asset-type",
+   "definition": "The record of a product as one source system provides it; the Sources page compares it with the master record.",
+   "native": [
+    "Source Records",
+    "Sources"
+   ],
+   "sources": [
+    {
+     "doc": "P360_October2026_Product360SaaS_en.pdf",
+     "page": 137,
+     "chunk": "8406"
+    }
+   ]
+  },
+  {
+   "id": "feature:survivorship",
+   "name": "Trust and survivorship",
+   "kind": "feature",
+   "definition": "Trust scores and survivorship criteria, configured by administrators, that determine which source value each field of the master record takes.",
+   "native": [
+    "Survivorship details"
+   ],
+   "sources": [
+    {
+     "doc": "P360_October2026_Product360SaaS_en.pdf",
+     "page": 137,
+     "chunk": "8406"
+    }
+   ]
+  },
+  {
+   "id": "feature:relationship-graph",
+   "name": "Relationship graph",
+   "kind": "feature",
+   "definition": "A visual map of the records related to a record, which users can filter and explore progressively.",
+   "native": [
+    "Relationship Graph",
+    "360 View"
+   ],
+   "sources": [
+    {
+     "doc": "P360_October2026_Product360SaaS_en.pdf",
+     "page": 188,
+     "chunk": "8476"
+    },
+    {
+     "doc": "P360_October2026_Product360SaaS_en.pdf",
+     "page": 187,
+     "chunk": "8475"
+    }
+   ]
+  }
+ ]
+}

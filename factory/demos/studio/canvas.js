@@ -25,10 +25,6 @@
     body[data-picking] #stage { cursor: crosshair; }
   `;
   document.head.appendChild(css);
-  // Full narration on the canvas in every theme (Storyline shows it this way when its panel is closed)
-  const fullCards = () => document.body.classList.add('st-collapsed');
-  fullCards();
-  document.addEventListener('demo:theme', fullCards);
   const layer = document.createElement('div');
   layer.id = 'pick-layer';
   document.getElementById('demo-wrap').appendChild(layer);

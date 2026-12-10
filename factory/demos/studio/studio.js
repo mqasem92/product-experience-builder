@@ -52,7 +52,7 @@
   let lastKey = null, lastAt = 0;
   const original = id => edits.added?.[id] || BASE.flow.steps.find(s => s.id === id);
   const stepAt = i => eff.flow.steps[i];
-    const appearance = () => ({ theme: edits.appearance?.theme || D.defaultTheme, accent: edits.appearance?.accent || null, tooltip: edits.appearance?.tooltip || 'dark' });
+    const appearance = () => ({ accent: edits.appearance?.accent || null, mode: edits.appearance?.mode || 'light' });
 
   // Every change goes through commit(): undoable, marks unsaved, re-renders, updates the canvas in place
   function commit(fn, key, keepRight) {
@@ -96,16 +96,6 @@
       if (JSON.stringify(value) === JSON.stringify(origVal)) delete o[field]; else o[field] = DemoEdits.clone(value);
       if (!Object.keys(o).length) delete e.steps[id];
     }, key, !!key);                                   // typing keeps the panel (and caret) in place
-  }
-  function setSetting(id, name, value) {
-    commit(e => {
-      const o = e.steps[id] = e.steps[id] || {};
-      const origVal = !!original(id).settings?.[name];
-      o.settings = { ...(o.settings || {}) };
-      if (!!value === origVal) delete o.settings[name]; else o.settings[name] = !!value;
-      if (!Object.keys(o.settings).length) delete o.settings;
-      if (!Object.keys(o).length) delete e.steps[id];
-    });
   }
   const isEdited = id => !!edits.steps[id];
   const isNew = id => !!edits.added?.[id];
@@ -253,9 +243,9 @@
       const a = edits.appearance || {};
       let out;
       try {
-        out = DemoAssemble.assembleDemo({ css: P_.css, controlsCss: P_.controlsCss, playerJs: P_.js, controlsJs: P_.controlsJs, stage: P_.stage }, {
+        out = DemoAssemble.assembleDemo({ css: P_.css, controlsCss: '', playerJs: P_.js, controlsJs: '', stage: P_.stage, extraJs: P_.extraJs }, {
           title: D.title, flow: eff.flow, chapters: eff.chapters, captures: D.captures, parts: D.parts, uses: D.uses, viewports: D.viewports, themes: D.themes,
-          defaultTheme: a.theme || D.defaultTheme, appearance: { accent: a.accent || null, tooltip: a.tooltip || null },
+          defaultTheme: D.defaultTheme, appearance: { accent: a.accent || null, mode: a.mode || null },
           source: { demoId: D.flow.id, editsRevision: edits.revision || 0 },
         });
       } catch (e) { toast('Cannot build: ' + e.message, 'error'); return; }
@@ -277,9 +267,9 @@
     toast('Exported ' + name + '. Import it in any demo\'s Studio, or build with --appearance.');
   }
   function importAppearanceData(d) {
-    const r = DemoEdits.readAppearance(d, Object.keys(D.themes));
+    const r = DemoEdits.readAppearance(d);
     if (!r.ok) { toast(r.error, 'error'); return; }
-    setAppearance({ theme: r.appearance.theme || D.defaultTheme, accent: r.appearance.accent, tooltip: r.appearance.tooltip || 'dark' });
+    setAppearance({ accent: r.appearance.accent, mode: r.appearance.mode || 'light' });
     toast('Appearance imported. Content and story are unchanged. Save to keep it.');
   }
   function importAppearance() {
@@ -293,10 +283,10 @@
   const P_ = D.player;
   function playerDoc(kind) {
     const extra = kind === 'preview'
-      ? P_.controlsJs + '\n(function(){const js=THEMES[DemoPlayer.theme].js;if(!js)return;const s=document.createElement("script");s.textContent=js;document.body.appendChild(s);})();'
+      ? P_.extraJs + '\n(function(){const js=THEMES[DemoPlayer.theme].js;if(!js)return;const s=document.createElement("script");s.textContent=js;document.body.appendChild(s);})();'
       : P_.canvasJs;
     return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>' + P_.css + '</style>' +
-      (kind === 'preview' ? '<style id="controls-css">' + P_.controlsCss + '</style>' : '') + '</head><body><script>' +
+      '</head><body><script>' +
       'const D_ = parent.STUDIO.payload(' + JSON.stringify(kind) + ');' +
       'const FLOW = D_.flow, CAPTURES = D_.captures, CAPTURE_PARTS = D_.parts, VIEWPORTS = D_.viewports, CHAPTERS = D_.chapters, DEMO_TITLE = D_.title;' +
       'const THEMES = D_.themes, DEFAULT_THEME = D_.theme, DEFAULT_APPEARANCE = D_.appearance, STAGE_HTML = D_.stage, START_STEP = D_.start;' +
@@ -309,7 +299,7 @@
       : D.themes;
     return {
       flow: DemoEdits.clone(eff.flow), chapters: DemoEdits.clone(eff.chapters), captures: D.captures, parts: D.parts || {}, viewports: D.viewports,
-      title: D.title, themes, theme: a.theme, appearance: { accent: a.accent, tooltip: a.tooltip }, stage: P_.stage, start: cur,
+      title: D.title, themes, theme: D.defaultTheme, appearance: { accent: a.accent, mode: a.mode }, stage: P_.stage, start: cur,
     };
   }
   const cv = () => $('sd-edit').contentWindow;
@@ -319,9 +309,7 @@
     const P = w.DemoPlayer, a = appearance();
     P.steps.splice(0, P.steps.length, ...DemoEdits.clone(eff.flow.steps));
     P.chapters.splice(0, P.chapters.length, ...DemoEdits.clone(eff.chapters));
-    if (P.theme !== a.theme) P.setTheme(a.theme);
     if ((P.accent || null) !== a.accent) P.setAccent(a.accent);
-    if (P.tooltipStyle !== a.tooltip) P.setTooltipStyle(a.tooltip);
     P.go(cur);                // re-renders the step; loads its screen if the step or its screen changed
     w.CANVAS?.refresh();
   }
@@ -913,15 +901,6 @@
     if (hint) f.appendChild(make('span', 'sd-hint', esc(hint)));
     return f;
   };
-  const toggle = (label, on, fn, hint, disabled) => {
-    const t = make('label', 'sd-toggle' + (disabled ? ' is-disabled' : ''), '<input type="checkbox" role="switch"><span class="sd-switch"></span><span class="sd-tlabel"></span>');
-    t.querySelector('input').checked = !!on;
-    t.querySelector('input').disabled = !!disabled;
-    t.querySelector('input').onchange = e => fn(e.target.checked);
-    t.querySelector('.sd-tlabel').textContent = label;
-    if (hint) t.appendChild(make('span', 'sd-hint', esc(hint)));
-    return t;
-  };
   const button = (html, cls, fn, title) => { const b = make('button', /\bsd-icon\b/.test(cls || '') ? cls : 'sd-btn ' + (cls || ''), html); b.type = 'button'; if (title) b.title = title; b.onclick = fn; return b; };
 
   function stepPanel(host) {
@@ -955,7 +934,7 @@
       typeSeg.appendChild(b);
     });
     content.appendChild(field('Step type', typeSeg, TYPES.find(t => t[0] === st.appearance)?.[2]));
-    content.appendChild(field('Narration', narrationEditor(st), st.appearance === 'INVISIBLE' ? 'Not shown on screen for invisible steps; Storyline shows it in its story panel.' : 'What the presenter says on this step. Shown in the card.'));
+    content.appendChild(field('Narration', narrationEditor(st), st.appearance === 'INVISIBLE' ? 'Not shown on screen for invisible steps.' : 'What the presenter says on this step. Shown in the card.'));
 
     // Anchor
     if (st.appearance === 'TOOLTIP') {
@@ -977,11 +956,6 @@
     sec.appendChild(make('p', 'sd-hint sd-lead', 'Spots on the screen viewers click to continue. A beacon is a pulsing dot; an outline highlights the element.'));
     if (!els.length) sec.appendChild(button(ICON.plus + '<span>Add interactive element</span>', 'sd-dashed', addEl));
     els.forEach((b, i) => sec.appendChild(elementCard(st, b, i)));
-
-    // Settings
-    const set = section(host, 'Settings');
-    set.appendChild(toggle('Dim around the anchor', st.settings?.backdrop, v => setSetting(id, 'backdrop', v), st.appearance === 'MODAL' ? 'Modals always dim the screen.' : st.appearance === 'INVISIBLE' ? 'Available for tooltip steps.' : 'Spotlights the anchor. Presenters can turn dimming off live (D).', st.appearance !== 'TOOLTIP'));
-    set.appendChild(toggle('Hide player navigation', st.settings?.hide_nav, v => setSetting(id, 'hide_nav', v), 'Hides Next/Back in the player. Viewers continue with the card\'s buttons or an interactive element.'));
 
     // Screen
     const scr = section(host, 'Screen', button(ICON.screen + '<span>Change…</span>', 'sd-sm sd-ghost',
@@ -1113,9 +1087,7 @@
     const look = section(host, 'Default appearance');
     const a = appearance();
     const form = make('div', 'sd-appearance');
-    AppearanceForm.render(form, { themes: Object.keys(D.themes), theme: a.theme, accent: a.accent, tooltip: a.tooltip }, {
-      theme: t => setAppearance({ theme: t }), accent: c => setAppearance({ accent: c }), tooltip: v => setAppearance({ tooltip: v }),
-    });
+    AppearanceForm.render(form, a, { accent: c => setAppearance({ accent: c }), mode: v => setAppearance({ mode: v }) });
     look.appendChild(form);
     const acts = make('div', 'sd-rowbtns');
     acts.append(button('Export…', 'sd-sm', exportAppearance, 'Save this appearance as a file to reuse in other demos'),
@@ -1123,7 +1095,7 @@
       button('Reset', 'sd-sm sd-ghost', () => commit(e => { e.appearance = null; }), 'Back to the default appearance'));
     acts.lastChild.disabled = !edits.appearance;
     look.appendChild(acts);
-    look.appendChild(make('p', 'sd-hint', 'How the demo opens. Appearance files hold only theme, accent and tooltip style, so one look can be reused across demos. Presenters can still change appearance live from the player\'s ⋯ → Appearance; that does not change these defaults.'));
+    look.appendChild(make('p', 'sd-hint', 'How the demo opens. Appearance files hold only the accent and light or dark, so one look can be reused across demos. Presenters can still change both in the demo\'s menu (Display); that does not change these defaults.'));
     const del = section(host, 'Save & build');
     del.appendChild(make('div', 'sd-kv', '<span>Edits file</span><b></b><span>Saved</span><b>' + (edits.saved_at ? 'Revision ' + edits.revision + (dirty ? ' · unsaved changes' : '') : 'Not yet') +
       '</b><span>demo.html</span><b>' + (meta.built != null ? 'Built from revision ' + meta.built + (meta.built !== (edits.revision || 0) ? ' · out of date' : ' · up to date') : 'Not built from the Studio yet') + '</b>'));
@@ -1147,7 +1119,7 @@
   function setAppearance(patch, key) {
     commit(e => {
       const next = { ...appearance(), ...patch };
-      const def = { theme: D.defaultTheme, accent: null, tooltip: 'dark' };
+      const def = { accent: null, mode: 'light' };
       const diff = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== def[k]));
       e.appearance = Object.keys(diff).length ? diff : null;
     }, key);

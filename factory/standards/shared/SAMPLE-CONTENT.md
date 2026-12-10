@@ -88,7 +88,7 @@ mapped to **one coherent fictional world** (the general world, used by generic g
 `content-map.json`. The reference's map holds only its task values (typed values, element texts, scoped entries such as
 a value that appears only after it is typed); an entry for the same recorded string overrides the world. A string the
 world lacks is added to the world (and every reference of the recording gets it), never patched into one reference.
-Reference Demos keep their own baseline maps (unchanged in F1).
+Reference Demos keep their captured data; a map there only masks private names (AUTHORING-21).
 
 ## Customer worlds (`experiences/<slug>/profile/world.json`, F1)
 A customer guide's context translates general-world values into the customer's world (COMPOSITION.md 7). A validated

@@ -525,7 +525,7 @@ async function build() {
   };
   fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
   const chapterStarts = []; let n = 0;
-  (story.chapters || []).forEach(c => { chapterStarts.push({ ...(c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...((c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
+  (story.chapters || []).forEach(c => { chapterStarts.push({ ...(c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...(c.product ? { product: c.product } : {}), ...((c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
   fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from _internal/customer/customer-story.json. from_step is 1-based.', chapters: chapterStarts }, null, 2));
 
   // evidence of the personalized screens (for the Studio's AI refinement and the consistency check)

@@ -5,15 +5,15 @@
  * Product Experience Builder — Interactive Demo Builder
  *
  * Packages normalized captures + flow (+ the demo's saved Studio edits) into one self-contained,
- * offline demo.html: player, all themes and the screens the story uses; no editor code, no external files.
+ * offline demo.html: player, the Presales Demo template and the screens the story uses; no editor code, no external files.
  *
  * Usage:
  *   node factory/demos/build-demo.js --input <a demo folder: library/references/demos/<id> | experiences/<context>/demos/<id>>   rebuild <input>/demo.html
  *     [--output <dir-or-file.html>]   default: the input folder
  *     [--edits <file.edits.json>]     default: <input>/edits/<id>.edits.json when it exists (saved by the Studio)
  *     [--original]                    ignore saved edits (faithful original journey)
- *     [--appearance <file.appearance.json>]  apply a saved appearance (theme, accent, tooltip style)
- *     [--theme <name>] [--title <text>] [--chapters <file>]
+ *     [--appearance <file.appearance.json>]  apply a saved appearance (accent, light or dark)
+ *     [--title <text>] [--chapters <file>]
  *
  * Each applied edits revision is archived once under <input>/edits/history/.
  */
@@ -21,7 +21,7 @@
 const fs   = require('fs');
 const path = require('path');
 const PACK = require('../platform/pack.js');
-const { loadThemes, buildDemo, buildDemoHtml, CSS, PLAYER_JS, CONTROLS_CSS, CONTROLS_JS, STAGE_HTML } = require('../runtime/player/core.js');
+const { buildDemo } = require('../runtime/player/demo-parts.js');
 const { loadInputs, editsFileOf } = require('../runtime/inputs.js');
 
 // ---------------------------------------------------------------------------
@@ -34,7 +34,6 @@ function parseArgs(argv) {
     if (argv[i] === '--input')  args.input  = argv[i + 1];
     if (argv[i] === '--output') args.output = argv[i + 1];
     if (argv[i] === '--title')  args.title  = argv[i + 1];
-    if (argv[i] === '--theme')  args.theme  = argv[i + 1];
     if (argv[i] === '--chapters') args.chapters = argv[i + 1];
     if (argv[i] === '--edits') args.edits = argv[i + 1];
     if (argv[i] === '--appearance') args.appearance = argv[i + 1];
@@ -61,7 +60,6 @@ async function main() {
   let { flow, captureData, captureViewports, chapters, chaptersFile, missing } = loadInputs(refDir, args.chapters);
   log(`Flow steps: ${flow.steps.length}${missing ? `, ${missing} captures missing` : ''}`);
   const DemoEdits = require('../runtime/edits.js');
-  const themes = loadThemes();
 
   // Saved Studio edits: validated against this demo's identity, applied over the original
   let appearance = null, revision = 0;
@@ -86,7 +84,7 @@ async function main() {
   if (args.appearance) {
     let file;
     try { file = JSON.parse(fs.readFileSync(path.resolve(args.appearance), 'utf8')); } catch (e) { die(`Cannot read appearance file: ${args.appearance}`); }
-    const a = DemoEdits.readAppearance(file, Object.keys(themes));
+    const a = DemoEdits.readAppearance(file);
     if (!a.ok) die(`Appearance rejected: ${a.error}`);
     appearance = { ...(appearance || {}), ...Object.fromEntries(Object.entries(a.appearance).filter(([, v]) => v)) };
     log(`Appearance applied: ${path.relative(process.cwd(), path.resolve(args.appearance))}`);
@@ -102,9 +100,6 @@ async function main() {
   }
 
   const title        = args.title || flow.title || 'Demo';
-  const defaultTheme = args.theme || appearance?.theme || 'keynote';
-  if (!themes[defaultTheme]) die(`Unknown theme "${defaultTheme}". Available: ${Object.keys(themes).join(', ')}`);
-  log(`Themes: ${Object.keys(themes).join(', ')} (default ${defaultTheme}; switch with ?theme=<name>)`);
   log(`Chapters: ${chapters.length}${chaptersFile ? '' : ' (derived)'}`);
   // Shared assets stored once (byte-identical screens; see platform/pack.js), only for the screens this story uses
   const used = new Set(flow.steps.map(s => s.node_key));
@@ -112,8 +107,8 @@ async function main() {
   log(`Shared assets: ${Object.keys(packed.parts).length} parts for ${packed.stats.screens} screens (${packed.stats.cached} cached) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   let built;
   try {
-    built = buildDemo(title, flow, packed.captures, captureViewports, themes, defaultTheme, chapters,
-      { accent: appearance?.accent || null, tooltip: appearance?.tooltip || null }, { demoId: flow.id, editsRevision: revision }, packed);
+    built = buildDemo(title, { flow, captureData, captureViewports, chapters }, packed,
+      { appearance: { accent: appearance?.accent || null, mode: appearance?.mode || null }, source: { demoId: flow.id, editsRevision: revision } });
   } catch (e) { die(e.message); }
 
   fs.writeFileSync(outPath, built.html, 'utf8');
@@ -126,11 +121,6 @@ async function main() {
   if (missing > 0) warn(`  ${missing} captures missing — rebuild previews first`);
 }
 
-// ---------------------------------------------------------------------------
-// Demo HTML builder
-// ---------------------------------------------------------------------------
-
-// Themes are presentation only and all embedded, so one demo file renders in any theme.
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------

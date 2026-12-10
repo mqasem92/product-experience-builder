@@ -1,0 +1,52 @@
+# Demo experience contract: the Presales Demo template
+
+Type: reference (contract)
+
+How a Presales Demo behaves in front of an audience, and what its parts rely on. There is one demo template (`presenter`);
+Interactive Guides use the Coach and share none of this code. The approved V5 design (2026-12-10): changes to it need the user's approval.
+
+| Part | Responsibility |
+|---|---|
+| `factory/runtime/player/core.js` | The shared player: captured screens, scaling, crossfade. Embedded in demos and guides alike; the demo plugs in through `DemoPlayer.host()` |
+| `factory/runtime/player/demo-stops.js` | The presentation model: flow steps grouped into stops (pure, tested in Node) |
+| `factory/runtime/player/anchor.js` | Where a narration card goes (pure geometry) |
+| `factory/runtime/player/demo-runtime.js` | The behaviour: beacon, assisted cursor, narration, intended views, typing, chapters, menu |
+| `factory/runtime/themes/presenter/` | The look (`theme.css`), and the template's browser checks (`check.js`) |
+| `factory/runtime/player/demo-parts.js` | Assembles these parts, for `build-demo.js` and the Studio |
+
+## Steps and stops
+A **step** is a step of the flow: its number (shown in the ring and the menu), its id, its deep link and how a refinement
+names it never change. A **stop** is the steps the audience sees without the screen changing; each step is one point of
+exactly one stop. A stop ends at a screen change, at a click and at a chapter.
+
+| Step type | Shown as |
+|---|---|
+| `MODAL`, first step | The opening page |
+| `MODAL`, last step | The completion page, with the chapters |
+| `MODAL`, anywhere else | A narration card without a pointer. Reference Demos have none (AUTHORING-6); a composed demo has one where it switches reference |
+| `TOOLTIP` | A narration card that points at the explained element |
+| `INVISIBLE` | No card: only the next click |
+
+A card shows "2 of 3" when its screen has several explanations. With narration off, Next goes from screen to screen and the ring
+shows the first step of each.
+
+## Clicks and Next
+- The recorded control leads on. The presenter clicks it, or Next moves a cursor there and clicks; afterwards only the
+  presenter's own cursor remains. Any other click stays, brings the intended view back and points the control out.
+- Click actions keep their meaning: next, previous, go to a step, finish. Next carries out a click only when it leads to the
+  following stop; otherwise it moves on without one, and so does a screen without a recorded click.
+- **Intended view.** A step's view is its screen as it first opened plus the scrolling its explanation or its control needs.
+  It does not depend on what the presenter scrolled, and no recorded scroll position is assumed.
+- **Typing.** When the next screen shows a new short value in the field just clicked, the demo types it there. It reads the demo's own
+  screens, so personalized values apply.
+- **Multi-line entries.** The text recorded in a multi-line field is shown; browsers would leave it empty.
+
+## Inputs
+- `chapters.json`: `{ id, title, from_step, product?, concepts? }`. `product` is the name under the chapter's title; optional.
+- Appearance: `{ accent, mode }` (a `#rrggbb` color; `light` or `dark`), saved with the demo's edits or given as `?accent=` (without `#`), `?mode=`. What a
+  viewer chooses in the menu is remembered in that browser, for that demo.
+- `DEMO_DATA.guides`: related Interactive Guides as `[{ title, chapters: [index] }]`. Nothing produces it yet: the list is empty, the menu entry is
+  disabled and no guide button appears.
+
+## For checks
+`DemoRuntime.active`: `settled`, `step`, `stop`, `point`, `stops`, `target`, `said`, `visible(id)`, `goStep(i)`, `next()`, `prev()`.

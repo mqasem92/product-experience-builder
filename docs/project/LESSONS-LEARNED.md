@@ -412,3 +412,13 @@ User feedback is an input to the reusable layer, not only to one output. For eac
 **Cause:** coupling: the screen-asset cache (`platform/pack.js`, `platform/parts.js`) was hardcoded to `<installation>/.cache/pack`, and the engine tests resolved their fixtures against the workspace root, which only worked while the installation folder was also the workspace. Moving user content into `workspace/` exposed both.
 **Resolution:** the pack cache uses the workspace cache (`PATHS.cache('pack')`); every `npm test` run gets a temporary workspace root (`factory/test/env.js`, with a link to the engine's `factory/` for the fixtures), so no test reads or writes the user's workspace or leaves files in the installation folder (supersedes the partial fix of L-75).
 **Absorbed in:** `factory/test/env.js`, `factory/test/workspace.test.js` (default workspace root, context rule), package.json test script
+
+### L-79: A valid story was mistaken for a good one (2026-12-10)
+**Cause:** standard gap and missing check: the author worked from text lists, without seeing the screens or planning; every recorded screen had to become a step; areas such as groups, untitled panels and grids were never offered as targets; "Warnings: none" read as quality.
+**Resolution:** the author sees numbered pictures of every screen, learns the capabilities, plans every visit (explain, silent, skip) and looks again; layout regions are offered; the recorder's editorial content is left out; one independent review on pictures of the built demo; contradictory sample data is listed with proposals.
+**Absorbed in:** AUTHORING-5, AUTHORING-31 to AUTHORING-38, REVIEW-1 to REVIEW-5, `factory/demos/screens.js`, `factory/evidence/generate.js`, `factory/test/demos.test.js`
+
+### L-80: A recorded multi-line entry was shown empty (2026-12-10)
+**Cause:** runtime gap: the recording stores the text of a multi-line field in an attribute that browsers ignore, so the demo showed an empty field and the step seemed to lack its input.
+**Resolution:** the demo runtime and the authoring pictures show the recorded text. The Guide runtime is unchanged (it may have the same gap).
+**Absorbed in:** `factory/runtime/player/demo-runtime.js`, `factory/demos/screens.js`

@@ -31,7 +31,7 @@ const read = f => fs.readFileSync(path.join(__dirname, 'studio', f), 'utf8');
 const { flow, captureData, captureViewports, captureNames, captureIds, chapters, missing } = B.loadInputs(dir, args.chapters);
 // every captured screen (a story may switch to any of them), shared assets stored once (platform/pack.js)
 const packed = PACK.pack(captureData);
-const themes = B.loadThemes();
+const DP = require('../runtime/player/demo-parts.js'), themes = DP.themes();
 const kind = args.kind || (PATHS.kindOf(dir)?.stage === 'outputs' ? 'Customer' : 'Reference');   // demo outputs (experiences/<context>/demos/ in layout 2)
 const title = flow.title || 'Demo';
 const slug = path.basename(dir);
@@ -47,7 +47,8 @@ if (fs.existsSync(editsPath)) {
   } catch { console.warn('WARN: saved edits file is not valid JSON; ignored'); saved = null; rejected = true; }
 }
 
-const player = { css: B.CSS, js: B.PLAYER_JS, controlsCss: B.CONTROLS_CSS, controlsJs: B.CONTROLS_JS, stage: B.STAGE_HTML, canvasJs: read('canvas.js') };
+const parts = DP.demoParts({ flow, captureData });
+const player = { css: parts.css, js: parts.playerJs, extraJs: parts.extraJs, stage: parts.stage, canvasJs: read('canvas.js') };
 const assembleJs = fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'assemble.js'), 'utf8');
 for (const [k, v] of Object.entries({ ...player, assembleJs })) if (/<\/script/i.test(v)) { console.error(`ERROR: ${k} contains </script>`); process.exit(1); }
 
@@ -61,7 +62,6 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio · ${esc(title)}</title>
-<style>${B.CONTROLS_CSS}</style>
 <style>${read('studio.css')}</style>
 </head>
 <body>
@@ -122,11 +122,11 @@ const html = `<!DOCTYPE html>
 <script>
 const STUDIO_DATA = ${safe({ parts: packed.parts, uses: packed.uses,
   title, kind, slug, flow, chapters, names: captureNames, capIds: captureIds, viewports: captureViewports, themes,
-  defaultTheme: args.theme || 'keynote', player, captures: packed.captures,
+  defaultTheme: DP.THEME, player, captures: packed.captures,
   saved, editsFile: path.basename(editsPath), dir: (r => (!r || r.startsWith('..') ? dir : r))(path.relative(require('../platform/paths.js').ROOT, dir)),
 })};
 </script>
-<script>${fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'appearance.js'), 'utf8')}</script>
+<script>${read('appearance.js')}</script>
 <script>${fs.readFileSync(path.join(__dirname, '..', 'runtime', 'edits.js'), 'utf8')}</script>
 <script>${assembleJs}</script>
 <script>window.DemoUnnest = ${require('../capture/nesting.js').unnest.toString()};</script>

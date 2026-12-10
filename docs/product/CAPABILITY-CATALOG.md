@@ -66,7 +66,7 @@ important capabilities.
 
 | Capability | What it does | Scope | Maturity | Main command |
 |---|---|---|---|---|
-| Demo player | Offline presentation runtime: tooltips, highlights, chapters, focus, themes, automatic scrolling | demo | accepted | `rebuild` |
+| Demo experience | Offline presentation in the captured product: directional beacon, assisted cursor, anchored narration, chapter transitions, one template | demo | built, awaiting acceptance | `rebuild` |
 | Guide runtime (Coach) | Interactive learner runtime: click the highlighted control to continue | guide | accepted | `guide build` |
 | Studio (on request only) | Visual editor, built only when the user explicitly asks; edits saved as a separate layer with history | demo | accepted (implementation) | `studio <demo>` |
 | Deep link | `<page>.html#step=<step id>` opens a demo or guide at a step; data-driven guide page types | shared | accepted | (in built pages) |
@@ -92,7 +92,8 @@ important capabilities.
 | AI refinement | Targeted narration and step improvements as a new edits revision | demo | accepted | `refine` |
 | Customer demos | Independent personalized derivative with its own story and content map | demo | accepted | `customer pack`, `customer build` |
 | Flexible experience contexts | Demos for a customer, an industry, a business use case or a product; no customer required, no irrelevant questions | demo | accepted (implementation) | `customer pack` |
-| Intelligent reference authoring | Authoring brief (screen states, accurate targets, sections, concepts) and a validation loop of seconds | demo | accepted (implementation) | `reference <id>`, `reference <id> --check` |
+| Reference Intelligence | The author sees every screen, learns the capabilities, plans, writes and looks again; captured data stays as recorded; one independent review | demo | accepted | `reference <id>`, `reference <id> --check`, `reference <id> --review` |
+| Presales Demo experience (V5) | One approved demo template: beacon, assisted cursor, narration cards, chapters, opening and completion | demo | accepted | `reference <id> --generate` |
 | Demo business content and worlds | Business-content checks, asset identities, one shared world per context, continuity in composed demos | demo | accepted (implementation) | `customer build --check` |
 | Demo output lifecycle | Find, show, history, natural-language refinement, rollback, archive, restore | demo | accepted (implementation) | `demo outputs`, `demo output` |
 | Demo reference independence | References and demos keep their own packed screens; their recording can be archived | demo | accepted (implementation) | `reference --generate`, `recording archive` |

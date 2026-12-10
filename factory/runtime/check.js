@@ -10,17 +10,16 @@
  * as reused, not walked again. Only passes are remembered; --force walks every target.
  *
  * One Chromium serves every target; targets run in parallel (--jobs, default up to 3), each in its own browser context.
- * Every wait uses the deliverable's settle signal (player DemoPlayer.busy, guide runtime GuideRuntime.active.settled,
+ * Every wait uses the deliverable's settle signal (DemoRuntime.active.settled, GuideRuntime.active.settled,
  * plus no running finite animation in the page): a step that does not settle in time is reported as a failure, never
  * passed. Builds made before the settle signals existed use the earlier fixed waits (reported; rebuild for speed).
  *
- * Demo (demo.html), every step:
- *   - the step's screen loads (the capture has content) and no script error occurs; no network request (offline);
- *   - TOOLTIP steps: the tooltip stays inside the window, the highlighted element's top is not covered by other
- *     product UI (e.g. sticky tabs) and is not scrolled out of its panel;
- *   - after automatic scrolling: the step's target and its click targets are in view (no direction pill, no hidden
- *     click cue); a pill while the target is painted is a visibility-model error.
- *   Then studio.html starts without script errors and lists the steps. --focus checks with focus zoom on.
+ * Demo (demo.html): one walk over every step with the template's checks (factory/runtime/themes/<template>/check.js step():
+ *   the step keeps its number, its screen loads, its targets exist, the narration card is complete, inside the window, off
+ *   the next control and points at what it explains, the beacon or the edge marker shows the way), then its journey
+ *   (journey(): click, Next, wrong click, scrolling, keys, deep links, menu, settings). Demos built before this template
+ *   are not checked: rebuild them. Then studio.html starts without script errors and lists the steps.
+ *   --focus walks with focus zoom on.
  *
  * Guide (guide.html, Guide References and composed guides): one walk over every learner step with
  *   - runtime checks: no script error or network request; a new screen shows its recorded state at once (no product
@@ -49,7 +48,7 @@ if (!dirs.length) { console.error('usage: check.js <dir> [<dir> …] [--size WxH
 // cursor's rest is part of GuideRuntime.active.settled) and the selectors a Guide Template declares (check.js decor).
 function quiet(decor) {
   const R = window.GuideRuntime && GuideRuntime.active;
-  const idle = R ? R.settled : !DemoPlayer.busy, skip = '#gx' + (decor ? ', ' + decor : '');
+  const M = window.DemoRuntime && DemoRuntime.active, idle = R ? R.settled : M ? M.settled : !DemoPlayer.busy, skip = '#gx' + (decor ? ', ' + decor : '');
   const anim = idle && document.getAnimations().some(a => a.playState === 'running' && isFinite(a.effect && a.effect.getComputedTiming().endTime) && !(a.effect.target && a.effect.target.closest && a.effect.target.closest(skip)));
   window.__quiet = idle && !anim ? (window.__quiet || 0) + 1 : 0;
   return window.__quiet >= 3;
@@ -77,42 +76,6 @@ function guideIssues(prev) {
   return out;
 }
 
-// Runs in the player page for the current TOOLTIP step (same measurements as the player's own placement).
-function tooltipIssues() {
-  const step = DemoPlayer.steps[DemoPlayer.index], out = [];
-  const t = document.querySelector('[data-role="tooltip"]');
-  if (t) { const q = t.getBoundingClientRect(), o = Math.max(0, -q.top, -q.left, q.bottom - innerHeight, q.right - innerWidth); if (o > 1) out.push('tooltip ' + Math.round(o) + 'px outside the window'); }
-  const d = DemoPlayer.frameDoc, f = d && d.defaultView.frameElement, id = step.selector && step.selector.nv_id;
-  const deep = root => { const x = root.querySelector('[data-capture-id="' + id + '"]'); if (x) return x; for (const n of root.querySelectorAll('*')) if (n.shadowRoot) { const y = deep(n.shadowRoot); if (y) return y; } return null; };
-  const el = d && id ? deep(d) : null, hl = document.querySelector('[data-role="target-highlight"]');
-  if (el && hl && hl.style.display !== 'none') {
-    const fr = f.getBoundingClientRect(), s = DemoPlayer.scale, h = hl.getBoundingClientRect(), er = el.getBoundingClientRect();
-    const y = (h.top - fr.top) / s + 3, xs = [0.2, 0.5, 0.8].map(k => (h.left - fr.left) / s + k * h.width / s);
-    const root = el.getRootNode(), hits = xs.map(x => (root.elementFromPoint ? root : d).elementFromPoint(x, y)).filter(Boolean);
-    if (hits.filter(x => !el.contains(x) && !x.contains(el)).length >= 2) out.push('highlight top covered by ' + String(hits.find(x => !el.contains(x)).className || hits[0].tagName).slice(0, 40));
-    const top = (h.top - fr.top) / s; if (top - er.top > 4) out.push('target top hidden ' + Math.round(top - er.top) + 'px');
-  }
-  return out;
-}
-
-// Runs in the player page for the current non-modal step, after automatic scrolling has settled.
-function revealIssues() {
-  const step = DemoPlayer.steps[DemoPlayer.index], out = [], ov = document.getElementById('overlay');
-  if (!step || step.appearance === 'MODAL') return out;
-  const d = DemoPlayer.frameDoc;
-  const deep = (root, id) => { const x = root.querySelector('[data-capture-id="' + id + '"]'); if (x) return x; for (const n of root.querySelectorAll('*')) if (n.shadowRoot) { const y = deep(n.shadowRoot, id); if (y) return y; } return null; };
-  const painted = id => { const el = d && id ? deep(d, id) : null; if (!el) return false; const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; let h = d.elementFromPoint(x, y); while (h && h.shadowRoot) { const k = h.shadowRoot.elementFromPoint(x, y); if (!k || k === h) break; h = k; } for (let a = h; a; a = a.parentElement || a.getRootNode().host) if (a === el) return true; return false; };
-  if (ov.classList.contains('is-away')) {
-    const id = (step.appearance === 'TOOLTIP' && step.selector?.nv_id) || step.beacons?.[0]?.selector?.nv_id;
-    out.push(painted(id) ? 'direction pill shown although the target is visible (visibility model)' : 'target out of view after automatic scrolling (direction pill shown)');
-  }
-  (step.beacons || []).forEach((b, i) => {
-    const btn = ov.querySelector('[data-role="beacon-btn-' + i + '"]');
-    if (btn && btn.style.display === 'none' && !ov.classList.contains('is-away')) out.push('click target ' + (i + 1) + ' not in view');
-  });
-  return out;
-}
-
 // One target: a page helper whose settle() waits for the signal (or the legacy fixed time) and records a timeout
 async function openTarget(browser, dir, file, vp, T) {
   const ctx = await browser.newContext({ viewport: vp });
@@ -131,10 +94,11 @@ async function openTarget(browser, dir, file, vp, T) {
     return ok;
   };
   t.load = async (q, kind) => {
+    if (q.startsWith('#')) await p.goto('about:blank');   // a deep link is read when the page opens
     await p.goto(url + q);
-    const ok = await p.waitForFunction(k => window.__ready && (k !== 'guide' || (window.GuideRuntime && GuideRuntime.active)), kind, { timeout: START_MS }).then(() => true, () => false);
+    const ok = await p.waitForFunction(k => window.__ready && (k === 'guide' ? window.GuideRuntime && GuideRuntime.active : window.DemoRuntime && DemoRuntime.active), kind, { timeout: START_MS }).then(() => true, () => false);
     if (!ok) { T.issues.push(file + ' did not start within ' + START_MS / 1000 + ' s'); return false; }
-    t.legacy = !(await p.evaluate(k => k === 'guide' ? 'settled' in GuideRuntime.active : 'busy' in DemoPlayer, kind));
+    t.legacy = !(await p.evaluate(k => k !== 'guide' || 'settled' in GuideRuntime.active, kind));
     await t.settle(file + ' start', kind === 'guide' ? 3000 : 2500);   // a timeout is recorded; the check goes on
     return true;
   };
@@ -183,26 +147,25 @@ async function checkGuide(browser, dir, T) {
 async function checkDemo(browser, dir, T) {
   const t = await openTarget(browser, dir, 'demo.html', { width: W, height: H }, T), p = t.p;
   if (!(await t.load('', 'demo'))) return;
-  if (FOCUS) { await p.evaluate(() => DemoPlayer.setFocus(true, false)); await t.settle('focus zoom', 500); }
+  const TC = require('./themes/' + await p.evaluate(() => DemoPlayer.theme) + '/check.js'); t.decor = TC.decor;
+  if (FOCUS) { await p.keyboard.press('z'); await t.settle('focus zoom', 0); }
   const n = await p.evaluate(() => DemoPlayer.steps.length);
-  let tips = 0; const w0 = Date.now();
+  let cards = 0; const w0 = Date.now();
   for (let i = 0; i < n; i++) {
-    await p.evaluate(i => { DemoPlayer.go(i); }, i);
-    if (t.legacy) {
-      await p.waitForTimeout(900);   // after the player's own re-position (400 ms)
-      await p.waitForFunction(() => !DemoPlayer.revealing, null, { timeout: 3000 }).catch(() => T.issues.push('step ' + (i + 1) + ': automatic scrolling did not settle'));
-    } else {
-      await p.waitForFunction(i => DemoPlayer.index === i, i, { polling: 20, timeout: SETTLE_MS }).catch(() => {});
-      if (!(await t.settle('step ' + (i + 1), 0))) continue;
-    }
-    const r = await p.evaluate(() => { const d = DemoPlayer.frameDoc; return { type: DemoPlayer.steps[DemoPlayer.index].appearance, text: d && d.body ? d.body.innerText.trim().length : 0 }; });
-    const out = r.text ? [] : ['screen did not load'];
-    if (r.type === 'TOOLTIP') { tips++; out.push(...await p.evaluate(tooltipIssues)); }
-    if (r.text) out.push(...await p.evaluate(revealIssues));
-    if (out.length) T.issues.push('step ' + (i + 1) + ': ' + out.join(' · '));
+    await p.evaluate(i => { DemoRuntime.active.goStep(i); }, i);
+    if (!(await t.settle('step ' + (i + 1), 0))) continue;
+    const r = await p.evaluate(TC.step, i); cards += r.card;
+    if (r.issues.length) T.issues.push('step ' + (i + 1) + ': ' + r.issues.join(' · '));
   }
   T.phases.walk = Date.now() - w0; T.steps = n;
-  T.lines.push('Demo: ' + n + ' steps (' + tips + ' tooltips) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
+  T.lines.push('Demo: ' + n + ' steps (' + cards + ' narration cards) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
+  const j0 = Date.now(), res = [];
+  await p.setViewportSize({ width: 1512, height: 860 });
+  await TC.journey({ p, ev: (f, a) => p.evaluate(f, a), key: k => p.keyboard.press(k), click: s => p.click(s), settle: w => t.settle(w, 0), ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'demo') });
+  T.phases.journey = Date.now() - j0;
+  const bad = res.filter(r => !r.pass);
+  T.lines.push('Journey: ' + (res.length - bad.length) + '/' + res.length + ' passed');
+  bad.forEach(r => T.issues.push('journey: ' + r.name + (r.info ? ' (' + r.info + ')' : '')));
   await t.ctx.close();
   if (fs.existsSync(path.join(dir, 'studio.html'))) {
     const s = await openTarget(browser, dir, 'studio.html', { width: 1512, height: 900 }, T);

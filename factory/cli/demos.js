@@ -124,7 +124,7 @@ function importRecording() {
 
 // ---- reference demo from a recording ----
 function reference() {
-  const id = pos[0] || die('reference <recording-id> [--blind | --check | --generate]');
+  const id = pos[0] || die('reference <recording-id> [--blind | --with-source | --check | --generate | --review]');
   const r = findRecording(id);
   if (!r) die('no recording ' + id + ' (recordings/demos/: ' + recordingIds('demos') + ')');
   if (r.kind !== 'demos') die(rel(r.dir) + ' is a guide recording: Reference Demos are made from demo recordings (recordings/demos/: ' + recordingIds('demos') + ')');
@@ -132,12 +132,14 @@ function reference() {
   // an existing Reference demo of this recording keeps its folder (customer demos point to it)
   const existing = demos().find(d => d.kind === 'Reference demo' && readJSON(PATHS.internal(d.dir, 'flow.json'))?.generated?.from_reference === id);
   const out = existing ? existing.dir : PATHS.references('demos', id), intel = PATHS.internal(out, 'intelligence');
+  if (opt.review) { node('demos/review.js', ['--input', out]); return; }
   if (opt.check) { conceptIds(intel); try { node('evidence/generate.js', ['--input', rec, '--intel', intel, '--output', out, '--check']); } catch { process.exit(1); } return; }
   if (!fs.existsSync(PATHS.internal(rec, 'previews'))) die('the recording ' + id + ' is archived: factory.js recording restore ' + id + ' first (its Reference Demo works without it)');
   if (!opt.generate) {
-    node('evidence/extract.js', ['--input', rec, '--output', intel, ...(opt.blind ? ['--blind'] : [])]);
+    node('evidence/extract.js', ['--input', rec, '--output', intel, ...(opt['with-source'] ? [] : ['--blind'])]);
     if (!opt.blind) node('evidence/docs.js', ['--recording', rec, '--intel', intel]);   // optional supporting documents (none: no output change)
     if (!opt.blind) node('demos/brief.js', ['--recording', rec, '--intel', intel]);   // recorded interactions, suggested targets, concepts
+    // the recorder's own titles and narration are editorial content: excluded unless --with-source
     const ctx = !opt.blind && fs.existsSync(path.join(intel, 'context', 'context.md'));
     console.log('Next (AI): follow factory/standards/demos/AUTHORING.md with ' + rel(path.join(intel, 'evidence.md')) + (ctx ? ' and the supporting context ' + rel(path.join(intel, 'context', 'context.md')) : '') + ' → write story.json and knowledge.json' + (ctx ? ' (and context-notes.md)' : '') + ' in ' + rel(intel) + '; then: factory.js reference ' + id + ' --generate');
     return;
@@ -187,10 +189,10 @@ function look() {
   const c = classify(src);
   if (c.type !== 'look') die(f + ' is not a look (demo-appearance) file');
   const d = resolve(pos[1]);
-  const E = require('../runtime/edits.js'), B = { ...require('../runtime/player/core.js'), ...require('../runtime/inputs.js') };
+  const E = require('../runtime/edits.js'), B = require('../runtime/inputs.js');
   const { flow } = B.loadInputs(d.dir);
   const ef = editsFileOf(d.dir), cur = fs.existsSync(ef) ? readJSON(ef) : null;
-  const a = E.readAppearance(c.json, Object.keys(B.loadThemes()));
+  const a = E.readAppearance(c.json);
   if (!a.ok) die(a.error);
   const next = cur ? E.clone(cur) : E.empty(flow);
   keepHistory(d.dir);

@@ -1,8 +1,6 @@
-// Appearance form (theme, accent, Keynote tooltip style). One component shared by the player's
-// ⋯ → Appearance popover and the Studio's demo defaults, so the options never diverge.
+// The Studio's form for a demo's default appearance: accent, and light or dark. The accents are those of the demo's own menu.
 window.AppearanceForm = (() => {
-  const LABELS = { keynote: 'Keynote', storyline: 'Storyline', gallery: 'Gallery' };
-  const ACCENTS = ['#ff6a1a', '#2f5bff', '#0f9d76', '#7c3aed', '#e11d48', '#0ea5e9', '#15171c'];
+  const ACCENTS = ['#e2570b', '#2b62d4', '#0b8276', '#b07a12', '#47566b'];
   const make = (tag, cls, html) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -25,19 +23,15 @@ window.AppearanceForm = (() => {
     });
     return row;
   };
-  // state: { themes: [names], theme, accent (hex|null = theme default), tooltip ('dark'|'light') }
-  // on:    { theme(name), accent(hex|null), tooltip(style) }
+  // state: { accent (hex|null = the template's own), mode ('light'|'dark') }   on: { accent(hex|null), mode(mode) }
   function render(container, state, on) {
-    const themes = Object.keys(LABELS).filter(t => state.themes.includes(t));
-    container.appendChild(seg('Theme', themes.map(t => [t, LABELS[t]]), state.theme, on.theme));
-
     const acc = make('div', 'pc-field', '<label>Accent</label><div class="pc-swatches"></div>');
     const sw = acc.querySelector('.pc-swatches');
     const cur = (state.accent || '').toLowerCase();
     const def = make('button', 'pc-sw pc-sw-auto' + (!cur ? ' is-on' : ''));
     def.type = 'button';
-    def.title = 'Theme default';
-    def.setAttribute('aria-label', 'Theme default accent');
+    def.title = 'Default accent';
+    def.setAttribute('aria-label', 'Default accent');
     def.onclick = () => on.accent(null);
     sw.appendChild(def);
     ACCENTS.forEach(c => {
@@ -52,15 +46,13 @@ window.AppearanceForm = (() => {
     const custom = make('label', 'pc-sw pc-sw-custom' + (cur && !ACCENTS.includes(cur) ? ' is-on' : ''), '<input type="color" aria-label="Custom accent colour">');
     custom.title = 'Custom colour';
     const input = custom.querySelector('input');
-    input.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#ff6a1a';
+    input.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#e2570b';
     input.oninput = () => on.accent(input.value);
     if (cur && !ACCENTS.includes(cur)) custom.style.setProperty('--sw', cur);
     sw.appendChild(custom);
     container.appendChild(acc);
 
-    if (state.theme === 'keynote') {
-      container.appendChild(seg('Mode', [['dark', 'Dark'], ['light', 'Light']], state.tooltip || 'dark', on.tooltip));   // the whole presentation UI; stored as 'tooltip' (unchanged format)
-    }
+    container.appendChild(seg('Mode', [['light', 'Light'], ['dark', 'Dark']], state.mode, on.mode));
   }
-  return { render, LABELS, ACCENTS };
+  return { render, ACCENTS };
 })();

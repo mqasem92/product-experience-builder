@@ -15,14 +15,14 @@ since Phase 2A closure supports it. Pages built earlier adopt it at their next b
 | Guide learner step | the flow step it shows (`GUIDE.steps[].i` → `flow.steps[i].id`) | rebuilds of the same pinned references |
 | Guide page (`intro`, `task`, `done`) | its kind and task index | rebuilds |
 
-Demo chapters have a permanent id from Phase 2B (`chapters.json`: `{ id, title, from_step, concepts? }`; ids are kept when a title or the order
+Demo chapters have a permanent id from Phase 2B (`chapters.json`: `{ id, title, from_step, product?, concepts? }`; ids are kept when a title or the order
 changes, and `concepts` names shared product concepts as `<product>/<concept id>`). A demo built before has positional ids until its next generation.
 
 ## Deep link (minimal)
 `<page>.html#step=<step id>` opens the page at that step.
 - Demo: the step with that id. Guide: the first learner step that shows that flow step (never a full-page moment).
 - An unknown, missing or malformed id opens at the start. Nothing else is read from the URL besides the existing
-  appearance parameters (`?theme`, `?accent`, `?tooltip`).
+  appearance parameters (`?accent`, `?mode`).
 - The link is local and offline: no tracking, no server.
 
 ## Page types (guides)

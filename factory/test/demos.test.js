@@ -165,6 +165,27 @@ test('brief: every panel it proposes is a valid target of the evidence', () => {
   assert.strictEqual(L.itemOn(ev.screens[0], '7').kind, 'section');
   assert.match(B.render(ev, sig, []), /#7 "Panel"/);
 });
+test('screens: what changed between visits, and layout regions become explainable areas once', () => {
+  const S = require('../demos/screens.js'), L = require('../evidence/lookup.js'), it = (id, label) => ({ id, kind: 'text', label, rect: { x: 0, y: 0, w: 9, h: 9 } });
+  const ev = { recorded_sequence: [{ node_key: 'a' }, { node_key: 'b' }, { node_key: 'c' }], screens: [{ node_key: 'a', items: [it('1', 'X')] }, { node_key: 'b', items: [it('2', 'X')] }, { node_key: 'c', items: [it('3', 'X'), it('4', 'Y')] }] };
+  assert.deepStrictEqual(S.changes(ev).map(c => c && [c.same, c.added]), [null, [true, []], [false, ['Y']]]);
+  const map = new Map([['a', { regions: [{ id: '9', label: 'Panel', rect: { x: 0, y: 0, w: 300, h: 200 } }] }]]);
+  assert.strictEqual(S.addRegions(ev, map), 1); assert.strictEqual(S.addRegions(ev, map), 0);
+  assert.strictEqual(L.itemOn(ev.screens[0], '9').kind, 'section');
+});
+test('reference story: a visit may be left out only when the plan says why', () => {
+  const { spawnSync } = require('child_process'), root = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'ref-plan-')), rec = path.join(root, 'rec'), intel = path.join(root, 'out', '_internal', 'intelligence');
+  const item = id => ({ id, kind: 'section', label: 'P' + id, rect: { x: 0, y: 0, w: 600, h: 400 } }), sc = n => ({ node_key: n, name: n, viewport: { width: 1728, height: 929 }, items: [item('1'), item('2')] });
+  put(path.join(rec, '_internal/flow.json'), { id: 'f', steps: [] }); fs.mkdirSync(path.join(rec, '_internal/previews'));
+  put(path.join(intel, 'product-docs.md'), {});
+  put(path.join(intel, 'evidence.json'), { source_flow_id: 'f', evidence_fingerprint: 'e', recorded_sequence: ['a', 'b', 'c'].map((n, run) => ({ run, node_key: n })), screens: ['a', 'b', 'c'].map(sc), transitions: [0, 1].map(k => ({ from_run: k, to_run: k + 1, candidates: [] })) });
+  const st = (id, visit, type, explain) => ({ id, visit, type, title: id, narration: ['Words here.'], explain });
+  put(path.join(intel, 'story.json'), { schema_name: 'reference-story', evidence_fingerprint: 'e', title: 'T', chapters: [{ id: 'c', title: 'C', steps: [st('i', 0, 'MODAL'), st('x', 2, 'TOOLTIP', '1'), st('z', 2, 'MODAL')] }] });
+  const know = reason => put(path.join(intel, 'knowledge.json'), { schema_name: 'reference-knowledge', evidence_fingerprint: 'e', visits: [{ visit: 0, purpose: 'p', treatment: 'explain' }, { visit: 1, purpose: 'p', treatment: 'skip', reason }, { visit: 2, purpose: 'p', treatment: 'explain' }] });
+  const run = () => spawnSync(process.execPath, [path.join(__dirname, '../evidence/generate.js'), '--input', rec, '--intel', intel, '--output', path.join(root, 'out'), '--check'], { encoding: 'utf8' });
+  try { know('a duplicate'); const ok = run(); assert.strictEqual(ok.status, 0, ok.stderr); assert.match(ok.stdout, /2 visits shown, 1 skipped/);
+    know(''); assert.match(run().stderr, /skip without a reason/); } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
 test('library: a Reference Demo with chapter ids is listed (chapters.json is an object, not a list)', () => {
   const dir = PATHS.references('demos', 'ref-x'), LIB = require('../library/library.js');
   put(path.join(dir, '_internal/flow.json'), { id: 'f', title: 'T', steps: [{ id: 'a', node_key: 'n' }] });

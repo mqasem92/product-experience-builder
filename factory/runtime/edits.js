@@ -8,7 +8,7 @@
 //   steps:     { [stepId]: overrides }   title, narration (TipTap doc), appearance, settings, selector,
 //                                        beacons (each may carry beacon_position: top|bottom|left|right; absent = centre),
 //                                        capture_id + node_key (screen change)
-//   appearance: null | { theme, accent, tooltip }   (also exchanged alone as a demo-appearance file)
+//   appearance: null | { accent, mode }   (also exchanged alone as a demo-appearance file)
 // v1 files (chapters: [{ title, step_id }]) are migrated on load.
 (function (root) {
   const clone = v => JSON.parse(JSON.stringify(v));
@@ -27,7 +27,7 @@
     const list = chapters.length ? chapters : [{ title: flow.title || 'Story', start: 0 }];
     return {
       chapters: list.map((c, i) => ({
-        id: c.id || 'ch-' + (i + 1), title: c.title, ...(c.concepts ? { concepts: c.concepts } : {}),
+        id: c.id || 'ch-' + (i + 1), title: c.title, ...(c.product ? { product: c.product } : {}), ...(c.concepts ? { concepts: c.concepts } : {}),
         step_ids: flow.steps.slice(c.start, list[i + 1]?.start ?? flow.steps.length).map(s => s.id),
       })),
     };
@@ -65,14 +65,14 @@
     const byId = new Map(flow.steps.map(s => [s.id, s]));
     for (const [id, s] of Object.entries(edits?.added || {})) byId.set(id, s);
     const structure = clone(edits?.structure || baseStructure(flow, chapters));
-    const conceptsOf = new Map(chapters.filter(c => c.id && c.concepts).map(c => [c.id, c.concepts]));   // saved structures keep the chapter id, not its concepts
+    const known = new Map(chapters.filter(c => c.id).map(c => [c.id, c]));   // saved structures keep the chapter id, not its product and concepts
     const seen = new Set();
     structure.chapters.forEach(c => { c.step_ids = c.step_ids.filter(id => byId.has(id) && !seen.has(id) && seen.add(id)); });
     const out = clone(flow);
     out.steps = [];
     const playerChapters = [];
     for (const c of structure.chapters) {
-      if (c.step_ids.length) playerChapters.push({ ...(c.id && !/^ch-\d+$/.test(c.id) ? { id: c.id } : {}), title: c.title, start: out.steps.length, ...(c.concepts || conceptsOf.get(c.id) ? { concepts: c.concepts || conceptsOf.get(c.id) } : {}) });
+      if (c.step_ids.length) playerChapters.push({ ...(c.id && !/^ch-\d+$/.test(c.id) ? { id: c.id } : {}), title: c.title, start: out.steps.length, ...(c.product || known.get(c.id)?.product ? { product: c.product || known.get(c.id).product } : {}), ...(c.concepts || known.get(c.id)?.concepts ? { concepts: c.concepts || known.get(c.id).concepts } : {}) });
       for (const id of c.step_ids) out.steps.push(applyStep(byId.get(id), edits?.steps?.[id]));
     }
     out.steps.forEach((s, i) => { s.order = i; });
@@ -106,16 +106,15 @@
     return { ok: !errors.length, errors, warnings };
   }
 
-  // Appearance files: reusable look (theme, accent, tooltip style) independent of any demo's content
+  // Appearance files: reusable look (accent, light or dark) independent of any demo's content
   function appearanceFile(a) {
-    return { schema_name: 'demo-appearance', schema_version: '1', theme: a?.theme || null, accent: a?.accent || null, tooltip: a?.tooltip || null };
+    return { schema_name: 'demo-appearance', schema_version: '1', accent: a?.accent || null, mode: a?.mode || null };
   }
-  function readAppearance(file, themeNames) {
+  function readAppearance(file) {
     if (!file || file.schema_name !== 'demo-appearance') return { ok: false, error: 'Not an appearance file' };
-    if (file.theme && !themeNames.includes(file.theme)) return { ok: false, error: 'Unknown theme "' + file.theme + '"' };
     if (file.accent && !/^#[0-9a-f]{6}$/i.test(file.accent)) return { ok: false, error: 'Accent must be a colour like #0f9d76' };
-    if (file.tooltip && !['dark', 'light'].includes(file.tooltip)) return { ok: false, error: 'Tooltip style must be dark or light' };
-    return { ok: true, appearance: { theme: file.theme || null, accent: file.accent || null, tooltip: file.tooltip || null } };
+    if (file.mode && !['dark', 'light'].includes(file.mode)) return { ok: false, error: 'Mode must be dark or light' };
+    return { ok: true, appearance: { accent: file.accent || null, mode: file.mode || null } };
   }
 
   const api = { empty, apply, validate, migrate, baseStructure, brokenActions, clone, uid, appearanceFile, readAppearance };

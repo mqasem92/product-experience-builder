@@ -15,7 +15,7 @@ const rel = p => path.relative(ROOT, p) || '.';
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const [cmd, ...rest] = process.argv.slice(2);
 const pos = [], opt = {};
-for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
+for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
 const chrome = OS.chrome;
 const node = (script, args, quiet) => execFileSync(process.execPath, ['--max-old-space-size=12288', E('factory/' + script), ...args], { cwd: ROOT, env: { ...process.env, ...(chrome() ? { CHROME: chrome() } : {}) }, stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit' });

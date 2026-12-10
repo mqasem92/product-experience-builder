@@ -2,15 +2,16 @@
 'use strict';
 /**
  * Product Experience Builder: the authoring brief of a Reference Demo (Phase 2B), from the same evidence intelligence as
- * guides (evidence/signals.js, evidence/anchors.js) and the shared product concepts. It helps the author choose accurate
- * targets and understand what each screen change does; it says nothing about teaching. Memoized: unchanged evidence and
+ * guides (evidence/signals.js, evidence/anchors.js), the rendered screens (screens.js: pictures, layout regions, what
+ * changed) and the shared product concepts. It helps the author see each screen, choose accurate targets and understand
+ * what each screen change does; it says nothing about teaching. Memoized: unchanged evidence and
  * code are not analysed again.
  *
  *   node factory/demos/brief.js --recording <dir> --intel <dir>   writes <intel>/brief.md and <intel>/signals.json
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js'), { loadJSON } = require('../platform/util.js'), T = require('../content/text.js'), MEMO = require('../platform/memo.js'), CN = require('../knowledge/concepts.js');
-const SG = require('../evidence/signals.js'), L_ = require('../evidence/lookup.js');
+const SG = require('../evidence/signals.js'), L_ = require('../evidence/lookup.js'), SC = require('./screens.js');
 const screenOf = (ev, v) => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), vis = b => b && b.w > 0 && b.h > 0;
 
 // The panels, cards and regions the brief proposes become evidence items (kind section), so that a story or a refinement may
@@ -19,7 +20,7 @@ function addSections(ev, sig) {
   let n = 0;
   for (const x of sig.visits) {
     const s = screenOf(ev, x.visit), g = x.suggest || {}, a = x.anchor || {}, of = id => [a, a.control, ...(a.chain || [])].find(c => c && c.id === id && vis(c.box));
-    const add = (id, label, b) => { if (!id || !vis(b) || s.items.some(i => i.id === String(id))) return; s.items.push({ id: String(id), kind: 'section', label, rect: { x: b.x, y: b.y, w: b.w, h: b.h }, region: 'main' }); n++; };
+    const add = (id, label, b) => { if (!id || !vis(b) || s.items.some(i => i.id === String(id))) return; s.items.push({ id: String(id), kind: 'section', label, rect: { x: b.x, y: b.y, w: b.w, h: b.h }, region: 'main', source: 'signals' }); n++; };
     for (const c of x.sections) add(c.id, c.label, c.box);
     const f = g.focus && of(g.focus); if (f) add(g.focus, (f.text || f.label || x.recorded.label || '').slice(0, 70), f.box);
   }
@@ -42,14 +43,25 @@ function conceptsShown(ev) {
   }
   return out;
 }
-function render(ev, sig, products) {
+// what supports a visit's click: an editorial anchor of the recorder is a hint, a link or label match confirms it
+function clickNote(c) {
+  if (!c) return 'no reliable click';
+  const e = c.evidence || [];
+  return e.includes('recorded-click') ? 'recorded click' : e.some(x => /^(link-to|label-of)/.test(x)) ? 'click confirmed by its link or label' : 'source anchor only: check it on the picture';
+}
+const LIST = (l, n) => l.slice(0, n).map(x => '"' + String(x).slice(0, 60) + '"').join(', ') + (l.length > n ? ' +' + (l.length - n) : '');
+function render(ev, sig, products, pics) {
+  const CH = pics ? SC.changes(ev) : [];
   const valid = (v, id) => !!L_.itemOn(screenOf(ev, v), id), navOf = v => ((ev.transitions[v] || {}).candidates || [])[0], uniq = l => (l || []).filter((t, i) => t !== l[i - 1]).join(' / ');
   const V = sig.visits, cell = s => String(s || '').replace(/\s*\|\s*/g, ' / '), box = b => b ? b.w + '×' + b.h + ' at ' + b.x + ',' + b.y : '';
   const L = ['# Authoring brief (Reference Demo)', '',
     'Read with evidence.md (AUTHORING.md). Signals are proposals from the recording, not decisions. Say what each capability is and why it matters to a business; the audience watches, so never write instructions.', '',
-    '## Journey at a glance', '', '| Visit | Screen | Recorded click | What changes |', '|---|---|---|---|'];
+    '## Journey at a glance', '', '| Visit | Screen | Click (candidate) | What changes |', '|---|---|---|---|'];
   for (const x of V) L.push('| ' + x.visit + ' | ' + cell(x.name).slice(0, 60) + (x.dialog.now ? ' · ' + x.dialog.now : '') + ' | ' + (x.recorded ? '#' + x.recorded.id + ' "' + cell(x.recorded.label).slice(0, 40) + '"' : '—') + ' | '
     + ([x.url_change ? 'opens another page' : '', x.dialog.next !== x.dialog.now ? (x.dialog.next ? 'opens "' + x.dialog.next + '"' : 'closes the dialog') : '', ...x.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"')].filter(Boolean).join('; ') || '—') + ' |');
+  if (pics) L.push('', '## Screen pictures (read all of them before planning)', '', 'Outlined areas carry the capture ids you may explain; CLICK marks the source\'s click candidate. Two visits per picture.', '', ...pics.map((f, i) => '- visits ' + i * 2 + '–' + Math.min(V.length - 1, i * 2 + 1) + ': ' + f));
+  const dup = CH.map((c, v) => c && c.same ? v : null).filter(v => v !== null);
+  if (dup.length) L.push('', '- Visits that show the same screen as the visit before (candidates for `skip`): ' + dup.join(', '));
   const last = V.length - 1, settled = V.filter(x => x.hint === 'settled'), loading = V.filter(x => x.hint === 'transition' && x.visit < last && /loading/.test(x.why));
   L.push('', '## Screen states', '');
   for (const x of settled) L.push('- Visit ' + x.visit + ' shows the settled result of visit ' + x.settled.from + ' (same page): explain the result here; its click target is #' + x.settled.target + '.');
@@ -63,14 +75,18 @@ function render(ev, sig, products) {
   L.push('', '## Visits: accurate targets', '');
   for (const x of V) {
     L.push('### Visit ' + x.visit + ' · ' + (x.name || x.node) + (x.dialog.now ? ' · dialog "' + x.dialog.now + '"' : '') + (x.breadcrumb && x.breadcrumb.length ? ' · ' + uniq(x.breadcrumb) : ''));
+    const ch = CH[x.visit]; if (ch && ch.url) L.push(ch.same ? '- Same screen as visit ' + (x.visit - 1) + '.' : '- Changed since visit ' + (x.visit - 1) + ': ' + [ch.added.length ? 'new ' + LIST(ch.added, 8) : '', ch.removed.length ? 'gone ' + LIST(ch.removed, 4) : ''].filter(Boolean).join('; '));
+    if (x.anchor && x.anchor.editable && !x.entered.length && x.visit < last) L.push('- An input is used here without a detected value: look at the next pictures; unless they show it, do not claim that something was typed.');
     if (x.recorded) {
       const a = x.anchor || {}, g = x.suggest || {};
-      L.push('- Recorded click #' + x.recorded.id + ' "' + (a.label || x.recorded.label) + '"' + (navOf(x.visit) ? ' → `navigate` #' + navOf(x.visit).id : '') + (g.focus && g.focus !== g.target && valid(x.visit, g.focus) ? '; region #' + g.focus + ' (' + g.why + ')' : ''));
+      L.push('- Click: ' + clickNote(navOf(x.visit)) + ' · #' + x.recorded.id + ' "' + (a.label || x.recorded.label) + '"' + (navOf(x.visit) ? ' → `navigate` #' + navOf(x.visit).id : '') + (g.focus && g.focus !== g.target && valid(x.visit, g.focus) ? '; region #' + g.focus + ' (' + g.why + ')' : ''));
       if (a.chain && a.chain.slice(1, 6).some(c => valid(x.visit, c.id))) L.push('  - around it: ' + a.chain.slice(1, 6).filter(c => valid(x.visit, c.id)).slice(0, 3).map(c => '#' + c.id + ' ' + c.box.w + '×' + c.box.h + ' "' + c.text.slice(0, 40) + '"').join(' › '));
     } else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
     const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
     if (main.length) L.push('- Main content: ' + main.map(i => '#' + i.id + ' ' + i.kind + (i.label ? ' "' + cell(i.label).slice(0, 40) + '"' : '') + ' ' + box(i.rect)).join(', '));
     if (x.sections.length) L.push('- Titled sections worth explaining: ' + x.sections.map(s => '#' + s.id + ' "' + s.label + '" ' + box(s.box)).join(', '));
+    const reg = pics ? screenOf(ev, x.visit).items.filter(i => i.source && i.source !== 'signals') : [];
+    if (reg.length) L.push('- Other areas (groups, panels, lists): ' + reg.map(i => '#' + i.id + (i.source === 'group' ? ' group' : '') + ' "' + cell(i.label).slice(0, 50) + '" ' + box(i.rect)).join(', '));
     if (x.newText.length) L.push('- Appears next: ' + x.newText.map(t => '"' + t.slice(0, 80) + '"').join(', '));
     L.push('');
   }
@@ -87,8 +103,13 @@ async function main(recording, intel) {
     sig.visits.forEach(v => { delete v.text; }); MEMO.put('demo-signals', key, sig);
   }
   fs.writeFileSync(path.join(intel, 'signals.json'), JSON.stringify(sig, null, 1));
-  if (addSections(ev, sig)) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
-  const md = render(ev, sig, conceptsShown(ev));
+  const added = addSections(ev, sig);
+  // pictures and layout regions (derived data in the workspace cache)
+  const dir = PATHS.cache('screens', path.basename(recording)), clicksOf = n => ev.recorded_sequence.map((v, i) => v.node_key === n ? ((ev.transitions[i] || {}).candidates || [])[0] : null).filter(Boolean).map(c => c.id);
+  const seen = await SC.collect(nodes.map(n => ({ key: n, htmlHash: MEMO.fileHash(file(n)), html: () => T.readBaseline(file(n)).html, viewport: ev.screens.find(s => s.node_key === n).viewport, items: ev.screens.find(s => s.node_key === n).items.filter(i => !i.source), clicks: clicksOf(n) })), { shots: path.join(dir, 'shots') });
+  if (SC.addRegions(ev, seen) + added) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
+  const pics = await SC.sheets(ev.recorded_sequence.map((v, i) => ({ title: 'VISIT ' + i + ' · ' + (screenOf(ev, i).name || ''), jpeg: seen.get(v.node_key).shot })), dir);
+  const md = render(ev, sig, conceptsShown(ev), pics);
   fs.writeFileSync(path.join(intel, 'brief.md'), md + '\n');
   console.log('Authoring brief: ' + PATHS.relPath(path.join(intel, 'brief.md')) + ' (' + sig.visits.length + ' visits, ' + sig.visits.filter(v => v.recorded).length + ' recorded clicks, ' + Math.round(md.length / 1024) + ' KB)');
 }

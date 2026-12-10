@@ -34,7 +34,7 @@ Customer research may be shared across that customer's demos but each demo pins 
 
 ## 4. Reference intelligence and generation (Reference Demos)
 
-Navattic (or any recorder) is a capture source only. The pipeline needs the captured screens and their recorded order; source titles, narration and chapters are optional context, never required.
+Navattic (or any recorder) is a capture source only. The pipeline needs the captured screens and their recorded order; source titles, narration and chapters are left out of the evidence unless `reference <id> --with-source` asks for them.
 
 ```
 extract.js  (deterministic, headless Chromium, offline)  → _internal/intelligence/evidence.{json,md}
@@ -44,8 +44,8 @@ build-demo.js (run by generate.js) → demo.html   (the Studio only on request: 
 ```
 - **Evidence** (`factory/evidence/extract.js`): renders each captured screen at its recorded viewport with all network blocked and inventories what is actually visible and not covered: sections (a heading and the largest container it titles), headings, charts, tables, navigation, tabs (with selected state), buttons, links (captured addresses), inputs, key text and values — each with its stable capture id, position and region. E-mail addresses are masked. Screen identity: page name, address path, selected tabs, headings, breadcrumb, open dialog.
 - **Transition evidence**: for every recorded screen change, navigation-target candidates from (1) the recorded interaction on the last step of the screen visit (click beacons, click steps, and the step's anchor — recorders anchor the step on the clicked element), (2) a captured link to the next screen's address, (3) a control labelled like something that identifies the next screen and not the current one. Inner elements resolve to their enclosing clickable control; large panels are never click targets. Confidence: high when two kinds agree or the evidence is a recorded click or link; medium for a single anchor or label. No candidate → Next.
-- **AI authoring** (`factory/standards/demos/AUTHORING.md`; schemas `factory/schema/reference-story.v1.schema.json` and `reference-knowledge.v1.schema.json`): the author reads only the compact evidence (≈100–200 KB), never HAR bodies or previous outputs, and writes the storyline, chapters, step types, titles, business narration, explanation targets, optional spotlight, navigation targets, and reusable knowledge (products, scenario, capabilities with why/value, business value, screen purposes and key content, personalization opportunities, open questions).
-- **Validation/generation** (`factory/evidence/generate.js`): rejects stories that drop, reorder or invent screen visits, use targets not on the screen, put a navigation target anywhere but the last step of a visit (which would skip explanations), or use a navigation target without evidence for that transition; warns when a high-confidence click cue is unused. It places each beacon on the edge of its target that covers the least visible text, derives stable step ids from the story's step keys, and writes a separate reference folder (captures copied; originals untouched) with its own demo identity (`<source id>-ref`). The navigation beacon's action is Next, so it always lands on the recorded next screen.
+- **AI authoring** (`factory/standards/demos/AUTHORING.md`; schemas `factory/schema/reference-story.v1.schema.json` and `reference-knowledge.v1.schema.json`): the author looks at a numbered picture of every screen (`factory/demos/screens.js`), reads the brief and parts of the evidence, never HAR bodies or previous outputs, learns the capabilities from the Knowledge Engine, plans (storyline and the treatment of every visit: explain, silent, skip), then writes the storyline, chapters, step types, titles, business narration, explanation targets, optional spotlight, navigation targets, and reusable knowledge (products, scenario, capabilities with why/value, business value, screen purposes and key content, personalization opportunities, open questions).
+- **Validation/generation** (`factory/evidence/generate.js`): rejects stories without a plan or `product-docs.md`, that drop a visit the plan does not mark `skip` (with a reason), reorder or invent screen visits, use targets not on the screen, put a navigation target anywhere but the last step of a visit (which would skip explanations), or use a navigation target without evidence for that transition; warns when a high-confidence click cue is unused. It places each beacon on the edge of its target that covers the least visible text, derives stable step ids from the story's step keys, and writes a separate reference folder (captures copied; originals untouched) with its own demo identity (`<source id>-ref`). The navigation beacon's action is Next, so it always lands on the recorded next screen.
 - **Analyse once**: evidence is fingerprinted (captures, recorded sequence, mode, extractor version); `extract.js` skips work when unchanged, and `generate.js` refuses a story/knowledge written for other evidence. Normal builds never call the AI.
 - **Explanation target vs navigation target**: the tooltip anchor (+ highlight, optional spotlight) explains a component; the beacon marks where the presenter clicks next. They are independent and often on the same step.
 
@@ -65,6 +65,30 @@ Player change (shared by every demo): a narration tooltip never hides a navigati
 - **Playwright Chromium is required** for extraction, which runs offline. The evidence pack is 100–200 KB of Markdown.
 - **Personal names:** names shown in the captured product UI (owners, stewards, sign-in) remain visible on screen. Narration never repeats them.
 - **Story changes:** a new story requires a new AI authoring pass. Changes to a generated reference are the refinement in section 5.
+
+## 4a. Reference Intelligence and Demo Generation Intelligence
+
+Two separate responsibilities (decision D-P14). The first is built; the second is not.
+
+| | Reference Intelligence (built) | Demo Generation Intelligence (future) |
+|---|---|---|
+| Produces | The Reference Demo: one complete, reusable, audience-neutral master experience, good enough to present as it is | Demos derived from an approved reference |
+| Decides | What the recording shows, the storyline, what each screen explains, the narration, which interactions are kept | Which parts to keep and how to frame them for an audience, customer, industry or duration |
+| Business data | As captured (AUTHORING-21); contradictions are reported in `data_findings` | May correct and personalize it consistently |
+| Never | Depends on a customer, audience or duration | Invents screens, breaks the recorded navigation or changes its reference |
+
+The planned modes:
+
+| Mode | Intended for |
+|---|---|
+| **Standard** | The complete, balanced demo; always available, for mixed or unknown audiences |
+| **Executive** | Business outcomes, trust and decisions; fewer, richer steps |
+| **Business** | Capabilities in daily work, for business users and stewards |
+| **Technical** | How it works: rules, relationships and configuration, in depth |
+
+The principle is build once, validate once, personalize many times: generation reuses the reference's plan, capabilities, sources and
+data findings (`knowledge.json`, `product-docs.md`) instead of analysing the recording again. Today's tailored demos (`customer pack`, CUSTOMER-DEMO.md) already adapt to a
+stated audience and duration; the modes will build on them.
 
 ## 5. Refinement of a demo (reference or customer)
 

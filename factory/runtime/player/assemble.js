@@ -1,12 +1,12 @@
-// Final presentation assembly: one self-contained, offline demo.html (player, all themes, the screens
+// Final presentation assembly: one self-contained, offline page (player, its template, the screens
 // the story uses, no editor code, no external files). Shared by build-demo.js (Node) and the Studio's
 // "Build demo.html" (browser), so both produce the same file for the same edits.
 (function (root) {
   const safe = v => JSON.stringify(v).replace(/</g, '\\u003c');
   const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-  // parts: { css, controlsCss, playerJs, controlsJs, stage, extraJs? }   extraJs: guide data and runtime (guides only)
-  // demo:  { title, flow, chapters, captures, parts?, uses?, viewports, themes, defaultTheme, appearance: { accent, tooltip }, source: { demoId, editsRevision } }
+  // parts: { css, controlsCss, playerJs, controlsJs, stage, extraJs? }   extraJs: the guide's or the demo's data and runtime
+  // demo:  { title, flow, chapters, captures, parts?, uses?, viewports, themes, defaultTheme, appearance: { accent, mode }, source: { demoId, editsRevision } }
   //        parts/uses: shared assets of packed screens (factory/platform/pack.js); only those of embedded screens are kept
   function assembleDemo(parts, demo) {
     if (!demo.themes[demo.defaultTheme]) throw new Error('Unknown theme "' + demo.defaultTheme + '". Available: ' + Object.keys(demo.themes).join(', '));

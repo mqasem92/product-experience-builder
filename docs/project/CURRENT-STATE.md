@@ -11,20 +11,32 @@ One page, overwritten at each step. Updated 2026-12-10. Product: **Product Exper
   with its closure cycle; **Phase 2A (D-P9) and Phase 2B (D-P11): Phase 2 is accepted as an implementation milestone (2026-12-10)**.
 - **Phase 2 result:** layered engine, recording contract, content in `workspace/`, tenant isolation, ecosystem registry; Presales Demos for customers,
   industries, use cases and products, with an authoring brief, concepts, content checks, shared worlds, an output lifecycle and the Studio only on request.
-- **Next: clean Demo reset.** The user wants all historical Demo test artifacts removed; the inventory is reported in the conversation and **nothing is
-  deleted before the cleanup approval**. Then Phase 3 (fresh recordings, final demo quality acceptance; items in ROADMAP.md), on its own go-ahead.
+- **Clean Demo reset done (2026-12-10):** the Demo library was emptied before Phase 3.
+  Guides, Guide References, guide recordings, worlds, customer profiles and knowledge are unchanged.
+- **Phase 3 in progress; first half accepted (2026-12-10).** The V5 demo experience (`docs/contracts/demo-experience.md`) and the calibrated Reference
+  Intelligence (D-P12) are **fully approved**, with the regenerated Reference Demo `idmc-platform-overview` (57 steps, 7 chapters). Reference Demos keep
+  their captured data (D-P13) and are separate from Demo Generation Intelligence (D-P14, not started). Its 66-step predecessor is kept for comparison
+  in `workspace/archive/2026-12-10/idmc-platform-overview-baseline/`. The workspace is local and not in Git.
 - Live deliverables were not rebuilt; each adopts the runtime batch (deep link, page types) at its next build.
 - All current recordings, references and outputs are development test assets (D-S1).
 
+## Next milestone: independent Reference Intelligence validation
+Validate that the intelligence works on a recording it was not calibrated on: a **new MDM recording** that the user puts in `workspace/inbox/demos/`.
+1. Use the `new-recording` skill: `import` → `reference <id>` → one Opus `factory-author` (AUTHORING.md: see, learn, plan, write, look again) →
+   `--check` → `--generate` → `--review` with one fresh Opus reviewer (REVIEW.md) → one correction round → `library meta` → `check`.
+2. Give the author **no hints** and no look at `idmc-platform-overview` or its baseline; do not use `--with-source`. No data corrections (D-P13).
+3. Report time, tokens, review findings and limitations in the conversation. The user marks steps good, wrong target, wrong content or unnecessary.
+   Fix reusable causes in standards or checks, never with rules for one scenario or product.
+4. Do not redesign V5, change Guides or start Demo Generation Intelligence without the user's go-ahead. Known limitations: ROADMAP.md, item 9.
+
 ## Decisions waiting for the user
-- **Approval of the Demo cleanup scope**, then the go-ahead for Phase 3.
-- **Backups:** `C:\dev\df-backup-phase2-2026-12-09`, `C:\dev\df-backup-migration-2026-12-09`, `C:\dev\df-backup-organize-2026-12-09`. Phase 2 is accepted
-  (the condition of D-P9 is met); they stay until the user decides.
+- **Optional:** whether real names in Reference Demos stay masked (today yes, as privacy protection; D-P13).
+- **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
+- **Guide check on older guides:** `check` stops with "R.isPage is not a function" on the four existing guide outputs, built before Phase 2A.
+  The guides themselves are fine; a rebuild or a small fix in the coach template's check resolves it.
 - **Context name of the generic guide:** `experiences/data-governance-essentials/` (its own name, the default for a
   guide without a customer); rename on request.
-- **Earlier open items:** the standalone POC folder `~/claude/navattic-capture-poc/`; real names in the two C360
-  references (Phase 3); the Al Rajhi `executive-trusted-financing-data` re-approval (Phase 3); re-importing ref-poc and
-  ref-advanced for icons; a Product 360 banking recording.
+- **Earlier open items:** the standalone POC folder `~/claude/navattic-capture-poc/`.
 
 ## Open lessons
 See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
@@ -38,7 +50,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 |---|---|
 | Workspace (default `workspace/`) | `init [<folder>] [--use]` · `doctor [--fix] [--json]` · `workspace migrate [--apply]` · `status [--json]` · `inbox` |
 | Recordings | `import <file> --id <id> [--authorization "…"]` · `recording list\|archive\|restore\|verify <id>` · `recording organization [<scope> --recordings a,b --statement "…"]` |
-| Reference Demo | `reference <id>` → AI (`reference <id> --check`) → `reference <id> --generate` |
+| Reference Demo | `reference <id>` → AI (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review` |
 | Presales Demo (customer, industry, use case, product) | `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` |
 | Demo outputs | `demo outputs` · `demo output show\|history\|refine\|rollback\|archive\|restore <dir>` · `studio <demo>` (only on request) |
 | Refinement, rebuild | `refine <demo> …` → AI → `refine <demo> --apply` · `rebuild <name\|all>` · `look <file> <demo>` |

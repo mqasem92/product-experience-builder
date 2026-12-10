@@ -35,6 +35,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 | [contracts/workspace.md](contracts/workspace.md) | Installation and workspace, layouts, logical ids, manifests, migration |
 | [contracts/identity.md](contracts/identity.md) | Business identity, organization scopes, tenant isolation, customer worlds |
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |
+| [contracts/demo-experience.md](contracts/demo-experience.md) | How a Presales Demo behaves: steps and stops, clicks, narration, inputs |
 | [contracts/ecosystems.md](contracts/ecosystems.md) | The ecosystem registry, product knowledge and the Knowledge Engine boundary |
 
 ## Contributors and AI context

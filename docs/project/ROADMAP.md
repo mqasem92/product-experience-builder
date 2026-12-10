@@ -14,12 +14,14 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | **Phase 1 Interactive Guide Lifecycle Completion (GLC)** | Shared intent and discovery; guide output refinement and management; scenario continuity (closure cycle) | **Accepted 2026-12-09** |
 | **Phase 2A Architecture & Foundation Consolidation** | Layered engine, thin CLI, client-neutral standards, recorded approvals, recording contract with provenance, workspace (two roots, lifecycle layout 2 (`workspace/`: inbox, library, experiences) as default, logical ids, manifests, init, doctor, migrate), business identity and customer world v2, tenant isolation and organization scopes, ecosystem registry, concepts as versioned data, deep link, customer demo id stability, documentation consolidated by audience; the live workspace migrated to layout 2 | **Accepted 2026-12-09** |
 | **Phase 2B Presales Demo capability adoption** | Authoring brief and fast loop, signals, anchors and comfortable scrolling, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, demo chapter ids and concepts, output lifecycle, Studio on request only, store and recording archive, stamps, telemetry, tests, pilot regeneration. No teaching-oriented behavior in Presales Demos | **Accepted 2026-12-10 as an implementation milestone (D-P11);** final demo quality acceptance is in Phase 3 |
-| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path; the clean Demo reset (removal of the old demo test assets) first, after the user's cleanup approval | Not started (needs the cleanup approval, the user's go-ahead and fresh recordings) |
+| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10: the V5 experience and the first calibrated Reference Demo (`idmc-platform-overview`, 57 steps) are **accepted** (D-P12 to D-P14). **Next milestone: independent Reference Intelligence validation with a new MDM recording, in a fresh session**; then Demo Generation Intelligence, on its own go-ahead |
 | **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | Not started |
 | **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; the **Knowledge Engine multi-product assessment** (product-scoped indexes, product and version metadata, concepts export, cross-product grounding with provenance, package manifests declaring their ecosystem: SOLUTION-GUIDE section 5.4); **independently managed knowledge bases** under `knowledge/bases/` (for example informatica-kb, mulesoft-kb, salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, assessed later with the independent Knowledge Engine project (decision D-P8); clean installation and portability on a second physical machine | Not started |
 | **Phase 6 Production Reference Library** | The production library across products, only after Phases 2 to 5 are stable and validated | Not started |
 
 ### Phase 3 validation and calibration items (from Phase 2B)
+0. **Next: the independent validation.** A new MDM recording, authored by the standard method without hints; the user marks each step good, wrong target, wrong
+   content or unnecessary. Time and tokens are recorded (baseline: about 20 minutes end to end, 12 of them authoring).
 1. Fresh, properly planned recordings from the inbox to an accepted demo; the user's visual review of highlights, scrolling, narration and business value.
 2. Real discovery conversations for all four contexts (customer, industry, use case, product); one reference compared for several audiences.
 3. Refinement written by the AI from a real request (the pilot's change was scripted); a newly composed demo with the new authoring.
@@ -29,6 +31,17 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 6. Performance: personalization is not cached (about 11 s on a large composed demo).
 7. Knowledge Engine grounding judged by an expert; real names in captured screens found and replaced.
 8. Small gaps: Reference Demos have no archive command; an older `studio.html` stays beside its demo after a rebuild.
+9. **Reference Intelligence, remaining limitations** (from the first calibrated reference):
+   - on large or dense areas the narration card can cover part of what it explains (steps 21, 31, 35 and 48 of `idmc-platform-overview`);
+   - some screen changes have no believable recorded click, so the presenter uses Next (three in that demo); a source anchor that cannot lead to the
+     next screen is marked only as "source anchor only", not detected as wrong;
+   - the brief finds a repeated screen only next to its twin, not in a loop (A, B, A, B);
+   - a generated demo cannot set a new click across a screen its reference skipped (a click kept from the reference works);
+   - the correction round is not reviewed a second time, by design;
+   - the Guide runtime may show a recorded multi-line entry empty (L-80); Guides were left unchanged;
+   - the catalog's product concepts have no lineage concept; Data Marketplace and Product 360 have a small first set;
+   - the recorded clicks of a Navattic source are its tooltip anchors: a clean recording should keep them and drop the messages.
+10. **Deferred: Demo Generation Intelligence** (Standard, Executive, Business and Technical modes; AI-INTELLIGENCE.md section 4a).
 
 **Principles:**
 - Engine first.

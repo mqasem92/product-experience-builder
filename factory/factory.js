@@ -13,7 +13,7 @@
  *   import <file> [--id x] [--demo|--guide] [--authorization "…"]   recording → recordings/{demos,guides}/<id>/ (captures, original flow,
  *                                  playback demo); the inbox subfolder gives the kind, a file elsewhere needs --demo or
  *                                  --guide; verified, then the original file moves to recordings/<kind>/<id>/original/
- *   reference <id> [--blind]       prepare the Reference Demo of a demo recording: screen evidence →
+ *   reference <id> [--blind|--with-source]       prepare the Reference Demo of a demo recording: screen evidence →
  *                                  references/demos/<id>/_internal/intelligence
  *   reference <id> --check         while authoring: validate story.json and knowledge.json, nothing is written
  *   reference <id> --generate      after AI authoring: validate and build references/demos/<id>/
@@ -24,7 +24,7 @@
  *   refine <demo> --apply          apply the AI's refinement.json as a new edits revision and rebuild
  *   library [--brief] [--demos|--guides] ["<words>"]   the Reference Library: validated Demo and Guide References, searchable
  *   customer library | pack <dir> | build <dir>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
- *   look <appearance-file> <demo>  save a look (theme, accent, tooltip) into a demo's edits and rebuild
+ *   look <appearance-file> <demo>  save a look (accent, light or dark) into a demo's edits and rebuild
  *   rebuild <name|all>             demo.html from the saved edits (no AI, no regeneration)
  *   studio <demo>                  the Studio (studio.html) of one demo; only when the user asks to edit by hand
  *   demo outputs ["<words>"] [--json]   experience demos (experiences/<context>/demos/…): search, status, revision

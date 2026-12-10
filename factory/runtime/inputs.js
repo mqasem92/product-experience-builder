@@ -51,12 +51,12 @@ function loadInputs(refDir, chaptersArg) {
 // The demo's current saved edits, written by the Studio's Save: <dir>/edits/<id>.edits.json
 const editsFileOf = dir => path.join(dir, 'edits', path.basename(dir) + '.edits.json');
 
-// Chapters file: { "chapters": [{ "id"?, "title": "...", "from_step": <1-based step number>, "concepts"?: ["<product>/<concept id>"] }] }.
+// Chapters file: { "chapters": [{ "id"?, "title": "...", "product"?, "from_step": <1-based step number>, "concepts"?: ["<product>/<concept id>"] }] }.
 // Without a file, a chapter starts at step 1 and at every MODAL step.
 function loadChapters(file, flow) {
   if (file) {
     const list = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')).chapters || [];
-    return list.map(c => ({ ...(c.id ? { id: String(c.id) } : {}), title: String(c.title), start: Math.max(0, (c.from_step | 0) - 1), ...(Array.isArray(c.concepts) && c.concepts.length ? { concepts: c.concepts } : {}) }))
+    return list.map(c => ({ ...(c.id ? { id: String(c.id) } : {}), title: String(c.title), start: Math.max(0, (c.from_step | 0) - 1), ...(c.product ? { product: String(c.product) } : {}), ...(Array.isArray(c.concepts) && c.concepts.length ? { concepts: c.concepts } : {}) }))
       .filter(c => c.start < flow.steps.length).sort((a, b) => a.start - b.start);
   }
   return flow.steps.map((s, i) => ({ s, i }))

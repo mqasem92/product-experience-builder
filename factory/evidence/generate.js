@@ -68,7 +68,15 @@ const REC = c => c.evidence.some(e => /^recorded-/.test(e));
 const carriedOf = v => { const t = trans.get(v), tp = trans.get(v - 1); if (!t || !tp || t.candidates.some(REC)) return null;
   const c = tp.candidates.find(REC), id = c && C.twinOn(screens.get(visits[v - 1].node_key), c.id, screens.get(visits[v].node_key));   // ids differ per capture
   return id ? { ...c, id, evidence: ['carried-recorded-click'] } : null; };
-const candidatesOf = v => { const t = trans.get(v), cc = carriedOf(v); return t ? (cc ? [...t.candidates, cc] : t.candidates) : []; };
+// the visit plan of a Reference Demo (AUTHORING.md "Plan"): what each visit contributes; a skipped visit is declared with its reason
+const plan = !args.guide && Array.isArray(knowledge.visits) ? new Map(knowledge.visits.map(v => [v.visit, v])) : null;
+const skipped = new Set(plan ? [...plan.values()].filter(v => v.treatment === 'skip').map(v => v.visit) : []);
+const nextShown = v => { let w = v + 1; while (skipped.has(w)) w++; return w; };
+const sameOn = (v, id, w) => v === w ? id : C.twinOn(screens.get(visits[v].node_key), id, screens.get(visits[w].node_key));
+// a visit before skipped ones may also use the click that leaves the last skipped one, when that control is on its screen
+const viaSkipped = v => { const out = []; for (let k = v + 1; k < nextShown(v); k++) for (const c of (trans.get(k) || { candidates: [] }).candidates) { const id = sameOn(k, c.id, v); if (id && !out.some(x => x.id === id)) out.push({ ...c, id }); } return out; };
+const candidatesOf = v => { const own = ownCandidates(v); return skipped.size ? [...own, ...viaSkipped(v).filter(c => !own.some(o => o.id === c.id))] : own; };
+const ownCandidates = v => { const t = trans.get(v), cc = carriedOf(v); return t ? (cc ? [...t.candidates, cc] : t.candidates) : []; };
 
 // ---- validate the story against the evidence ----
 const steps = [];
@@ -85,7 +93,9 @@ steps.forEach((s, k) => {
   if (!s.id || ids.has(s.id)) err(where + ': id missing or duplicated'); ids.add(s.id);
   if (!Number.isInteger(s.visit) || s.visit < 0 || s.visit >= visits.length) { err(where + ': visit ' + s.visit + ' is not a recorded visit'); return; }
   if (s.visit < prev) err(where + ': goes back to visit ' + s.visit + ' (recorded order must be kept)');
-  if (s.visit > prev + 1) err(where + ': skips visit ' + (prev + 1) + ' (every recorded screen visit must appear)');
+  for (let v = prev + 1; v < s.visit; v++) if (!skipped.has(v)) err(where + ': skips visit ' + v + (args.guide ? '' : ' (the plan does not mark it "skip")'));
+  if (skipped.has(s.visit)) err(where + ': visit ' + s.visit + ' is marked "skip" in the plan');
+  if (args.guide && s.visit > prev + 1) err(where + ': skips visit ' + (prev + 1) + ' (every recorded screen visit must appear)');
   prev = Math.max(prev, s.visit);
   const node = visits[s.visit].node_key;
   if (!['MODAL', 'TOOLTIP', 'INVISIBLE'].includes(s.type)) err(where + ': type must be MODAL, TOOLTIP or INVISIBLE');
@@ -99,6 +109,7 @@ steps.forEach((s, k) => {
   if (s.explain && s.type !== 'MODAL' && !itemOf(node, s.explain)) err(where + ': explanation target #' + s.explain + ' is not on screen ' + node);
   if (s.type === 'INVISIBLE' && !s.navigate) err(where + ': INVISIBLE needs a navigation target');
 });
+for (let v = prev + 1; v < visits.length && skipped.has(v); v++) prev = v;
 if (prev !== visits.length - 1) err('story ends at visit ' + prev + '; the recording continues to visit ' + (visits.length - 1));
 // navigation targets: last step of a visit, with evidence for that transition
 steps.forEach((s, k) => {
@@ -113,10 +124,35 @@ steps.forEach((s, k) => {
 for (const t of evidence.transitions) {
   const last = steps.filter(s => s.visit === t.from_run).pop();
   const best = t.candidates[0];
-  if (last && !last.navigate && best?.confidence === 'high') warn('visit ' + t.from_run + ' → ' + t.to_run + ': high-confidence target #' + best.id + ' "' + best.label + '" not used (presenter gets no click cue)');
+  if (last && !skipped.has(t.to_run) && !last.navigate && best?.confidence === 'high') warn('visit ' + t.from_run + ' → ' + t.to_run + ': high-confidence target #' + best.id + ' "' + best.label + '" not used (presenter gets no click cue)');
 }
 if (steps[0]?.type !== 'MODAL') warn('first step is not a MODAL introduction');
 if (steps[steps.length - 1]?.type !== 'MODAL') warn('last step is not a MODAL summary');
+// Reference Demos: the plan, the required artifacts and the story's shape (AUTHORING.md)
+if (!args.guide) {
+  if (!plan) err('knowledge.json has no visit plan ("visits"): plan before writing (AUTHORING.md "Plan")');
+  else for (const v of visits) {
+    const p = plan.get(v.run), own = steps.filter(s => s.visit === v.run);
+    if (!p) { err('plan: visit ' + v.run + ' is missing'); continue; }
+    if (!['explain', 'silent', 'skip'].includes(p.treatment)) { err('plan: visit ' + v.run + ': treatment must be explain, silent or skip'); continue; }
+    if (!p.purpose) err('plan: visit ' + v.run + ' has no purpose');
+    if (p.treatment !== 'explain' && !p.reason) err('plan: visit ' + v.run + ' is ' + p.treatment + ' without a reason');
+    if (p.treatment === 'silent' && own.some(s => s.type !== 'INVISIBLE')) err('plan: visit ' + v.run + ' is silent, but its steps explain something');
+    if (p.treatment === 'explain' && own.length && own.every(s => s.type === 'INVISIBLE')) err('plan: visit ' + v.run + ' is explained, but its steps are silent');
+  }
+  if ((knowledge.data_findings || []).some(f => f.kind === 'private' && f.status === 'applied') && !fs.existsSync(PATHS.internal(out, 'content-map.json'))) err('data_findings say private names are masked, but _internal/content-map.json is missing (AUTHORING-21)');
+  if (!fs.existsSync(path.join(intel, 'product-docs.md'))) err('product-docs.md is missing (PRODUCT-DOCS-13)');
+  for (const c of knowledge.capabilities || []) if (!(c.grounding || []).length) warn('capability "' + c.name + '" names no grounding (the screen or a source)');
+  steps.forEach((s, k) => {
+    const where = 'step ' + (k + 1) + ' (' + s.id + ')', node = visits[s.visit] && visits[s.visit].node_key, it = node && s.explain ? itemOf(node, s.explain) : null;
+    if (s.type === 'MODAL' && k > 0 && k < steps.length - 1) warn(where + ': a full-screen message inside the demo interrupts it (the chapter title already shows)');
+    if (!it || s.type !== 'TOOLTIP') return;
+    const vp = screens.get(node).viewport || { width: 1728, height: 929 };
+    if (it.rect.w * it.rect.h < 0.004 * vp.width * vp.height) warn(where + ': explains a small control (' + it.rect.w + '×' + it.rect.h + '): is the meaningful area larger?');
+    const q = steps.slice(0, k).reverse().find(x => x.type === 'TOOLTIP' && x.explain), qi = q && visits[q.visit] && itemOf(visits[q.visit].node_key, q.explain);
+    if (qi && qi.kind === it.kind && (qi.label || '') === (it.label || '') && Math.abs(qi.rect.x - it.rect.x) + Math.abs(qi.rect.y - it.rect.y) < 12) warn(where + ': explains the same area as ' + q.id + ' (merge, unless the point and the visible state differ)');
+  });
+}
 // knowledge references
 for (const c of knowledge.capabilities || []) for (const sid of c.steps || []) if (!ids.has(sid)) warn('knowledge capability "' + c.name + '" refers to unknown step ' + sid);
 for (const sc of knowledge.screens || []) {
@@ -129,7 +165,7 @@ if (errors.length) { console.error('Story rejected (' + errors.length + ' proble
 
 // stable chapter identity and product concepts (demos; docs/contracts/addressing.md): optional in stories written before Phase 2B
 if (!args.guide) { const seen = new Set(); for (const c of story.chapters || []) { if (c.id && seen.has(c.id)) { console.error('Story rejected: chapter id ' + c.id + ' is used twice'); process.exit(1); } seen.add(c.id); if (!c.id) warnings.push('chapter "' + c.title + '" has no id (a stable kebab-case id lets other experiences link to it)'); } }
-if (args.check) { console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ' + visits.length + ' visits covered' + (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none')); process.exit(0); }
+if (args.check) { console.log((args.guide ? 'Check passed: ' : 'Structure valid (not a quality judgement): ') + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ' + (visits.length - skipped.size) + ' visits shown' + (skipped.size ? ', ' + skipped.size + ' skipped by the plan' : '') + (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none')); process.exit(0); }
 // ---- beacon placement: on the target's edge, where it covers the least text ----
 const PREF = C.BEACON_PREF;
 const beaconPosition = (node, item) => C.beaconPosition(screens.get(node), item);
@@ -166,11 +202,13 @@ const flow = {
   }),
 };
 const chapterStarts = []; let n = 0;
-(story.chapters || []).forEach(c => { chapterStarts.push({ ...(!args.guide && c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...(!args.guide && (c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
+(story.chapters || []).forEach(c => { chapterStarts.push({ ...(!args.guide && c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...(!args.guide && c.product ? { product: c.product } : {}), ...(!args.guide && (c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
 
 // ---- reusable reference knowledge: AI semantics + deterministic facts ----
+// with skipped visits, a transition joins the visits that are shown
+const shownTransitions = !skipped.size ? evidence.transitions : visits.map(v => v.run).filter(v => !skipped.has(v)).map(v => ({ v, w: nextShown(v) })).filter(x => x.w < visits.length).map(({ v, w }) => w === v + 1 ? trans.get(v) : { from: visits[v].node_key, to: visits[w].node_key, from_run: v, to_run: w, same_url: Array.from({ length: w - v }, (_, i) => trans.get(v + i)).every(t => t && t.same_url), candidates: candidatesOf(v) });
 const used = (from_run, s) => s && s.navigate ? String(s.navigate) : null;
-const transitions = evidence.transitions.map(t => {
+const transitions = shownTransitions.map(t => {
   const last = steps.filter(s => s.visit === t.from_run).pop();
   const chosen = used(t.from_run, last);
   const c = candidatesOf(t.from_run).find(x => x.id === chosen);
@@ -212,7 +250,7 @@ const navUsed = transitions.filter(t => t.navigation_target);
 const agree = navUsed.filter(t => t.navigation_target.evidence.some(e => e.startsWith('recorded'))).length;
 const report = [
   '# Generation report — ' + evidence.reference, '',
-  '- Generated flow: `' + flow.id + '` · ' + flow.steps.length + ' steps · ' + chapterStarts.length + ' chapters · ' + visits.length + ' recorded screen visits covered (' + screens.size + ' screens)',
+  '- Generated flow: `' + flow.id + '` · ' + flow.steps.length + ' steps · ' + chapterStarts.length + ' chapters · ' + visits.length + ' recorded screen visits' + (skipped.size ? ' (' + skipped.size + ' skipped by the plan)' : ' covered') + ' (' + screens.size + ' screens)',
   '- Evidence: ' + evidence.mode + ' · fingerprint `' + evidence.evidence_fingerprint + '` · story `' + storyHash + '`',
   '- Step types: ' + Object.entries(types).map(([k, v]) => k + ' ' + v).join(', '),
   '- Explanation targets: ' + steps.filter(s => s.explain && s.type !== 'MODAL').length + ' · spotlight on ' + steps.filter(s => s.spotlight).length,

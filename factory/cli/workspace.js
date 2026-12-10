@@ -71,7 +71,7 @@ function inbox() {
     else if (c.type === 'context') console.log('- ' + name + ': supporting documents (no recording) → add to an existing recording with: factory.js context <recording-id> "' + f + '"');
     else if (kind === 'guides' && /edits|look/.test(c.type)) console.log('- ' + name + ': ' + (c.type === 'edits' ? 'Studio edits' : 'look file') + ' for a demo → move it to inbox/demos/');
     else if (c.type === 'edits') console.log('- ' + name + ': Studio edits — ' + installEdits(p, c.json).msg);
-    else if (c.type === 'look') console.log('- ' + name + ': look (theme ' + (c.json.theme || 'default') + ', accent ' + (c.json.accent || 'default') + ') → apply with: factory.js look "' + f + '" <demo>');
+    else if (c.type === 'look') console.log('- ' + name + ': look (accent ' + (c.json.accent || 'default') + ', ' + (c.json.mode || 'light') + ') → apply with: factory.js look "' + f + '" <demo>');
     else console.log('- ' + name + ': not a recording, Studio edits or look file — left in the inbox');
   }
 }

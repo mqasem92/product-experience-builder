@@ -32,10 +32,10 @@ Read docs/project/CURRENT-STATE.md first (checkpoint, commands, open decisions).
 |---|---|
 | Guide task discovery, Guide Reference authoring | factory/standards/guides/TASKS.md, GUIDING.md; factory/standards/shared/WRITING.md, SAMPLE-CONTENT.md, PRODUCT-DOCS.md |
 | Guide composition, business context, guide output refinement | factory/standards/shared/INTENT.md; factory/standards/guides/COMPOSITION.md; factory/standards/shared/WRITING.md, BUSINESS-CONTENT.md, SAMPLE-CONTENT.md |
-| Demo reference authoring | factory/standards/demos/AUTHORING.md, NARRATION.md; factory/standards/shared/PRODUCT-DOCS.md |
+| Demo reference authoring | factory/standards/demos/AUTHORING.md, NARRATION.md, REVIEW.md; factory/standards/shared/PRODUCT-DOCS.md |
 | Customer demo | factory/standards/shared/INTENT.md; factory/standards/demos/CUSTOMER-DEMO.md, PERSONALIZATION.md, NARRATION.md |
 | Demo refinement | factory/standards/demos/REFINING.md, NARRATION.md |
-| Engine code | docs/architecture/SOLUTION-GUIDE.md (the relevant section), docs/contracts/ (recording, workspace, identity, addressing, ecosystems), the active phase plan's checkpoint |
+| Engine code | docs/architecture/SOLUTION-GUIDE.md (the relevant section), docs/contracts/ (recording, workspace, identity, addressing, demo-experience, ecosystems), the active phase plan's checkpoint |
 | Capture and import | docs/contracts/recording.md, docs/architecture/CAPTURE-SPECIFICATION.md |
 | Workspace, installation, portability | docs/contracts/workspace.md, docs/user/INSTALL.md |
 | Using the Factory (journeys, prompts, commands) | docs/user/USER-GUIDE.md, QUICK-START.md |
@@ -46,8 +46,8 @@ Records (docs/project/DECISIONS.md, docs/project/LESSONS-LEARNED.md and the hist
 
 - New clean local implementation; no old rrweb code migration, no backend or cloud deployment unless separately agreed. No GitHub required.
 - Capture-based, original DOM fidelity, offline deliverables. No screenshots masquerading as editable HTML, no recreated product UI, no live application operations.
-- Reference = full faithful editable journey; customer = independently personalized editable derivative. One shared player and editor. Do not silently omit or accelerate reference actions.
-- Technical references demonstrate behavior, not final visual style. Design a fresh UI/UX later and obtain explicit approval before implementation. No logo, visual rebranding or template redesign without that approval.
+- Reference = full faithful editable journey, audience-neutral, its captured business data never corrected or personalized (D-P13); customer = independently personalized editable derivative. One shared player and editor. Keep every interaction the journey depends on; incidental or redundant ones may be left out only when the plan declares them with a reason (AUTHORING-5). Never silently omit or accelerate actions.
+- Technical references demonstrate behavior, not final visual style. Design a fresh UI/UX later and obtain explicit approval before implementation. No logo, visual rebranding or template redesign without that approval. The approved Presales Demo design is V5 (docs/contracts/demo-experience.md).
 - Product-agnostic platform: engine code and standards name no vendor. Ecosystem specifics (products, official sources, Knowledge Engine) live in `knowledge/ecosystems.json` and `knowledge/products/<product>/concepts.json`; Informatica is the first registered ecosystem.
 - Prefer a deterministic importer/build/validator for bulk data and use AI for meaning, story, contextual personalization and review. Do not put entire HAR bodies into the model context.
 - Preserve originals, stable identifiers, user edits and independent deliverables. No hidden dependence on previous generated outputs. Keep the active workspace clean, do not delete source files without approval.

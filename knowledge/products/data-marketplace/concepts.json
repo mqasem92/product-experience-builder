@@ -1,0 +1,186 @@
+{
+ "schema_name": "product-concepts",
+ "schema_version": "1",
+ "product": "data-marketplace",
+ "title": "Cloud Data Marketplace",
+ "knowledge": {
+  "generation": 2,
+  "checked_at": "2026-12-10"
+ },
+ "concepts": [
+  {
+   "id": "asset-type:data-product",
+   "name": "Data Product",
+   "kind": "asset-type",
+   "definition": "A published grouping of one or more data assets that people can find and order; the documentation calls it a data collection.",
+   "native": [
+    "Data Product",
+    "Data Products",
+    "Data Collection",
+    "Data Collections"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:category",
+     "label": "belongs to"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+     "page": 41,
+     "chunk": "3623"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:category",
+   "name": "Category",
+   "kind": "asset-type",
+   "definition": "A predefined grouping of related data products under which their owners publish them; it can have subcategories.",
+   "native": [
+    "Category",
+    "Categories",
+    "Sub-Categories"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+     "page": 41,
+     "chunk": "3623"
+    },
+    {
+     "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+     "page": 57,
+     "chunk": "3642"
+    }
+   ]
+  },
+  {
+   "id": "feature:order",
+   "name": "Order and checkout",
+   "kind": "feature",
+   "definition": "The request a data user places to use a data product, stating how the data will be used; it is approved and fulfilled by stakeholders or automatically.",
+   "native": [
+    "Order",
+    "Orders",
+    "Checkout",
+    "Order Checkout",
+    "Request Details",
+    "Usage Guide"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:consumer-access",
+     "label": "creates when fulfilled"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+     "page": 41,
+     "chunk": "3623"
+    },
+    {
+     "doc": "DMP_July2026_WorkingWithDataCollections_en.pdf",
+     "page": 70,
+     "chunk": "3573"
+    }
+   ]
+  },
+  {
+   "id": "feature:usage-context",
+   "name": "Usage context and certified use",
+   "kind": "feature",
+   "definition": "Predefined usage types: the data user chooses one as the context of an order, and owners certify the ones a data product is meant for.",
+   "native": [
+    "Usage Context",
+    "Certified Use",
+    "Usage Type"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_October2026_SetUpDataMarketplace_en.pdf",
+     "page": 55,
+     "chunk": "3754"
+    }
+   ]
+  },
+  {
+   "id": "feature:delivery-target",
+   "name": "Delivery target",
+   "kind": "feature",
+   "definition": "A defined way to receive a data product (format, method, system); an automatic one also approves and fulfills the order without a stakeholder, a manual one needs stakeholders.",
+   "native": [
+    "Delivery Target",
+    "Delivery Targets",
+    "Delivery",
+    "Automatic",
+    "Manual",
+    "Managed Access"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_July2026_WorkingWithDataCollections_en.pdf",
+     "page": 70,
+     "chunk": "3573"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:consumer-access",
+   "name": "Consumer Access",
+   "kind": "asset-type",
+   "definition": "The record of one data user's access to a data product, with its delivery details and location; it is created when the order is fulfilled and can be withdrawn.",
+   "native": [
+    "Consumer Access",
+    "Access"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_July2026_WorkingWithDataCollections_en.pdf",
+     "page": 68,
+     "chunk": "3571"
+    },
+    {
+     "doc": "DMP_July2026_WorkingWithDataCollections_en.pdf",
+     "page": 70,
+     "chunk": "3573"
+    }
+   ]
+  },
+  {
+   "id": "feature:rating",
+   "name": "Rating",
+   "kind": "feature",
+   "definition": "The average assessment of a data product by the people who received access to it, which helps others gauge its usefulness.",
+   "native": [
+    "Rating",
+    "Rate"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_July2026_WorkingWithDataCollections_en.pdf",
+     "page": 25,
+     "chunk": "3520"
+    }
+   ]
+  },
+  {
+   "id": "feature:chat",
+   "name": "Chat",
+   "kind": "feature",
+   "definition": "A discussion panel on an object where users comment and tag stakeholders, who are then notified.",
+   "native": [
+    "Chat"
+   ],
+   "sources": [
+    {
+     "doc": "DMP_October2026_IntroductionAndGettingStarted_en.pdf",
+     "page": 91,
+     "chunk": "3681"
+    }
+   ]
+  }
+ ]
+}

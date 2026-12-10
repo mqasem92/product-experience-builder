@@ -105,10 +105,14 @@ elements the presenter clicked.
 
 #### 2.1.3 Presales Demos
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
-  guides): screen states, the control and region around each recorded click, titled sections, product concepts. A fresh AI context reads only the brief, the evidence and the standards (AUTHORING.md, NARRATION.md) and writes
-  `story.json` (chapters, steps, titles, narration, what each step explains, where to click next) and `knowledge.json`
-  (products, scenario, capabilities, value, screen purposes). The generator rejects a story that drops, reorders or invents screen
-  visits, explains something not on the screen, or places a click target without evidence, and builds `demo.html`;
+  guides): a picture of every screen with the explainable areas numbered (`demos/screens.js`: also groups, untitled panels and lists that a
+  heading-based inventory misses), what changed on each visit, how well each click is supported, screen states and product concepts. The recorder's
+  own titles and narration are left out (`--with-source` adds them). A fresh AI context works in order (AUTHORING.md): see the
+  screens, look up the main capabilities, plan, write, look again. It writes `knowledge.json` (storyline, the treatment of every visit:
+  explain, silent or skip with a reason; capabilities with their grounding; contradictory sample data with proposed corrections),
+  `product-docs.md` and `story.json`. Captured business data stays as recorded; only names of real people may be masked. The generator rejects a story without a plan, that drops a visit the
+  plan does not skip, reorders or invents screens, explains something not on the screen, or places a click target without evidence, and builds
+  `demo.html`. `reference <id> --review` pictures every built step for one independent AI review (REVIEW.md). "Structure valid" is not a quality judgement;
   `--check` validates in seconds. The reference keeps its own packed screens, so its recording can be archived. The narration standard is "Show the product, explain the capability, communicate the value. Don't narrate the
   screen"; it gives warnings and a duration estimate per step.
 - **Supporting context.** Documents (a demo script, product documentation: PDF, Word, RTF, HTML, text, Markdown) in a `context/`
@@ -145,11 +149,13 @@ elements the presenter clicked.
 - Detail: AI-INTELLIGENCE.md sections 4 to 6.
 
 #### 2.1.4 Players, automatic scrolling and the Studio
-- **Demo player** (`factory/runtime/player/`, themes keynote, gallery, storyline): tooltips, modals, highlights, beacons, chapters,
-  keyboard shortcuts, focus zoom, dimming, appearance (theme, accent, light or dark), progress and fullscreen. Manual navigation by
-  default; the original viewport is preserved; the next screen is prepared and swapped without a blank frame; link navigation and
-  form submits are blocked. A narration tooltip never hides a navigation beacon.
-- **Automatic target scrolling** (player and Studio). When a step starts, the player brings its targets into view as a viewer would:
+- **Demo runtime and the Presales Demo template** (`factory/runtime/player/demo-runtime.js`, `factory/runtime/themes/presenter/`; contract:
+  [demo-experience.md](../contracts/demo-experience.md)): the one demo template, plugged into the shared player through its host extension
+  point. The presenter works in the captured product itself: a directional beacon marks the recorded control, a narration card points at
+  what it explains, Next carries out the click with a cursor, any other click restores the intended view. Opening, completion and chapter
+  transitions; a ring control with the step number, the menu (chapters, narration, focus zoom, light or dark, accent, screen fit)
+  and a place for related Interactive Guides (off until they exist). Navigation is manual; link navigation and form submits are blocked.
+- **Automatic target scrolling** (the shared player and the Studio's canvas; a demo follows the intended view of its contract). When a step starts, the player brings its targets into view as a viewer would:
   the main target first, then the click targets (a click target is not revealed if that would push the main target out of view);
   the scrollable panels around the target move innermost first, each only as far as needed, and the page only when the panels
   cannot show the target; sticky and fixed bars are kept clear; a target already in view causes no movement and re-rendering the
@@ -373,10 +379,10 @@ only the documented commands and the standards.
 | Rendering and packaging | `capture/render.js`, `capture/reach.js`, `platform/pack.js`, `platform/store.js` | Opens screens in an offline browser to measure what is visible (cached by content); shares stylesheets and assets once per deliverable |
 | Evidence and generation | `evidence/extract.js`, `evidence/generate.js`, `evidence/anchors.js`, `evidence/excerpt.js`, `evidence/docs.js` | Evidence, validation and generation of references, anchor measurement, selective evidence, document text extraction |
 | Content | `content/text.js`, `content/world.js`, `content/identity.js`, `content/native.js`, `content/business-content.js`, `content/writing.js` | Scoped personalization, business worlds and customer worlds, identity, the native-label rule, content and writing lints |
-| Demos | `demos/customize.js`, `demos/experience.js`, `demos/content.js`, `demos/outputs.js`, `demos/brief.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
+| Demos | `demos/customize.js`, `demos/experience.js`, `demos/content.js`, `demos/outputs.js`, `demos/brief.js`, `demos/screens.js`, `demos/review.js`, `demos/discover.js`, `demos/refine.js`, `demos/build-demo.js`, `demos/build-studio.js`, `demos/studio/` | Customer demos, refinement, builds and the Studio |
 | Guides | `guides/tasks.js`, `guide.js`, `build-guide.js`, `compose.js`, `build-composed.js`, `context.js`, `outputs.js`, `guide-refine.js`, `auto.js` | Task discovery, Guide References, composition, business context, output lifecycle |
 | Library | `library/library.js`, `catalog.js`, `manifest.js` | The Reference Library and item manifests |
-| Runtime | `runtime/player/` (core, controls, appearance, assemble, guide-runtime), `runtime/themes/` (keynote, gallery, storyline, coach), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
+| Runtime | `runtime/player/` (core, assemble; demo-runtime, demo-stops, demo-parts, anchor; guide-runtime), `runtime/themes/` (presenter for demos, coach for guides), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
 | Knowledge | `factory/knowledge/concepts.js`, `platform/ecosystems.js`, `knowledge/bases/informatica-kb/` (installed Knowledge Engine; its development project is independent) | Product concepts, the ecosystem registry, the optional Knowledge Engine |
 | AI instructions | `factory/standards/{shared,guides,demos}/` | The standards the AI follows, with stable rule ids |
 | Validation | `runtime/check.js`, rules inside generate, customize and the guide build | Technical checks of stories, navigation, personalization and built deliverables |
@@ -616,7 +622,7 @@ MuleSoft as explicit candidates, belongs to the Multi-product & Production Readi
 | Guide build | `guide build <id> --check` (incremental, no browser when the render cache is current) | coverage, targets, groups, content choices, learner text, examples, titles, native-label and business-content rules; data-level semantic rules |
 | Composed guide | `guide compose build <dir> --check [--fast]` | the plan and approval, every reference re-validated, the business context on the personalized screens, derived text |
 | Workspace | `doctor` | layout, stored references, recording contract, manifests, concepts |
-| Any built demo or guide | `factory.js check <name\|path> …` (read-only; several targets in parallel) | **demos:** screens that do not load, script errors, network requests, tooltips outside the window, highlights covered or clipped, targets still out of view after scrolling. **Guides:** one walk over every learner step with the runtime checks, the Guide Template's step checks and its interaction journey (keys, drawer, appearance, URL options, task and completion pages, narrow widths). A passing result is reused while the built page, the browser and the Factory code are unchanged (`--force` re-runs) |
+| Any built demo or guide | `factory.js check <name\|path> …` (read-only; several targets in parallel) | **demos:** every step (screen, targets, narration card, beacon, step number), script errors, network requests, then the template's journey (clicks, Next, wrong click, typing, menu, deep link). **Guides:** one walk over every learner step with the runtime checks, the Guide Template's step checks and its interaction journey (keys, drawer, appearance, URL options, task and completion pages, narrow widths). A passing result is reused while the built page, the browser and the Factory code are unchanged (`--force` re-runs) |
 | Always | **the user's visual review** | story and visual quality, acceptance. Automated checks never replace it |
 
 Principle "fix once, detect next time": when a reusable technical issue is fixed, the existing checks are extended to detect it in future
@@ -700,7 +706,8 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 
 ## 8. Deferred (not implemented; each needs the user's approval)
 Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
-- **Phase 3, Presales Demo Validation & Calibration** with fresh recordings.
+- **Phase 3, Presales Demo Validation & Calibration** continues with fresh recordings.
+- **Demo Generation Intelligence** (Standard, Executive, Business and Technical modes; AI-INTELLIGENCE.md section 4a): not built.
 - **Phase 4, Demo-to-Guide:** combined experiences with customer-contextualized guides, contextual guide shortcuts from demo screens, one customer
   context shared by guides and demos.
 - **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; the Knowledge
