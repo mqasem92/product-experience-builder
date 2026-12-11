@@ -152,7 +152,7 @@ const keepTexts = k => { const t = String(k.text), parts = t.split(/\s*,\s*/); r
 function screenStrings(f) {
   const k = MEMO.key('world-strings', MEMO.fileHash(f)), m = MEMO.get('world-strings', k);
   if (m) return m;
-  const r = [...new Set(T.strings(T.readCapture(f).html).filter(e => [...e.kinds].some(x => /^(text|value|title|placeholder|alt)$/.test(x))).map(e => e.text))];
+  const r = [...new Set(T.strings(T.readPacked(f, { baseline: false }).html).filter(e => [...e.kinds].some(x => /^(text|value|title|placeholder|alt)$/.test(x))).map(e => e.text))];
   MEMO.put('world-strings', k, r); return r;
 }
 const evidenceOf = rec => readJSON(PATHS.internal(PATHS.recordings('guides', rec), 'catalog', 'evidence', 'evidence.json'));
@@ -160,7 +160,7 @@ const evidenceOf = rec => readJSON(PATHS.internal(PATHS.recordings('guides', rec
 function screenEntered(f) {
   const k = MEMO.key('world-entered', MEMO.fileHash(f)), m = MEMO.get('world-entered', k);
   if (m) return m;
-  const r = T.entered(T.readCapture(f).html).map(e => ({ kind: e.kind, value: e.value, field: e.field || '' }));
+  const r = T.entered(T.readPacked(f, { baseline: false }).html).map(e => ({ kind: e.kind, value: e.value, field: e.field || '' }));
   MEMO.put('world-entered', k, r); return r;
 }
 // native product labels, the broad strength (content/native.js): what the recording world must leave alone

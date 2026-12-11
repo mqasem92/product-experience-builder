@@ -279,9 +279,9 @@ if (main) (async () => {
   const previewPage = node => arch ? arch.file(node, ST.gz(arch.html(node))) : fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8');
   const screenOf = node => arch ? arch.html(node) : ST.readScreen(path.join(internal, 'previews', node + '.html')).html;
   const full = d => { const h = zlib.gunzipSync(Buffer.from(d, 'base64')).toString('utf8'); return ST.isSkeleton(h) ? ST.expand(h) : h; };
-  const fileH = [], contentH = [];
-  for (const node of screens) { const p = previewPage(node);
-    fileH.push(sha(canonicalPreview(p))); contentH.push(sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(full(d))))); }
+  const MEMO = require('../platform/memo.js'), fileH = [], contentH = [], pageH = [];
+  for (const node of screens) { const p = previewPage(node), h = sha(p); let c = MEMO.get('evidence-content', h);   // a pure function of the file (its parts are named by their content)
+    fileH.push(sha(canonicalPreview(p))); pageH.push(h); if (!c) MEMO.put('evidence-content', h, c = sha(p.replace(/const DATA = "([^"]+)"/, (m, d) => 'const DATA = ' + JSON.stringify(full(d))))); contentH.push(c); }
   // --identity <recording> (a sanitized copy, content/privacy.js): the evidence keeps the recording's identity; the copy's content decides whether to extract again
   const origin = args.identity && path.resolve(args.identity, '_internal', 'previews');
   let fingerprint = id(origin ? screens.map(n => sha(canonicalPreview(fs.readFileSync(path.join(origin, n + '.html'), 'utf8')))) : fileH);
@@ -299,7 +299,7 @@ if (main) (async () => {
   // one page load per screen, cached by content (factory/capture/render.js): unchanged screens are not rendered again
   const stats = {};
   const res = await RENDER.render(screens.map(node => ({
-    id: 'screen:' + contentH[screens.indexOf(node)], html: () => screenOf(node),
+    id: 'screen-file:' + pageH[screens.indexOf(node)], html: () => screenOf(node),
     viewport: caps.get(node)?.viewport, scans: { inventory: [inventoryScan, recordedIds(flow, node)] },
   })), { progress: true, stats });
   const inv = {};

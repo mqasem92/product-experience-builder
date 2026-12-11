@@ -532,7 +532,8 @@ else is plain Node.js.
   Packed screens are cached by content, so a rebuild with unchanged screens takes under a second.
 - **Packed screen store** (`platform/store.js`). The storage form of captured screens in references: a small skeleton plus
   content-addressed parts, lossless (verified on save), far smaller than previews. Every consumer sees the recorded HTML
-  transparently. Guide screens are personalized and cached as skeletons.
+  transparently. Guides and Presales Demos are both personalized in this form (`content/text.js` `readPacked`): text functions never read or change what is
+  packed, so the result is the same and the work about 18 times smaller.
 - **Shared rendering with a cache.** Each captured screen is opened once for all measurements; results are keyed by content, the
   measurement code and the browser, so they never go stale. The renderer loads pages in a small parallel pool.
 - **Cache manager** (`platform/cache.js`, `factory.js cache`). `.cache/` holds derived data only (guide-screens, pack, render, memo)
@@ -645,7 +646,7 @@ MuleSoft as explicit candidates, belongs to the Multi-product & Production Readi
 | Import | recording contract validator and import report | invalid or incomplete recordings, missing or unresolved assets, live URLs blanked |
 | Reference generation | generator rejections and warnings | dropped, reordered or invented screens; targets not on screen; click targets without evidence; narration guideline warnings |
 | Customer pack | reference selection (`request.json` `selection`) | generation without the user's approval; references or edits revisions other than approved |
-| Customer authoring | `customer build --check` (under 1 s) | story, navigation, composition and content-map rules; orphan and repetition warnings |
+| Customer authoring | `customer build --check` (about 3 s) | story, navigation, composition and content-map rules; orphan and repetition warnings; `check.md`: what the screens will show (replacements, source terms, entered values, replaced names that remain, hidden text included) |
 | Customer build | `report.md` | names not found, reference names that remain, industry terms kept, images, entered values, product controls touched |
 | Refinement apply | scope enforcement | changes outside the requested steps |
 | Knowledge update | `factory.js knowledge` (`rag verify` / `apply-update`) | checksums, schema and model compatibility, database integrity |
@@ -685,13 +686,14 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
   fingerprint (a hash of all Factory code and JSON), so any code change invalidates every result. Reused: the trusted validation stamp
   of a guide build (`--check`, build, refinement apply and composed build), evidence and signals, screen identity, and the browser check
   stamp. Only passes are stored. Reference generation also reuses the packed screens of unchanged previews, the screens with their names masked, and the review picture of every step
-  whose content, screen, position and player are unchanged (`demos/review.js` `stepKeys`; a step without a highlight, or one that did not settle, is never kept).
+  whose content, screen, position and player are unchanged (`demos/review.js` `stepKeys`; a step without a highlight, or one that did not settle, is never kept). A customer build reuses what the pack and earlier builds rendered, by the screen file's content; `demos/discover.js` prepares the reference's
+  screens when the reference is generated, so its first customer pack renders nothing.
 - **Parallel pages.** The review pictures (one chapter per page) and the demo `check` (the steps shared by several pages, the journey beside them) use up to six
   and four pages. Both wait for the settle signal (`runtime/settle.js`), so they see what a single walk sees. What fails in the parallel check is reported only when it fails again on a
   page alone, so a busy machine causes no false failures.
 - **One reusable authoring agent** (`.claude/agents/factory-author.md`, Opus). Skills start every authoring subagent with a short task message
   naming the standard, the brief, the files to write and the check to iterate; the common method lives in the agent, the intelligence in
-  the standards.
+  the standards. Its tools are listed (files, shell, web research, the Knowledge Engine), so it starts with about 16k tokens instead of 43k.
 - **Smaller briefs, same standards:** selective evidence (`evidence --visits`), targeted refinement briefs (`guide refine --steps`), a fast
   context tier, and per-screen cache keys so a one-value change revalidates only the screens it can reach.
 
@@ -739,8 +741,7 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
   engine checks that plans, needs and findings are decided, not whether the decisions are good; that is the reviewer's and the user's judgement.
 - **Presales Demos after Phase 2B (accepted 2026-12-10 as implementation):** piloted on one existing recording; tested automatically only: use-case and
   product contexts, world reuse by a second demo, the continuity error of composed demos. The calibration items are in
-  [../project/ROADMAP.md](../project/ROADMAP.md). `customer build --check` cannot say whether a mapped name is found; personalization is not
-  cached; a demo made before Phase 2B gets chapter ids at its next generation and its first revision at its first change.
+  [../project/ROADMAP.md](../project/ROADMAP.md). A demo made before Phase 2B gets chapter ids at its next generation and its first revision at its first change.
 - **Phase 2A (accepted 2026-12-09):** portability was verified by simulation on one machine (clean installation, copied workspace, engine
   update, one reference copied alone), not on a second physical machine; item manifests exist only after an item's next build or `doctor --fix`; customer
   worlds v1 match by text only until migrated (the live ones were upgraded).

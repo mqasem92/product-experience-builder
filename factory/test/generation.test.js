@@ -77,7 +77,7 @@ test('name masking: the same result from the cache, and a new one when the map o
   map('Sam Poe'); assert.strictEqual(shown(), screen('Sam Poe n1'));
   fs.writeFileSync(path.join(src, 'n1.html'), page(screen('Pat Doe again'))); ST.packPreviews(I, src);
   assert.strictEqual(shown(), screen('Sam Poe again'));
-  fs.rmSync(PATHS.cache('pack'), { recursive: true, force: true });
+  fs.rmSync(PATHS.cache('pack'), { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });   // other test files use the same folder
   assert.strictEqual(shown(), screen('Sam Poe again'), 'after the cached parts were cleared');
 });
 test('library metadata: what the author wrote is stamped by the generation; a stamped one is left alone', t => {

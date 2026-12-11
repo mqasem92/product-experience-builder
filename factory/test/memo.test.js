@@ -54,6 +54,11 @@ test('get/put: a stored result round-trips; an unknown key is a miss', () => {
   assert.deepStrictEqual(MEMO.get('test', k), { ok: true, n: 3 });
 });
 
+test('get/put: an id with a colon is stored too (on Windows a colon in a file name loses the file)', () => {
+  const k = 'screen:' + MEMO.key('test', Date.now(), Math.random());
+  MEMO.put('test', k, { ok: 1 }); assert.deepStrictEqual(MEMO.get('test', k), { ok: 1 }); assert.strictEqual(MEMO.get('test', k + 'x'), undefined);
+});
+
 test('excerpt: only the requested visits and their screens', () => {
   const f = path.join(tmp, 'evidence.md');
   fs.writeFileSync(f, ['# Evidence — t', '', '## Recorded sequence (screen visits in order)', '', '- visit 0: nkA — Home', '- visit 1: nkB — Form', '- visit 2: nkA — Home',

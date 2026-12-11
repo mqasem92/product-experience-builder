@@ -216,6 +216,13 @@ every recording, reference, guide, demo and customer mapping made from them are 
 **Rules out:** importing HAR, ZIP or Navattic recordings; repairing or restoring the removed content; capturing a live application from the Factory.
 **Status:** accepted. Supersedes D-M4.
 
+### D-P24: Performance Optimization of customer demos accepted (2026-12-11)
+**Decision:** the optimized generation is accepted after visual approval of the regenerated stc demo, which replaces the earlier one as r004 (r001 to r003 stay in its history). Demos and guides share one way of
+personalizing packed screens; a reference's screens are prepared once, when it is generated; authors rely on the pack and the check instead of engine code.
+**Why:** customer demo generation time and tokens were the priority: about 13 min and 2.6M subagent tokens instead of 34 min and 7.2M (one run), with identical output for the same story.
+**Rules out:** weaker checks or a dropped independent review for speed; separate mechanisms for demos and guides; treating the remaining PERF items as approved.
+**Status:** accepted.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

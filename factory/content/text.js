@@ -44,6 +44,15 @@ function writeCapture(file, page, html) {
   fs.writeFileSync(file, page.replace(/const DATA = "[^"]+"/, () => 'const DATA = "' + data + '"'));
 }
 
+// The same screen with its stylesheets and embedded files left packed (about 18 times smaller): { page, head, html }. Every text function
+// here gives the same result on it, because they never read or change what is packed. Write it back as head + html (writeCapture).
+// baseline: a reference's baseline content is applied, as readBaseline does
+function readPacked(file, { baseline = true } = {}) {
+  const ST = require('../platform/store.js'), path = require('path'), s = ST.skeletonOf(file), head = ST.isSkeleton(s.html) ? ST.HEAD : '', html = s.html.slice(head.length);
+  ST.forPreviews(path.dirname(file));
+  return { page: s.page, head, html: baseline ? baselineHtml(baselineMap(path.dirname(path.dirname(path.dirname(file)))), html, path.basename(file, '.html')) : html };
+}
+
 // Walk the HTML: onText(text, ctx) and onAttr(name, value, ctx) may return a replacement string.
 // ctx.id = nearest enclosing data-capture-id; ctx.ids = all enclosing capture ids (innermost last).
 function walk(html, onText, onAttr) {
@@ -207,7 +216,7 @@ function entered(html) {
 function emptyImages(html, rules, opts = {}) {
   const emptied = [], cleared = [];
   if (!rules || !rules.length) return { html, emptied, cleared };
-  const css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
+  const css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1].replace(/\u0000([A-Za-z0-9_-]{16})\u0000/g, (x, h) => require('../platform/parts.js').part(h))).join('\n');   // a packed screen's stylesheets are read too
   const tokens = new Set();
   for (const m of css.matchAll(/:not\(\s*:has\(([^()]*)\)\s*\)/g)) for (const t of m[1].matchAll(/[#.][\w-]+/g)) tokens.add(t[0]);
   for (const m of css.matchAll(/([#.][\w-]+):empty\b/g)) tokens.add(m[1]);
@@ -270,4 +279,4 @@ function readBaseline(file) {
   return map ? { page: c.page, html: baselineHtml(map, c.html, path.basename(file, '.html')) } : c;
 }
 
-module.exports = { bounded, truncOf, baselineMap, baselineHtml, readBaseline, entered,  readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };
+module.exports = { bounded, truncOf, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };

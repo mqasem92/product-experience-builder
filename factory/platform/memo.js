@@ -54,7 +54,9 @@ function fileHash(file) {
 }
 
 const key = (...parts) => raw(JSON.stringify(parts) + '|' + engine());
-const fileOf = (kind, k) => path.join(DIR, kind, k.slice(0, 2), k + '.json');
+// an id with a character a file name cannot hold everywhere (a colon on Windows) is stored under its hash
+const nameOf = k => (/^[\w-]+$/.test(k) ? k : raw(k));
+const fileOf = (kind, id, k = nameOf(id)) => path.join(DIR, kind, k.slice(0, 2), k + '.json');
 function get(kind, k) {
   try { const v = JSON.parse(fs.readFileSync(fileOf(kind, k), 'utf8')); M.count('memo.' + kind + '.hit'); return v; }
   catch { M.count('memo.' + kind + '.miss'); return undefined; }

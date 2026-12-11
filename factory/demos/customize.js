@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { execFileSync } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const B = { ...require('../runtime/player/core.js'), ...require('../runtime/inputs.js') };
 const E = require('../runtime/edits.js');
 const C = require('../evidence/lookup.js');
@@ -59,7 +59,7 @@ const seconds = (type, beacons) => C.stepSeconds(type, beacons);
 // ---------------------------------------------------------------------------------------------------
 // The reference as it is now (or at its pinned revision): flow + edits, evidence, knowledge
 function loadReference(refDir, pin) {
-  const { flow, chapters, captureNames } = B.loadInputs(refDir);
+  const { flow, chapters, captureNames } = B.loadInputs(refDir, null, { screens: false });
   const ef = B.editsFileOf(refDir);
   let edits = fs.existsSync(ef) ? readJSON(ef) : null;
   if (pin) {
@@ -121,7 +121,7 @@ function library() {
     const dir = path.join(base, id);
     if (!fs.existsSync(PATHS.internal(dir, 'flow.json'))) continue;
     if (only && !only.has(id)) continue;
-    const { flow, chapters } = B.loadInputs(dir);
+    const { flow, chapters } = B.loadInputs(dir, null, { screens: false });
     const ef = B.editsFileOf(dir), edits = fs.existsSync(ef) ? readJSON(ef) : null;
     const eff = E.apply(flow, chapters, edits);
     const kf = PATHS.internal(dir, 'intelligence', 'reference-knowledge.json');
@@ -190,12 +190,65 @@ const previewOf = (R, n) => PATHS.internal(R.parts[R.nodePart.get(n) ?? 0].dir, 
 
 // every text of the references' screens, as the content map meets it
 const shownTexts = R => R.parts.flatMap(P => { const pd = PATHS.internal(P.dir, 'previews'), bm = T.baselineMap(P.dir); return fs.readdirSync(pd).filter(f => f.endsWith('.html')).map(f => ({ node: f.slice(0, -5), texts: BCX.textsOf(path.join(pd, f), bm) })); });
+// screen numbers, consecutive ones as a range: S1-S4,S7
+function spans(nums) {
+  const l = [...nums].sort((a, b) => a - b), out = [];
+  for (let i = 0, j; i < l.length; i = j + 1) { j = i; while (l[j + 1] === l[j] + 1) j++; out.push('S' + l[i] + (j > i ? '-S' + l[j] : '')); }
+  return out.join(',');
+}
+// the references' screens, packed: [{ f, node, page, head, html }]
+const screenFiles = R => R.parts.flatMap(P => { const d = PATHS.internal(P.dir, 'previews'); return fs.readdirSync(d).map(f => ({ f, node: f.replace(/\.html$/, ''), ...T.readPacked(path.join(d, f)) })); });
+
+// The content map applied to every screen: the one personalization, for the build and for the author's quick check (no image rules there)
+function personalizeScreens(files, map, { imageRules = [], inPlaceOnly = new Set() } = {}) {
+  const hits = [], problems = [], emptied = [], clearedImages = [], entered = new Map(), screens = [];
+  for (const x of files) {
+    const { node } = x, im = T.emptyImages(x.html, imageRules.filter(r => !r.screens || r.screens.includes(node)), inPlaceOnly.has(node) ? { inPlace: true, reason: 'the empty state would move content under sticky product UI on this screen' } : {});
+    im.emptied.forEach(e => emptied.push({ ...e, node })); im.cleared.forEach(e => clearedImages.push({ ...e, node }));
+    const r = T.personalize(im.html, T.compile(map, node), node);
+    r.hits.forEach(h => hits.push({ ...h, node })); problems.push(...r.problems);
+    const before = T.entered(x.html), after = T.entered(r.html);   // search queries, filters, form fields
+    before.forEach((e, i) => { const a = after[i]?.value ?? e.value, k = e.kind + '|' + e.field + '|' + e.value + '|' + a, row = entered.get(k) || { ...e, after: a, files: new Set() }; row.files.add(x.f); row.screens = row.files.size; entered.set(k, row); });
+    screens.push({ ...x, html: r.html });
+  }
+  return { hits, problems, emptied, clearedImages, entered, screens };
+}
+// entered values that stay although the content they match was personalized
+function enteredEcho(rows, ents) {
+  const out = [], wordsOf = v => v.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
+  for (const r of rows.values()) {
+    if (r.after !== r.value || /@/.test(r.value) || !/\p{L}/u.test(r.value)) continue;   // a page number or a zoom level is a product setting
+    const echo = ents.find(e => e.from !== e.to && wordsOf(r.value).some(w => wordsOf(e.from).includes(w)));
+    if (echo) out.push(r.kind + ' "' + r.value + '"' + (r.field ? ' in "' + r.field + '"' : '') + ' on ' + r.screens + ' screen(s) is unchanged, but the content it matches was personalized ("' + echo.from + '" → "' + echo.to + '"): map it so the query fits the results');
+  }
+  return out;
+}
+// the author's view of a content map: what it replaces and what it leaves, without a build
+const demoOrder = flat => [...new Set(flat.map(s => s.node))];
+function writeCheck(file, look, map, order) {
+  const L = BCX.leftovers(map, look.screens), S = n => (order.includes(n) ? 'S' + (order.indexOf(n) + 1) : 'outside'), at = nodes => { const l = [...new Set(nodes.map(S))]; return l.length > 6 ? l.length + ' screens' : l.join(', '); };
+  const done = new Map(); for (const h of look.hits) { const k = h.before + '" → "' + h.after; (done.get(k) || done.set(k, []).get(k)).push(h.node); }
+  const sec = (t, l, none) => ['', '## ' + t + ' (' + l.length + ')', '', ...(l.length ? l.map(x => '- ' + x) : ['- ' + none])];
+  fs.writeFileSync(file, ['# What the screens will show', '', 'Written by `customer build --check`: the content map applied to every captured screen, hidden text included. S numbers as in pack.md.',
+    ...sec('Names that are still there', L.names.map(x => '"' + x.text + '" · ' + at(x.nodes)), 'none'),
+    ...sec('Left as captured, with a source term', L.terms.map(x => '"' + x.text + '" · ' + at(x.nodes)), (map.source_terms || []).length ? 'none' : 'not checked (no `source_terms` in the content map)'),
+    ...sec('Entered values', [...look.entered.values()].filter(r => /\p{L}/u.test(r.value)).map(r => (/@/.test(r.value) ? 'an e-mail address' : '"' + r.value + '"') + (r.after !== r.value ? ' → "' + r.after + '"' : ' (unchanged)') + ' · ' + r.screens + ' screen(s)'), 'none'),
+    ...sec('Replaced', [...done].sort((a, b) => b[1].length - a[1].length).map(([k, n]) => '"' + k + '" · ' + at(n)), 'nothing')].join('\n') + '\n');
+  return L;
+}
+
+const authoringFrom = () => fs.readFileSync(PATHS.engine('factory', 'standards', 'demos', 'CUSTOMER-DEMO.md'), 'utf8').split('\n').findIndex(l => l.startsWith('## Authoring')) + 1;
+// the pictures of a reference's steps (review.js): kept in the cache, made here when they are missing, while the pack is written
+const picturesOf = P => PATHS.cache('review', path.basename(P.dir));
+const pictures = R => Promise.all(R.parts.filter(P => fs.existsSync(path.join(P.dir, 'demo.html')) && !fs.existsSync(path.join(picturesOf(P), 'steps.md'))).map(P => new Promise(done =>
+  execFile(process.execPath, [path.join(__dirname, 'review.js'), '--input', P.dir], e => { if (e) console.warn('No pictures of ' + path.basename(P.dir) + ': ' + String(e.message).slice(0, 200)); done(); }))));
 async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const R = combine(refDirs.map(d => loadReference(d, null)));
   checkSelection(request, refDirs, d => R.parts.find(P => P.dir === d)?.edits?.revision || 0, 'pack');
   { const bad = G.requestProblems(request, request.references || [request.reference]); if (bad.length) die('request.json:\n- ' + bad.join('\n- ')); }
   XP.ensureProfile(experience);
+  const shots = pictures(R);
   const pins = R.parts.map(pinOf), pin = pins[0];
   const steps = R.eff.flow.steps;
   const scr = [...new Set(steps.map(s => s.node_key))];
@@ -203,6 +256,16 @@ async function pack() {
   const label = (n, id) => { const it = C.itemOn(R.screens.get(n), id); return it ? it.kind + ' "' + it.label + '"' : '(element not in the evidence)'; };
   const md = ['# Experience personalization pack', '',
     'Follow factory/standards/demos/CUSTOMER-DEMO.md (Authoring). Write `customer-story.json` and `content-map.json` in this folder, then run `node factory/factory.js customer build ' + PATHS.store(out) + ' --check`.', '',
+    '## How to work', '',
+    '- **Read** CUSTOMER-DEMO.md from line ' + authoringFrom() + ' ("Authoring"), NARRATION.md and PERSONALIZATION.md; with this pack that is everything the task needs.',
+    '- **Look** before planning at the pictures of the reference’s steps: ' + R.parts.map(P => '`' + rel(picturesOf(P)).split(path.sep).join('/') + '/steps-NN.jpg`').join(', ') + ' in the workspace folder (two steps each: sheet 01 = steps 1 and 2).',
+    '- **Check:** `--check` applies the content map to every screen and writes `check.md`: every replacement, what keeps a source term, and the replaced names that are still anywhere, hidden text included.',
+    '- **How `content-map.json` is applied:** to every captured screen (also those outside the storyline), to visible and hidden text and to tooltips, alternative texts, placeholders and field values.',
+    '  - `from` is case-sensitive, spelled as in this pack. `words` matches whole words inside any text; `exact` only a whole text (and its cut-off form, and after "Close", "Remove", "Edit" …). The longest match wins.',
+    '  - A label marked "not a single text node" is several texts side by side: map its parts.',
+    '  - The reference’s titles and narration get the same replacements, except entries limited to `screens`.',
+    '  - `to` cannot be empty, and an `elements` entry needs an element with exactly one text.',
+    '  - Length: a name or value up to 1.4 times the original (or 12 characters more); a description up to 1.4 times, at least 180 characters; a text the recording types, at most 60 characters (a longer one is not typed live).', '',
     '## Request', '', '```json', JSON.stringify(request, null, 1), '```', ''];
   { const M_ = { standard: ['Keep the complete reference journey: every step, in order, with the reference\'s clicks.', 'Write only what is new: `opening`, `closing`' + (R.multi ? ', `bridges`' : '') + ' and the content map. Adapt the words or the highlight of a step where it serves the personalization or the storytelling style (`steps`, CUSTOMER-DEMO-66); the others stay as they are.'],
       executive: ['Business outcomes, trust and decisions: fewer, richer steps (CUSTOMER-DEMO-28).'], business: ['Capabilities in daily work, for business users and stewards (CUSTOMER-DEMO-29).'], technical: ['How it works: rules, relationships and configuration, in depth (CUSTOMER-DEMO-30).'] };
@@ -241,7 +304,6 @@ async function pack() {
       md.push('- Scenario: ' + k.scenario?.title + ' — ' + k.scenario?.summary, '- Business problem: ' + (k.scenario?.business_problem || ''), '- Outcome: ' + (k.scenario?.outcome || ''),
         '- Products: ' + (k.products || []).map(p => p.name + ' (' + p.role_in_journey + ')').join('; '), '- Business value: ' + (k.business_value || []).join(' · '),
         ...(k.storyline?.question ? ['- The question it answers: ' + k.storyline.question, ...(k.storyline.chapters || []).map(c => '  - ' + c.id + ': ' + c.question + ' → ' + c.conclusion)] : []),
-        '- Pictures of every step: `node factory/factory.js reference ' + path.basename(P.dir) + ' --review` (kept; look at them before planning)',
         ...(fs.existsSync(PATHS.internal(P.dir, 'intelligence', 'product-docs.md')) ? ['- Product knowledge already found: `' + PATHS.relPath(PATHS.internal(P.dir, 'intelligence', 'product-docs.md')) + '`'] : []), '', '### Capabilities');
       // depth: the capability's steps still in the current storyline (generated references: gs-<hash of source flow + story step id>)
       const src = P.flow.generated?.source_flow_id, ids = new Set(P.eff.flow.steps.map(s => s.id));
@@ -283,7 +345,7 @@ async function pack() {
   // Visible content inventory: what a viewer can read, with how often it occurs in the captured DOM
   console.log('Scanning captured content …');
   const dom = new Map();
-  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html)) { const e = dom.get(s.text) || { count: 0, screens: [] }; e.count += s.count; e.screens.push(scr.indexOf(n) + 1); dom.set(s.text, e); } }
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readPacked(f).html)) { const e = dom.get(s.text) || { count: 0, screens: [] }; e.count += s.count; e.screens.push(scr.indexOf(n) + 1); dom.set(s.text, e); } }
   const vis = new Map();
   R.evidence.screens.forEach(sc => sc.items.forEach(it => {
     if (!/^(heading|text|value|link|table|section|chart|element|button|tab|nav)$/.test(it.kind)) return;
@@ -308,18 +370,18 @@ async function pack() {
     const d = dom.get(t);
     if (covered(t)) continue;
     if (!d && partsListed(t, e)) { composite++; continue; }
-    md.push('- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + [...e.kinds].join('/') + ' · ' + [...(e.screens.size ? ['S' + [...e.screens].sort((a, b) => a - b).join(',S')] : []), ...(e.outside.size ? [e.outside.size + ' screen(s) outside the storyline'] : [])].join(' + ') + ' · ' + (d ? d.count + '×' : 'not a single text node'));
+    md.push('- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + [...e.kinds].join('/') + ' · ' + [...(e.screens.size ? [spans(e.screens)] : []), ...(e.outside.size ? [e.outside.size + ' screen(s) outside the storyline'] : [])].join(' + ') + ' · ' + (d ? d.count + '×' : 'not a single text node'));
   }
   if (composite) console.log('Inventory: ' + composite + ' composite label(s) left out (every part is listed on its own)');
   // Long texts (descriptions, definitions) once and in full: the lists above and below shorten them, an entity needs the exact spelling
   const long = new Map();
-  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readBaseline(f).html, 4000)) if (s.text.length > 85 && !/[{}<>]|https?:/.test(s.text) && !covered(s.text)) { const e = long.get(s.text) || new Set(); e.add(scr.indexOf(n) + 1); long.set(s.text, e); } }
-  if (long.size) md.push('', '## Long texts in full (exact spelling for `from`)', '', ...[...long].slice(0, 80).map(([t, s]) => '- "' + t + '" · S' + [...s].join(',S')));
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const s of T.strings(T.readPacked(f).html, 4000)) if (s.text.length > 85 && !/[{}<>]|https?:/.test(s.text) && !covered(s.text)) { const e = long.get(s.text) || new Set(); e.add(scr.indexOf(n) + 1); long.set(s.text, e); } }
+  if (long.size) md.push('', '## Long texts in full (exact spelling for `from`)', '', ...[...long].slice(0, 80).map(([t, s]) => '- "' + t + '" · ' + spans(s)));
   // Entered and selected values (search queries, filters, form fields): not in the visible inventory, but shown on screen
   const ent = new Map();
-  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const e of T.entered(T.readBaseline(f).html)) { const v = /@/.test(e.value) ? '[e-mail address: replaced automatically]' : e.value; const k = e.kind + '\u0000' + v + '\u0000' + e.field; const x = ent.get(k) || { ...e, value: v, screens: new Set() }; x.screens.add(scr.indexOf(n) + 1); ent.set(k, x); } }
+  for (const n of scr) { const f = previewOf(R, n); if (!fs.existsSync(f)) continue; for (const e of T.entered(T.readPacked(f).html)) { const v = /@/.test(e.value) ? '[e-mail address: replaced automatically]' : e.value; const k = e.kind + '\u0000' + v + '\u0000' + e.field; const x = ent.get(k) || { ...e, value: v, screens: new Set() }; x.screens.add(scr.indexOf(n) + 1); ent.set(k, x); } }
   md.push('', '## Entered and selected values (search queries, filters, form fields)', '', 'Values typed or selected in the captured state. A search query or filter must match the personalized results it produced: map it (usually `exact`, in the case typed) together with the content. Product settings (search type, zoom, page number) stay.', '',
-    ...([...ent.values()].map(e => '- ' + e.kind + ' "' + e.value + '"' + (e.field ? ' in "' + e.field + '"' : '') + ' · S' + [...e.screens].sort((a, b) => a - b).join(',S')) || []), ...(ent.size ? [] : ['- none']));
+    ...([...ent.values()].map(e => '- ' + e.kind + ' "' + e.value + '"' + (e.field ? ' in "' + e.field + '"' : '') + ' · ' + spans(e.screens)) || []), ...(ent.size ? [] : ['- none']));
   // Text present in the DOM of most screens but never visible in the captured state (account menus, org names): easy to miss
   const hidden = [...dom].filter(([t, e]) => !vis.has(t) && !covered(t) && e.screens.length >= Math.max(2, Math.ceil(scr.length / 2))).sort((a, b) => b[1].screens.length - a[1].screens.length).slice(0, 80);
   // Hidden text shaped like a person or organization name (e.g. the capturing account, owners in collapsed panels)
@@ -328,7 +390,7 @@ async function pack() {
   // Complete discovery: content reachable by scrolling (below the fold, scrollable panels) and data images
   console.log('Discovering content below the fold …');
   const vpOf = new Map(R.parts.flatMap(P => readJSON(PATHS.internal(P.dir, 'captures-manifest.json')).captures.map(c => [c.node_key, c.viewport])));
-  const found = await D.discover(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })), f => T.readBaseline(f).html);
+  const found = await D.reference(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })));
   md.push('', '## Content below the fold or in scrollable areas', '', 'Reachable by scrolling, so part of the demo, but not in the visible inventory. Personalize it like visible content (PERSONALIZATION.md).', '');
   for (const [n, r] of found) {
     const seen = new Set(), list = r.texts.filter(x => x.state === 'scroll' && !vis.has(x.text) && !covered(x.text) && !seen.has(x.text) && seen.add(x.text));
@@ -337,12 +399,13 @@ async function pack() {
   const imgs = new Map();
   for (const [n, r] of found) for (const im of r.images) { const k = im.alt || '(no alt) #' + im.id; const e = imgs.get(k) || { screens: new Set(), size: im.w + 'x' + im.h, state: im.state }; e.screens.add(scr.indexOf(n) + 1); imgs.set(k, e); }
   md.push('', '## Data images (photos and pictures in the captured data)', '', 'Icons and badges are product UI and are not listed. An image that does not fit the scenario can switch to the product\'s empty image state (content-map `images`).', '',
-    ...(imgs.size ? [...imgs].map(([k, e]) => '- "' + k + '" · ' + e.size + ' · S' + [...e.screens].join(',S')) : ['- none']));
+    ...(imgs.size ? [...imgs].map(([k, e]) => '- "' + k + '" · ' + e.size + ' · ' + spans(e.screens)) : ['- none']));
   md.push('', '## Hidden text that may name people or organizations', '', 'Not visible in the captured state but present in the DOM (menus, collapsed panels, tooltips). Map every real-looking person or organization name to a fictional one; ignore product labels.', '', names.map(([t, e]) => '"' + t + '" (' + e.screens.length + ' screens)').join(' · '));
   const named = new Set(names.map(([t]) => t));
   md.push('', '## Recurring hidden text (in the DOM of most screens, not visible in the captured state)', '', 'Mostly product menus; check for names, organizations or e-mail addresses and map them too. Names listed in the previous section are not repeated.', '', ...hidden.filter(([t]) => !named.has(t)).map(([t, e]) => '- "' + (t.length > 100 ? t.slice(0, 100) + '…' : t) + '" · ' + e.screens.length + ' screens · ' + e.count + '×'));
   fs.mkdirSync(cdir, { recursive: true });
   fs.writeFileSync(path.join(cdir, 'pack.md'), md.join('\n') + '\n');
+  await shots;
   shownTexts(R);   // ready for the author's quick checks
   if (fresh) fs.writeFileSync(mapFile, JSON.stringify({ schema_name: 'content-map', schema_version: '1', ...start }, null, 1) + '\n');
   fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
@@ -516,12 +579,16 @@ async function build() {
   if (mode && request.duration_minutes && Math.abs(minutes - request.duration_minutes) > Math.max(2, request.duration_minutes * 0.25)) warn('about ' + minutes + ' min, but ' + request.duration_minutes + ' min were requested' + (mode === 'standard' ? ' (Standard keeps the complete journey: tell the user)' : ''));
   if (errors.length) return reject(errors, warnings);
   if (args.check) {
-    // fast check: story, navigation, composition and content-map rules, and whether the screens show each name; nothing is rendered or written
+    // fast check: story, navigation, composition and content-map rules, and whether the screens show each name; nothing is rendered; only check.md is written
     const key = MEMO.key('unmatched', map.entities || [], pins.map(p => [p.reference, p.previews || p]), R.parts.map(P => T.baselineMap(P.dir))), was = MEMO.get('unmatched', key), miss = was || BCX.unmatched(map, shownTexts(R)); if (!was) MEMO.put('unmatched', key, miss);
     for (const x of miss) warn('content: no screen shows "' + x.from.slice(0, 80) + '"' + (x.near ? ': the screen writes "' + x.near.slice(0, 120) + '" (copy it exactly)' : x.away ? ' among the screens this entry names' : ': remove or correct it'));
+    const look = personalizeScreens(screenFiles(R), map);
+    look.problems.forEach(p => warn('content: ' + p)); enteredEcho(look.entered, ents).forEach(warn);
+    const seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat));
+    for (const x of seen.names) warn('content: "' + x.text.slice(0, 80) + '" still names someone the content map replaces (hidden text counts; ' + x.nodes.length + ' screen(s))');
     console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' + ' · ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click' +
       (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none') +
-      '\nNot checked here (needs the full build): remaining names, images, entered values.');
+      '\nWhat the screens will show (replaced, left as captured): ' + rel(path.join(cdir, 'check.md')) + '\nNot checked here (needs the full build): pictures and layout.');
     return;
   }
   lap('validation');
@@ -531,33 +598,23 @@ async function build() {
   fs.mkdirSync(path.join(oi, 'previews'), { recursive: true });
   fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
   console.log('Personalizing captured content …');
-  const files = R.parts.flatMap(P => fs.readdirSync(PATHS.internal(P.dir, 'previews')).map(f => ({ f, dir: PATHS.internal(P.dir, 'previews') })));
-  const hits = [], problems = [], emptied = [], clearedImages = [];
+  const files = screenFiles(R);
   const imageRules = (map.images || []).filter(r => r && r.state === 'empty' && (r.alt || r.id));
   if ((map.images || []).length !== imageRules.length) warn('content-map images: each entry needs "state": "empty" and "alt" or "id" (others ignored)');
   // an empty state that slides content under sticky or fixed product UI (positions frozen in the capture) is
   // not used on that screen: its pictures are cleared in place instead (same boxes, unchanged layout)
   const viewportOf = n => caps.captures.find(c => c.node_key === n)?.viewport;
   const pending = [];
-  if (imageRules.length) for (const { f, dir: pdir } of files) {
-    const node = f.replace(/\.html$/, ''), before = T.readBaseline(path.join(pdir, f)).html;
-    const im = T.emptyImages(before, imageRules.filter(r => !r.screens || r.screens.includes(node)));
-    if (im.emptied.length) pending.push({ node, before, after: im.html, viewport: viewportOf(node) });
+  if (imageRules.length) for (const x of files) {
+    const im = T.emptyImages(x.html, imageRules.filter(r => !r.screens || r.screens.includes(x.node)));
+    if (im.emptied.length) pending.push({ node: x.node, before: STORE.expand(x.head + x.html), after: STORE.expand(x.head + im.html), viewport: viewportOf(x.node) });
   }
   if (pending.length) console.log('Checking empty image states against sticky product UI …');
   const inPlaceOnly = await D.layoutGuard(pending);
   lap('image guard');
-  for (const { f, dir: pdir } of files) {
-    const node = f.replace(/\.html$/, '');
-    const { page, html: original } = T.readBaseline(path.join(pdir, f));
-    const rules = imageRules.filter(r => !r.screens || r.screens.includes(node));
-    const im = T.emptyImages(original, rules, inPlaceOnly.has(node) ? { inPlace: true, reason: 'the empty state would move content under sticky product UI on this screen' } : {});
-    im.emptied.forEach(x => emptied.push({ ...x, node })); im.cleared.forEach(x => clearedImages.push({ ...x, node }));
-    const r = T.personalize(im.html, T.compile(map, node), node);
-    r.hits.forEach(h => hits.push({ ...h, node }));
-    problems.push(...r.problems);
-    T.writeCapture(path.join(oi, 'previews', f), page, r.html);
-  }
+  const made = personalizeScreens(files, map, { imageRules, inPlaceOnly }), { hits, problems, emptied, clearedImages } = made;
+  const fresh = path.join(oi, 'previews.new'); fs.rmSync(fresh, { recursive: true, force: true }); fs.mkdirSync(fresh, { recursive: true });
+  for (const x of made.screens) T.writeCapture(path.join(fresh, x.f), x.page, x.head + x.html);
   imageRules.forEach(r => { if (![...emptied, ...clearedImages].some(x => (r.alt && x.alt === r.alt) || (r.id && x.id === String(r.id).replace(/^#/, '')))) problems.push('image "' + (r.alt || '#' + r.id) + '" was not found (only <img> pictures can be emptied or cleared)'); });
   (map.elements || []).forEach(e => { if (!hits.some(h => h.element === String(e.id).replace(/^#/, '') && h.node === e.node_key)) problems.push('element #' + e.id + ' on ' + e.node_key + ' was not changed'); });
   if (problems.length) warn(...problems.map(p => 'content: ' + p));
@@ -565,18 +622,7 @@ async function build() {
   // product controls changed? (a hit whose element is a button/tab/nav item with exactly that label)
   const controlHits = hits.filter(h => { const it = h.id && C.itemOn(R.screens.get(h.node), h.id); return it && /^(button|tab|nav|input)$/.test(it.kind) && it.label.trim() === h.before; });
   const controlCount = new Set(controlHits.map(h => h.node + h.id)).size;
-  // entered values (search queries, filters, form fields) before → after; unchanged ones that echo replaced content are inconsistent
-  const enteredRows = new Map();
-  for (const { f, dir: pdir } of files) {
-    const before = T.entered(T.readBaseline(path.join(pdir, f)).html), after = T.entered(T.readCapture(path.join(oi, 'previews', f)).html);
-    before.forEach((e, i) => { const a = after[i]?.value ?? e.value; const k = e.kind + '|' + e.field + '|' + e.value + '|' + a; const r = enteredRows.get(k) || { ...e, after: a, files: new Set() }; r.files.add(f); r.screens = r.files.size; enteredRows.set(k, r); });
-  }
-  const wordsOf = v => v.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
-  for (const r of enteredRows.values()) {
-    if (r.after !== r.value || /@/.test(r.value)) continue;
-    const echo = ents.find(e => e.from !== e.to && wordsOf(r.value).some(w => wordsOf(e.from).includes(w)));
-    if (echo) warn(r.kind + ' "' + r.value + '"' + (r.field ? ' in "' + r.field + '"' : '') + ' on ' + r.screens + ' screen(s) is unchanged, but the content it matches was personalized ("' + echo.from + '" → "' + echo.to + '"): map it so the query fits the results');
-  }
+  const enteredRows = made.entered; enteredEcho(enteredRows, ents).forEach(warn);
   if (R.multi) fs.writeFileSync(path.join(oi, 'captures-manifest.json'), JSON.stringify(caps, null, 1));
   else fs.copyFileSync(PATHS.internal(R.dir, 'captures-manifest.json'), path.join(oi, 'captures-manifest.json'));
   // what changed against the approved reference, step by step: the review looks at nothing else (review.js)
@@ -596,21 +642,22 @@ async function build() {
   (story.chapters || []).forEach(c => { chapterStarts.push({ ...(c.id ? { id: c.id } : {}), title: c.title, from_step: n + 1, ...(c.product ? { product: c.product } : {}), ...((c.concepts || []).length ? { concepts: c.concepts } : {}) }); n += c.steps.length; });
   fs.writeFileSync(path.join(out, 'chapters.json'), JSON.stringify({ note: 'Generated from _internal/customer/customer-story.json. from_step is 1-based.', chapters: chapterStarts }, null, 2));
 
+  // the demo's screens as its own packed store (verified), before anything reads them; it stays independent of the reference
+  { const p = STORE.packPreviews(oi, fresh); fs.rmSync(fresh, { recursive: true, force: true }); console.log('Screens: ' + p.screens + ' packed (' + p.parts + ' shared parts)'); }
+  lap('packing');
   // evidence of the personalized screens (for the Studio's AI refinement and the consistency check)
   // one render per personalized screen for both the evidence and the content check (cached by content)
   const demoNodes = [...new Set(steps.map(s => s.node_key))];
-  const shared = {};
-  await RENDER.render(demoNodes.map(n => ({ html: T.readCapture(path.join(oi, 'previews', n + '.html')).html, viewport: caps.captures.find(c => c.node_key === n)?.viewport,
+  const shared = {}, shotOf = n => path.join(oi, 'previews', n + '.html');
+  console.log('Checking all reachable content of the demo screens …');   // every text a viewer can see or reach by scrolling
+  const seenOn = await RENDER.render(demoNodes.map(n => ({ id: D.idOf(shotOf(n)), html: () => T.readCapture(shotOf(n)).html, viewport: viewportOf(n),
     scans: { inventory: [X.inventory, X.recordedIds(flow, n)], scan: [D.scan] } })), { progress: true, stats: shared });
+  const reach = new Map(demoNodes.map((n, i) => [n, seenOn[i].scan]));
   console.log('Rendered ' + shared.rendered / 2 + ' screen(s), ' + shared.cached / 2 + ' unchanged (cached)');
   lap('rendering');
   console.log('Extracting evidence of the personalized screens …');
   execFileSync(process.execPath, [PATHS.engine('factory', 'evidence', 'extract.js'), '--input', out, '--output', path.join(oi, 'intelligence'), '--force'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  // complete check of the demo's screens: every text a viewer can see or reach by scrolling
   lap('evidence');
-  console.log('Checking all reachable content of the demo screens …');
-  const reach = await D.discover(demoNodes.map(n => ({ node: n, file: path.join(oi, 'previews', n + '.html'), viewport: caps.captures.find(c => c.node_key === n)?.viewport })), f => T.readBaseline(f).html);
-  lap('content check');
   const S = n => 'S' + (demoNodes.indexOf(n) + 1) + ' ' + (R.screens.get(n)?.name || n).split('|').slice(-1)[0].trim();
   const wordRe = w => new RegExp(T.bounded(String(w)), 'iu');
   const remaining = [], sourceLeft = new Map(), terms = (map.source_terms || []).filter(Boolean).map(t => [t, wordRe(t)]);
@@ -651,6 +698,8 @@ async function build() {
   fs.writeFileSync(path.join(oi, 'intelligence', 'customer-knowledge.json'), JSON.stringify(knowledge, null, 1));
 
   // ---- report ----
+  const named = BCX.leftovers(map, made.screens).names;
+  if (named.length) warn('content: ' + named.length + ' text(s) still name someone the content map replaces, hidden text included (report)');
   const per = new Map();
   for (const h of hits) { if (h.email) continue; const k = h.entity ? 'entity "' + h.entity + '" → "' + ents.find(e => e.from === h.entity).to + '"' : 'element #' + h.element + ' (' + h.node + ')'; const v = per.get(k) || { n: 0, screens: new Set() }; v.n++; v.screens.add(h.node); per.set(k, v); }
   const notFound = ents.filter(e => !hits.some(h => h.entity === e.from));
@@ -686,6 +735,7 @@ async function build() {
     ...clearedImages.map(x => '- ' + S(x.node) + ' "' + x.alt + '": picture cleared in place, layout kept (' + x.reason + ')'),
     ...shownImages.map(x => '- ' + S(x.node) + ' "' + (x.alt || '(no alt)') + '" ' + x.w + 'x' + x.h + ' (' + x.state + '): shown as captured'),
     ...(!emptied.length && !clearedImages.length && !shownImages.length ? ['- none'] : []),
+    '', '## Replaced names still in a screen (hidden text included)', '', ...(named.length ? named.map(x => '- "' + x.text + '" · ' + x.nodes.length + ' screen(s)') : ['- none']),
     '', '## Product controls touched (review)', '', ...(controlHits.length ? [...new Map(controlHits.map(h => [h.node + h.id, h]))].map(([, h]) => '- ' + (R.screens.get(h.node)?.name || h.node) + ' #' + h.id + ' "' + h.before + '" → "' + h.after + '"') : ['- none']),
     '', '## Warnings', '', ...(warnings.length ? warnings.map(w => '- ' + w) : ['- none']),
     '', '## Limitations', '', '- Text drawn inside images or canvas charts is not changed; captured layout is kept (very different text lengths may truncate or wrap).', '- All personalized content is illustrative sample data (see customer-knowledge.json → synthetic_content).', '',
@@ -695,9 +745,6 @@ async function build() {
   console.log(report.slice(2, 8 + pins.length).join('\n'));
   if (warnings.length) console.log('Warnings: ' + warnings.length + ' (see ' + rel(path.join(cdir, 'report.md')) + ')');
   if (fs.existsSync(B.editsFileOf(out))) console.log('Note: this demo has Studio edits (revision ' + readJSON(B.editsFileOf(out)).revision + '); they are applied on top (stable step ids).');
-  // the demo's screens as its own packed store (verified); it stays independent of the reference
-  { const p = STORE.packPreviews(oi); console.log('Screens: ' + p.screens + ' packed (' + p.parts + ' shared parts)'); }
-  lap('packing');
   if (!args['no-build']) {
     const run = s => execFileSync(process.execPath, [path.join(__dirname, s), '--input', out], { stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').filter(l => /written|Size/i.test(l)).join(' · ');
     console.log(run('build-demo.js'));

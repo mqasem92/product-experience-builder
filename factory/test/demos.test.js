@@ -83,6 +83,13 @@ test('chapters: ids and concepts survive chapters.json, saved edits and the play
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test('content map: names that are still anywhere in a screen and texts with a source term are reported', () => {
+  const map = { entities: [{ kind: 'person', from: 'Pat Merrow (Deleted)', to: 'Ana Roe' }, { kind: 'person', from: 'Kim Lee', to: 'Kim Poe' }, { kind: 'dataset', from: 'Sales Data', to: 'Mobile Data' }], source_terms: ['retail'] };
+  const L = BCX.leftovers(map, [{ node: 'n1', html: '<div data-owner="Pat Merrow (Deleted)"><p hidden>Ask Merrow about it</p><p>Retail store</p><p>Kim Poe</p></div>' }, { node: 'n2', html: '<p>Ana Roe · Mobile Data</p>' }]);
+  assert.deepStrictEqual(L.names.map(x => [x.text, x.nodes]), [['Ask Merrow about it', ['n1']], ['Pat Merrow (Deleted)', ['n1']]]);
+  assert.deepStrictEqual(L.terms, [{ text: 'Retail store', nodes: ['n1'] }]);
+});
+
 // ---- own packed screens ----
 test('packed screens: a folder owns its screens, identical after packing, and repacking is safe', () => {
   const d = tmp(), src = path.join(d, 'rec', 'previews'), I = path.join(d, 'ref');

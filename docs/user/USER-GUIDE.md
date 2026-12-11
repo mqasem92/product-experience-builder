@@ -545,8 +545,8 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 - Looks inside the built file for hidden content that must not leave the Factory (browser-extension filter lists, recorded addresses, removed
   pictures). A demo or guide built before 2026-12-10 is reported until it is rebuilt (`factory.js rebuild <name>`); its look does not change.
 
-Customer builds also check their story in a few seconds while the assistant fixes it (`customer build … --check`), including names that no screen shows.
-The full build reports reference names still present.
+Customer builds also check their story in a few seconds while the assistant fixes it (`customer build … --check`), including names that no screen shows and
+names that would still be on a screen. `_internal/customer/check.md` lists what the screens will show.
 
 **How much is checked (validation tiers).** The assistant validates by the scope of a change: a content change (story,
 guide text, composition text) needs only the build check, which uses no browser; a player, runtime or template change
@@ -930,7 +930,7 @@ guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-bo
 guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe Guide Reference refinement (history; a failed refinement changes nothing)
 customer library [--brief | --only a,b]  references available for customer demos (shortlist / chosen entries)
 customer pack <experiences/c/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
-customer build <experiences/c/demos/d> [--check]   validate, personalize, build (--check: rules only, < 1 s)
+customer build <experiences/c/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions
 demo output review <folder>              pictures of the steps that differ from the approved reference

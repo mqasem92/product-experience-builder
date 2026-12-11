@@ -79,7 +79,7 @@ function textsOf(file, baseline) {
   const k = MEMO.key('screen-texts', MEMO.fileHash(file), baseline ? MEMO.sha(JSON.stringify(baseline)) : null), was = MEMO.get('screen-texts', k);
   if (was) return was;
   const s = new Set(), add = t => { const x = String(t).trim(); if (x.length > 1) s.add(x); };
-  T.walk(T.readBaseline(file).html, (t, c) => { if (c.tag !== 'title') add(t); }, (n, v) => { add(v); });
+  T.walk(T.readPacked(file).html, (t, c) => { if (c.tag !== 'title') add(t); }, (n, v) => { add(v); });
   const l = [...s]; MEMO.put('screen-texts', k, l); return l;
 }
 const enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -93,4 +93,22 @@ function unmatched(map, screens) {
     return { from: e.from, near: near || null, away };
   });
 }
-module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, unmatched };
+// What personalization left on the screens. screens: [{ node, html }] (personalized; packed or full, content/text.js readPacked)
+//   names   people and organizations the map replaces that are still anywhere in a screen, hidden text included: [{ text, nodes }]
+//   terms   texts that still hold one of the map's source_terms: [{ text, nodes }]
+const COMMON = /^(Deleted|Unknown|User|Users|Admin|Team|Group|Demo|Organization|Company|Data)$/;
+function leftovers(map, screens) {
+  const ents = (map.entities || []).filter(e => e && e.from && e.to), kept = ents.map(e => e.to).join(' '), who = ents.filter(e => /^(person|organization)$/.test(e.kind));
+  const re = (l, f) => l.length ? new RegExp(l.map(T.bounded).join('|'), f) : null;
+  const full = re(who.map(e => e.from).filter(f => /\p{L}{3}/u.test(f) && !kept.includes(f)), 'iu'), terms = re((map.source_terms || []).filter(Boolean).map(String), 'iu');
+  const part = re([...new Set(who.flatMap(e => e.from.split(/[^\p{L}'-]+/u)).filter(w => /^\p{Lu}[\p{L}'-]{3,}$/u.test(w) && !COMMON.test(w) && !new RegExp(T.bounded(w), 'u').test(kept)))], 'u');
+  const names = new Map(), left = new Map(), add = (m, t, n) => { const k = t.replace(/\s+/g, ' ').trim().slice(0, 160); (m.get(k) || m.set(k, new Set()).get(k)).add(n); };
+  for (const s of screens) {
+    const see = t => { if (part && part.test(t)) add(names, t, s.node); if (terms && terms.test(t)) add(left, t, s.node); };
+    T.walk(s.html, see, (n, v) => see(v));
+    const m = full && full.exec(s.html); if (m) add(names, m[0], s.node);   // also in attributes nobody sees
+  }
+  const list = m => [...m].map(([text, n]) => ({ text, nodes: [...n] }));
+  return { names: list(names), terms: list(left) };
+}
+module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, unmatched, leftovers };

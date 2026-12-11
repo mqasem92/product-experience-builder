@@ -51,7 +51,7 @@ const rel = p => path.relative(process.cwd(), p);
 const readJSON = (f, what) => { try { return require('../platform/util.js').loadJSON(f, what); } catch (e) { die(e.message); } };
 
 // ---- the demo as it is now: original flow + latest saved edits file ----
-const { flow, chapters, captureNames } = B.loadInputs(dir);
+const { flow, chapters, captureNames } = B.loadInputs(dir, null, { screens: false });
 const saved = fs.existsSync(editsPath) ? readJSON(editsPath) : null;
 if (saved) { const v = E.validate(saved, flow, chapters); if (!v.ok) die('edits file rejected: ' + v.errors.join('; ')); }
 const edits = saved ? E.migrate(E.clone(saved), flow, chapters) : E.empty(flow);

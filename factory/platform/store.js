@@ -63,14 +63,14 @@ function save(dir, nodes, { previews, verify = true } = {}) {
   if (!previews) throw new Error('store.save: previews folder required');
   fs.mkdirSync(path.join(dir, 'parts'), { recursive: true });
   register(path.join(dir, 'parts'));
-  const screens = {}, used = new Set();
+  const screens = {}, used = new Set(), parts = {};
   for (const n of nodes) {   // one screen at a time: a recorded screen can be about 20 MB
-    const src = skeletonOf(path.join(previews, n + '.html')), p = PACK.pack({ [n]: src.data });
+    const src = skeletonOf(path.join(previews, n + '.html')), p = PACK.pack({ [n]: src.data }, parts);
     for (const h of p.uses[n]) { used.add(h); const f = path.join(dir, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, p.parts[h]); }
     screens[n] = { w: gz(src.page.replace(DATA_RE, 'const DATA = ""')), s: p.captures[n], u: p.uses[n] };
     if (verify) {
-      const got = gunzip(screens[n].s), html = isSkeleton(got) ? expand(got) : got;
-      if (html !== (isSkeleton(src.html) ? expand(src.html) : src.html)) throw new Error('store.save: screen ' + n + ' does not expand to its recorded HTML');
+      const got = gunzip(screens[n].s), same = got === src.html, html = same ? got : isSkeleton(got) ? expand(got) : got;
+      if (!same && html !== (isSkeleton(src.html) ? expand(src.html) : src.html)) throw new Error('store.save: screen ' + n + ' does not expand to its recorded HTML');
       if (wrap(screens[n].w, src.data) !== src.page) throw new Error('store.save: preview wrapper of ' + n + ' does not restore');
     }
   }

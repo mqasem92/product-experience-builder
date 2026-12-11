@@ -126,6 +126,7 @@ function reference() {
   privateMap(rec, out);   // also when the evidence was prepared earlier and the recording's map is gone: a built demo is always sanitized
   node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out]);
   rebuild({ dir: out, name: rel(out) });
+  try { node('demos/discover.js', ['--input', out]); } catch { console.warn('Screens not prepared for customer demos (the first pack will do it).'); }
   require('../library/library.js').note(PATHS.store(out));
   if (fs.existsSync(path.join(intel, 'context', 'context.md')) && !fs.existsSync(path.join(intel, 'context-notes.md'))) console.log('Note: supporting context was available but ' + rel(path.join(intel, 'context-notes.md')) + ' is missing (AUTHORING.md, "Supporting context").');
 }

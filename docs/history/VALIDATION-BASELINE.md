@@ -450,3 +450,44 @@ Sources: run telemetry and the subagents' recorded usage. M measured, I inferred
 4. The review found 11 points: 10 fixed in one round, one finished by hand after the recheck. The final check found no issues.
 
 **Not available:** the main session's tokens; the time a saved customer world spares, because stc had none. Nothing was optimized.
+
+### Customer demo performance sprint (2026-12-11)
+Same machine, the stc demo, measured (M) unless marked. Same story before and after: 88 of 88 screens, `demo.html` and the replacements identical; a composed guide identical byte for byte.
+
+| Engine step | Before | After |
+|---|---|---|
+| `customer build`, cold / unchanged / one text changed | 202 / 123 / 129 s | 46 / 8 / 19 s |
+| `customer pack`, cold / reference prepared / again | 101 / not available / 31 s | 33 / 6 / 3 s |
+| `customer build --check` (now also writes `check.md`) | 1.1 s | 3.1 s |
+| Author agent's starting context (fresh session) | 43.1k tokens | 15.9k tokens |
+
+**Regeneration of stc from the same brief,** isolated, without the saved stc mapping:
+
+| Stage | Before | After |
+|---|---|---|
+| Pack | 99 s | 6 s |
+| Authoring | 495 s | 228 s |
+| Build and pictures | 303 s | 116 s |
+| Review | 122 s | 114 s |
+| Corrections | 155 s | 36 s |
+| Rebuild, pictures, browser check | 295 s and 316 s | 82 s |
+| Recheck | 100 s (with a check) | 23 s |
+| Discovery, approval, coordination | 174 s | 174 s (carried over, not measured again) |
+| **Total, one correction round** | **34 min 19 s** | **about 13 min** |
+| Extra correction after the blind comparison (with two builds) | | about 4.5 min |
+
+| Tokens processed | Before | After, one round | After, all rounds |
+|---|---|---|---|
+| Author | 5,966,136 (25 requests) | 1,731,361 (11) | 2,539,101 (15) |
+| Reviewer | 1,256,265 (8 requests) | 874,052 (7) | 874,052 (7) |
+| Total | 7,222,401 | 2,605,413 | 3,413,153 |
+
+Engine-code files the author read: 0 (about 16 before). The regeneration still started with the 43k context (the session had loaded the old agent definition); a new session saves about 0.5M more (estimate).
+
+**Quality.** A blind comparison by a fresh reviewer (337,143 tokens) found the two demos close to equivalent and preferred the older one at about 65% (personalization 8.5 against 7; the older one was already corrected and accepted). Its
+main points (chat dates, locations, names, live typing) were then corrected and not compared again. The browser check passes 18 of 18. No private name is left on any of the 88 screens.
+
+**Remaining bottlenecks:** rendering when names change on every screen (27 to 47 s, varying with the machine), the review's pictures (43 to 52 s) and the browser check (38 to 76 s, beside the pictures), and the pack's size (about 45k tokens, the larger part of an author's context).
+**Limits:** one regeneration, so no spread is known; the machine was not always idle; discovery, approval and coordination are carried over from the earlier run; subagent tokens only (the main session's are not available); another reference or
+a shorter demo can differ. One-time cost per reference: about 20 s of screens, plus 32 s of pictures made by the first pack.
+**Visual acceptance:** the user reviewed and approved the regenerated demo on 2026-12-11, after the corrections above. It is now `stc/mobile-revenue-growth-marketplace` r004.

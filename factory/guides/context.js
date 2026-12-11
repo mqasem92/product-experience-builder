@@ -429,7 +429,7 @@ function continuity(c, segs, comp, collection) {
 function displayStrings(file, max = 160) {   // max: the longest text read; the check of a personalized guide reads whole descriptions too
   const k = MEMO.key('display-strings', MEMO.fileHash(file), max), m = MEMO.get('display-strings', k);
   if (m) return m;
-  const r = T.strings(T.readCapture(file).html, max).filter(e => [...e.kinds].some(x => /^(text|value|title|aria-label|placeholder|alt)$/.test(x))).map(e => e.text);
+  const r = T.strings(T.readPacked(file, { baseline: false }).html, max).filter(e => [...e.kinds].some(x => /^(text|value|title|aria-label|placeholder|alt)$/.test(x))).map(e => e.text);
   MEMO.put('display-strings', k, r); return r;
 }
 function screenCheck(c, s, cust) {

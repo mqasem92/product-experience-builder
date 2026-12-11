@@ -137,7 +137,7 @@ function deliverable(captureData) {
     const k = MEMO.key('clean-screen', b64), was = MEMO.get('clean-screen', k);
     if (was) try { const t = gunzip(was.data); if (t.startsWith(HEAD)) PARTS.usesOf(t).forEach(h => PARTS.partB64(h)); out[node] = was.data; continue; } catch { /* a part was cleared from the cache */ }
     const raw = gunzip(b64), html = PACK.expand(raw, PARTS.part), done = screen(html);
-    out[node] = done === html ? b64 : PACK.pack({ [node]: gz(done) }).captures[node];
+    out[node] = done === html ? b64 : PACK.screen(done, node).screen;
     MEMO.put('clean-screen', k, { data: out[node] });
   }
   return out;

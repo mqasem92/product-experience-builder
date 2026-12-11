@@ -151,14 +151,16 @@ node factory/factory.js customer pack  experiences/<context>/demos/<demo>     # 
 # AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (same folder)
 node factory/factory.js customer build experiences/<context>/demos/<demo>     # validates, personalizes, builds
 ```
-**CUSTOMER-DEMO-19** While authoring, check the story and content map (no rendering, nothing written) before the full
+**CUSTOMER-DEMO-19** While authoring, check the story and content map (no rendering) before the full
 build (a few seconds): `node factory/factory.js customer build experiences/<context>/demos/<demo> --check`. It reports the story,
-navigation, composition and content-map rules and warnings, and every name that no screen shows; remaining names, images and
-entered values need the full build. Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild
+navigation, composition and content-map rules and warnings, and every name that no screen shows. It also applies the content map
+to every screen and writes `check.md` next to it: each replacement, the texts that keep a source term, the entered values, and the replaced names that are still
+anywhere, hidden text included. Only pictures and layout need the full build. Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild
 after a story fix takes seconds.
 
 **CUSTOMER-DEMO-20** Read `_internal/customer/report.md`. Fix any rejection or warning that matters, then rebuild. Review it once (CUSTOMER-DEMO-70), then run
-`node factory/factory.js check experiences/<customer>/demos/<demo>` once, after the corrections and while the reviewer rechecks (about a second per step, read-only): it reports
+`node factory/factory.js check experiences/<customer>/demos/<demo>` once, after the corrections, at the same time as the
+review pictures of the corrected steps (about a second per step, read-only): it reports
 screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Present
 `demo.html`, then summarise:
 - what was personalized;
@@ -185,7 +187,7 @@ hand; the Studio is built only when the user explicitly asks for it (`factory.js
 - **CUSTOMER-DEMO-81** **Report** the guides, their steps and what each step shows that the guide teaches, and any step a viewer might ask about that no guide covers.
 
 ## Authoring (AI): `customer-story.json` and `content-map.json`
-**CUSTOMER-DEMO-22** Use only `pack.md`, this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`
+**CUSTOMER-DEMO-22** Use only `pack.md` (its "How to work" section says how the content map is applied and where the reference's pictures are), this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`
 (the personalization standard) and, if needed, the reference's `_internal/intelligence/`
 (evidence.md, and `product-docs.md` when it exists). Do not read other customer demos.
 

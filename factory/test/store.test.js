@@ -42,3 +42,13 @@ test('store: personalizing the skeleton equals personalizing the recorded screen
   const sk = st.skeleton('n1'), viaSkeleton = ST.expand(ST.HEAD + T.personalize(sk.slice(4), map, 'n1').html);
   assert.strictEqual(viaSkeleton, T.personalize(H.n1, map, 'n1').html);
 });
+
+test('store: a packed screen gives the same personalization, entered values and empty picture states as the full one', () => {
+  const look = '<style>' + '.a{color:red}'.repeat(80) + 'body:not(:has(#photo)) h1{top:0}</style>', html = '<!DOCTYPE html><html><head>' + look + '</head><body><h1 title="Agent">Hello Agent</h1><div id="photo"><img alt="Pic" src="' + big(3) + '"></div><input aria-label="Search" value="agent"></body></html>';
+  const { d, P } = fixture(), I = path.join(d, 'ref', '_internal'); fs.writeFileSync(path.join(P, 'n1.html'), page('n1', html)); ST.packPreviews(I, P);
+  const f = path.join(I, 'previews', 'n1.html'), x = T.readPacked(f), all = h => ST.expand(x.head + h);
+  assert.ok(x.head && x.html.length < html.length / 2); assert.strictEqual(all(x.html), html);
+  const rules = [{ alt: 'Pic', state: 'empty' }], map = T.compile({ entities: [{ from: 'Agent', to: 'Travel Agency' }] }, 'n1');
+  const a = T.emptyImages(x.html, rules), b = T.emptyImages(html, rules); assert.strictEqual(all(a.html), b.html); assert.deepStrictEqual([a.emptied, a.cleared], [b.emptied, b.cleared]); assert.notStrictEqual(b.html, html);
+  const p = T.personalize(a.html, map, 'n1'), q = T.personalize(b.html, map, 'n1'); assert.strictEqual(all(p.html), q.html); assert.deepStrictEqual(p.hits, q.hits); assert.deepStrictEqual(T.entered(p.html), T.entered(q.html));
+});

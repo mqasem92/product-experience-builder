@@ -47,8 +47,19 @@ function tokenize(html) {
   return { screen: HEAD + s, parts };
 }
 
-function pack(captureData) {
-  const captures = {}, parts = {}, uses = {}, stats = { screens: 0, cached: 0, raw: 0, before: 0 };
+// one screen's HTML → { screen: b64, uses }, its parts kept in the cache (the full screen is never compressed)
+function screen(html, name) {
+  const t = tokenize(html);
+  if (!t) return { screen: gz(html), uses: [] };
+  fs.mkdirSync(path.join(CACHE, 'parts'), { recursive: true });
+  for (const [h, c] of t.parts) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, gz(c)); }
+  if (expand(t.screen, h => t.parts.get(h)) !== html) throw new Error('packing would change screen ' + name);   // fidelity
+  return { screen: gz(t.screen), uses: [...t.parts.keys()] };
+}
+
+// parts: a result object to add the parts to (several calls for one store)
+function pack(captureData, parts = {}) {
+  const captures = {}, uses = {}, stats = { screens: 0, cached: 0, raw: 0, before: 0 };
   fs.mkdirSync(path.join(CACHE, 'parts'), { recursive: true });
   for (const [node, b64] of Object.entries(captureData)) {
     stats.screens++; stats.before += b64.length;
@@ -57,18 +68,13 @@ function pack(captureData) {
     try { entry = JSON.parse(fs.readFileSync(key, 'utf8')); if (!entry.uses.every(h => fs.existsSync(path.join(CACHE, 'parts', h)))) entry = null; } catch {}
     if (entry) stats.cached++;
     else {
-      const html = gunzip(b64), t = html.slice(0, 4) === HEAD ? null : tokenize(html);
+      const html = gunzip(b64);
       if (html.slice(0, 4) === HEAD) {   // already a skeleton (packed screen store): its parts come from the store
         const ST = require('./parts.js'), uses = ST.usesOf(html);
         for (const h of uses) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, ST.partB64(h)); }
         entry = { screen: b64, uses };
       }
-      else if (!t) entry = { screen: b64, uses: [] };
-      else {
-        for (const [h, c] of t.parts) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, gz(c)); }
-        if (expand(t.screen, h => t.parts.get(h)) !== html) throw new Error('packing would change screen ' + node);   // fidelity
-        entry = { screen: gz(t.screen), uses: [...t.parts.keys()] };
-      }
+      else { entry = screen(html, node); if (!entry.uses.length && html.includes('\u0000')) entry.screen = b64; }
       fs.writeFileSync(key, JSON.stringify(entry));
     }
     if (!entry.uses.length) stats.raw++;
@@ -81,4 +87,4 @@ function pack(captureData) {
 // Node: the exact HTML of a packed screen (tests and checks)
 function unpack(p, node) { return expand(gunzip(p.captures[node]), h => gunzip(p.parts[h])); }
 
-module.exports = { pack, unpack, expand, expandSource: expand.toString() };
+module.exports = { pack, screen, unpack, expand, expandSource: expand.toString() };

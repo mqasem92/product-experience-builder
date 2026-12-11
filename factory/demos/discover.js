@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const RENDER = require('../capture/render.js');
+const RENDER = require('../capture/render.js'), MEMO = require('../platform/memo.js'), PATHS = require('../platform/paths.js'), T = require('../content/text.js');
 
 
 // runs inside a rendered capture
@@ -94,10 +94,25 @@ async function layoutGuard(pairs) {
   return out;
 }
 
-// files: [{ node, file, viewport }] → Map(node → { texts, images }); one cached render per screen (capture/render.js)
+// files: [{ node, file, viewport, id? }] (id: what names the content, so an unchanged screen is not read again; capture/render.js) → Map(node → { texts, images }); one cached render per screen (capture/render.js)
 async function discover(files, readHtml) {
-  const res = await RENDER.render(files.map(f => ({ html: readHtml(f.file), viewport: f.viewport, scans: { scan: [scan] } })), { progress: true });
+  const res = await RENDER.render(files.map(f => ({ ...(f.id ? { id: f.id } : {}), html: () => readHtml(f.file), viewport: f.viewport, scans: { scan: [scan] } })), { progress: true });
   return new Map(files.map((f, i) => [f.node, res[i].scan]));
 }
 
-module.exports = { discover, layoutGuard, scan };
+// what names a stored screen's content for the render cache: its file, and the reference's baseline map where there is one
+function idOf(file) {
+  const map = T.baselineMap(path.dirname(path.dirname(path.dirname(file))));
+  return 'screen-file:' + (map ? MEMO.key(map, MEMO.fileHash(file)) : MEMO.fileHash(file));
+}
+// the screens of a reference, as the customer pack asks for them; run once when the reference is made (below), so the first customer demo finds them
+const reference = screens => discover(screens.map(s => ({ ...s, id: idOf(s.file) })), f => T.readBaseline(f).html);
+
+module.exports = { discover, reference, idOf, layoutGuard, scan };
+
+if (require.main === module) {
+  const dir = path.resolve(process.argv[process.argv.indexOf('--input') + 1]), read = f => JSON.parse(fs.readFileSync(PATHS.internal(dir, f), 'utf8'));
+  const vp = new Map(read('captures-manifest.json').captures.map(c => [c.node_key, c.viewport])), file = n => PATHS.internal(dir, 'previews', n + '.html');
+  const nodes = [...new Set(read('flow.json').steps.map(s => s.node_key))].filter(n => fs.existsSync(file(n)));
+  reference(nodes.map(n => ({ node: n, file: file(n), viewport: vp.get(n) }))).then(() => console.log('Screens prepared for customer demos: ' + nodes.length), e => { console.error('ERROR: ' + (e && e.message || e)); process.exit(1); });
+}

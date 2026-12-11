@@ -91,6 +91,7 @@ important capabilities.
 | Reference Demos | Full faithful editable journey from a recording; AI story and narration | demo | accepted | `reference <id>` |
 | AI refinement | Targeted narration and step improvements as a new edits revision | demo | accepted | `refine` |
 | Customer demos | Independent personalized derivative with its own story and content map | demo | accepted | `customer pack`, `customer build` |
+| Fast customer generation | A reference's screens are prepared once; builds reuse unchanged screens; `--check` shows what the screens will say (`check.md`) without a build | demo | accepted | `reference <id> --generate`, `customer build --check` |
 | Flexible experience contexts | Demos for a customer, an industry, a business use case or a product; no customer required, no irrelevant questions | demo | accepted (implementation) | `customer pack` |
 | Reference Intelligence | The author sees every screen, learns the capabilities, plans, writes and looks again; meaningful screens and product switches are explained, mechanical clicks stay silent; captured data stays as recorded; one independent review | demo | accepted | `reference <id>`, `reference <id> --check`, `reference <id> --review` |
 | Presales Demo experience (V5) | One approved demo template: beacon, assisted cursor, narration cards, chapters, opening and completion | demo | accepted | `reference <id> --generate` |

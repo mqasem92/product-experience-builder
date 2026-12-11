@@ -14,7 +14,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | **Phase 1 Interactive Guide Lifecycle Completion (GLC)** | Shared intent and discovery; guide output refinement and management; scenario continuity (closure cycle) | **Accepted 2026-12-09** |
 | **Phase 2A Architecture & Foundation Consolidation** | Layered engine, thin CLI, client-neutral standards, recorded approvals, recording contract with provenance, workspace (two roots, lifecycle layout 2 (`workspace/`: inbox, library, experiences) as default, logical ids, manifests, init, doctor, migrate), business identity and customer world v2, tenant isolation and organization scopes, ecosystem registry, concepts as versioned data, deep link, customer demo id stability, documentation consolidated by audience; the live workspace migrated to layout 2 | **Accepted 2026-12-09** |
 | **Phase 2B Presales Demo capability adoption** | Authoring brief and fast loop, signals, anchors and comfortable scrolling, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, demo chapter ids and concepts, output lifecycle, Studio on request only, store and recording archive, stamps, telemetry, tests, pilot regeneration. No teaching-oriented behavior in Presales Demos | **Accepted 2026-12-10 as an implementation milestone (D-P11);** final demo quality acceptance is in Phase 3 |
-| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10. **Accepted:** the V5 experience and Reference Intelligence (D-P12 to D-P15), reference generation performance (L-90), Customer Demo Generation (D-P16), and the **Product Experience Capture integration** with its customer demo for stc (D-P23), now the only recording source. The earlier validation demos were removed with their recordings |
+| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10. **Accepted:** the V5 experience and Reference Intelligence (D-P12 to D-P15), reference generation performance (L-90), Customer Demo Generation (D-P16), and the **Product Experience Capture integration** with its customer demo for stc (D-P23), now the only recording source, and **Performance Optimization** of customer demos (D-P24). The earlier validation demos were removed with their recordings |
 | **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | **Accepted 2026-12-11** (Explore How, D-P19); the remaining limitations are item 12 below |
 | **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; the **Knowledge Engine multi-product assessment** (product-scoped indexes, product and version metadata, concepts export, cross-product grounding with provenance, package manifests declaring their ecosystem: SOLUTION-GUIDE section 5.4); **independently managed knowledge bases** under `knowledge/bases/` (for example informatica-kb, mulesoft-kb, salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, assessed later with the independent Knowledge Engine project (decision D-P8); clean installation and portability on a second physical machine | Not started |
 | **Phase 6 Production Reference Library** | The production library across products, only after Phases 2 to 5 are stable and validated | Not started |
@@ -25,9 +25,9 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 2. Real discovery conversations for all four contexts (customer, industry, use case, product); one reference compared for several audiences.
 3. Refinement written by the AI from a real request (the pilot's change was scripted); a newly composed demo with the new authoring.
 4. World reuse between a demo and a guide, and between two demos, of one context; values of single screen elements do not reach the world yet.
-5. Authoring efficiency: evidence and pack repeat unchanged content; `--check` cannot say whether a name is found; one text in two fields needs a
-   manual workaround; the concept list in the brief could be narrower.
-6. Performance: personalization is not cached (about 11 s on a large composed demo).
+5. Authoring efficiency: evidence and pack repeat unchanged content (PERF-16); one text in two fields needs a manual workaround; the concept list in
+   the brief could be narrower.
+6. (done, 2026-12-11: D-P24) Performance: personalization was slow on large demos.
 7. Knowledge Engine grounding judged by an expert; real names in captured screens found and replaced.
 8. Small gaps: a few guide messages name the earlier concepts folder, and `--check` cannot pass before `--apply`; one guide test
    (world coverage) failed once and passed on repeat; Reference Demos have no archive command; an older `studio.html` stays beside its demo after a rebuild.
@@ -86,10 +86,10 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
     | Id | Recommendation | Cause | Estimated saving | Effort |
     |---|---|---|---|---|
     | PERF-1 | Detect a signed-in person without an e-mail address (greeting, order initials) before the evidence is made; includes an internal host shown as a link's text | L-89 | 3 min, only when it happens | Low to medium |
-    | PERF-2 | Keep pictures out of the expanded PXC screens while they are cleaned, compressed and rendered; embed each once | 22M characters per catalog screen, half of it duplicates | 1 to 2 min | Medium |
+    | PERF-2 (done for customer demos, 2026-12-11; open for import and reference) | Keep pictures out of the expanded PXC screens while they are cleaned, compressed and rendered; embed each once | 22M characters per catalog screen, half of it duplicates | 1 to 2 min | Medium |
     | PERF-3 | Build a demo recording's playback on demand, as for guide recordings (verify first that nothing needs it) | Built at every import | about 1 min | Low |
     | PERF-4 | Detect privacy from the screens' text, without rendering them all | Every screen is rendered once just for detection | about 40 s | Medium |
-    | PERF-5 | Start the browser check in the same step as the final rebuild; no improvised waiting | A failed wait cost 4.9 min | up to 5 min, only when it happens | Low |
+    | PERF-5 (done, 2026-12-11) | Start the browser check in the same step as the final rebuild; no improvised waiting | A failed wait cost 4.9 min | up to 5 min, only when it happens | Low |
     | PERF-6 | Check that a highlight and its click fit one view; flag hidden marked elements in the brief; name the `library.json` path in the skill | Found only by the review or by searching | part of a correction round (2 min, 1.8M tokens) | Low |
     | PERF-7 | Show near-identical neighbouring screens to the author once | All pictures are read, 28 of 88 visits are skipped | 10 to 20% of author tokens | Medium; quality risk, validate on an approved demo |
     | PERF-8 | Record phase times inside `import` and `reference`, and a subagent's active time without idle | Not measured today | none; makes the QA reports complete | Low |
@@ -124,15 +124,22 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 16. **First PXC customer demo, findings for the QA cycles** (stc, accepted 2026-12-11; recommendations only, none approved or scheduled):
    - **Hover labels:** a label open during the recording stays on the screen and can cover what is explained (L-106);
    - **Cleared pictures:** they leave a heading and an empty box, unreported; the pack does not say that a picture shows other data (L-107);
-   - **Personalization checks:** the "thin description" warning judges a product name of seven words or more as a description; the search-word and zoom warnings fire on values that fit; a personalized
-     entry over 60 characters silently stops being typed;
+   - **Personalization checks:** the "thin description" warning judges a product name of seven words or more as a description; the search-word warning fires on values that fit; a personalized
+     entry over 60 characters silently stops being typed (the pack now tells the author);
    - **Customer world:** the review's corrections disagree with the names the first build saved, until `customer adopt` (L-108);
-   - **Privacy:** the old names stay in the demo's `_internal` folder by design, so only `demo.html` is shared; no command confirms that a name is gone from the packed page (it was decoded by hand).
+   - **Privacy:** the old names stay in the demo's `_internal` folder by design, so only `demo.html` is shared. The build and `--check` now report a replaced name that is still on a screen.
 
     | Id | Recommendation | Cause | Estimated saving | Effort |
     |---|---|---|---|---|
-    | PERF-14 | Personalize and render only the screens a content-map change touches | A full build took 248, 242 and 210 s; the third changed one highlight and one text. Personalization and rendering are over half of each | 2 to 3 min per correction build | Medium to high |
-    | PERF-15 | Offer the review's pictures from the build's own renders | The review rendered all 68 steps again after each build, 47 to 50 s | about 45 s per review | Medium |
+    | PERF-14 (dropped: a build now takes 8 to 46 s) | Personalize and render only the screens a content-map change touches | A full build took 248, 242 and 210 s; the third changed one highlight and one text. Personalization and rendering are over half of each | 2 to 3 min per correction build | Medium to high |
+    | PERF-15 (dropped: the pictures show the player, the build's renders do not) | Offer the review's pictures from the build's own renders | The review rendered all 68 steps again after each build, 47 to 50 s | about 45 s per review | Medium |
+
+17. **Performance Optimization** (accepted 2026-12-11, D-P24; measurements in VALIDATION-BASELINE, in the history folder). The backlog is this table and the open items of 13; none is approved or scheduled:
+
+    | Id | Recommendation | Cause | Estimated saving | Effort |
+    |---|---|---|---|---|
+    | PERF-16 | Show the author only what can be personalized first, and product controls in a short list | The pack is 140 to 160 KB, the larger part of the author's context | 10 to 15% of author tokens | Medium; quality risk, validate on an approved demo |
+    | PERF-17 | Measure PERF-9 (guide evidence) again before doing it | The cache of screen hashes never worked on Windows before this sprint (L-109) | unknown | Low |
 
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 

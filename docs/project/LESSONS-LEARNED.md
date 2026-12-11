@@ -593,3 +593,13 @@ text or years. The review found it.
 **Cause:** engine design: the first build saves its names to the customer's world, so the review's corrections are reported as differences (11 warnings) until `customer adopt` is run.
 **Resolution:** the approved stc mapping was adopted; the warnings are gone.
 **Status:** open
+
+### L-109: A cache that never hit on Windows (2026-12-11)
+**Cause:** engine error: an id with a colon was used as a file name, which Windows silently stores elsewhere, so 41 runs had 0 hits and nothing reported it.
+**Resolution:** such ids are stored under their hash.
+**Absorbed in:** `factory/platform/memo.js`, `factory/test/memo.test.js`
+
+### L-110: An author did the engine's work (2026-12-11)
+**Cause:** gap in a check: `--check` did not show what the screens would say, so the author read engine code and wrote programs to find out; full-size screens made every build slow.
+**Resolution:** `--check` writes `check.md`; the pack says how the content map is applied and has the pictures ready; demos are personalized in packed form, as guides already were.
+**Absorbed in:** `factory/demos/customize.js`, `factory/demos/content.js` (`leftovers`), CUSTOMER-DEMO-19, CUSTOMER-DEMO-22, `.claude/agents/factory-author.md`, `factory/test/store.test.js`, `factory/test/demos.test.js`

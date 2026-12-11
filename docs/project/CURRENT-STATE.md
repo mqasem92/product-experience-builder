@@ -12,18 +12,20 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 - **Product Experience Capture (PXC) integration closed (2026-12-11, D-P23).** Every validation scenario is accepted, the last one the stc customer demo. `.pxcap` is the only recording format. Everything
   made from Navattic or HAR recordings was permanently removed (recordings, references, guides, demos, customer mappings, archives, caches), and so were their importer, the Capture Assistant and the
   `capture` command. The customers' researched profiles were kept. The integration is merged into `main`.
-- **Next:** nothing is started. The Knowledge Engine integration waits for the user's go-ahead.
+- **Performance Optimization milestone closed (2026-12-11, D-P24):** the user visually approved the regenerated stc demo. A customer demo takes about 13 min instead of 34 and 2.6M subagent tokens instead of 7.2M
+  (one run; measurements and their limits in VALIDATION-BASELINE, history folder). Further optimizations stay in the backlog (ROADMAP items 13 and 17).
+- **Next:** nothing is started. The Product-based restructuring and the Knowledge Engine integration each wait for the user's go-ahead.
 
 ## What the workspace holds (local, not in Git; development test assets, D-S1)
 | Recording (PXC) | Made from it |
 |---|---|
-| `marketplace-trusted-analytics-sharing` (demo) | the Reference Demo of the same name (68 steps) and the customer demo `stc/mobile-revenue-growth-marketplace` (r003, 68 steps) |
+| `marketplace-trusted-analytics-sharing` (demo) | the Reference Demo of the same name (68 steps) and the customer demo `stc/mobile-revenue-growth-marketplace` (r004, 68 steps; the one made with the optimized process, visually approved) |
 | `cdgc-glossary-hierarchy` (guide) | `cdgc-glossary-domain`, `cdgc-glossary-subdomain`, `cdgc-glossary-business-term` |
 | `idmc-admin-users-groups-roles` (guide) | `administrator-create-user`, `administrator-create-user-group`, `administrator-create-user-role`, and the composed guide `user-access-setup/set-up-user-access` (r002) |
 
 ## Standing notes
 - Do not regenerate an approved reference, commit or push without the user's go-ahead. Do not redesign V5 or change Guides.
-- Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 16. Every Demo and Guide QA cycle ends with a performance report (D-P20).
+- Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 17. Every Demo and Guide QA cycle ends with a performance report (D-P20).
 - L-89 (privacy detection) is best done before a new recording. One engine test ("world coverage", `tasks-world.test.js`) fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 - The sign-in task of `cdgc-glossary-hierarchy` was skipped because a removed guide covered it; no guide covers it now.
 
