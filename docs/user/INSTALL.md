@@ -45,6 +45,8 @@ A new installation is empty. Ready-made content is on the **Product Experience H
 | `….pxbundle` | A **Reference Bundle**: demos and guides to start from | `workspace/inbox/bundles/` |
 | `….kb.zip` | A **Knowledge Package**: official product documentation (optional) | `workspace/inbox/knowledge/` |
 
+No bundle in the catalog for your product yet? Start with a recording.
+
 Got a file from a colleague instead? The same folders. On a Mac, Safari unzips downloads by itself: first turn off
 "Open safe files after downloading" in its settings (General).
 
@@ -62,6 +64,8 @@ first Knowledge Package, close Claude Code and open it again.
 The same in the terminal: `node factory/factory.js sync`. To check the installation at any time: `node factory/factory.js doctor` should end with "No problems found".
 
 ## 5. Your first demo or guide
+
+They need content (section 3); ask first what you have:
 
 > "What demos and guides can I make?"
 > "Create an interactive guide about creating a glossary."

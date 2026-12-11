@@ -253,6 +253,13 @@ After this milestone: feature freeze and real-world QA (quality, reliability, pe
 **Rules out:** recordings or customer content in bundles; installing an incomplete reference; an engine that depends on GitHub; automatic publishing; a database or an interface for bundles.
 **Status:** accepted and completed on 2026-12-11; the user visually approved a customer demo and a composed guide made from imported bundles only. Amends D-P26 (knowledge packages may be published on the Hub).
 
+### D-P28: Clean production workspace (2026-12-11)
+**Decision:** all development test content is permanently removed: recordings, references, worlds, demos, guides, customer profiles, bundles and their history, and the test bundle on the Hub. Production
+content starts from an empty library, under the feature freeze. No backup was made; the owner keeps the original recordings elsewhere.
+**Why:** the test content (D-S1) has served its purpose and must not mix with the production library.
+**Rules out:** regenerating or restoring the old content; treating names of removed items in earlier records as existing.
+**Status:** accepted and done on 2026-12-11.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

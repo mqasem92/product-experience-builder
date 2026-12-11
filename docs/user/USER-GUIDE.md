@@ -697,8 +697,8 @@ values. It is made from a **guide recording** (`library/<product>/recordings/gui
 - **Guide References work without their recording:** each holds its recorded screens (packed, lossless) and its slice of
   the recording, so the recording can be archived (`recording archive <id>`) once its guides exist.
 
-**Results:** `library/<product>/references/guides/<id>/guide.html` (offline) with `_internal/report.md`. Examples:
-`library/informatica/references/guides/cdgc-glossary-business-term/guide.html`, `…/cdgc-glossary-domain/guide.html`.
+**Results:** `library/<product>/references/guides/<id>/guide.html` (offline) with `_internal/report.md`. For example
+`library/informatica/references/guides/create-business-term/guide.html`.
 
 **The guide player.**
 - Appearance: `?mode=dark` (or `light`, `system`) and `?accent=violet` (or `blue`, `teal`, `rose`, `amber`, or a hex
@@ -873,7 +873,7 @@ recordings come from one organization are they shared, and only within that scop
 
 The assistant records your words with the declaration: `node factory/factory.js recording organization <scope> --recordings a,b
 --statement "<your words>"` (no arguments lists the scopes). A recording belongs to one scope only. The scopes are stored
-in `library/organizations.json`; none is declared in the live workspace today. Contract: `docs/contracts/identity.md`.
+in `library/organizations.json`. Contract: `docs/contracts/identity.md`.
 
 ---
 

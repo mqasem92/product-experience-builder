@@ -9,8 +9,10 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 ## Where we are
 - **Accepted and closed:** Presales Demos, Interactive Guides and their lifecycles, Demo-to-Guide (D-P19), Guide Discovery and Composition Intelligence (D-P21), product branding (D-P22), Product
   Experience Capture as the only recording source (D-P23), Performance Optimization (D-P24), organization by product (D-P25), Knowledge Bases (D-P26).
-- **Reference Bundles, the Product Experience Hub and the onboarding: completed on 2026-12-11 (D-P27).** The Hub is a private GitHub repository with the first bundle and two Knowledge Packages.
-- **Next phase: Feature Freeze and Real-world QA.** Not started. It includes the end-to-end validation with a real non-Informatica recording and a real cross-product recording (only synthetic ones
+- **Reference Bundles, the Product Experience Hub and the onboarding: completed on 2026-12-11 (D-P27).** The Hub is a private GitHub repository; it distributes two
+  Knowledge Packages and no bundle yet.
+- **Clean production workspace (2026-12-11, D-P28):** all development test content was removed; the library is empty and ready for production recordings. The Knowledge Bases stay installed.
+- **Current phase: Feature Freeze.** Real-world QA is next and not started. It includes the end-to-end validation with a real non-Informatica recording and a real cross-product recording (only synthetic ones
   were tested), a Mac, and colleagues installing for real.
 
 ## Standing notes
