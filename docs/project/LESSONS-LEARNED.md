@@ -561,3 +561,14 @@ product although no organization scope is declared, and then asks for a text tha
 map can give only one replacement e-mail address.
 **Resolution:** values masked by hand for this recording; the built guides show none of them. The engine is unchanged.
 **Status:** open
+
+### L-103: A generic guide's tasks showed unrelated entities (2026-12-11)
+**Cause:** standard and check gaps: one recording world excused a guide from the entity plan; the link detection knew only glossary fields, so roles and groups chosen by check box passed unseen; nothing
+checked that an asset is not shown before its task creates it, nor that a planned name repeats an unbound one. The session saw the mismatch and reported it as a recording limit.
+**Resolution:** dependent tasks always need the plan; dependencies come from asset identities and product concepts; three new checks stop the build.
+**Absorbed in:** COMPOSITION-34, COMPOSITION-52, COMPOSITION-55, COMPOSITION-77, INTENT-13, `factory/guides/context.js`, `factory/test/continuity.test.js`
+
+### L-104: A guide context reset e-mail addresses (2026-12-11)
+**Cause:** engine error: the context's map carried no e-mail setting, so the text engine replaced every address with the default one, also where the reference had set its own; the affected task could not be validated with any context.
+**Resolution:** the overlay leaves addresses alone, because the reference's maps have already replaced them; the screen cache key tells the two settings apart.
+**Absorbed in:** `factory/guides/context.js`, `factory/guides/guide.js`, `factory/test/continuity.test.js`

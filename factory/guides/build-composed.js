@@ -96,7 +96,7 @@ function checkComposition(c, seq) {
     for (const p of pins.pins) { const d = M.time('context derivation', () => OUT.overlay(dir, p.reference, ctxJ)); derived.set(p.reference, d);
       const t = M.time('context text check', () => CX.textCheck(ctxJ, { ref: p.reference, recording: p.recording, d }, v.cust)); E.push(...t.E); W.push(...t.W); }
     // GLC C: scenario continuity (duplicate display, the entity plan's links, text that claims a link)
-    const k = M.time('context continuity check', () => CX.continuity(ctxJ, pins.pins.map(p => ({ ref: p.reference, d: derived.get(p.reference) })), comp)); E.push(...k.E); W.push(...k.W);
+    const k = M.time('context continuity check', () => CX.continuity(ctxJ, pins.pins.map(p => ({ ref: p.reference, d: derived.get(p.reference) })), comp, v.collection)); E.push(...k.E); W.push(...k.W);
     // the organization frames the scenario (decision 3); asset names stay in the steps
     // F1: the organization and its own names (organization assets, values the organization's name contains) may frame a lead
     const orgish = p => { const v = String(p.to).toLowerCase().trim(), a = (ctxJ.assets || []).find(x => x.id === p.asset); return v === org || (a && a.type === 'organization') || (v.length >= 4 && (org.includes(v) || v.includes(org))); };
@@ -108,8 +108,13 @@ function checkComposition(c, seq) {
       console.log('Fast context check passed: ' + ctxJ.scenario.organization + ' · ' + (ctxJ.assets || []).length + ' assets · ' + [...derived.values()].reduce((k, d) => k + d.pairs.length, 0) + ' value bindings. Context level only: the personalized screens were not validated; run the full --check before delivery.');
       return;
     }
-  } else if (fast) die('--fast checks a guide context: this guide has no _internal/context/context.json');
-  else for (const p of pins.pins) { const d = OUT.overlay(dir, p.reference, null); if (d) derived.set(p.reference, d); }   // GLC: task edits without a context
+  } else if (!v.collection) {
+    // tasks that build on each other need a shared context, generic or customer, one recording or several (COMPOSITION-34)
+    const need = M.time('context need check', () => CX.needs({ assets: [] }, seq));
+    if (need.length) die('the tasks of this guide build on each other: write _internal/context/context.json (COMPOSITION.md 7; input: factory.js guide compose context ' + PATHS.store(dir) + ')\n- ' + need.join('\n- '));
+  }
+  if (!ctxJ && fast) die('--fast checks a guide context: this guide has no _internal/context/context.json');
+  if (!ctxJ) for (const p of pins.pins) { const d = OUT.overlay(dir, p.reference, null); if (d) derived.set(p.reference, d); }   // GLC: task edits without a context
 
   // 2. every reference validated as in its own build (read-only)
   // F1: tasks without a trusted stamp are validated first in parallel child processes (each writes its stamp; the pass

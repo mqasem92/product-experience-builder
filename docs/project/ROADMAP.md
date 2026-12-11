@@ -106,11 +106,22 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
     | PERF-12 | Guide check: accept a choice in a check-box table; ignore an entered value that is already in its field | 9 of 19 author checks failed, part of them for this | part of an author's iterations | Low |
     | PERF-13 | Give guide authors a shorter reading list | 154k to 192k peak context each; 90% cache reads | 10 to 20% of author tokens | Medium; quality risk, validate on an approved guide |
 
+    Confirmed by the first composed guide (2026-12-11, measured): the browser check is 80 to 88% waiting (PERF-10); 92% of the author's tokens for the entity plan are cache reads (PERF-13 applies to
+    context authors too). An entity plan adds about 200 s and 1.74M author tokens, once per guide with dependent tasks.
+
     Suggested order for guides: PERF-10 (parallel), PERF-12, PERF-9.
 
     Suggested order: PERF-1, PERF-3, PERF-5, PERF-6 and PERF-8 (low effort), then PERF-2.
 
 14. **QA cycles report performance** (D-P20): every Demo and Guide QA cycle ends with the report of SOLUTION-GUIDE section 6.4.
+
+15. **Composition Intelligence, remaining limitations** (D-P21, accepted 2026-12-11; none is scheduled):
+   - a kept asset cannot be planned without at least one value, so `binds` alone is refused;
+   - the leftover check passes over a baseline value that is also a context value in another task (found by reading the code; the final screens of r002 were verified separately);
+   - the context pack does not list every shown field of an early appearance (a phone number was missing);
+   - a renamed item keeps its recorded date, count, row position, memberships and blank fields;
+   - dependent tasks are recognized less well for a product without asset identities or product concepts;
+   - rolling a guide back to a revision from before these checks is refused when its tasks are not joined.
 
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 

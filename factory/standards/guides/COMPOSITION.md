@@ -12,8 +12,8 @@ at most, one editable plan). For guides:
 - **COMPOSITION-1** **Required:** the tasks to learn, or a learning objective ("set up a business glossary"). Without either, ask once
   what the learner needs to do.
 - **COMPOSITION-2** **Optional:** a customer (name), a business area or department (`business_area`), other instructions (examples to
-  use, terminology, a language for sample data). Use what the user gave you. Don't ask for them. No customer named: a
-  generic guide, listed in `assumptions` for the approval.
+  use, terminology, a language for sample data). Use what the user gave you. Don't ask for them, except whether the guide is
+  generic or for a customer (INTENT-13).
 - **COMPOSITION-3** **Never ask by default** for audience, experience level or duration. Guides keep every essential recorded action;
   their length follows from the tasks.
 - **COMPOSITION-4** Don't ask for anything the request already says (INTENT-2). Ask only when a choice is genuinely the user's and changes
@@ -176,8 +176,9 @@ recorded interactions and the approved educational content stay as they are. Cod
 
 ### When a context is needed
 - **COMPOSITION-33** **Customer guide:** always. The build refuses a customer guide without one.
-- **COMPOSITION-34** **Generic guide, one recording world** (every task from one recording, and its values agree): keep that world. No
-  context and no AI work are needed unless the user asks for another scenario.
+- **COMPOSITION-34** **Tasks that build on each other** (a later task chooses an asset of the type an earlier task creates): always. This holds for
+  generic and customer guides alike, for any product, for one recording or several, and whatever order the tasks were recorded in. The build refuses the guide until the entity plan joins them (COMPOSITION-53 to COMPOSITION-56). Without such
+  tasks, a generic guide whose tasks share one recording world keeps that world: no context and no AI work are needed unless the user asks for another scenario.
 - **COMPOSITION-35** **Generic guide, several recording worlds:** write a context. Prefer the cheapest coherent result: keep the dominant
   recording's world (`"base": "<recording>"`: its identities may stay as they are, but every kept value must meet the business content
   standard below; the build refuses a weak one, such as a category-phrase description) and rebind only the other tasks' values
@@ -227,6 +228,7 @@ recorded interactions and the approved educational content stay as they are. Cod
   "tasks": [ { "reference": "guide-reference:<id>", "lead": "<one or two sentences: this task in the scenario>" } ],
   "keep":  [ { "text": "<a shown value left as it is>", "why": "" } ],
   "sources": [ "experiences/<slug>/profile/customer.json", "<other cited source>" ],
+  "independent": [ { "reference": "guide-reference:<id>", "why": "<optional: why this task stays apart from an earlier one (COMPOSITION-55)>" } ],
   "limits":  [ "<what could not be personalized, and why>" ] }
 ```
 - **COMPOSITION-43** **`values` drive everything.** Each key is a baseline value exactly as the pack lists it, or a recorded value kept
@@ -269,7 +271,8 @@ recorded interactions and the approved educational content stay as they are. Cod
   fills a narrower slot in one task than in others gets that task its own shorter value in `task_values`. The browser check confirms the layout at acceptance.
 - **COMPOSITION-52** **Never changed** (SAMPLE-CONTENT-7, SAMPLE-CONTENT-8, SAMPLE-CONTENT-9):
   - native product labels, predefined options, relationship types and statuses;
-  - configuration values the organization defined (`SR_cus_` roles, custom types);
+  - system-defined items (the roles, groups and types the product supplies), and configuration the organization defined, except
+    a custom item (a custom role or group) of the type a task of this guide teaches creating: it is sample content there and may take the planned entity's name;
   - technical identifiers;
   - generated ids, counts and dates.
 
@@ -281,23 +284,28 @@ recorded interactions and the approved educational content stay as they are. Cod
   assets **of the same type and role** in several tasks. Example: the domain created in one task is the domain shown
   in another task's lists, the parent a subdomain chooses, or the domain a selected term sits in.
 - **COMPOSITION-53** **Entity plan first.** Name the scenario's entities as assets and link them with `parent` and `relates` (domain →
-  subdomain → term; a policy `relates` the term it governs). What each task creates and selects is derived from its
+  subdomain → term; a policy `relates` the term it governs; a group `relates` the role it receives). What each task creates and selects is derived from its
   content choices (the pack lists it); it is not authored.
 - **COMPOSITION-54** **Bind each task's displayed instance of a planned entity to it**: the created value, the chosen parent, the
   related asset, and the parent chain shown with a selected asset. Use `task_values` where the global binding of
   that baseline string would collide in another task.
-- **COMPOSITION-55** **Join only when it is safe**, otherwise keep the tasks independent (each its own entity; no claimed link):
+- **COMPOSITION-77** **Keep the order of time.** A task shows nothing that a later task of the guide creates (the recording order may differ from the
+  guide order): give the early appearance the name of another, existing asset in that task (`task_values`), with all its shown fields.
+- **COMPOSITION-55** **Join only when it is safe**, otherwise keep the tasks independent (each its own entity; no claimed link) and say why
+  in `"independent": [ { "reference": "guide-reference:<id>", "why": "" } ]` and in `limits`:
   - same asset type and hierarchy role;
   - no duplicate name on any screen of that task (the pack lists the other names each task shows by type);
   - the shown counts, children, dates, status and owner do not contradict the plan;
   - the name fits the tightest budget of every slot it fills;
-  - native labels, predefined options and `SR_cus_` values stay as recorded.
+  - native labels, predefined options and system-defined items stay as recorded (custom items: COMPOSITION-52).
 - **COMPOSITION-56** Each task still shows only what was recorded; binding renames, it never adds a relationship. Text claims a link
   ("the term you created earlier") only where the plan links the entities and the task selects the earlier task's
   asset; otherwise write "a business term such as Building Permit". The transitions follow section 6.
 - The checks (context tier, also in `--check --fast`):
-  - **error:** two different baseline strings shown in one task display under one name of the same type (persons
-    and organizations may share a persona);
+  - **error:** two different baseline strings shown in one task display under one name of the same type, or a planned name repeats an
+    asset the context leaves as it is (persons and organizations may share a persona);
+  - **error:** a task chooses another asset than the one an earlier task created, where both have the same type (COMPOSITION-34);
+  - **error:** a task shows what a later task creates (COMPOSITION-77);
   - **error:** a task chooses a parent or related asset that is not the planned `parent` / `relates` of the asset it
     creates; a **warning** when it links two planned assets the plan does not link;
   - **warning:** a task lead, scenario note or transition claims a link that no earlier task's created asset backs.

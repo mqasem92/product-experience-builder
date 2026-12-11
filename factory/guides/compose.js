@@ -312,7 +312,7 @@ function pack(dir) {
   if (JSON.stringify(pins) !== JSON.stringify(old)) fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
   fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
   const cp = require('./context.js').pack(v, dir);
-  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nContext pack: ' + PATHS.store(cp) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6) and, for a customer or several recording worlds, _internal/context/context.json (COMPOSITION.md 7); then factory.js guide compose build <this folder> --check.');
+  console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nContext pack: ' + PATHS.store(cp) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6) and, for a customer, several recording worlds or tasks that build on each other (context-pack.md says), _internal/context/context.json (COMPOSITION.md 7); then factory.js guide compose build <this folder> --check.');
 }
 function packText(v) {
   const { q, cust, seq } = v, o = ['# Guide authoring pack', '', 'Input for the composed guide (C2) and its contextualization (C3). Plan: `request.json`; pins: `pins.json`. Reference files are read, never changed.', ''];

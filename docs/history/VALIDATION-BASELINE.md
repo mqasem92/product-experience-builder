@@ -336,3 +336,71 @@ Two `.pxcap` guide recordings processed in one run: `cdgc-glossary-hierarchy` (9
 
 **Not available:** phase times inside `import` and `guide brief`; the split of authoring into reading, retrieval and writing. There is no independent review step for guides.
 Recommendations: ROADMAP.md, item 13 (PERF-9 to PERF-13). Nothing was optimized.
+
+## First composed guide from PXC references: `user-access-setup/set-up-user-access` (2026-12-11)
+Three existing Guide References joined into one generic guide (role, group, user). Sources: `.metrics/runs.jsonl` and the session's usage log. **M** = measured, **I** = inferred from measurements.
+Wall time 315 s from the request to the last step before the final report (M), including the user's answers; about 112 s of it lies between the first plan question and the approval (M).
+The initial guide only; the later assessment of its entity consistency is not included.
+
+| Stage | Time | |
+|---|---|---|
+| `guide compose list` / `check` / `approve` | 0.3 s / 0.3 s / 0.3 s | M |
+| `guide compose pack` (verification, pins, context pack) | 3.6 s | M |
+| Authoring of the connecting text (Opus) | 35 s | M |
+| of which `guide compose build --check`, one run, passed | 0.7 s | M |
+| `guide compose build` (all three validations reused, 45 cleaned screens reused) | 1.1 s | M |
+| Browser check: 50 steps walked, journey 27/27 | 87.6 s | M |
+| of which walk / journey | 55.4 s / 28.2 s | M |
+| of which waiting for screens to settle (85 waits) | 76.8 s | M |
+
+| Tokens (M) | Author | Main session, to the final report |
+|---|---|---|
+| Requests | 4 | 13 |
+| Fresh input | 8 | 34 |
+| Cache writes (new content) | 69,726 | 93,056 |
+| Cache reads | 165,792 | 1,229,520 |
+| Output | 3,519 | 7,375 |
+| Total processed | 239,045 | 1,329,985 |
+
+**Size (M):** 3 tasks, 12 chapters, 46 learner steps, 45 screens; `guide.html` 3,593,345 bytes (3.6 MB).
+
+**Comparison** (other sizes; only indicative): the F1 general guide took 6 s of Factory time plus about 1.3 min of text authoring; this one 1.1 s to build plus 35 s. Checking the three references one by one
+took 159 s; the composed guide 87.6 s. The browser check was 88% waiting, as in the six references (85%).
+
+**Findings**
+1. The browser check is the longest step, and nearly all of it is waiting (M). PERF-10 already covers it.
+2. Reuse works (M): no task was validated again and no screen was cleaned again.
+3. The low cost includes no business context (I): none was written, so entity planning and its checks did not run. A version with a context will cost more and is not comparable with these figures.
+
+**Not available:** the user's own answering time, separate from the session's. There is no independent review step for guides.
+No new recommendation. Nothing was optimized.
+
+### r002 of the same guide: with an entity plan (2026-12-11)
+Sources and labels as above. The same 3 tasks, 46 learner steps and 45 screens; a business context was added (5 assets, 19 value bindings). The engine and standards work before it is not part of these times.
+
+| Stage | r001 | r002 | |
+|---|---|---|---|
+| Authoring (Opus), its checks included | 35 s | 236 s | M |
+| of which `--check --fast`, 3 runs, 1 failed | none | 1.4 s | M |
+| of which full `--check`: first (cold, refused) / second (passed) | 0.7 s (reused) | 32.8 s / 11.5 s | M |
+| `guide compose build` (validations reused; 44 of 45 screens prepared again) | 1.1 s | 16.7 s | M |
+| Browser check, 50 steps, journey 27/27 | 87.6 s | 95.8 s | M |
+| of which waiting for screens to settle | 76.8 s | 76.4 s | M |
+
+| Author tokens (M) | r001 | r002 |
+|---|---|---|
+| Requests | 4 | 17 |
+| Fresh input | 8 | 34 |
+| Cache writes (new content) | 69,726 | 145,089 |
+| Cache reads | 165,792 | 1,818,206 |
+| Output | 3,519 | 15,696 |
+| Total processed | 239,045 | 1,979,025 |
+
+The main session used 3.60M tokens in 11 requests for the engine and standards work, the build and this check together (M; they cannot be told apart).
+`guide.html` 3,594,234 bytes (M), 889 bytes more than r001.
+
+**Findings**
+1. The entity plan costs about 200 s and 1.74M author tokens more (M); 92% of the author's tokens are cache reads. It is the price of one coherent story, and only guides with dependent tasks pay it.
+2. The new checks are cheap (M): 49 to 76 ms for each phase that uses them.
+3. The browser check is still mostly waiting (80%; PERF-10).
+No new recommendation. Nothing was optimized.

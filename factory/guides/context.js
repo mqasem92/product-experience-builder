@@ -49,14 +49,15 @@ const load = out => fs.existsSync(fileOf(out)) ? readJSON(fileOf(out)) || { unre
 function baseline(refPath) {
   const I = PATHS.internal(PATHS.resolveStored(refPath)), src = readJSON(path.join(I, 'source.json')) || {};
   const cm = require('../content/world.js').referenceMap(I, src) || {}, pm = (src.maps || []).filter(m => m.private).map(m => readJSON(path.join(I, m.file))).filter(Boolean);
-  const by = new Map();
+  const by = new Map(), lib = readJSON(path.join(I, 'library.json')) || {}, world = require('../content/world.js').load(src.recording) || {};
+  const products = [...new Set([world.product, ...(Array.isArray(lib.creates) ? lib.creates.map(x => String(x).split('/')[0]) : [])].filter(Boolean))];
   // occ: where the value comes from on the recorded screens (a recorded string, with its screens, or an element's screen)
   const add = (value, o) => { const v = String(value || '').trim(); if (!v) return; const e = by.get(v) || { value: v, assets: new Set(), match: 'exact', screens: new Set(), unscoped: false, sources: new Set(), occ: [] };
-    if (o.asset) e.assets.add(o.asset); if (o.match !== 'exact') e.match = 'words'; if (o.screens) o.screens.forEach(s => e.screens.add(s)); else e.unscoped = true; e.sources.add(o.source); e.occ.push(o.occ); by.set(v, e); };
-  for (const e of cm.entities || []) if (e.to !== undefined && (e.from !== e.to || (e.world && e.asset))) add(e.to, { asset: e.asset, match: e.match, screens: e.screens, source: 'content map', occ: { from: String(e.from), screens: e.screens || null } });
+    if (o.asset) e.assets.add(o.asset); if (o.type) e.type = o.type; if (o.match !== 'exact') e.match = 'words'; if (o.screens) o.screens.forEach(s => e.screens.add(s)); else e.unscoped = true; e.sources.add(o.source); e.occ.push(o.occ); by.set(v, e); };
+  for (const e of cm.entities || []) if (e.to !== undefined && (e.from !== e.to || (e.world && e.asset))) add(e.to, { asset: e.asset, type: e.type, match: e.match, screens: e.screens, source: 'content map', occ: { from: String(e.from), screens: e.screens || null } });
   for (const e of cm.elements || []) add(e.to, { match: 'exact', screens: [e.node_key], source: 'field or element', occ: { node: e.node_key } });
   for (const m of pm) for (const e of m.entities || []) add(e.to, { match: e.match, screens: e.screens, source: 'people and organizations', occ: { from: String(e.from), screens: e.screens || null } });
-  return { I, src, entries: [...by.values()], guide: readJSON(path.join(I, 'guide.json')) || {}, story: readJSON(path.join(I, 'story.json')) || {} };
+  return { I, src, products, creates: lib.creates, entries: [...by.values()], guide: readJSON(path.join(I, 'guide.json')) || {}, story: readJSON(path.join(I, 'story.json')) || {} };
 }
 // the recording world's business values kept as recorded (they show unchanged on the learner screens)
 function worldKeep(recording) {
@@ -164,7 +165,8 @@ function derive(c, refPath, edits) {
     ents.push(e ? { kind: 'context', from: p.from, to: p.to, match: e.match, ...(e.unscoped ? {} : { screens: [...e.screens] }), asset: p.asset }
       : { kind: 'context', from: p.from, to: p.to, match: 'words', asset: p.asset });   // a recorded value the reference kept: wherever it is shown
   }
-  const map = { entities: ents };
+  // the reference's own maps already replaced every e-mail address: this overlay must not reset them to the default one
+  const map = { entities: ents, ...((B.src.maps || []).length ? { email: false } : {}) };
   // learner text: whole-word substitution of the sample values (3+ characters; short avatars and prefixes stay screen-only)
   const textPairs = [...have.values()].filter(p => p.from.length >= 3 && !p.prefix).sort((x, y) => y.from.length - x.from.length);
   const re = textPairs.length ? new RegExp('(?<![\\p{L}\\p{N}_])(' + textPairs.map(p => esc(p.from)).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu') : null;
@@ -210,7 +212,9 @@ function derive(c, refPath, edits) {
   // displayed(v): the screens where the value's recorded source is a displayed string (confirms a candidate duplicate)
   const displayed = v => { const n = shown.get(v); if (!idx || !n || !n.length) return n; const e = byV.get(v);
     return n.filter(x => (e ? e.occ : [{ from: v }]).some(o => o.node ? o.node === x : idx.shows(x, o.from))); };
-  return { map, story, guide, key, translate, pairs: [...have.values()], shown, displayed, subs, rewrites, derived, baseline: B };
+  // visible(v): the same for any baseline value, bound or not
+  const visible = v => { if (!shown.has(v)) shown.set(v, nodesOf(byV.get(v), v, idx)); return displayed(v); };
+  return { map, story, guide, key, translate, pairs: [...have.values()], shown, displayed, visible, subs, rewrites, derived, baseline: B };
 }
 
 // ---- context.json checks (schema, sequence, one identity per asset, scenario text) ----
@@ -291,6 +295,7 @@ function check(c, seq, v) {
     if (words(t.lead) < 6 || words(t.lead) > 45 || WR.sentenceCount(t.lead) > 2) E.push(w + ': lead is one or two short sentences, 6–45 words (the task\'s scenario framing)');
     if (t.lead && WR.MAKING.test(t.lead)) E.push(w + ': lead narrates how the guide was made');
   }
+  for (const i of c.independent || []) if (!seqPaths.includes(refKey(i.reference)) || words(i.why) < 4) E.push('independent: { reference: a task of the guide, why: the reason it cannot be joined }');
   if (!Array.isArray(c.limits)) W.push('limits: list what the context could not personalize (an empty list when nothing)');
   return { E, W };
 }
@@ -317,15 +322,49 @@ function bindCheck(c, segs) {
 }
 
 // ---- scenario continuity (GLC C; context tier: no rendering) ----
-// What a task creates and selects, from its content choices (the reference's own data, never authored): the Name it
-// enters, and the parent or related assets it chooses from recorded lists. asset: the context asset in effect there.
-const LINK = /parent|related|governed|domain|term|asset|system|data ?set|table/i, NOT_LINK = /type|role|level|format|element|stakeholder|date|security/i;
-function roles(d) {
-  const ch = d.baseline.guide.content_choices || [], asset = v => (d.pairs.find(p => p.from === v) || {}).asset || null;
-  const base = v => { const e = d.baseline.entries.find(x => x.value === v); return e ? [...e.assets][0] || null : null; };
-  const one = c => ({ field: c.field, value: chosenOf(c), asset: asset(chosenOf(c)), base: base(chosenOf(c)) });
-  const n = ch.find(c => /^name$/i.test(c.field || '') && !/option|display/.test(c.kind || ''));
-  return { creates: n ? one(n) : null, selects: ch.filter(c => c.kind === 'option' && LINK.test(c.field || '') && !NOT_LINK.test(c.field || '')).map(c => ({ ...one(c), link: /parent/i.test(c.field) ? 'parent' : 'relates' })) };
+// What a task creates and selects, from its content choices and the data that describes them: the recording world's asset
+// identities and the product's concepts (asset types and their screen labels). No product or field name is known here.
+// asset: the context asset in effect there · base: the baseline identity · type: the concept (asset type).
+const single = w => w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
+const label = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(single).join(' ');
+function assetTypes(B) {   // label → concept id, from the concepts of the task's products
+  if (B.types) return B.types;
+  const m = new Map(), cs = (B.products || []).flatMap(p => ((require('../knowledge/concepts.js').load(p) || {}).concepts || []).filter(x => x.kind === 'asset-type'));
+  const add = (l, id) => { const k = label(l); if (k && !m.has(k)) m.set(k, id); };
+  for (const x of cs) for (const l of [x.id.split(':')[1], x.name, ...(x.native || [])]) add(l, x.id);
+  for (const x of cs) add(x.id.split(/[:-]/).pop(), x.id);   // the short form asset ids use ("term:" for a business term)
+  return (B.types = m);
+}
+// the asset type a label ends with ("Related business term" → business term; "Role Name" → role; "Policy Type" → none)
+function labelType(B, s) { const m = assetTypes(B), w = label(s).replace(/ name$/, '').split(' '); for (let k = 0; k < w.length; k++) { const id = m.get(w.slice(k).join(' ')); if (id) return id; } return null; }
+const typeOfId = (B, id) => id ? labelType(B, String(id).split(':')[0]) || String(id).split(':')[0] : null;
+function roles(d, c) {
+  const B = d.baseline, ch = (B.guide.content_choices || []).filter(x => x.kind !== 'display'), entry = v => B.entries.find(x => x.value === v);
+  const bound = base => base ? ((c && c.assets) || []).find(a => a.id === base || (a.binds || []).some(b => b.asset === base && !b.reference)) : null;
+  const one = x => { const value = chosenOf(x), e = entry(value), base = e ? [...e.assets][0] || null : null, p = d.pairs.find(q => q.from === value), k = p ? null : bound(base);
+    return { field: x.field, value, shown: p ? p.to : value, asset: p ? p.asset : k ? k.id : null, base, type: (e && e.type) || (base ? typeOfId(B, base) : labelType(B, x.field) || typeOfId(B, p && p.asset)) }; };
+  const isName = x => /(^|\s)name$/i.test(x.field || ''), meta = B.creates;
+  // created: the identity the learner types most fields of, one of them a name
+  const typed = ch.filter(x => !/option|setting/.test(x.kind || '')).map(x => ({ ...one(x), name: isName(x) })), by = new Map();
+  for (const t of typed) { const k = t.asset || t.base; if (k) (by.get(k) || by.set(k, []).get(k)).push(t); }
+  const own = [...by.values()].filter(g => g.some(t => t.name)).sort((x, y) => y.length - x.length)[0];
+  const n = (own || typed).find(t => /^name$/i.test(t.field)) || (own || typed).find(t => t.name);
+  const creates = n && meta !== 'not-applicable' ? { ...n, type: (Array.isArray(meta) && meta.length === 1 ? meta[0].split('/').pop() : null) || n.type } : null;
+  const selects = ch.filter(x => /option|setting/.test(x.kind || '')).map(x => ({ ...one(x), link: /parent/i.test(x.field || '') ? 'parent' : 'relates' }))
+    .filter(x => (x.asset || x.base || x.type) && !(creates && ((x.asset && x.asset === creates.asset) || (x.base && x.base === creates.base))));
+  return { creates, selects };
+}
+// the tasks that build on each other: a later task chooses an asset of the type an earlier task creates. joined: it is
+// the same asset there. One entry per earlier asset type and later task.
+function dependencies(R) {
+  const out = [];
+  R.forEach((r, t) => { for (const type of new Set(r.selects.map(x => x.type).filter(Boolean))) {
+    const from = R.slice(0, t).map((q, s) => ({ s, k: q.creates })).filter(q => q.k && q.k.type === type), xs = r.selects.filter(x => x.type === type);
+    if (!from.length) continue;
+    const same = (x, k) => x.asset || k.asset ? x.asset === k.asset : x.base || k.base ? x.base === k.base : norm(x.shown) === norm(k.shown);
+    out.push({ type, from: from.map(q => q.s), to: t, created: from.map(q => q.k), selected: xs, joined: xs.some(x => from.some(q => same(x, q.k) && norm(x.shown) === norm(q.k.shown))) });
+  } });
+  return out;
 }
 // text that claims a link to an earlier task's asset ("the term you created", "created earlier")
 // The nouns: the first products' asset types, plus every asset type of the guide's own entity plan (any product: "account",
@@ -336,9 +375,10 @@ const claimRe = (types = []) => new RegExp(String.raw`\b(?:the|this|that|your)\s
   + String.raw`))\s+(?:that\s+)?you\s+(?:just\s+|have\s+|already\s+)*(?:created|defined|added|set up|made|built)\b|\b(?:created|defined|added)\s+(?:it\s+)?(?:earlier|before|in the (?:previous|last|first) task)\b`, 'i');
 const CLAIM = claimRe();
 // segs: [{ ref, d }] in guide order (d: derive()); comp: composition.json (transitions) or null
-function continuity(c, segs, comp) {
+// collection: independent guides (COMPOSITION-76): nothing joins them, so only the display checks apply
+function continuity(c, segs, comp, collection) {
   const E = [], W = [], A = new Map((c.assets || []).map(a => [a.id, a])), typeOf = id => String(id || '').split(':')[0];
-  const planned = (c.assets || []).some(a => a.parent || (a.relates || []).length), R = segs.map(s => roles(s.d));
+  const planned = (c.assets || []).some(a => a.parent || (a.relates || []).length), R = segs.map(s => roles(s.d, c));
   const shownAs = (d, v) => { const p = d.pairs.find(x => x.from === v); return '"' + (p ? p.to : v) + '"' + (p ? ' (' + p.asset + ')' : ' (not bound)'); };
   segs.forEach((s, t) => {
     // (a) two different baseline strings shown in this task under one name of the same type: a duplicate in its lists
@@ -354,13 +394,24 @@ function continuity(c, segs, comp) {
       E.push(s.ref + ': "' + a.p.from + '" and "' + b.p.from + '" are both shown in this task' + (both ? ' (e.g. together on ' + both + ')' : '') + ' and both display as "' + a.p.to + '" (' + typeOf(a.p.asset) + '): two assets under one name. Give one of them another name, or a task-scoped value (task_values) where the global binding collides (COMPOSITION.md 7)');
       break dup;
     }
+    // … or under the name of a baseline asset the context leaves as it is
+    for (const p of s.d.pairs) { const n = s.d.shown && s.d.shown.get(p.from); if (!s.d.visible || p.prefix || !n || !n.length || /^(person|organization|comment)$/.test(typeOf(p.asset))) continue;
+      const e = s.d.baseline.entries.find(x => norm(x.value) === norm(p.to) && x.assets.size && !s.d.pairs.some(q => q.from === x.value) && ![...x.assets].some(i => ids(p.from).has(i)) && typeOfId(s.d.baseline, [...x.assets][0]) === typeOfId(s.d.baseline, p.asset));
+      const a = e && s.d.displayed(p.from), b = e && s.d.visible(e.value);
+      if (a && b && a.length && b.length) E.push(s.ref + ': "' + p.from + '" displays as "' + p.to + '", the name of another asset this task shows (' + [...e.assets][0] + '): give one of them another name in this task (task_values)'); }
     // (b) the entity plan: the parent or related asset a task chooses is the planned one of the asset it creates
     const r = R[t], C = r.creates && r.creates.asset && A.get(r.creates.asset);
     if (C) for (const x of r.selects) {
+      // a choice of another type than the planned one is another field of the task, not a broken link
+      const typed = x.type && [C.parent, ...(C.relates || [])].filter(Boolean).map(i => typeOfId(s.d.baseline, i)); if (typed && typed.length && !typed.includes(x.type)) continue;
       const plan = x.link === 'parent' ? (C.parent ? [C.parent] : null) : ((C.relates || []).length ? C.relates : null);
       if (plan && !plan.includes(x.asset)) E.push(s.ref + ': the plan ' + (x.link === 'parent' ? 'makes ' + C.id + ' a child of ' + C.parent : 'relates ' + C.id + ' to ' + plan.join(', ')) + ', but this task chooses ' + x.field + ' ' + shownAs(s.d, x.value) + ': bind that value to the planned asset in this task (task_values), or change the plan and keep the tasks independent');
       else if (!plan && planned && x.asset && A.has(x.asset)) W.push(s.ref + ': this task links ' + C.id + ' to ' + x.asset + ' (' + x.field + '), which the entity plan does not list: add it as ' + x.link + ', or keep the assets independent');
     }
+    // (d) time: what a later task creates must not be on this task's screens yet
+    if (!collection && s.d.visible) for (let l = t + 1; l < segs.length; l++) { const K = R[l].creates; if (!K || (!K.asset && !K.base) || R.slice(0, t + 1).some(q => q.creates && (K.asset ? q.creates.asset === K.asset : q.creates.base === K.base))) continue;
+      const early = [...new Set([...s.d.pairs.filter(p => K.asset && p.asset === K.asset && !p.prefix && (s.d.displayed(p.from) || []).length).map(p => p.to), ...s.d.baseline.entries.filter(e => K.base && e.assets.has(K.base) && !s.d.pairs.some(p => p.from === e.value) && (s.d.visible(e.value) || []).length).map(e => e.value)])];
+      if (early.length) E.push(s.ref + ': shows ' + early.map(v => '"' + v.slice(0, 50) + '"').join(', ') + ' before ' + segs[l].ref + ' creates it: give it other values in this task (task_values of another asset)'); }
     // (c) text that claims a link: backed when this task selects an asset an earlier task created (of the claimed type)
     const texts = [...((comp && comp.transitions) || []).filter(x => refKey(x.to) === s.ref).map(x => ['transition', x.text]), ...(c.tasks || []).filter(x => refKey(x.reference) === s.ref).map(x => ['task lead', x.lead]), ...(c.text || []).filter(x => refKey(x.reference) === s.ref).flatMap(x => [['note ' + x.step, x.note], ['learn ' + x.step, x.learn]])];
     for (const [where, txt] of texts) { const m = claimRe([...A.keys()].map(typeOf)).exec(String(txt || '')); if (!m) continue;
@@ -368,6 +419,9 @@ function continuity(c, segs, comp) {
       const ok = r.selects.some(x => x.asset && (!want || typeOf(x.asset).replace(/-/g, '') === want) && R.slice(0, t).some(e => e.creates && e.creates.asset === x.asset));
       if (!ok) W.push(s.ref + ': ' + where + ' claims a link ("' + m[0] + '") that the task does not show: no asset it selects is the one an earlier task created (plan and bind it, or write "a … such as …")'); }
   });
+  // (e) tasks that build on each other are one story: the later task chooses what the earlier one created
+  if (!collection) for (const d of dependencies(R)) { const ref = segs[d.to].ref; if (d.joined || (c.independent || []).some(i => refKey(i.reference) === refKey(ref) && String(i.why || '').trim())) continue;
+    E.push(ref + ': builds on ' + d.from.map(k => segs[k].ref).join(', ') + ', which creates ' + d.created.map(k => '"' + k.shown + '"').join(', ') + ', but chooses ' + d.selected.map(x => x.field + ' "' + x.shown + '"').join(', ') + ': plan both as one asset (the choice in task_values), or state why they stay apart in `independent` (COMPOSITION.md 7)'); }
   return { E, W };
 }
 
@@ -451,7 +505,7 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
   if (cust) {
     const f = PATHS.customers(cust.slug, 'customer.json'), p = readJSON(f), age = p && p.researched_at ? Math.round((Date.now() - Date.parse(p.researched_at)) / 864e5) : null;
     o.push('- Customer: ' + cust.name + ' · profile `' + PATHS.relPath(f) + '`: ' + (!p ? 'none yet: research the customer and write it (customer-context v1, factory/standards/demos/CUSTOMER-DEMO.md section 2; shared with demos)' : 'researched ' + p.researched_at + ' (' + age + ' days)' + (age > REFRESH_DAYS ? ', older than ' + REFRESH_DAYS + ' days: refresh it unless the user declines' : ', reuse it (refresh only when the user asks or facts are missing)') + ' · ' + (p.facts || []).length + ' facts'));
-  } else o.push('- Generic guide: one coherent fictional organization. ' + (recs.length > 1 ? 'The tasks come from ' + recs.length + ' recordings with different baseline worlds: rebind the minority world, or all of them; `base` may keep one recording\'s world as it is.' : 'One recording world: keep it (no context.json needed) unless the request asks for another scenario.'));
+  } else o.push('- Generic guide: one coherent fictional organization. ' + (recs.length > 1 ? 'The tasks come from ' + recs.length + ' recordings with different baseline worlds: rebind the minority world, or all of them; `base` may keep one recording\'s world as it is.' : 'One recording world: keep it as `base`. A context.json is needed only for the links and the order listed under "Tasks that build on each other", or when the request asks for another scenario.'));
   // existing contexts of the same owner (reuse a world across guides; copy, never link)
   const own = PATHS.outputs('guides', v.at.owner), others = fs.existsSync(own) ? fs.readdirSync(own).filter(g => g !== v.at.slug && fs.existsSync(fileOf(path.join(own, g)))) : [];
   o.push('- Existing contexts of `' + v.at.owner + '` (copy and adapt one to share its world): ' + (others.length ? others.map(g => '`' + PATHS.relPath(fileOf(path.join(own, g))) + '`').join(', ') : 'none'));
@@ -487,7 +541,7 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
     for (const [k, es] of byAsset) o.push('- **' + k + '**: ' + es.map(e => { const r = BC.role(e.value, hint.get(e.value)); return r + (hint.get(e.value) && !/people/.test(hint.get(e.value)) ? ' (' + hint.get(e.value) + ')' : '') + ' "' + e.value + '" [' + (e.unscoped ? 'all screens' : e.screens.size + ' screen(s)') + (e.match === 'exact' ? ', exact' : '') + ', budget ≈' + Math.round(BC.budget(r, e.value, !!hint.get(e.value) && !/people/.test(hint.get(e.value)))) + ']'; }).join(' · '));
     // what the task creates and selects (its content choices), and the other names it shows by type: a displayed name
     // must not repeat on this task's screens
-    const P0 = exC ? pairs(exC, x.path) : [], rl = roles({ baseline: B0, pairs: P0 }), cur = v => { const p = P0.find(q => q.from === v); return p ? ' → "' + p.to + '" (' + p.asset + (p.scope ? ', this task only' : '') + ')' : ''; };
+    const P0 = exC ? pairs(exC, x.path) : [], rl = roles({ baseline: B0, pairs: P0 }, exC), cur = v => { const p = P0.find(q => q.from === v); return p ? ' → "' + p.to + '" (' + p.asset + (p.scope ? ', this task only' : '') + ')' : ''; };
     if (rl.creates || rl.selects.length) o.push('- Continuity: ' + [rl.creates ? 'creates "' + rl.creates.value + '"' + (rl.creates.base ? ' (' + rl.creates.base + ')' : '') + cur(rl.creates.value) : null, ...rl.selects.map(y => 'selects ' + y.link + ' (' + y.field + ') "' + y.value + '"' + (y.base ? ' (' + y.base + ')' : '') + cur(y.value))].filter(Boolean).join(' · '));
     const byType = new Map(); for (const e of B.entries) { const ty = ([...e.assets][0] || '').split(':')[0]; if (ty && !/^(person|organization)$/.test(ty) && BC.role(e.value, hint.get(e.value)) === 'name') (byType.get(ty) || byType.set(ty, []).get(ty)).push(e.value); }
     const coll = [...byType].filter(([, vs]) => vs.length > 1), now = v => { const p = P0.find(q => q.from === v); return p ? ' → "' + p.to + '"' : ''; };
@@ -512,10 +566,11 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
   const shared = [...counts].filter(([, s]) => s.size > 1);
   o.push('', '## Across tasks', '- Asset identities already shared by several tasks (one context asset binds them all): ' + (shared.length ? shared.map(([a, s]) => a + ' (' + [...s].join(', ') + ')').join('; ') : 'none'));
   o.push('- Tasks from one recording may already show each other\'s assets; tasks from separate recordings can be joined by binding when it is safe (Scenario continuity, below).');
+  if (!v.collection) { const E0 = needs(exC || { assets: [] }, seq.map(x => x.path)); o.push('', '## Tasks that build on each other', ...(E0.length ? ['The context must resolve each of these (the build stops on them):', ...E0.map(x => '- ' + x)] : ['- nothing to resolve'])); }
   o.push('', '## Scenario continuity (COMPOSITION.md 7)',
-    '1. Define the entity plan first: the scenario\'s entities as assets, linked with `parent` (domain → subdomain → term) and `relates` (a policy and the term it governs). Each task\'s "Continuity" line says what it creates and selects.',
+    '1. Define the entity plan first: the scenario\'s entities as assets, linked with `parent` (a hierarchy, e.g. domain → subdomain) and `relates` (an asset and what it uses or governs, e.g. a group and its role). Each task\'s "Continuity" line says what it creates and selects.',
     '2. Bind each task\'s displayed instance of a planned entity to it: the value it creates, the parent or related asset it chooses, and the parent chain shown with a selected asset. Where the global binding of that baseline string would collide in another task, bind it in this task only (`task_values`).',
-    '3. Join only when it is safe, otherwise keep the tasks independent (each its own entity, no claimed link): same asset type and hierarchy role; no duplicate name on any screen of that task (collision hints); the shown counts, children, dates, status and owner do not contradict the plan; the name fits the tightest budget; native labels, predefined options and SR_cus_ values stay as recorded.',
+    '3. Join only when it is safe, otherwise keep the tasks independent (each its own entity, no claimed link): same asset type and hierarchy role; no duplicate name on any screen of that task (collision hints); the shown counts, children, dates, status and owner do not contradict the plan; the name fits the tightest budget; native labels, predefined options and system-defined items stay as recorded. A custom item of the organization (a custom role or group) may take the name of the planned entity when the guide teaches creating that type.',
     '4. Text claims a link ("the term you created") only where the plan links the assets and the task selects the earlier task\'s asset; otherwise "a business term such as …".');
   // F1: a customer world prefills a draft (known translations of the values these tasks show, grouped by asset)
   if (cust && nKnown && !fs.existsSync(fileOf(out))) {
@@ -534,6 +589,9 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
 }
 
 // ---- the context report (internal; reviewed with the guide) ----
+// the continuity errors of a guide as its references stand (with a context: as it stands)
+function needs(c, refs) { return continuity(c, refs.map(r => ({ ref: r, d: derive(c, r) })), null).E; }
+
 function reportText(c, v, segs, res) {
   const L = ['# Context report: ' + PATHS.relPath(PATHS.outputs('guides', v.at.owner, v.at.slug)), '', new Date().toISOString().slice(0, 10) + ' · ' + (v.cust ? 'customer guide for ' + v.cust.name : 'generic guide') + (c.base ? ' · base world: `' + c.base + '`' : ''), ''];
   const sc = c.scenario || {};
@@ -558,4 +616,4 @@ function reportText(c, v, segs, res) {
   return L.join('\n') + '\n';
 }
 
-module.exports = { walkText, learnerTexts, load, fileOf, dirOf, baseline, pairs, worldValues, effectiveFroms, derive, check, bindCheck, continuity, screenCheck, textCheck, pack, reportText, worldKeep };
+module.exports = { walkText, learnerTexts, load, fileOf, dirOf, baseline, pairs, worldValues, effectiveFroms, derive, check, bindCheck, continuity, needs, roles, dependencies, screenCheck, textCheck, pack, reportText, worldKeep };

@@ -234,7 +234,10 @@ elements the presenter clicked.
   reference is used directly.
 - **Business context and scenario continuity.** One coherent business story across a guide's tasks: a guide-owned context maps the
   references' baseline sample values to one organization's values through stable asset ids, with an entity plan and task-scoped
-  values so tasks recorded separately can join one scenario when safe. Every check of the reference is re-run on the personalized
+  values so tasks recorded separately can join one scenario when safe. Tasks that build on each other always need it, in generic and customer guides, whatever
+  the product or the recording order: what a task creates
+  and chooses is read from the content choices, the world's asset identities and the product concepts (no product or field name in code), and
+  the build stops on an unjoined link or an asset shown before it is created. Every check of the reference is re-run on the personalized
   screens; customer guides require a context, and customer profiles are shared with demos. Generated business content follows
   BUSINESS-CONTENT.md and a lint.
 - **Lifecycle.** Shared intake for both deliverables (INTENT.md); discovery ranked over the library; output-owned artifacts and task
@@ -715,7 +718,9 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 - **Personalization:** charts and pictures that are images keep their captured content (unless a data image is switched to the product's empty
   state); product UI, field labels and the configured model stay as recorded, by design; industry-specific leftovers are reported, not forced.
 - **Composition:** demo composition is one sequential segment per reference (no interleaving) and needs approval every time. Guide composition
-  joins tasks into one scenario only when it is safe, otherwise they stay independent.
+  joins tasks into one scenario only when it is safe, otherwise they stay independent with a stated reason. Dependent tasks are recognized from the
+  recording world's asset identities, the content choices and the product concepts, so a product without them is recognized less well. Joining
+  renames what was recorded: dates, counts, row order, memberships and blank fields stay.
 - **Reference approval:** the code verifies the recorded `selection` (references, order, edits revisions), not the conversation itself; the AI
   must record it only after the user's answer. Demos made before the rule have no selection; they build, but packing them again needs an approval.
 - **Original recordings:** ZIP recordings stay as captured. Other tools need a decompressed copy of a `.har.gz` (`gunzip -k`).

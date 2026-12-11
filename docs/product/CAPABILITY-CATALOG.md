@@ -80,8 +80,8 @@ important capabilities.
 | Task discovery and catalog | Finds the tasks and shared subtasks in a guide recording | guide | accepted | `guide discover`, `guide tasks` |
 | Guide References | Validated, playable guide for one task, built once | guide | accepted | `guide new`, `guide build` |
 | Guide intelligence | AI authoring of learning steps, content and anchors, with data-level checks | guide | accepted | `guide brief` |
-| Composition | One guide from several references, with the user's approval of the plan | guide | accepted | `guide compose …` |
-| Business context and scenario continuity | One business story across a guide's tasks | guide | accepted | `guide compose context` |
+| Composition | One guide from several references, with the user's approval of the plan; asks generic or customer-specific only when the request does not say it | guide | accepted | `guide compose …` |
+| Business context and scenario continuity | One business story across a guide's tasks, generic or for a customer, whatever the product or recording order: tasks that build on each other share their entities in the order of time, or the build stops | guide | accepted | `guide compose context` |
 | Guide lifecycle | Outputs list, refinement by plain words, history, rollback, archive (archive mirrors the workspace path) | guide | accepted | `guide outputs`, `guide output …` |
 | Engine-recorded approvals | The engine records the user's approval with the verified items and revisions | shared | accepted | `approve` |
 

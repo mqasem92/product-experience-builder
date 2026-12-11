@@ -57,16 +57,21 @@ permanent retirement of Navattic, HAR and their capture tools, as a separate com
 `cdgc-glossary-domain`, `cdgc-glossary-subdomain`, `cdgc-glossary-business-term` (they supersede `cdgc-create-domain`, `cdgc-create-subdomain`, `cdgc-create-business-term`; nothing was removed and no
 guide output changed) and `administrator-create-user`, `administrator-create-user-group`, `administrator-create-user-role` (new product: Administrator). On approval, discovery's privacy gate now honors the
 map's `keep` list (L-99). Performance: ROADMAP item 13, PERF-9 to PERF-13.
+**Guide Discovery and Composition Intelligence (2026-12-11, accepted; D-P21, L-103, L-104):** the first composed guide from PXC references, `user-access-setup/set-up-user-access` **r002** (generic; role, group,
+user), is visually approved. Tasks that build on each other share their entities in every composed guide, generic or customer, whatever the recording order or product; discovery asks generic or
+customer-specific when the request does not say it. Remaining limitations: ROADMAP item 15. Four earlier guides would be stopped at their next build; they are **not** repaired, because the legacy cleanup
+removes all Navattic and HAR based assets.
 Every Demo and Guide QA cycle now ends with a performance report (D-P20).
 
 ## Standing notes
 The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
 Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
-detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 12; one engine test ("world coverage", `tasks-world.test.js`)
+detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 12 and 15; one engine test ("world coverage", `tasks-world.test.js`)
 fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user
 - **Marketplace reference:** are "Daryl Malone (Deleted)" and "Alessia Cartwright" in `marketplace-trusted-analytics-sharing` real people? Until answered, do not share that demo outside.
+- **Administrator references:** is the phone number of the existing user "Jamie L." in the users list a placeholder? Until answered, do not share `set-up-user-access` outside.
 - **IDMC privacy findings:** `idmc-platform-overview` still shows a signed-in person's name, a user name in a chat, a person-like customer name and internal-looking addresses (ROADMAP backlog). The user checks them before sharing it outside.
 - **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.

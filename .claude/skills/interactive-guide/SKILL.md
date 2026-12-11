@@ -11,8 +11,8 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
 
 1. **Read the request** by the shared intake `factory/standards/shared/INTENT.md`. It needs the tasks or a learning objective. A
    customer, a business area and other instructions are optional. Don't ask about audience, experience level or
-   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (`AskUserQuestion`) only if neither tasks nor an objective are given. No customer named:
-   a generic guide, listed in `assumptions`. A request about an existing guide output goes to "Existing guide outputs" below.
+   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (`AskUserQuestion`, one call) only for what is missing: the tasks or objective,
+   and, when the request does not say it, whether the guide is **Generic** or **Customer-specific** (INTENT-13). A request about an existing guide output goes to "Existing guide outputs" below.
 2. **See what exists.** Run `node factory/factory.js library "<key words>" --guides` (ranked candidates, plus recorded
    tasks without a Guide Reference) and `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
    by meaning: `covered`, `partial` (say what differs) or `missing` (say so plainly; a catalog task without a guide is
@@ -33,9 +33,9 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
    refused reference (sources not reproducible) is reported to the user. Never re-pin a reference or work around a refusal.
 7. **Write the connecting text and the business context** (COMPOSITION.md 6 and 7). One `factory-author` subagent (Opus) writes
    both in one run:
-   - `_internal/context/context.json` from `_internal/context/context-pack.md`. It is required for a customer guide
-     and for tasks from several recording worlds. A generic guide whose tasks share one coherent recording world needs
-     none (no AI work).
+   - `_internal/context/context.json` from `_internal/context/context-pack.md`. It is required for a customer guide,
+     for tasks from several recording worlds, and whenever tasks build on each other (COMPOSITION-34; the pack lists what must be
+     joined under "Tasks that build on each other"). Otherwise a generic guide needs none (no AI work).
    - For a customer: reuse `experiences/<slug>/profile/customer.json` (shared with demos) and the customer world
      `experiences/<slug>/profile/world.json` (COMPOSITION-37 to COMPOSITION-42).
    - **Scenario continuity (COMPOSITION-53 to COMPOSITION-56):** the context starts with the entity plan and binds each

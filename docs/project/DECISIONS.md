@@ -194,6 +194,14 @@ brief and no other; guides are matched to steps by meaning and keep the asset's 
 **Rules out:** invented or unlabelled figures; optimizing as part of the analysis.
 **Status:** accepted.
 
+### D-P21: Coherent entities in every composed guide (2026-12-11)
+**Decision:** tasks that build on each other share one entity plan, in the order of time, in generic and customer guides alike, for any product, from one recording or several, whatever the recording order. Discovery asks generic or customer-specific when the
+request does not say it. A custom role or group may take a planned entity's name when the guide teaches creating that type; what the product supplies never changes.
+**Why:** the user's review of the first composed Administrator guide, whose three tasks showed unrelated roles and groups.
+**Rules out:** a guide of dependent tasks without an entity plan; product or field names in the detection; treating a generic guide as an assumption.
+**Status:** accepted; r002 of the Administrator guide visually accepted by the user on 2026-12-11. Replaces decision (1) of D-G5 where tasks build on each other. Four earlier guides that the new checks
+would stop are not repaired: the user will remove all Navattic and HAR based assets in the legacy cleanup.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

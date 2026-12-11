@@ -91,3 +91,44 @@ test('effective bindings: the validation key keeps only values that can occur in
   const shown = new Map([['Shown', ['n1']], ['Absent', []], ['Unknown', null], ['Inside', []]]);
   assert.deepStrictEqual([...CX.effectiveFroms(pairs, shown, ['Shown', 'Text Inside Another'])].sort(), ['Inside', 'Shown', 'Unknown']);
 });
+
+// ---- tasks that build on each other (an invented product: the engine knows no product or field name) ----
+const TYPES = new Map([['berth', 'asset-type:berth'], ['vessel', 'asset-type:vessel']]);
+const PIER = 'references/guides/berth', SHIP = 'references/guides/vessel';
+function harbor(pairsShip = [], opt = {}) {
+  const berth = seg(PIER, opt.pairsBerth || [], {}, [['North Pier', 'berth:north'], ['Sea Star', 'vessel:star']], [{ field: 'Berth Name', kind: 'text', recorded: 'x', chosen: 'North Pier' }]);
+  const ship = seg(SHIP, pairsShip, {}, [['Sea Star', 'vessel:star'], ['North Pier', 'berth:north']], [{ field: 'Name', kind: 'text', recorded: 'y', chosen: 'Sea Star' }, { field: 'Home berth', kind: 'setting', recorded: 'Dock 9', chosen: 'Dock 9 (kept)' }, { field: 'Berth Type', kind: 'option', recorded: 'Deep', chosen: 'Deep (kept)' }]);
+  for (const s of [berth, ship]) { s.d.baseline.types = TYPES; s.d.displayed = v => s.on[v] || []; s.d.visible = v => s.on[v] || []; s.on = {}; }
+  berth.on = opt.onBerth || {}; ship.on = opt.onShip || {}; for (const s of [berth, ship]) for (const [k, n] of Object.entries(s.on)) s.d.shown.set(k, n);
+  return [berth, ship];
+}
+test('dependency: a later task that chooses another asset than the one an earlier task created is an error, with or without a context', () => {
+  const r = CX.roles(harbor()[1].d);
+  assert.strictEqual(r.creates.value, 'Sea Star'); assert.deepStrictEqual(r.selects.map(x => [x.field, x.type]), [['Home berth', 'asset-type:berth']], 'a type of a berth is not a berth');
+  assert.match(CX.continuity({ assets: [] }, harbor(), null).E.join(' '), /builds on references.guides.berth, which creates "North Pier", but chooses Home berth "Dock 9"/);
+  // planned as one asset: the later choice takes the created asset's name in that task
+  const c = ctx([{ id: 'berth:north', type: 'berth', name: 'North Pier', values: {}, task_values: { [SHIP]: { 'Dock 9': 'North Pier' } } }]);
+  assert.deepStrictEqual(CX.continuity(c, harbor(CX.pairs(c, SHIP)), null).E, []);
+  // declared independent, or a collection of independent guides
+  assert.deepStrictEqual(CX.continuity({ assets: [], independent: [{ reference: SHIP, why: 'the recorded berth cannot be renamed' }] }, harbor(), null).E, []);
+  assert.deepStrictEqual(CX.continuity({ assets: [] }, harbor(), null, true).E, []);
+  assert.deepStrictEqual(CX.continuity({ assets: [] }, harbor().reverse(), null).E, [], 'nothing was created before');
+});
+test('time: what a later task creates must not be shown before', () => {
+  const c = ctx([{ id: 'berth:north', type: 'berth', name: 'North Pier', values: {}, task_values: { [SHIP]: { 'Dock 9': 'North Pier' } } }]), P = CX.pairs(c, SHIP);
+  assert.match(CX.continuity(c, harbor(P, { onBerth: { 'Sea Star': ['n1'] } }), null).E.join(' '), /shows "Sea Star" before references.guides.vessel creates it/);
+  const other = [{ from: 'Sea Star', to: 'Sea Fox', asset: 'vessel:fox' }];
+  assert.deepStrictEqual(CX.continuity(c, harbor(P, { onBerth: { 'Sea Star': ['n1'] }, pairsBerth: other }), null).E, []);
+});
+test('duplicate display: a planned name must not repeat the name of an asset the context leaves as it is', () => {
+  const c = ctx([{ id: 'berth:north', type: 'berth', name: 'North Pier', values: {}, task_values: { [SHIP]: { 'Dock 9': 'North Pier' } } }]);
+  assert.match(CX.continuity(c, harbor(CX.pairs(c, SHIP), { onShip: { 'Dock 9': ['n1'], 'North Pier': ['n1'] } }), null).E.join(' '), /displays as "North Pier", the name of another asset/);
+});
+test('e-mail: a guide context never resets the addresses the reference already replaced, and has its own screen cache key', () => {
+  const G = require('../guides/guide.js'), T = require('../content/text.js');
+  const c = ctx([{ id: 'policy:a', type: 'policy', name: 'A', values: { 'Agent Data Standard': 'Alpha Standard' } }]);
+  const map = { ...CX.derive(c, POLICY).map, email: false }, html = '<p>sam.doe@example.com</p>';
+  assert.strictEqual(CX.derive(c, POLICY).map.email, (CX.baseline(POLICY).src.maps || []).length ? false : undefined);
+  assert.match(T.personalize(html, T.compile(map, 'n'), 'n').html, /sam.doe@example.com/);
+  if (G.finalScreenKey) assert.notStrictEqual(G.finalScreenKey([{ file: 'x', map: { ...map, email: false } }], 'n', 's'), G.finalScreenKey([{ file: 'x', map: { entities: map.entities } }], 'n', 's'));
+});

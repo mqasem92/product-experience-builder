@@ -207,7 +207,7 @@ function screenOccurs(use, node, getHtml, memoFile) {
 }
 function screenMapPart(m, node, occurs) {
   const map = m.map || {}, can = e => !occurs || !e.from || occurs(e.from);
-  return { file: m.file, private: !!m.private, email: map.email || null,
+  return { file: m.file, private: !!m.private, email: map.email === false ? false : map.email || null,
     entities: m.private ? (map.entities || []) : (map.entities || []).filter(e => e.screens ? e.screens.includes(node) : can(e)),
     elements: (map.elements || []).filter(e => e.node_key === node) };
 }

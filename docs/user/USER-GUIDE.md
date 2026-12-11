@@ -799,7 +799,7 @@ content files: "rebuild the business term guide" or `guide build <id>` (about 10
 > "I need to learn how to catalog our data warehouse in CDGC so business users understand its data, including data quality rules."
 
 **What the assistant does** (skill `/interactive-guide`, `factory/standards/guides/COMPOSITION.md`, `shared/INTENT.md`)
-- It doesn't ask about audience, experience or duration, or about anything you already said.
+- If you don't say whether the guide is generic or for a customer, it asks that once. It doesn't ask about audience, experience or duration, or about anything you already said.
 - It maps each task to an existing Guide Reference: covered, partial (it says what differs) or **missing** (said plainly;
   nothing is invented or created).
 - It plans the whole learning journey, not only the tasks you named. **Foundational tasks** that the recordings show your
@@ -847,7 +847,9 @@ are not changed.
 Every guide tells one coherent business story. The names, descriptions, people and related assets on the screens, and the
 examples in the instructions, belong to one organization. The product, its options, roles and configuration, and every
 recorded click stay as recorded.
-- **Guides without a customer:** when all tasks come from one recording with one consistent sample world, that world is kept (no
+- **Tasks that build on each other are one story,** with or without a customer, for any product and whatever order they were recorded in: what one task creates (a role) is what the next one uses (the group that receives it), and nothing shows before
+  the task that creates it. The build refuses a guide where this is not so, unless the plan says why two tasks must stay apart. Custom roles and groups may be renamed for this; what the product supplies never is.
+- **Guides without a customer:** when all tasks come from one recording with one consistent sample world and none builds on another, that world is kept (no
   extra AI work). When the tasks come from different recordings, the assistant chooses one fictional organization, or
   keeps the dominant world and fits the other tasks into it.
 - **Customer guides** ("… for Riyadh Municipality"):
@@ -912,7 +914,7 @@ Ask in plain words; the assistant finds the guide, prepares the change, validate
 - **Newer reference revisions:** when a Guide Reference was regenerated, `guide output show` marks the guide's pinned
   revision as changed; accepting it is a plan update, and a refined task is carried onto the new revision.
 - Requests are understood the same way for guides and demos (`factory/standards/shared/INTENT.md`): nothing you already
-  said is asked again; for guides only the tasks or the objective are essential (customer or none, business area and
+  said is asked again; for guides the tasks or the objective, and generic or for a customer, are essential (business area and
   duration are optional or estimated); a request is never turned into another kind of deliverable without asking.
 
 ---

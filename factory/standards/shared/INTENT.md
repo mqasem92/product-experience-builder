@@ -48,13 +48,13 @@ recording could serve either, so the purpose is decided, never defaulted:
 
 | Deliverable | Essential (ask only when missing) | Never ask |
 |---|---|---|
-| Interactive Guide | the tasks to learn or a learning objective | audience, learner experience, preferred duration (estimated automatically from the references) |
+| Interactive Guide | the tasks to learn or a learning objective; generic or for a customer (INTENT-13) | audience, learner experience, preferred duration (estimated automatically from the references) |
 | Presales Demo | CUSTOMER-DEMO.md 1: whichever of its four questions is open (context, content, experience type, storytelling style), in that order, as interactive questions; duration, website and other context are optional | the audience; the generation mode; a customer when the request names another context; anything already given |
 
-- **INTENT-13** **Guides:** a customer named → customer guide; none named → a generic guide, stated as an editable **assumption** in
-  the plan (not a question). A business area or department is optional context: use it when given (`business_area`),
+- **INTENT-13** **Guides:** a customer named → customer guide; the words "generic", "general" or "no customer" → generic guide: no question. When neither is said,
+  ask before planning: **Generic** or **Customer-specific** (then which customer, if the answer does not name it). A business area or department is optional context: use it when given (`business_area`),
   never ask for it.
-- **INTENT-14** Guides: one question to the user at most, only for genuinely missing essentials. Demos: the four interactive questions that are still
+- **INTENT-14** Guides: one question call at most before the plan, only for missing essentials (tasks and context together). Demos: the four interactive questions that are still
   open, with their follow-ups (CUSTOMER-DEMO-1, CUSTOMER-DEMO-71). Fold every other choice into the plan approval (section 5).
 - **INTENT-22** **Interactive questions.** Whenever the user must answer, choose or approve (guides, demos, recordings, refinement), ask with the assistant's
   interactive question tool and selectable options, when it has one. This changes how a question is asked, never how many: the limits above stay.
