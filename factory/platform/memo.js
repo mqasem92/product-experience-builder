@@ -27,7 +27,7 @@ const sha = raw;
 // Per-component fingerprint (Phase 2A): the component is the top-level folder of the running script (factory.js and
 // unknown scripts: the whole engine). It covers that folder, every lower layer and the schemas (platform/layers.js), so
 // a change in another domain or a higher layer keeps its results valid. Code, schemas, templates and styles count
-// (.js .json .css .html); standards (.md), tests and the importer's asset library do not.
+// (.js .json .css .html); standards (.md), tests do not.
 const LAYERS = require('./layers.js');
 const component = () => { const m = require.main && require.main.filename; if (!m) return 'cli'; const r = path.relative(FACTORY, m).split(path.sep).join('/'); return r.startsWith('..') ? 'cli' : LAYERS.folderOf(r); };
 let ENGINE = null;
@@ -37,7 +37,7 @@ function engine() {
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) { if (d === FACTORY && (['node_modules', 'test'].includes(e.name) || (top && !top.has(e.name)))) continue; if (e.name !== 'asset-library') walk(p); }
+    if (e.isDirectory()) { if (d === FACTORY && (['node_modules', 'test'].includes(e.name) || (top && !top.has(e.name)))) continue; walk(p); }
     else if (/\.(js|json|css|html)$/.test(e.name) && !(d === FACTORY && top)) files.push(p);
   } };
   walk(FACTORY);

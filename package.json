@@ -1,7 +1,7 @@
 {
   "name": "product-experience-builder",
   "private": true,
-  "description": "Product Experience Builder: AI-powered product experiences (Presales Demos, Interactive Product Guides), built locally and offline by the Factory Engine (node factory/factory.js). Playwright is used only for offline rendering, checks and the optional Capture Assistant.",
+  "description": "Product Experience Builder: AI-powered product experiences (Presales Demos, Interactive Product Guides), built locally and offline by the Factory Engine (node factory/factory.js). Playwright is used only for offline rendering and checks.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=24"

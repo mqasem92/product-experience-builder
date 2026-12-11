@@ -1,6 +1,6 @@
 ---
 name: new-recording
-description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents, or capture an authorized Navattic demo from its URL first (Capture Assistant). Use when the user says a new recording (.pxcap, HAR or ZIP) is in the inbox, gives a Navattic demo or flow URL to capture, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
+description: Process new recordings in the inbox (inbox/demos/ into Reference Demos; inbox/guides/ into guide recordings), with optional supporting documents. Use when the user says a new recording (.pxcap) is in the inbox, asks to "process the inbox", "import this recording", "create a reference demo", to regenerate a reference from its recording, or to add supporting documents (demo script, guide, product docs) to a recording or reference.
 ---
 
 # New recording → Guide recording or Reference Demo
@@ -11,21 +11,8 @@ Product Experience Builder: recordings become Interactive Product Guide sources 
 
 **Purpose first (factory/standards/shared/INTENT.md 1a, INTENT-5, INTENT-6).** A recording becomes a guide recording (teaching tasks: Guide References)
 or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
-user's words); when nothing says it or the words fit both, ask once (`AskUserQuestion`), together with a missing capture authorization.
+user's words); when nothing says it or the words fit both, ask once (`AskUserQuestion`), together with a missing authorization.
 There is no default.
-
-**From a Navattic URL (optional Capture Assistant).** When the user gives a Navattic editor URL of a flow
-(`https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>`) instead of a HAR:
-- Authorization (INTENT-8). Then choose the id as in step 2.
-- `node factory/factory.js capture "<url>" --id <id> --guide|--demo` captures, validates and places
-  `inbox/guides/<id>.har` or `inbox/demos/<id>.har` (one of the two flags is required). With `--reference` (demos) it
-  then also imports it and prepares the reference (steps 2 and 3): continue with step 4.
-- "no Navattic session" or "session expired": run `node factory/factory.js capture login` in the background and ask the
-  user to log in in that window, open the demo once and quit the browser (macOS: Cmd+Q; Windows: close all of its
-  windows). Never ask for credentials, and never log in in an automated window. "The login browser is still open":
-  ask the user to quit it the same way. The session profile is never copied between computers.
-- A failed capture places nothing; report its message. Only a view or editor URL of a demo the user may use is
-  captured. Report steps, screens, missing assets and the trial import line.
 
 **Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
 Reference Demo) or `inbox/guides/` (a task-focused guide recording; import only, no reference. Then find its tasks:
@@ -45,23 +32,22 @@ something would be skipped or replaced). For every confirmed task: `guide new --
 per guide (factory/standards/guides/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
 is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
 in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
-a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import, and `capture` always needs one of
-them: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
+a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
 
 **Start in a fresh session.** A generation runs best in a new conversation: everything said before is sent again with each message. When a Reference Demo is requested late in
 a long conversation, recommend once to start it in a new one (nothing is lost: the state is in the workspace and docs/project/CURRENT-STATE.md), then follow the user's choice.
 
 1. `node factory/factory.js inbox`. It lists the recordings that are waiting. Studio edits found in the inbox or
    in ~/Downloads are installed automatically; report that in one line.
-   **Supporting documents are optional.** They sit in a `context/` folder next to the recording file (a `.pxcap` in a folder of its own, or the HARs) and move with the recording;
+   **Supporting documents are optional.** They sit in a `context/` folder next to the recording file (a `.pxcap` in a folder of its own) and move with the recording;
    the inbox line says when a recording has them. A folder with documents only belongs to an existing recording:
    `node factory/factory.js context <recording-id> "<folder>"`, then continue with step 3 to enrich its reference.
 2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
    not the file name. Ask only if the purpose is genuinely unclear. Then:
    `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
-   This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified, stored as a verified lossless `.har.gz`. A `.har.gz` can be imported directly.
-   A `.pxcap` (Product Experience Capture) is imported the same way; report its marks and warnings too (files that could not be captured, content inside frames).
-   Report the step and capture counts and any unresolved-asset warning. Raw HAR content never goes into the conversation.
+   This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified.
+   Only `.pxcap` packages (Product Experience Capture) are imported; report the marks and warnings too (files that could not be captured, content inside frames).
+   Report the step and capture counts and any warning about missing files. Raw recording content never goes into the conversation.
 3. `node factory/factory.js reference <id>`. This first replaces who recorded and where (signed-in person, e-mail address, organization, internal hostnames; visible and
    hidden) in a copy of the screens; mention its `Privacy:` line in the final report, do not ask (INTENT-21). The map is the recording's `_internal/private-map.json`;
    correct it only when it is wrong (`keep` lists texts to show). It then extracts the screen evidence, writes the authoring brief (`<intel>/brief.md`: journey, screen
@@ -97,7 +83,7 @@ refine chosen steps with the refine-demo skill, which uses the same context.
 
 Default decisions (INTENT-21): do not ask about sample data or captured errors; report them.
 
-Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose capture
+Recording permission, private data and offline rules from CLAUDE.md apply. Flag recordings whose
 authorization is unclear before importing them.
 
 Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 8b).

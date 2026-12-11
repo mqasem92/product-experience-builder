@@ -30,7 +30,7 @@ surrounding storyline and the demo's knowledge.
   `## Screen <node>` sections of `<demo>/_internal/intelligence/evidence.md`: read one when the selected element
   and its described contents are not enough.
 - **REFINING-1** Use only the brief, this document, `factory/standards/demos/NARRATION.md` (the narration standard) and, if needed, `<demo>/_internal/intelligence/` of the same demo
-  (evidence, knowledge). Do not read other demos, other generated outputs or HAR files.
+  (evidence, knowledge). Do not read other demos, other generated outputs or raw recordings.
 - **REFINING-2** **Optional supporting context:** if `<demo>/_internal/intelligence/context/context.md` exists (a reference with
   supporting documents), use it as `factory/standards/demos/AUTHORING.md` "Supporting context" describes: the recorded screens
   stay the source of truth. Note what it contributed in `<demo>/_internal/intelligence/context-notes.md` (add a dated

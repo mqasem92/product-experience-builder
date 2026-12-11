@@ -6,7 +6,7 @@ Priority: P0 foundation, P1 core authoring/intelligence, P2 later polish. Priori
 
 | ID | Requirement | Priority | Acceptance evidence |
 |---|---|---|---|
-| CAP-01 | Import authorized HAR with content, ZIP or multiple HARs; recognize snapshot and metadata types, decode base64/UTF-8, retain provenance | P0 | Known fixtures parsed; invalid/truncated/missing bodies reported |
+| CAP-01 | Import authorized `.pxcap` packages of Product Experience Capture; treat them as untrusted input, retain provenance | P0 | Known fixtures parsed; invalid/truncated/missing bodies reported |
 | CAP-02 | Normalize actual DOM, namespaces, shadow DOM, style, assets, text and form state; retain stable element identifiers | P0 | Original graphs, logo, font and controls visually match fixture; editable DOM |
 | CAP-03 | Exact asset match first, compatible sprite fallback and reusable verified asset library; report unresolved assets | P0 | No silent blanks/substitute icons; asset coverage report and visual comparison |
 | CAP-04 | Source-independent canonical format; no proprietary player runtime in output | P0 | Independent standalone page, no external calls, adapter boundaries |

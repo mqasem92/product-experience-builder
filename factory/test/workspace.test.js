@@ -127,3 +127,15 @@ test('compose: a guide without a customer names its own context; a customer\'s c
     assert.match(run(ws, ['guide', 'compose', 'check', path.join(ws, 'experiences', 'acme', 'guides', 'g')]).out, /belongs to a customer/);
   } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
+
+test('import: only .pxcap packages are recordings; HAR and ZIP files are refused and stay in the inbox (D-P23)', () => {
+  const ws = tmp(); run(ws, ['init', ws]);
+  for (const f of ['old.har', 'old.har.gz', 'old.zip']) {
+    write(ws, 'inbox/demos/' + f, '{}');
+    const r = run(ws, ['import', f, '--id', 'old']);
+    assert.notStrictEqual(r.code, 0); assert.match(r.out, /not a recording: a \.pxcap package/);
+    assert.ok(fs.existsSync(path.join(ws, 'inbox', 'demos', f)), f + ' stays');
+  }
+  assert.ok(!fs.existsSync(path.join(ws, 'library', 'recordings', 'demos', 'old')));
+  assert.match(run(ws, ['capture', 'login']).out, /usage: factory\.js/);
+});

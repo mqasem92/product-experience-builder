@@ -9,7 +9,7 @@ function edges() {
   const out = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) { if (!['node_modules', 'test', 'asset-library', 'schema', 'standards'].includes(e.name)) walk(p); continue; }
+    if (e.isDirectory()) { if (!['node_modules', 'test', 'schema', 'standards'].includes(e.name)) walk(p); continue; }
     if (!e.name.endsWith('.js')) continue;
     const from = path.relative(F, p).split(path.sep).join('/'), t = fs.readFileSync(p, 'utf8');
     for (const m of t.matchAll(/require(?:\.resolve)?\((['"])(\.{1,2}\/[^'"]+)\1\)/g)) {

@@ -418,3 +418,35 @@ No new recommendation. Nothing was optimized.
 A demo built to a temporary folder (`cdq-customer-profiling`, 24 steps): browser check 35.7 s, journey 17/17 (M). Another session was generating a demo at the same time, so the times may be higher than usual.
 
 **Findings:** the two extra screens and the logo add 114 KB (3%). The browser check is still mostly waiting (80%; PERF-10). No new recommendation.
+
+### First PXC customer demo: stc (2026-12-11)
+Sources: run telemetry and the subagents' recorded usage. M measured, I inferred. `stc/mobile-revenue-growth-marketplace`, Standard mode, from `marketplace-trusted-analytics-sharing`: 68 steps, 7 chapters,
+60 shown screens (88 captured), 361 shared parts, `demo.html` 10.4 MB. About 32 min from the pack to the final pictures, waits included (I).
+
+| Stage | Time | |
+|---|---|---|
+| `customer pack` | 95.5 s | M |
+| Authoring (Opus) / correction round | 495 s / 155 s | M |
+| `customer build --check`, 5 runs | 0.6 to 0.9 s each | M |
+| `customer build`, three times | 248, 242, 210 s | M |
+| of which personalization / rendering (third build) | 78.1 s / 49.4 s | M |
+| Review pictures, three times | 50, 47, 49 s | M |
+| Independent review / recheck (Opus) | 122 s / 100 s | M |
+| Browser check, twice, journey 18/18 | 83.1, 49.8 s | M |
+
+| Tokens (M) | Author, with corrections | Reviewer, with recheck |
+|---|---|---|
+| Requests | 25 | 8 |
+| Fresh input | 52 | 18 |
+| Cache writes (new content) | 603,794 | 455,914 |
+| Cache reads | 5,310,872 | 781,815 |
+| Output | 51,418 | 18,518 |
+| Total processed | 5,966,136 | 1,256,265 |
+
+**Findings**
+1. Building is the longest engine work: 700 s in three builds (M). The third changed one highlight and one text and still prepared every screen (PERF-14).
+2. Each review renders all steps again after the build rendered them (PERF-15).
+3. 89% of the author's tokens are cache reads (M).
+4. The review found 11 points: 10 fixed in one round, one finished by hand after the recheck. The final check found no issues.
+
+**Not available:** the main session's tokens; the time a saved customer world spares, because stc had none. Nothing was optimized.

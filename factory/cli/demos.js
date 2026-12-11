@@ -63,41 +63,11 @@ function editsCopies() {
   }
 }
 
-// ---- original recordings are stored losslessly compressed: x.har → x.har.gz ----
-// The .har is removed only after the written archive decompresses to the identical bytes. The importer reads .har.gz
-// transparently (same names and fingerprints). ZIP recordings are already compressed and stay as they are.
-const zlib = require('zlib');
-function compressHar(file) {
-  const raw = fs.readFileSync(file), st = fs.statSync(file), gz = file + '.gz';
-  if (fs.existsSync(gz)) {   // an earlier run stopped after writing the archive: keep it only if it is identical
-    if (!zlib.gunzipSync(fs.readFileSync(gz)).equals(raw)) throw new Error(rel(gz) + ' exists and differs from ' + rel(file) + '; both kept');
-  } else {
-    const tmp = path.join(path.dirname(file), '.' + path.basename(gz) + '.partial');
-    fs.writeFileSync(tmp, zlib.gzipSync(raw, { level: 9 }), { mode: st.mode & 0o777 });
-    if (!zlib.gunzipSync(fs.readFileSync(tmp)).equals(raw)) { fs.unlinkSync(tmp); throw new Error('compression check failed for ' + rel(file) + '; kept uncompressed'); }
-    fs.renameSync(tmp, gz); fs.utimesSync(gz, st.atime, st.mtime);
-  }
-  fs.unlinkSync(file);
-  return { before: raw.length, after: fs.statSync(gz).size };
-}
-// uncompressed HARs in recordings/<kind>/<id>/original/ (the file, or the HARs of a recording folder; context/ is untouched)
-const plainOriginals = dir => { const o = path.join(dir, 'original'), out = [];
-  const scan = (d, depth) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-    if (e.isDirectory() && depth < 1 && e.name !== 'context') scan(path.join(d, e.name), depth + 1);
-    else if (e.isFile() && /\.har$/i.test(e.name)) out.push(path.join(d, e.name)); } };
-  scan(o, 0); return out; };
-function compressOriginals(dir) {
-  let before = 0, after = 0, n = 0;
-  for (const f of plainOriginals(dir)) { try { const r = compressHar(f); before += r.before; after += r.after; n++; } catch (e) { console.log('Warning: ' + e.message); } }
-  return { n, before, after };
-}
-const mb = b => (b / 1048576).toFixed(1) + ' MB';
-
 // ---- import a recording ----
 function importRecording() {
   const f = pos[0] || die('import <file> [--id <id>] [--demo | --guide]');
   const src = inboxFile(f);
-  if (classify(src).type !== 'recording') die(f + ' is not a recording (a .pxcap, a HAR, a ZIP, or a folder with one)');
+  if (classify(src).type !== 'recording') die(f + ' is not a recording: a .pxcap package of Product Experience Capture, or a folder with one');
   // the kind: the inbox subfolder, else the explicit flag (demo and guide recordings differ in purpose and content)
   const where = PATHS.kindOf(src), from = where && where.stage === 'inbox' ? where.kind : null;
   if (opt.demo && opt.guide) die('give --demo or --guide, not both');
@@ -108,10 +78,10 @@ function importRecording() {
   const out = PATHS.recordings(kind, id);
   if (taken(id, src)) die(rel(taken(id, src)) + ' exists: choose another --id (ids are unique across demos and guides)');
   // a .pxcap package, alone or in a folder with its supporting documents (context/)
-  const inside = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(x => !x.startsWith('.') && /\.(har|har\.gz|zip|pxcap)$/i.test(x)) : [], pack = inside.filter(x => /\.pxcap$/i.test(x));
-  if (pack.length && inside.length > 1) die(rel(src) + ' holds several recordings (' + inside.join(', ') + '): one .pxcap per folder');
-  const file = pack.length ? path.join(src, pack[0]) : src;
-  node(/\.pxcap$/i.test(file) ? 'capture/pxcap/import.js' : 'capture/navattic/import-har.js', ['--input', file, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
+  const inside = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(x => !x.startsWith('.') && /\.pxcap$/i.test(x)) : [];
+  if (inside.length > 1) die(rel(src) + ' holds several recordings (' + inside.join(', ') + '): one .pxcap per folder');
+  const file = inside.length ? path.join(src, inside[0]) : src;
+  node('capture/pxcap/import.js', ['--input', file, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
   const flow = readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
   if (kind === 'demos') node('demos/build-demo.js', ['--input', out], true);
@@ -120,9 +90,8 @@ function importRecording() {
   // a re-import from another recording's original/ copies it (that recording keeps its original)
   const dest = path.join(out, 'original', path.basename(src));
   if (PATHS.kindOf(src)?.stage === 'recordings') fs.cpSync(src, dest, { recursive: true, preserveTimestamps: true }); else fs.renameSync(src, dest);
-  const z = compressOriginals(out);
   const rep = readJSON(PATHS.internal(out, 'import-report.json'));
-  console.log('Imported ' + rel(out) + ': ' + flow.steps.length + ' steps, ' + man.captures.length + ' captures' + (rep?.summary ? ' · ' + JSON.stringify(rep.summary).slice(0, 160) : '') + '; original stored in ' + rel(path.join(out, 'original')) + (z.n ? ' (compressed ' + mb(z.before) + ' → ' + mb(z.after) + ', verified)' : ''));
+  console.log('Imported ' + rel(out) + ': ' + flow.steps.length + ' steps, ' + man.captures.length + ' captures' + (rep?.summary ? ' · ' + JSON.stringify(rep.summary).slice(0, 160) : '') + '; original stored in ' + rel(path.join(out, 'original')));
   console.log(kind === 'demos' ? 'Next: factory.js reference ' + id : 'Guide recording: find its tasks with factory.js guide discover ' + id + ' (then guide new --task "<words>").');
 }
 
@@ -275,4 +244,4 @@ function customer() {
   node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : [])]);
 }
 
-module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand, studio, demo }, installEdits, editsCopies, downloads, plainOriginals, compressHar, mb };
+module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand, studio, demo }, installEdits, editsCopies, downloads };

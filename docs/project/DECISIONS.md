@@ -209,6 +209,13 @@ progress without green and check marks.
 **Rules out:** a separate branding engine; vendor names in engine code; recoloring logos; loading them from the web; rebuilding existing outputs only for the brand.
 **Status:** accepted (design); V5 and Coach otherwise unchanged.
 
+### D-P23: Product Experience Capture is the only recording source (2026-12-11)
+**Decision:** the PXC integration is accepted, after visual approval of the stc customer demo. Recordings come only from `.pxcap` packages. The Navattic importer, the HAR support, the Capture Assistant and
+every recording, reference, guide, demo and customer mapping made from them are permanently removed. The customers' researched profiles stay.
+**Why:** PXC records what earlier sources could only guess (actions, scroll positions, the author's marks), and one source keeps the engine simple. All removed content was test content (D-S1).
+**Rules out:** importing HAR, ZIP or Navattic recordings; repairing or restoring the removed content; capturing a live application from the Factory.
+**Status:** accepted. Supersedes D-M4.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle
@@ -269,7 +276,7 @@ rollback; task selection and order are plan changes approved by the user (docs/h
 **Decision:** Retain from HAR: snapshot JSON (`c.navattic.com/api/nk_*`), captures inventory, `projectFlowsWithDocuments` flow/steps, `themeOrDefault` — with user/account fields removed from JSON responses. Retain static assets (`nv_static/*`, `image-resize`). Discard entirely: `auth/session`, all `app.navattic.com/api/auth/*`, app JS bundles, ingest/analytics, workspace/CRM properties, scheduler fields in steps (Calendly, HubSpot, Marketo, Pardot, `enhancedForm*`, `videoAvatar`, `voiceover`, `transcript`).
 **Why:** These discarded fields carry no capture or flow data. Scheduler/CRM fields are vendor-specific live-service integrations irrelevant to our offline demo. Retaining them would be noise and a potential data hygiene risk.
 **Rules out:** Mapping scheduler/CRM step fields to our canonical model; re-using vendor auth responses in any form.
-**Status:** accepted.
+**Status:** superseded by D-P23.
 
 ---
 

@@ -394,15 +394,15 @@
   "manifest": {
     "schema_version": "1",
     "schema_name": "captures-manifest",
-    "adapter": "navattic-har",
+    "adapter": "synthetic",
     "adapter_version": "1.0.0",
     "source_fingerprint": "0a2260a3c4f93d35bc624a2a1504365fd980218272fe51e4e376f170aa7d39d9",
     "source_files": [
       {
-        "filename": "cdgc-implementation-walkthrough.har",
+        "filename": "synthetic-recording",
         "sha256": "0a2260a3c4f93d35bc624a2a1504365fd980218272fe51e4e376f170aa7d39d9",
         "size_bytes": 50564521,
-        "name": "recording.har"
+        "name": "synthetic-recording"
       }
     ],
     "imported_at": "2026-12-07T03:09:13.999Z",

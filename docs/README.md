@@ -29,7 +29,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 |---|---|
 | [architecture/SOLUTION-GUIDE.md](architecture/SOLUTION-GUIDE.md) | Architecture, workspace, identity, approvals, extensibility to other products, quality, limitations, deferred work |
 | [architecture/AI-INTELLIGENCE.md](architecture/AI-INTELLIGENCE.md) | How AI and deterministic code share the work: reference, customer and guide intelligence |
-| [architecture/CAPTURE-SPECIFICATION.md](architecture/CAPTURE-SPECIFICATION.md) | How a Navattic recording is read, rebuilt offline and checked; the Capture Assistant |
+| [architecture/CAPTURE-SPECIFICATION.md](architecture/CAPTURE-SPECIFICATION.md) | How a `.pxcap` recording is read, rebuilt offline and checked |
 | [architecture/DEMO-STUDIO.md](architecture/DEMO-STUDIO.md) | The Demo Studio: what it does today and what is deferred |
 | [contracts/recording.md](contracts/recording.md) | The normalized recording every capture provider writes |
 | [contracts/pxcap.md](contracts/pxcap.md) | The `.pxcap` package of Product Experience Capture, as the builder reads it |

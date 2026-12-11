@@ -18,20 +18,19 @@ it is built stay in its own standard. Their business logic is independent.
 - **INTENT-4** Natural-language changes to an existing output are refinement or management (section 6), not a new request.
 
 ## 1a. New recordings: purpose, product and authorization
-A recording (a HAR, or a Navattic URL for the Capture Assistant) becomes a **Guide recording** (it teaches users how to
+A recording (a `.pxcap` package) becomes a **Guide recording** (it teaches users how to
 perform tasks: Guide References) or a **Demo recording** (it shows a capability to a customer: a Reference Demo). The same
 recording could serve either, so the purpose is decided, never defaulted:
 - **INTENT-5** Use what the conversation already says (the inbox subfolder, "guide library", "teach", "training", "how to" →
   guide; "demo", "show the customer", "presentation" → demo). Decide yourself when it is clear.
-- **INTENT-6** When nothing says it, or the words fit both, ask, folded into the one question of section 3. `capture` and an import
-  outside the inbox require `--guide` or `--demo` explicitly.
+- **INTENT-6** When nothing says it, or the words fit both, ask, folded into the one question of section 3. An import
+  outside the inbox requires `--guide` or `--demo` explicitly.
 - **INTENT-7** **Product:** taken from the evidence (`guide discover` prints product hints: service and header labels, page titles,
   existing product concepts). Ask only when the evidence is ambiguous or shows a product without concepts that you
   cannot name; a recording that shows several products is reported (it may need splitting).
-- **INTENT-8** **Capture authorization** (Capture Assistant): a clear statement by the user in the conversation counts ("our demo",
-  "I am authorized to use it", "my workspace"). Otherwise ask, in the same single question as the purpose. Never ask
-  again for the same Navattic workspace: an authorization already recorded with a recording captured from it
-  (`provenance` in its `_internal/captures-manifest.json`) counts too. An unclear authorization stops the capture.
+- **INTENT-8** **Recording authorization:** a clear statement by the user in the conversation counts ("our demo",
+  "I am authorized to use it", "my workspace"). Otherwise flag it and ask, in the same single question as the purpose. An unclear
+  authorization stops the import.
 
 ## 2. Discover references by meaning
 - **INTENT-9** Run `node factory/factory.js library "<the request's key words>"` (both kinds; `--guides` or `--demos` to narrow).
@@ -73,7 +72,6 @@ recording could serve either, so the purpose is decided, never defaulted:
 | Signed-in person, login e-mail, organization, internal hostname in a recording | replaced automatically, visible and hidden |
 | Sample business data, names and e-mail addresses in it | kept as captured |
 | Captured error messages, unfinished or contradictory data | kept; the story does not rely on it (AUTHORING-38) |
-| Capture permission for a Navattic workspace | asked once per workspace, then reused (INTENT-8) |
 
 Ask only when: the purpose is unclear (demo or guide); the data looks like a **real customer's or real people's** records; a plan needs approval; or
 something would be deleted, or the user's edits overwritten.

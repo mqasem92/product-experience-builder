@@ -7,79 +7,30 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
 ## Where we are
-- **Accepted:** Presales Demo path M01–M08; Interactive Guides G1–G3, C1–C3; W1; F1 Factory Foundation; Phase 1 GLC
-  with its closure cycle; **Phase 2A (D-P9) and Phase 2B (D-P11): Phase 2 is accepted as an implementation milestone (2026-12-10)**.
-- **Phase 2 result:** layered engine, recording contract, content in `workspace/`, tenant isolation, ecosystem registry; Presales Demos for customers,
-  industries, use cases and products, with an authoring brief, concepts, content checks, shared worlds, an output lifecycle and the Studio only on request.
-- **Clean Demo reset done (2026-12-10):** the Demo library was emptied before Phase 3.
-  Guides, Guide References, guide recordings, worlds, customer profiles and knowledge are unchanged.
-- **Phase 3 in progress; first half accepted (2026-12-10).** The V5 demo experience (`docs/contracts/demo-experience.md`) and the calibrated Reference
-  Intelligence (D-P12) are **fully approved**. Reference Demos keep their captured data (D-P13) and are separate from Demo Generation Intelligence
-  (D-P14, D-P16). The workspace is local and not in Git.
-- Live deliverables were not rebuilt; each adopts the runtime batch (deep link, page types) at its next build.
-- All current recordings, references and outputs are development test assets (D-S1).
+- **Accepted:** Presales Demo path M01–M08; Interactive Guides G1–G3, C1–C3; W1; F1; Phase 1 GLC; Phase 2A and 2B (D-P9, D-P11); the V5 demo experience and Reference Intelligence (D-P12, D-P15);
+  Customer Demo Generation (D-P16, D-P17); Demo-to-Guide, Phase 4 (D-P19); Guide Discovery and Composition Intelligence (D-P21); product branding (D-P22).
+- **Product Experience Capture (PXC) integration closed (2026-12-11, D-P23).** Every validation scenario is accepted, the last one the stc customer demo. `.pxcap` is the only recording format. Everything
+  made from Navattic or HAR recordings was permanently removed (recordings, references, guides, demos, customer mappings, archives, caches), and so were their importer, the Capture Assistant and the
+  `capture` command. The customers' researched profiles were kept. The integration is merged into `main`.
+- **Next:** nothing is started. The Knowledge Engine integration waits for the user's go-ahead.
 
-- **Reference Intelligence calibration milestone accepted (2026-12-10, D-P15):** `mdm-c360-basic-readiness` V3 (6 chapters, 25 steps). Its earlier versions were removed; no
-  further MDM calibration is planned.
-
-- **Reference Demo approved (2026-12-10):** `cdq-customer-profiling` (Data Profiling; 24 steps, 4 chapters), the first recording of another product. Afterwards, on the user's approval:
-  automatic privacy sanitization shared by Demos and Guides (`factory/content/privacy.js`), default decisions (INTENT-21), and the fixes of L-84 to L-88. The demo was rebuilt with its
-  story unchanged; no other deliverable was rebuilt.
-
-- **Reference Demo approved (2026-12-10):** `idmc-platform-overview`, regenerated from its original recording with the normal workflow by a fresh author and reviewer (52 steps, 6 chapters,
-  about 25 minutes; engine and standards unchanged during the run). It replaces the 57-step version; the earlier versions were removed. The old demo's five text corrections were left
-  out (D-P13); its name masking was kept.
-
-- **Reference generation performance accepted (2026-12-10):** the eight approved improvements and the must-fix/should-fix policy (L-90). Validated on the approved
-  `idmc-platform-overview` without changing it: the same highlights on all 52 steps, the same built content; pictures 117 s → 36 s (9 s after two changed steps, 2 s when nothing changed), check 106 s → 39 s,
-  rebuild 8 s → 2 s. A whole generation is estimated at 15 to 16 minutes (25 before); the next real one measures it. No further optimization is planned.
-
-- **Customer Demo Generation cycle closed (2026-12-10):** the work items of D-P16 (L-91) and Packages A (safe files, L-92), B (narration, continuity, Standard flexibility, D-P17) and C
-  (discovery, reuse, speed, L-93 to L-95) are **accepted**. Real demos approved: two for Almarai and `mobily/device-sales-marketplace`.
-- **Mobily validation (2026-12-10):** visually approved by the user: adaptive discovery, persona-led storytelling, part of a reference, and non-consecutive sections (reference steps 1-12 and
-  41-52) joined into one Marketplace journey (24 steps, about 9 minutes). Built in Business mode, because Standard always keeps the whole reference.
-- **Not yet measured:** the time the shared customer world saves has not been measured independently; Mobily was a new customer, so it could not show it.
-- The Executive Almarai demo shows its own names where they differ from the adopted ones, until it is rebuilt.
-
-- **Demo-to-Guide (Phase 4) accepted and closed (2026-12-11):** visually approved by the user. "Explore How" in the V5 demo, guide collections, one Yes/No question in discovery
-  (CUSTOMER-DEMO-76 to 81, COMPOSITION-76, D-P19), and unused stylesheet pictures left out of deliverables. Validation demo: `almarai/trusted-product-data-journey-guides`, a copy; the
-  approved Almarai demo without guides is unchanged. Remaining Studio, matching and personalization limitations wait for the dedicated QA cycles: ROADMAP.md, item 12.
-- **Reference Intelligence cycle closed (2026-12-10, L-96):** meaningful screen coverage, narration planning, product switches and the approved writing style are **accepted**. The revised
-  `idmc-platform-overview` (51 steps, 12 silent) is visually approved and replaces the 52-step version, which is in `workspace/archive/2026-12-10/`. Demos made from the earlier version keep it.
-
-## In progress: Product Experience Capture (PXC) integration (branch `pxc-integration`, not merged)
-Implemented (2026-12-11): native `.pxcap` import, recorded actions and scroll positions, and author intent (Focus Markers and notes) across Reference Demos, Guides and Customer Demos
-(AUTHORING-43, GUIDING-62, TASKS-24, CUSTOMER-DEMO-82; contracts recording.md and pxcap.md). **Next:** the user's new recordings, end-to-end validation, visual approval. Only then the
-permanent retirement of Navattic, HAR and their capture tools, as a separate commit. No merge or push without the user's approval. Open lessons: L-89, L-98.
-**First PXC Reference Demo (2026-12-11):** `marketplace-trusted-analytics-sharing` (68 steps, 7 chapters), generated, reviewed and checked; **waits for the user's visual review**. Performance measured: ROADMAP, item 13
-(recommendations, none approved).
-**First PXC guides (2026-12-11):** two recordings, `cdgc-glossary-hierarchy` and `idmc-admin-users-groups-roles`, became six Guide References, built and checked; they **wait for the user's visual review**:
-`cdgc-glossary-domain`, `cdgc-glossary-subdomain`, `cdgc-glossary-business-term` (they supersede `cdgc-create-domain`, `cdgc-create-subdomain`, `cdgc-create-business-term`; nothing was removed and no
-guide output changed) and `administrator-create-user`, `administrator-create-user-group`, `administrator-create-user-role` (new product: Administrator). On approval, discovery's privacy gate now honors the
-map's `keep` list (L-99). Performance: ROADMAP item 13, PERF-9 to PERF-13.
-**Guide Discovery and Composition Intelligence (2026-12-11, accepted; D-P21, L-103, L-104):** the first composed guide from PXC references, `user-access-setup/set-up-user-access` **r002** (generic; role, group,
-user), is visually approved. Tasks that build on each other share their entities in every composed guide, generic or customer, whatever the recording order or product; discovery asks generic or
-customer-specific when the request does not say it. Remaining limitations: ROADMAP item 15. Four earlier guides would be stopped at their next build; they are **not** repaired, because the legacy cleanup
-removes all Navattic and HAR based assets. Its early screens still showed later names until L-105 (fixed; the same revision was rebuilt).
-**Product branding (2026-12-11; D-P22):** each build adds the ecosystem's logo and accent, found from the recorded web addresses (`knowledge/ecosystems.json`, `knowledge/brands/`). The design is approved. Only
-`user-access-setup/set-up-user-access` was rebuilt; other outputs adopt it at their next build. Committed on `pxc-integration`, not merged or pushed.
-Every Demo and Guide QA cycle now ends with a performance report (D-P20).
+## What the workspace holds (local, not in Git; development test assets, D-S1)
+| Recording (PXC) | Made from it |
+|---|---|
+| `marketplace-trusted-analytics-sharing` (demo) | the Reference Demo of the same name (68 steps) and the customer demo `stc/mobile-revenue-growth-marketplace` (r003, 68 steps) |
+| `cdgc-glossary-hierarchy` (guide) | `cdgc-glossary-domain`, `cdgc-glossary-subdomain`, `cdgc-glossary-business-term` |
+| `idmc-admin-users-groups-roles` (guide) | `administrator-create-user`, `administrator-create-user-group`, `administrator-create-user-role`, and the composed guide `user-access-setup/set-up-user-access` (r002) |
 
 ## Standing notes
-The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
-Do not regenerate existing demos or references for the new narration style. Do not regenerate an approved reference, commit or push without the user's go-ahead. L-89 (privacy
-detection) is best done before a new recording. Do not redesign V5 or change Guides. Known limitations: ROADMAP.md, items 9 to 12 and 15; one engine test ("world coverage", `tasks-world.test.js`)
-fails now and then, when a temporary file of `memo.test.js` disappears during the run.
+- Do not regenerate an approved reference, commit or push without the user's go-ahead. Do not redesign V5 or change Guides.
+- Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 16. Every Demo and Guide QA cycle ends with a performance report (D-P20).
+- L-89 (privacy detection) is best done before a new recording. One engine test ("world coverage", `tasks-world.test.js`) fails now and then, when a temporary file of `memo.test.js` disappears during the run.
+- The sign-in task of `cdgc-glossary-hierarchy` was skipped because a removed guide covered it; no guide covers it now.
 
 ## Decisions waiting for the user
-- **Marketplace reference:** are "Daryl Malone (Deleted)" and "Alessia Cartwright" in `marketplace-trusted-analytics-sharing` real people? Until answered, do not share that demo outside.
+- **Marketplace reference:** are "Daryl Malone (Deleted)" and "Alessia Cartwright" in `marketplace-trusted-analytics-sharing` real people? Until answered, do not share the reference outside. The stc demo replaces both.
 - **Administrator references:** is the phone number of the existing user "Jamie L." in the users list a placeholder? Until answered, do not share `set-up-user-access` outside.
-- **IDMC privacy findings:** `idmc-platform-overview` still shows a signed-in person's name, a user name in a chat, a person-like customer name and internal-looking addresses (ROADMAP backlog). The user checks them before sharing it outside.
-- **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
-- **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
-- **Context name of the generic guide:** `experiences/data-governance-essentials/` (its own name, the default for a
-  guide without a customer); rename on request.
-- **Earlier open items:** the standalone POC folder `~/claude/navattic-capture-poc/`.
+- **Outside the project, left untouched:** the backup `C:\dev\df-backup-organize-2026-12-09` (until Phase 3 is accepted) and the saved Navattic login in `%USERPROFILE%\.demo-factory`, which nothing uses any more.
 
 ## Open lessons
 See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
@@ -92,6 +43,9 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-100: The world check rejects readable names for camelCase test names
 - L-101: Discovery took a page counter for unfinished work
 - L-102: Private values outside the mapped texts
+- L-106: A hover label open during the recording stays on the screen
+- L-107: A cleared picture leaves its heading and an empty box
+- L-108: Corrections after a first build disagree with the customer's world
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |
@@ -106,7 +60,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 | Guide outputs | `guide compose list` → plan → `guide compose check <dir>` → `approve <dir> --statement "…"` → `guide compose pack <dir>` → AI → `guide compose build <dir>` · `guide outputs` · `guide output show\|history\|refine\|rollback\|archive\|restore <dir>` |
 | Library, evidence | `library ["<words>"] [--guides\|--demos]` · `library meta [--check]` · `evidence <id> [--visits a-b]` |
 | Checks, telemetry | `check <name\|id\|folder> [--force]` · `metrics` · `npm test` (engine tests and doc lint) |
-| Knowledge, capture | `knowledge` (installs packages from `workspace/inbox/knowledge/`) · `capture login` · `capture "<url>" --id x --guide\|--demo [--authorization "…"]` |
+| Knowledge | `knowledge` (installs packages from `workspace/inbox/knowledge/`) |
 | Housekeeping | `tidy [--apply]` · `cache [--evict\|--clear]` |
 
 ## Rules that matter every time

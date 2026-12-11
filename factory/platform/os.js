@@ -7,8 +7,6 @@
  *                      .zip and .tar.gz). On Windows, Claude Code runs commands in Git Bash, whose GNU tar misreads
  *                      C:\ paths as remote hosts, so the Windows binary is called by its full path.
  *   chrome()           the newest Playwright-installed Chromium ($CHROME overrides)
- *   QUIT_BROWSER       how to quit the browser completely
- *   SESSION_PROTECTION how the operating system protects the Capture Assistant's browser cookies
  */
 const fs = require('fs');
 const os = require('os');
@@ -30,7 +28,5 @@ function chrome() {
   return undefined;
 }
 
-const QUIT_BROWSER = IS_WIN ? 'close all of its windows' : 'quit it with Cmd+Q (closing the window is not enough)';
-const SESSION_PROTECTION = IS_WIN ? 'cookies encrypted by the browser with Windows DPAPI for your Windows account' : 'cookies encrypted with the macOS Keychain';
 
-module.exports = { IS_WIN, tar, chrome, QUIT_BROWSER, SESSION_PROTECTION };
+module.exports = { IS_WIN, tar, chrome };

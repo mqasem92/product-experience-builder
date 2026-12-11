@@ -19,7 +19,7 @@ Your content lives in your **workspace**, the `workspace/` folder of this instal
 
 | Folder | What is in it |
 |---|---|
-| `inbox/demos/`, `inbox/guides/` | Drop new recordings here (a HAR, a ZIP or a folder of HARs): demo recordings or task-focused guide recordings. Exported Studio edits can go here too. |
+| `inbox/demos/`, `inbox/guides/` | Drop new recordings here (`.pxcap` packages of Product Experience Capture): demo recordings or task-focused guide recordings. Exported Studio edits can go here too. |
 | `inbox/knowledge/` | Packages for the optional Knowledge Engine (official product documentation); the assistant installs them. |
 | `library/` | The reusable layer. `recordings/` holds imported recordings (originals kept in `original/`), `references/demos/` the **Reference Demos** (full, faithful journeys), `references/guides/` the **Guide References** (one task each), `worlds/` the business worlds of recordings. |
 | `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `demos/<demo>/` holds Presales Demos, `guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |

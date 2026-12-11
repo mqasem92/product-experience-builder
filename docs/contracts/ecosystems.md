@@ -40,7 +40,7 @@ optional `concepts`, `creates`, `requires` and `roles` fields (an explicit list,
    Add its `hosts`, `brand` and logo file: every later build of its demos and guides is then branded.
 2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the
    ecosystem.
-3. Capture journeys with a supported capture provider (today: Navattic HAR, `factory/capture/navattic/`), import,
+3. Capture journeys with a supported capture provider (today: Product Experience Capture, `factory/capture/pxcap/`), import,
    prepare references, validate.
 
 No engine change is expected for these steps. A new capture provider is an adapter that writes the recording contract

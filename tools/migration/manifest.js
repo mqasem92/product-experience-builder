@@ -14,7 +14,7 @@
  *       Exit code 1 if anything is missing or different. Files the manifest doesn't list are reported, not judged.
  *
  * Bundled: the workspace data below. Not bundled: .DS_Store, derived caches (.cache/guide-screens, .cache/render),
- * environments (.venv, node_modules), credentials, the Navattic profile and Claude session transcripts.
+ * environments (.venv, node_modules), credentials and Claude session transcripts.
  */
 const fs = require('fs');
 const path = require('path');

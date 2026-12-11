@@ -17,7 +17,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 | I want to… | Section |
 |---|---|
 | Install, set up or check a workspace, migrate an older one | 0 |
-| Process a new recording into a Reference Demo | 1 (capture from a Navattic URL: 1a) |
+| Process a new recording into a Reference Demo | 1 |
 | Add supporting documents or use official product knowledge | 2, 2a |
 | Refine a demo in plain words (or, exceptionally, edit it by hand) | 4 (3) |
 | Plan which reference fits a meeting | 5 |
@@ -72,7 +72,7 @@ learning objective; no customer is required.
 ```
 <workspace>/                                  workspace/ in the installation folder by default
   workspace.json                              { schema_name: factory-workspace, layout: 2 }
-  inbox/demos/   inbox/guides/                incoming recordings (.pxcap, HAR, ZIP, folder) and exported Studio edits
+  inbox/demos/   inbox/guides/                incoming recordings (.pxcap) and exported Studio edits
   inbox/knowledge/                            incoming Knowledge Engine packages
   library/recordings/{demos,guides}/<id>/     imported recordings (original in original/)
   library/references/demos/<id>/              Reference Demos: demo.html, edits/ (if any), _internal/
@@ -145,7 +145,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | | |
 |---|---|
 | **When** | You have a new product journey to add to the library. |
-| **Prepare** | A `.pxcap` recording of the Product Experience Capture extension (recommended), or a Navattic recording exported as a HAR, a ZIP or a folder of HARs (view + edit exports). To add documents to a `.pxcap`, put it in a folder with a `context/` folder inside. You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. For the most complete icons, record with the browser cache disabled. Export the edit HAR soon after the flow has loaded in the editor (see Troubleshooting). |
+| **Prepare** | A `.pxcap` recording of the Product Experience Capture extension (the only recording format). To add documents to a `.pxcap`, put it in a folder with a `context/` folder inside. You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. |
 | **Do** | Put the file or folder in `inbox/demos/`, then ask the assistant. (A recording that teaches tasks goes in `inbox/guides/`: section 11a.) |
 | **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has saved edits needs your explicit OK. |
 
@@ -157,8 +157,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 
 **What the assistant does** (skill `/new-recording`)
 1. Imports the recording into `library/recordings/demos/<id>/` and verifies it. Only then does it move the original into
-   `library/recordings/demos/<id>/original/`, compressed losslessly as `.har.gz` (about 7× smaller; the plain HAR is
-   removed only after the compressed copy is verified). Missing assets are reported.
+   `library/recordings/demos/<id>/original/`. Files that could not be captured are reported.
 2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
    accurate highlight targets, the product concepts the screens show, and a numbered picture of every screen.
 3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans what is new for the viewer on
@@ -170,7 +169,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
    corrections and personalization happen in the demos made from it.
 
-**Focus Markers and notes** (`.pxcap` only, optional): what you marked while recording gets real priority in the story, and a note is read as guidance, checked against the screen. They are not
+**Focus Markers and notes** (optional): what you marked while recording gets real priority in the story, and a note is read as guidance, checked against the screen. They are not
 mandatory steps: the AI may combine or leave out a mark and says why in its plan. A Customer Demo made from the reference inherits them. In a guide recording they inform the tasks and learning points.
 Without marks, everything works as before.
 
@@ -187,47 +186,6 @@ assistant reads the state from the project.
 **Review and next:** play the demo (story order, narration, highlights, clicks, missing icons). Ask for changes
 in words (section 4). The reference now appears in the customer library.
 
-### 1a. Capture from a Navattic URL instead (optional Capture Assistant)
-
-| | |
-|---|---|
-| **When** | You have access to the demo in Navattic and want to skip the manual DevTools export. |
-| **Prepare** | The editor URL of the flow: open the demo in Navattic, select the flow, and copy the address (`https://app.navattic.com/<workspace>/product-demos/<id>?flow_id=<flow>…`). You must be authorized to use the demo. The first time, and when the session expires, log in once (below). |
-| **Do** | Give the assistant the URL. |
-
-**Prompts**
-> "Capture this Navattic demo into the inbox as `cdgc-lineage-review`: <URL>"
-> "Create a reference demo from this Navattic URL: <URL>" (capture, then the normal reference workflow)
-> "Capture this Navattic flow for the guide library: <URL>" (a guide recording: tasks become Guide References)
-> "Log in to Navattic for captures." (opens the login window)
-
-**What the assistant asks, and when.** It decides from what you say whether the recording is for the guide library
-(teaching a task) or a demo (showing a capability), and confirms the product from the recorded screens. It asks only when
-your words fit both, the product is unclear, or you have not said that you may use the demo. These go in one question,
-and nothing is asked twice. There is no default: a URL alone gets that one question.
-
-**Log in (once, and when the session expires)**
-1. A normal browser window opens (`factory.js capture login`).
-2. Log in yourself, e.g. "Continue with Google", and open the demo once.
-3. Recommended: sign out of Google in that window. The Navattic session stays.
-4. Quit the browser completely. On macOS, press **Cmd+Q**; if macOS asks for Keychain access, choose "Always Allow". On
-   Windows, **close all of its windows**.
-
-The Factory never sees or stores your password. The session is kept in `~/.demo-factory/navattic-profile` (Windows:
-`%USERPROFILE%\.demo-factory\navattic-profile`), outside the project. It is private to your user and encrypted by the
-operating system: the macOS Keychain, or Windows DPAPI. It is never copied to another computer; log in once on each
-computer.
-
-**What the Factory does** (`factory.js capture "<url>" --id <name> --guide|--demo [--reference]`, about 30–60 s)
-1. Opens the editor once, read-only, to read the flow and its screen list. There are no clicks, edits or publishes.
-2. Downloads every screen snapshot and asset from Navattic's CDN, the way the Navattic player does.
-3. Writes one HAR with only the flow, screens and assets: no cookies, headers or tokens, and account e-mail addresses
-   replaced.
-4. Validates it in a private temporary folder: complete flow and screens, a sanitization check, and a trial import.
-5. Places it as `inbox/guides/<name>.har` (`--guide`) or `inbox/demos/<name>.har` (`--demo`), then continues as in
-   section 1 (`--reference`), or waits for "process the inbox". Importing stores it as a compressed original (`.har.gz`).
-   A failed capture places nothing, and an existing recording or inbox file is never overwritten.
-
 ---
 
 ## 2. Add supporting documents (optional context)
@@ -235,7 +193,7 @@ computer.
 | | |
 |---|---|
 | **When** | You have a demo script, readiness guide or product documentation that explains the journey's intent or terminology. |
-| **Prepare** | PDF, Word, RTF, HTML, text or Markdown files. For a new recording, put them in a `context/` folder inside the recording's folder, next to the HARs. For an existing recording, any folder works. On Windows, use PDF, DOCX, ODT, HTML, text or Markdown (old `.doc` and RTF files are read on macOS only: save them as DOCX or PDF). |
+| **Prepare** | PDF, Word, RTF, HTML, text or Markdown files. For a new recording, put them in a `context/` folder inside the recording's folder, next to the `.pxcap`. For an existing recording, any folder works. On Windows, use PDF, DOCX, ODT, HTML, text or Markdown (old `.doc` and RTF files are read on macOS only: save them as DOCX or PDF). |
 | **Approvals** | A reference with Studio edits is not regenerated without your explicit OK. |
 
 **Prompts**
@@ -617,9 +575,8 @@ review. A clean check is not visual acceptance.
 > "Clean up the workspace." (shows a list first, then moves items to `archive/` once you agree)
 > "How big is the render cache? Clear it." · "How much space does the cache use?" (`cache`: each cache type, its size and
 > budget; `cache --clear` removes derived data safely)
-> "Compress the original recordings." (`tidy --originals` lists them, including HARs set aside in `archive/`; `tidy --apply --originals` compresses them)
-> "Archive the recording cdgc-guide-recording-2." (`recording archive <id>`: packed, verified by a full reconstruction, then the heavy files are removed; its references keep working. For a demo recording, its Reference Demos first get their own copy of the screens)
-> "Restore the recording cdgc-guide-recording-2." (`recording restore <id>`; needed only to create new Guide References from it)
+> "Archive the recording cdgc-glossary-hierarchy." (`recording archive <id>`: packed, verified by a full reconstruction, then the heavy files are removed; its references keep working. For a demo recording, its Reference Demos first get their own copy of the screens)
+> "Restore the recording cdgc-glossary-hierarchy." (`recording restore <id>`; needed only to create new Guide References from it)
 > "Pack the old archive folders." (`tidy --compact`: each `archive/<date>/<item>` becomes a verified, much smaller `.packed` folder)
 
 **Share a deliverable and open a step.** A `demo.html` or `guide.html` is one self-contained offline file: send or present
@@ -637,9 +594,7 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 - `status`: demo and guide recordings, Reference Demos, Guide References, customer demos and guides, with edits revision
   and whether it needs a rebuild. `doctor` checks that every item's manifest is present and current.
 - Rebuilt `demo.html` in place.
-- Tidy moves items to `archive/<date>/<workspace path>/` (mirroring where they were). With `--apply` it also compresses
-  any original HAR still stored uncompressed (lossless `.har.gz`, verified; ZIPs are left as they are); `--originals`
-  limits it to that. Clearing the cache only deletes derived data, which is recreated on the next build.
+- Tidy moves items to `archive/<date>/<workspace path>/` (mirroring where they were). Clearing the cache only deletes derived data, which is recreated on the next build.
 - The cache keeps itself within its budgets automatically (least recently used first; never under a running command).
   Budgets (MB; defaults guide-screens 1000, pack 600, render 250, memo 150, about 10–20× the measured use): raise them in
   `.cache-settings.json` at the workspace root, e.g. `{ "budgets": { "guide-screens": 2000 } }`.
@@ -672,13 +627,10 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 | "no workspace set" or content not found after updating | The content is in the workspace (`workspace/` by default, or `$FACTORY_WORKSPACE` / `factory.local.json`). `doctor` shows which folder is used. An installation from before Phase 2A that keeps its content in the installation folder is read there until `workspace migrate --apply`. |
 | The assistant doesn't see my Studio changes | They are only in the browser. Use **Save**, choosing the demo's `edits` folder, or ⋯ → **Export edits**, then ask again. `status` shows "browser only" or "needs rebuild". |
 | "Edits rejected" or a rollback after installing edits | The edits belong to another demo or source version. Export them again from the right `studio.html`. |
-| Import stops: "did not produce a flow" with "response body was not saved" | The edit HAR recorded the flow request, but Chrome didn't keep its content, which is typical of long DevTools sessions. Re-export only the edit HAR: open the flow in the Navattic editor in a new tab with DevTools → Network open ("Preserve log", "Disable cache"), wait until the flow has loaded, then export right away. Replace the old edit HAR in the inbox folder and ask again. The view HAR already supplies the screens. |
-| Blank icons or squares in a new reference | The assets were cached by the browser during recording and are missing from the HAR. Record a supplementary HAR with the cache disabled. The assistant can harvest it (`recover-assets.js harvest --har`). |
+| Import says "is not a recording" | Only `.pxcap` packages of Product Experience Capture are imported. Record the journey with the extension. |
+| Blank icons or squares in a new reference | The recorder could not capture those files; the import report lists them. Record the screen again. |
 | A tooltip is cut off, or a highlight sits under a sticky tab | Run "Check <demo>". If issues appear on an older demo, "Rebuild <demo>" adopts the current player. If they remain after a rebuild, report it. It is a reusable fix, and the check is extended so it's caught next time. |
 | A reference name still appears in a customer demo | The report lists it under "remain". Ask: "Personalize the remaining names in <demo>." |
-| Capture: "no Navattic session" or "not logged in" | Ask "Log in to Navattic for captures", log in in the window that opens, quit it (macOS: Cmd+Q; Windows: close all of its windows), then ask again. |
-| Capture: "the login browser is still open" | Quit that browser (macOS: Cmd+Q, because closing the window isn't enough; Windows: close all of its windows), then ask again. |
-| Capture: "the flow did not load" | Your account may not have access to the demo, or the URL is not the flow's editor URL (it needs `flow_id=`). |
 | A demo file is much larger than others (for example over 100 MB) | It was built before shared assets (2026-12-07), or the recording has very many large images. Ask: "Rebuild <demo>". Repeated stylesheets and assets are then stored once, and screens stay identical. |
 | A step shows a ↑/↓ pill, or its click target is off-screen | The player scrolls targets into view at each step. A pill remains only when it can't: the element is hidden on that screen, or the explained element and the click target don't fit in view together (the explained element wins). Rebuild older demos first. Then choose a closer target in the Studio, or ask: "Check <demo>" to list such steps. |
 | A step's click goes nowhere | The click target isn't recorded for that move, so the presenter uses Next. Ask: "Add a click target for step N if the recording supports it." |
@@ -700,7 +652,7 @@ control (or presses → / Enter), and the learning panel explains what and why.
 | | |
 |---|---|
 | **When** | You have a task-focused recording and want validated guides from it. |
-| **Prepare** | A guide recording (.pxcap, HAR, ZIP or folder) you are authorized to use, put in `inbox/guides/` (or captured, 1a). |
+| **Prepare** | A guide recording (.pxcap) you are authorized to use, put in `inbox/guides/`. |
 | **Approvals** | The consolidated task plan (once per recording); any skip or replace of a task that may duplicate an existing guide. |
 
 A **Guide Reference** (`library/references/guides/<id>/`) is a validated guide that is built once and reused: its
@@ -709,7 +661,7 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
 
 **Prompts**
 > "Import the guide recording in the inbox as `cdgc-glossary-tasks`."
-> "Find the tasks in cdgc-implementation-walkthrough." · "What guides could we make from the walkthrough?"
+> "Find the tasks in cdgc-glossary-hierarchy." · "What guides could we make from that recording?"
 > "Create a guide for creating a glossary domain."
 > "Regenerate the business term guide with a finance example." · "Why is step 9 grouped with step 8?"
 > "The role X in the recording is custom: correct the guide."
@@ -757,7 +709,7 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
   the recording, so the recording can be archived (`recording archive <id>`) once its guides exist.
 
 **Results:** `library/references/guides/<id>/guide.html` (offline) with `_internal/report.md`. Examples:
-`library/references/guides/cdgc-create-business-term/guide.html`, `…/cdgc-create-domain/guide.html`.
+`library/references/guides/cdgc-glossary-business-term/guide.html`, `…/cdgc-glossary-domain/guide.html`.
 
 **The guide player.**
 - Appearance: `?mode=dark` (or `light`, `system`) and `?accent=violet` (or `blue`, `teal`, `rose`, `amber`, or a hex
@@ -992,10 +944,8 @@ check <name|path> … [--size WxH] [--focus] [--jobs N] [--force]   technical ch
 metrics [--since YYYY-MM-DD] [--last N]  run telemetry: time per command, repeated checks, cache reuse, AI usage
 metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a subagent's usage by hand (only without the automatic hook)
 evidence <guide id|reference> [--visits a-b] [--find "words"]   the evidence of some visits only (used by the authoring agents)
-capture login                            Capture Assistant: log in to Navattic in a normal browser window
-capture "<url>" --id <name> --guide|--demo [--reference] [--authorization "…"]   authorized Navattic flow → validated inbox/guides/ or inbox/demos/<name>.har (one flag required; --reference: demo + import, evidence)
 knowledge                                install / update product documentation from the inbox/knowledge/ folder of the workspace; else status
-tidy [--apply] [--clear-cache] [--originals] [--compact] [--expand <folder>.packed]   list / archive leftovers, compress original HARs, pack set-aside archive folders (verified); cache size
+tidy [--apply] [--clear-cache] [--compact] [--expand <folder>.packed]   list / archive leftovers, pack set-aside archive folders (verified); cache size
 cache [--evict | --clear [type…]]        shared cache: size and budget per type (guide-screens, pack, render, memo); evict to budget; clear
 recording list [--json] | archive|restore|verify <id> [--demo]   processed recordings: archive (packed, verified, heavy files removed), restore, verify
 recording organization [<scope> --recordings a,b --statement "…"]   list / declare an organization scope (section 11c)
@@ -1030,7 +980,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**
 - Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than
-  Product Experience Capture and Navattic (the recording contract is ready for them).
+  Product Experience Capture (the recording contract is ready for them).
 - Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference
   (guides and Presales Demos can be archived and restored).
 - Editing captured product text or images directly in the Studio (use the content map in customer demos instead);

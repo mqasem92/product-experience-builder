@@ -66,7 +66,7 @@ User feedback is an input to the reusable layer, not only to one output. For eac
 ### L-9: An edit HAR recorded the flow request without its response body (2026-12-07)
 **Cause:** capture limit (Unity Retail CDGC): Chrome drops bodies in long DevTools sessions (296 bodies were missing). A view HAR alone carries every screen, so a short editor session is enough for the flow.
 **Resolution:** the importer names this cause and the re-export steps instead of only reporting "no flow".
-**Absorbed in:** `factory/capture/navattic/import-har.js`
+**Absorbed in:** retired with the HAR importer (D-P23)
 
 ### L-10: The demo and studio build of a 138-step guide recording ran out of memory (2026-12-07)
 **Cause:** tool limit (end-to-end test).
@@ -577,3 +577,19 @@ checked that an asset is not shown before its task creates it, nor that a planne
 **Cause:** engine error: a composed guide stored one copy of a screen that two tasks share, so the later task's personalized version replaced the earlier one. It was missed because each task was verified alone, not the finished guide.
 **Resolution:** a shared screen that two tasks personalize differently is stored twice (composed guides and collections now share that code); verification reads the finished guide in order.
 **Absorbed in:** `factory/guides/compose.js` (`mergeScreens`), `factory/guides/build-composed.js`, COMPOSITION-53 to 56, `factory/test/continuity.test.js`
+
+### L-106: A hover label open during the recording stays on the screen (2026-12-11)
+**Cause:** engine gap: a content map can change a captured hover label's text but not remove its box. In the stc demo one covers a few words of the highlighted definition (step 23).
+**Resolution:** none yet; accepted by the user for this demo.
+**Status:** open
+
+### L-107: A cleared picture leaves its heading and an empty box (2026-12-11)
+**Cause:** check gap: clearing a picture that shows other data (a chart of other countries, a gauge) leaves its heading, its space and any highlight on it; the build does not report it, and the pack does not say that a picture holds
+text or years. The review found it.
+**Resolution:** headings blanked and highlights moved by hand in the stc demo. The engine is unchanged.
+**Status:** open
+
+### L-108: Corrections after a first build disagree with the customer's world (2026-12-11)
+**Cause:** engine design: the first build saves its names to the customer's world, so the review's corrections are reported as differences (11 warnings) until `customer adopt` is run.
+**Resolution:** the approved stc mapping was adopted; the warnings are gone.
+**Status:** open

@@ -18,13 +18,13 @@ const pos = [], opt = {};
 // a folder may be named from the project or from the workspace: every command gets its full path
 const whole = a => (/^(\.[\\/])?(workspace|library|experiences)[\\/]/.test(a) && [path.resolve(a), path.resolve(ROOT, a)].find(p => fs.existsSync(p))) || a;
 rest.forEach((a, i) => { const p = whole(a); if (p !== a) rest[i] = process.argv[i + 3] = p; });
-for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'reference', 'headless', 'originals', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
+for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
 const chrome = OS.chrome;
 const node = (script, args, quiet) => execFileSync(process.execPath, ['--max-old-space-size=12288', E('factory/' + script), ...args], { cwd: ROOT, env: { ...process.env, ...(chrome() ? { CHROME: chrome() } : {}) }, stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit' });
 const { readJSON } = require('../platform/util.js');
 const today = () => new Date().toISOString().slice(0, 10);
-const kebab = s => s.toLowerCase().replace(/\.(har|har\.gz|zip|pxcap)$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'recording';
+const kebab = s => s.toLowerCase().replace(/\.pxcap$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'recording';
 const editsFileOf = dir => path.join(dir, 'edits', path.basename(dir) + '.edits.json');
 
 // ---- every demo folder in the workspace ----
@@ -45,7 +45,7 @@ function findRecording(id) {
 }
 const recordingIds = k => subdirs(PATHS.recordings(k)).join(', ') || 'none';
 // an id is taken when any recording, reference or waiting inbox item of either kind uses it
-const taken = (id, except) => PATHS.KINDS.flatMap(k => [PATHS.recordings(k, id), PATHS.references(k, id), PATHS.inbox(k, id), PATHS.inbox(k, id + '.har'), PATHS.inbox(k, id + '.pxcap')]).find(p => p !== except && fs.existsSync(p));
+const taken = (id, except) => PATHS.KINDS.flatMap(k => [PATHS.recordings(k, id), PATHS.references(k, id), PATHS.inbox(k, id), PATHS.inbox(k, id + '.pxcap')]).find(p => p !== except && fs.existsSync(p));
 function resolve(name) {
   const n = String(name || ''), all = demos(), q = (PATHS.isId(n) ? rel(PATHS.resolveStored(n)) : path.isAbsolute(n) ? rel(n) : n).toLowerCase().replace(/[\\/]+/g, path.sep).replace(/[\\/]$/, '');
   if (!q) die('which demo? e.g. ' + all.slice(0, 3).map(d => d.name).join(', '));
@@ -71,8 +71,8 @@ function state(d) {
 
 // ---- inbox items: what a file is, where it is found, and set-aside to archive/<date>/ (never deleted) ----
 function classify(file) {
-  if (/\.(har|har\.gz|zip|pxcap)$/i.test(file)) return { type: 'recording' };
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) return fs.readdirSync(file).some(f => /\.(har|har\.gz|pxcap)$/i.test(f)) ? { type: 'recording', docs: docsIn(path.join(file, 'context')).length } : docsIn(file).length || docsIn(path.join(file, 'context')).length ? { type: 'context' } : { type: 'unknown' };
+  if (/\.pxcap$/i.test(file)) return { type: 'recording' };
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) return fs.readdirSync(file).some(f => /\.pxcap$/i.test(f)) ? { type: 'recording', docs: docsIn(path.join(file, 'context')).length } : docsIn(file).length || docsIn(path.join(file, 'context')).length ? { type: 'context' } : { type: 'unknown' };
   if (/\.json$/i.test(file)) {
     const j = readJSON(file);
     if (j?.schema_name === 'demo-edits') return { type: 'edits', json: j };
@@ -81,7 +81,7 @@ function classify(file) {
   return { type: 'unknown' };
 }
 // supporting documents in a folder (optional context, see factory/evidence/docs.js)
-const docsIn = d => fs.existsSync(d) && fs.statSync(d).isDirectory() ? fs.readdirSync(d).filter(f => !f.startsWith('.') && !/\.(har|har\.gz|zip|pxcap)$/i.test(f) && fs.statSync(path.join(d, f)).isFile()) : [];
+const docsIn = d => fs.existsSync(d) && fs.statSync(d).isDirectory() ? fs.readdirSync(d).filter(f => !f.startsWith('.') && !/\.pxcap$/i.test(f) && fs.statSync(path.join(d, f)).isFile()) : [];
 function archive(file, sub) {
   const dest = F('archive/' + today() + '/' + sub);
   fs.mkdirSync(dest, { recursive: true });

@@ -14,7 +14,7 @@ explained in [SOLUTION-GUIDE.md](../architecture/SOLUTION-GUIDE.md) section 3.5 
 |---|---|---|
 | Node.js (the `engines` field of `package.json` states the minimum, currently 24 or newer) | everything | nodejs.org |
 | Git | installing and updating the engine | git-scm.com |
-| Chromium for Playwright | offline rendering, evidence from screens, `check`, the Capture Assistant | `npx playwright install chromium` (after `npm ci`) |
+| Chromium for Playwright | offline rendering, evidence from screens, `check` | `npx playwright install chromium` (after `npm ci`) |
 | An AI assistant (Claude Code) | the natural-language workflows (skills) | optional for the deterministic commands, required for AI authoring |
 | `uv` and internet once | the optional Knowledge Engine (official product documentation) | see "Optional: Knowledge Engine" |
 
@@ -104,8 +104,7 @@ once in Claude Code. Updates and troubleshooting: [USER-GUIDE.md](USER-GUIDE.md)
    `FACTORY_WORKSPACE` or write `"workspace"` in `factory.local.json`.
 4. Run `node factory/factory.js doctor`.
 
-The Capture Assistant's login session is never copied between computers; log in once on each machine. A single
-reference copied alone into another workspace works too: `doctor` names exactly the recording world or product concepts
+A single reference copied alone into another workspace works too: `doctor` names exactly the recording world or product concepts
 it still needs. Portability has been verified by simulation on one machine; a second physical machine has not been
 tested.
 

@@ -5,7 +5,7 @@
  * Product Experience Builder — optional supporting context for reference generation (deterministic part)
  *
  * Supporting documents (demo scripts, readiness guides, product documentation) are optional. They live in a
- * `context/` folder next to the recording's HAR files: inbox/<kind>/<recording>/context/ → after import
+ * `context/` folder next to the recording's .pxcap file: inbox/<kind>/<recording>/context/ → after import
  * recordings/<kind>/<id>/original/<recording>/context/, or recordings/<kind>/<id>/context/ (added later with
  * `factory.js context`). Originals are never changed. This step extracts their text once into
  * <intel>/context/ (re-extracted only when a document changes) and writes context.md, the index the AI

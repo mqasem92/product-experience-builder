@@ -14,7 +14,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | **Phase 1 Interactive Guide Lifecycle Completion (GLC)** | Shared intent and discovery; guide output refinement and management; scenario continuity (closure cycle) | **Accepted 2026-12-09** |
 | **Phase 2A Architecture & Foundation Consolidation** | Layered engine, thin CLI, client-neutral standards, recorded approvals, recording contract with provenance, workspace (two roots, lifecycle layout 2 (`workspace/`: inbox, library, experiences) as default, logical ids, manifests, init, doctor, migrate), business identity and customer world v2, tenant isolation and organization scopes, ecosystem registry, concepts as versioned data, deep link, customer demo id stability, documentation consolidated by audience; the live workspace migrated to layout 2 | **Accepted 2026-12-09** |
 | **Phase 2B Presales Demo capability adoption** | Authoring brief and fast loop, signals, anchors and comfortable scrolling, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, demo chapter ids and concepts, output lifecycle, Studio on request only, store and recording archive, stamps, telemetry, tests, pilot regeneration. No teaching-oriented behavior in Presales Demos | **Accepted 2026-12-10 as an implementation milestone (D-P11);** final demo quality acceptance is in Phase 3 |
-| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10: the V5 experience and the first calibrated Reference Demo (`idmc-platform-overview`, now 51 steps) are **accepted** (D-P12 to D-P14), and so is the calibration milestone on an MDM recording (`mdm-c360-basic-readiness`, D-P15). A recording of another product (`cdq-customer-profiling`) and the regenerated `idmc-platform-overview` are accepted too. Reference generation performance is accepted (L-90). **Customer Demo Generation Intelligence is accepted (D-P16).** Next, in a fresh session: a test of the complete customer demo workflow |
+| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10. **Accepted:** the V5 experience and Reference Intelligence (D-P12 to D-P15), reference generation performance (L-90), Customer Demo Generation (D-P16), and the **Product Experience Capture integration** with its customer demo for stc (D-P23), now the only recording source. The earlier validation demos were removed with their recordings |
 | **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | **Accepted 2026-12-11** (Explore How, D-P19); the remaining limitations are item 12 below |
 | **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; the **Knowledge Engine multi-product assessment** (product-scoped indexes, product and version metadata, concepts export, cross-product grounding with provenance, package manifests declaring their ecosystem: SOLUTION-GUIDE section 5.4); **independently managed knowledge bases** under `knowledge/bases/` (for example informatica-kb, mulesoft-kb, salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, assessed later with the independent Knowledge Engine project (decision D-P8); clean installation and portability on a second physical machine | Not started |
 | **Phase 6 Production Reference Library** | The production library across products, only after Phases 2 to 5 are stable and validated | Not started |
@@ -49,14 +49,12 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
    - a recorded entry longer than 60 characters is not typed live;
    - regenerating a reference for review beside the approved one has no command (a separate workspace folder was used), and an old content map stays in the reference's folder;
    - the Guide runtime may show a recorded multi-line entry empty (L-80); Guides were left unchanged;
-   - the catalog's product concepts have no lineage or overlay concept, Data Marketplace none for terms of use or a request for new data; Data Marketplace and Product 360 have a small first set;
-   - the recorded clicks of a Navattic source are its tooltip anchors: a clean recording should keep them and drop the messages.
+   - the catalog's product concepts have no lineage or overlay concept, Data Marketplace none for terms of use or a request for new data; Data Marketplace and Product 360 have a small first set.
 10. **Reference generation performance, remaining limitations** (L-90; no further optimization planned):
    - the time and tokens of a whole generation are estimated, not measured, until the next real one;
    - a recording with a signed-in person or organization is rendered twice, once for privacy detection (about 10 s, once per recording);
    - a step added or removed pictures every step again, because the step numbers show;
    - the highlight-size warning (35% of the screen) was set on one demo and only asks; the author and the reviewer judge;
-   - the MDM demo, an older build, shows the click marker early on four steps until it is rebuilt; the guide check still stops on guides built earlier, among them the Guide Reference `cdgc-create-domain`;
    - under heavy load the player can carry out Next without showing the cursor (seen on `cdq-customer-profiling`).
 
 **Principles:**
@@ -123,12 +121,24 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
    - dependent tasks are recognized less well for a product without asset identities or product concepts;
    - rolling a guide back to a revision from before these checks is refused when its tasks are not joined.
 
+16. **First PXC customer demo, findings for the QA cycles** (stc, accepted 2026-12-11; recommendations only, none approved or scheduled):
+   - **Hover labels:** a label open during the recording stays on the screen and can cover what is explained (L-106);
+   - **Cleared pictures:** they leave a heading and an empty box, unreported; the pack does not say that a picture shows other data (L-107);
+   - **Personalization checks:** the "thin description" warning judges a product name of seven words or more as a description; the search-word and zoom warnings fire on values that fit; a personalized
+     entry over 60 characters silently stops being typed;
+   - **Customer world:** the review's corrections disagree with the names the first build saved, until `customer adopt` (L-108);
+   - **Privacy:** the old names stay in the demo's `_internal` folder by design, so only `demo.html` is shared; no command confirms that a name is gone from the packed page (it was decoded by hand).
+
+    | Id | Recommendation | Cause | Estimated saving | Effort |
+    |---|---|---|---|---|
+    | PERF-14 | Personalize and render only the screens a content-map change touches | A full build took 248, 242 and 210 s; the third changed one highlight and one text. Personalization and rendering are over half of each | 2 to 3 min per correction build | Medium to high |
+    | PERF-15 | Offer the review's pictures from the build's own renders | The review rendered all 68 steps again after each build, 47 to 50 s | about 45 s per review | Medium |
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |
 |---|---|---|
-| Reference sample data (IDMC) | The closed Reference Intelligence cycle, 2026-12-10 | Kept as captured (D-P13); a generated demo corrects or avoids them. The numbered findings are the reference's `data_findings`: **contradictions** (Sales Amount defined as a count but shown in dollars, and its definition is highlighted on step 18; a 54-inch size on a 65-inch television; one person with two roles; two scores for the same data), **dates** (quality measured in 2024 and a chat in 2025, before an order in December 2026; an expired active product), **wording** ("investigage", "which product are") and **incomplete data** (no data elements or scores on some pages) |
-| Privacy in captured references | The same cycle, with L-89 | In `idmc-platform-overview`: the signed-in person's name and initials on the order and access pages, an account-like user name in the chat, a person-like customer name, and internal-looking addresses (catalog, dashboard, cloud project). Decide and mask before it is shared outside; L-89 (detection without a recorded e-mail address) is best done before a new recording |
+| Privacy in captured references | L-89 | Two person-like names in `marketplace-trusted-analytics-sharing` and a phone number in the Administrator references wait for the user's answer. Detection without a recorded e-mail address (L-89) is best done before a new recording |
 | Empty content handling | The user's review of 2026-12-10 | Areas left empty, for example where a picture was removed, and a highlight on an empty area. The rest of that review (screen coverage, narration planning, product switches) is done (L-96) |
 | Intelligent Learning Paths | Guide enhancement backlog (2026-12-07) | Organize guides by product, role, objective, sequence and prerequisites; the concept ids of Phase 2A prepare it |
 | Interactive Knowledge Assessment | Guide enhancement backlog (2026-12-07) | Optional end-of-guide questions with feedback and links back to steps |
@@ -136,7 +146,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | Reference packages (distributable bundles) and shared libraries | Packaging and distribution | Outside the active roadmap; Phase 2A keeps it possible through manifests, logical ids and contracts |
 | MCP server for the builder | MCP platform architecture | Readiness only: `--json` results, engine-recorded approvals, documented commands |
 | Web application | Future applications | Readiness only: contracts and logical ids |
-| Additional capture providers | Browser-extension integration and other recorders | Readiness only: the recording contract; Navattic is the one provider |
+| Additional capture providers | Other recorders | Readiness only: the recording contract; Product Experience Capture is the one provider (D-P23) |
 | Knowledge Engine retrieval traceability and persistence of refinement findings | W5 | Concept data is versioned; retrieval traceability is open |
 | Compact standalone outputs (about 20 MB where practical) | W6 | Guides are 12 to 17 MB today |
 | Branding | M08 backlog | No branding work is planned; multi-product testing moved to Phase 5 |

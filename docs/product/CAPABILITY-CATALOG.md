@@ -15,13 +15,12 @@ important capabilities.
 
 | Capability | What it does | Scope | Maturity | Main command |
 |---|---|---|---|---|
-| Recording import | Turns a Navattic HAR, ZIP or folder into a self-contained, offline recording; removes live links and scripts | shared | accepted | `import`, `inbox` |
-| `.pxcap` import and author intent | Imports Product Experience Capture packages; recorded actions, scroll positions, Focus Markers and notes feed Demos, Guides and Customer Demos | shared | implemented, waiting for end-to-end validation | `import`, `inbox` |
-| Capture Assistant | Captures an authorized Navattic flow from its URL (the user logs in; read-only) | shared | accepted | `capture login`, `capture "<url>"` |
+| Recording import | Turns a Product Experience Capture package (`.pxcap`), the only recording format, into a self-contained, offline recording; removes live links and scripts | shared | accepted | `import`, `inbox` |
+| Recorded facts and author intent | Recorded actions, scroll positions, Focus Markers and notes feed Demos, Guides and Customer Demos | shared | accepted | `import`, `inbox` |
 | Recording contract and validator | One normalized recording format; every import is validated before it reports success | shared | accepted | (inside `import`, `doctor`) |
 | Provider-independent preview writer | Writes screen previews for any capture provider | shared | accepted | (inside `import`) |
 | Authorization note | Records who permitted using a recording, in its provenance | shared | accepted | `import --authorization "…"` |
-| Original storage and archive | Lossless compression of originals; packed, verified recording archive and restore | shared | accepted | `tidy`, `recording archive` |
+| Original storage and archive | Originals kept unchanged; packed, verified recording archive and restore | shared | accepted | `recording archive` |
 
 ## Evidence
 

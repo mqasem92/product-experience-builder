@@ -25,14 +25,14 @@
     },
     "adapter": {
       "type": "string",
-      "description": "Source adapter identifier, e.g. navattic-har"
+      "description": "Source adapter identifier, e.g. pxcap"
     },
     "adapter_version": {
       "type": "string"
     },
     "source_fingerprint": {
       "type": "string",
-      "description": "SHA-256 hex of the primary source file (HAR or ZIP); stable identifier for cache/refresh decisions"
+      "description": "SHA-256 hex of the primary source; stable identifier for cache/refresh decisions"
     },
     "source_files": {
       "type": "array",
@@ -180,7 +180,7 @@
           },
           "original_url": {
             "type": "string",
-            "description": "Original URL from HAR (never fetched at playback)"
+            "description": "Original URL of the captured file (never fetched at playback)"
           },
           "size_bytes": {
             "type": "integer",

@@ -12,7 +12,7 @@ test('archive: a folder packs losslessly, verifies in memory, detects corruption
   fs.writeFileSync(path.join(src, 'rec', '_internal', 'previews', 'n1.html'), page('n1', screen('one')));
   fs.writeFileSync(path.join(src, 'ref', '_internal', 'previews', 'n1.html'), page('n1', screen('personalized one')));   // same node, other folder
   fs.writeFileSync(path.join(src, 'rec', 'flow.json'), JSON.stringify({ steps: [1, 2, 3] }));
-  fs.writeFileSync(path.join(src, 'rec', 'original.har.gz'), zlib.gzipSync('har'));
+  fs.writeFileSync(path.join(src, 'rec', 'original.pxcap'), zlib.gzipSync('pxcap'));
   const before = Object.fromEntries(AR.list(src).map(p => [p, p.endsWith('.html') ? ST.contentHash(path.join(src, p)) : fs.readFileSync(path.join(src, p)).toString('base64')]));
   const r = AR.pack(src, path.join(d, 'item.packed'));
   assert.strictEqual(r.files, 4); assert.strictEqual(r.screens, 2);

@@ -5,7 +5,6 @@
  *   loadPlaywright()   the project's pinned Playwright (package.json, npm ci), else an npx cache; PLAYWRIGHT_MODULE overrides
  *   launch()           a headless Chromium ($CHROME when set: factory.js sets it to the newest Playwright-installed one)
  *
- * The Capture Assistant (capture/navattic/assistant.js) opens its own persistent, visible profile and does not use launch().
  */
 const fs = require('fs'), os = require('os'), path = require('path');
 

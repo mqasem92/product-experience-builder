@@ -116,8 +116,7 @@ function audit(ev, P) {
   return { leaks, mails, native };
 }
 // e-mail addresses in the recorded screens (text and attributes of the normalized previews; scripts and styles
-// excluded): the pipeline masks them as [email]. Reads the recording contract, so it works for any capture provider
-// (Phase 2A-3; the earlier Navattic capture-tree scan gave identical counts on every recording).
+// excluded): the pipeline masks them as [email]. Reads the recording contract, so it works for any capture provider.
 function rawEmails(id) {
   const dir = PATHS.internal(recDirOf(id), 'previews'); let n = 0;
   if (!fs.existsSync(dir)) return 0;

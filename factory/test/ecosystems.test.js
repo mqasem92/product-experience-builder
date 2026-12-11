@@ -15,7 +15,7 @@ test('ecosystems: Informatica is the first registered ecosystem; products resolv
 test('ecosystems: engine code names no Knowledge Engine folder or vendor word outside the registry', () => {
   const F = path.resolve(__dirname, '..'), hits = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
-    if (e.isDirectory()) { if (!['test', 'node_modules', 'navattic', 'themes'].includes(e.name)) walk(p); continue; }
+    if (e.isDirectory()) { if (!['test', 'node_modules', 'themes'].includes(e.name)) walk(p); continue; }
     if (!/\.js$/.test(e.name)) continue;
     fs.readFileSync(p, 'utf8').split('\n').forEach((l, i) => { const code = l.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, ''); if (/informatica-kb|informatica-docs|\binformatica\b/i.test(code)) hits.push(path.relative(F, p) + ':' + (i + 1)); }); } };
   walk(F);

@@ -2,12 +2,10 @@
 /**
  * Product Experience Builder: the preview writer of the normalized recording (capture layer, provider-independent). Turns one
  * normalized capture (factory/schema/capture.v1.schema.json) and its asset store into the self-contained offline
- * preview page previews/<node>.html (inline CSS, fonts, images and SVG sprites; no external requests). Moved verbatim
- * from the Navattic HAR importer (Phase 2A-3) so that any capture provider can write recordings the same way.
+ * preview page previews/<node>.html (inline CSS, fonts, images and SVG sprites; no external requests). Any
+ * capture provider writes its recordings with it.
  *
  *   buildPreviewHTML(capture, assetStore)   the preview page
- *   normalizeAssetUrl(url)                  an asset URL without query and fragment (the asset store's key)
- *   fixCSSMojibake(css) · extractSvgSymbols(svg)   helpers the asset store also uses
  */
 const zlib = require('zlib');
 const NESTING = require('./nesting.js');
@@ -154,7 +152,7 @@ function buildSvgSymbolMap(assetStore) {
 }
 
 // Build a flat catalog of all known symbols across every SVG sprite in the asset
-// store (HAR + library).  Used as a fallback for <use> refs whose sprite URL is
+// store.  Used as a fallback for <use> refs whose sprite URL is
 // not in the asset store: if the symbolId exists in a compatible sprite, reuse it.
 function buildSymbolCatalog(assetStore) {
   const catalog = new Map(); // symbolId → svgText (first occurrence wins)
@@ -174,7 +172,7 @@ function buildSymbolCatalog(assetStore) {
 
 // Build per-SVG sprite rewrite context: scans all descendant <use> elements
 // and returns { rewrites: Map, defsHtml: string }.
-// Handles both asset:hash#id refs (sprite in HAR) and live https:// refs (sprite absent).
+// Handles both asset:hash#id refs (sprite captured) and live https:// refs (sprite absent).
 // symbolCatalog: flat Map<symbolId, svgText> for cross-sprite fallback.
 // Outer HTML of the element with this id in an SVG file (null if absent).
 function svgElementById(svgText, id) {
@@ -617,7 +615,7 @@ function serializeNodeRaw(node, assetDataUris, xmlnsMap, cssByHash, svgSymbolMap
       .map(c => {
         if (c.type === 3) {
           const raw = c.text || '';
-          // live URLs left in CSS text (assets absent from the HAR) are blanked: the deliverable stays offline
+          // live URLs left in CSS text (assets absent from the recording) are blanked: the deliverable stays offline
           const resolved = fixCSSMojibake(raw.replace(/asset:([a-f0-9]{64})/g, (_, h) => assetDataUris.get(h) || '')
             .replace(/url\(\s*(['"]?)https?:\/\/[^)'"]+\1\s*\)/g, 'url("")'));
           return unescapeHtmlEntities(resolved);
@@ -649,4 +647,4 @@ function serializeNodeRaw(node, assetDataUris, xmlnsMap, cssByHash, svgSymbolMap
   return `<${tag}${attrStr}>${childHtml}</${tag}>`;
 }
 
-module.exports = { buildPreviewHTML, normalizeAssetUrl, fixCSSMojibake, extractSvgSymbols, VOID_ELEMENTS };
+module.exports = { buildPreviewHTML };

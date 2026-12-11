@@ -18,7 +18,7 @@
  *   reference <id> --check         while authoring: validate story.json and knowledge.json, nothing is written
  *   reference <id> --generate      after AI authoring: validate and build references/demos/<id>/
  *   context <id> [<folder>]        optional supporting documents for a recording (also detected automatically in a
- *                                  context/ folder next to the HARs): kept in recordings/<kind>/<id>/context/; for a demo
+ *                                  context/ folder next to the .pxcap): kept in recordings/<kind>/<id>/context/; for a demo
  *                                  recording the text is extracted for the AI author and enriches an existing reference
  *   refine <demo> [scope]          refinement brief (scope: --missing | --steps 3,4 | --chapter 2 | --targets | --request "…")
  *   refine <demo> --apply          apply the AI's refinement.json as a new edits revision and rebuild
@@ -39,8 +39,6 @@
  *   knowledge                      optional product documentation (a Knowledge Engine; knowledge/ecosystems.json):
  *                                  install or update from the workspace's inbox/knowledge/ (verified, then archived); else status
  *   tidy [--apply] [--clear-cache] list (or archive) development and review leftovers; show the .cache/ size;
- *        [--originals]           compress uncompressed original HARs in recordings/ and archive/ (lossless .har.gz,
- *                                  verified); --originals: only that
  *   guide brief <id> [--update-source]   G2 authoring brief of a Guide Reference (source.json: recording + steps):
  *                                  pins the evidence, writes _internal/authoring/brief.md + signals.json (GUIDING.md)
  *   guide build <id> [--check] [--update-source]   Guide Reference references/guides/<id>/ → guide.html with the
@@ -56,11 +54,6 @@
  *   workspace migrate [--apply] [--json]   move a layout 1 workspace to layout 2 (logical ids); without --apply a dry run
  *   approve <folder> --statement "<the user's words>" [--json]   record the user's approval of a guide output plan or a
  *                                  customer demo selection, with the items and revisions the engine verified (factory/cli/approve.js)
- *   capture login                  optional Capture Assistant: log in to Navattic yourself in a normal browser window
- *   capture "<editor URL>" --id x --demo|--guide [--reference] [--authorization "…"]   authorized Navattic flow → validated HAR in
- *                                  inbox/demos/<id>.har (--demo: showcase a capability) or inbox/guides/ (--guide: teach
- *                                  a task); one of them is required; --reference (implies --demo): then import it and
- *                                  prepare the reference, as for any recording
  *
  * <name> is any unique part of a demo's folder path, e.g. "stc", "emirates-nbd/steward", "ref-poc-15step".
  */
@@ -72,8 +65,8 @@ if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record 
 
 const GROUP = { status: 'workspace', inbox: 'workspace', tidy: 'workspace', cache: 'workspace', recording: 'workspace', library: 'workspace', check: 'workspace', evidence: 'workspace', metrics: 'workspace',
   import: 'demos', reference: 'demos', context: 'demos', refine: 'demos', customer: 'demos', look: 'demos', rebuild: 'demos', studio: 'demos', demo: 'demos',
-  guide: 'guides', knowledge: 'knowledge', capture: 'capture', approve: 'approve', init: 'setup', doctor: 'setup', workspace: 'setup' };
-if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] [--originals] | capture login | capture "<url>" --id x --guide|--demo [--reference] [--authorization "…"] | approve <folder> --statement "<the user\'s words>" | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply] [--json]');
+  guide: 'guides', knowledge: 'knowledge', approve: 'approve', init: 'setup', doctor: 'setup', workspace: 'setup' };
+if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> [--id x] [--demo|--guide] | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] | approve <folder> --statement "<the user\'s words>" | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply] [--json]');
 if (cmd !== 'cache') { try { require('./platform/cache.js').begin(); } catch (e) { /* cache protection is best effort */ } }   // active operation: never evicted under it
 require('./cli/' + GROUP[cmd] + '.js').commands[cmd]();
 // shared cache manager: keep every cache type within its budget after any command (least recently used first)

@@ -74,20 +74,17 @@ data never passes through the model.
 ### 2.1 Implemented
 
 #### 2.1.1 Capture and import (shared)
-- **Source:** `.pxcap` packages of the Product Experience Capture extension ([../contracts/pxcap.md](../contracts/pxcap.md)), or Navattic HAR exports (one HAR, a ZIP, or a folder
-  of HARs). One capture provider each; no vendor player code is used.
+- **Source:** `.pxcap` packages of the Product Experience Capture extension ([../contracts/pxcap.md](../contracts/pxcap.md)). It is the only recording source; no vendor player code is used.
 - **Observed facts and author intent (`.pxcap`).** The recorded action, typed values, scroll position and the author's marks and notes stay with each step of the recording. They replace
   guesses in the evidence and reach the authoring briefs; a Reference Demo keeps the marks with its decision (`author_intent`), which Customer Demos inherit. Marks only ever cause warnings.
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons, embedded in one self-contained page; shadow DOM
   and complex SVG are kept; links, forms and scripts are neutralised and a content-security policy blocks every network
-  request. Encoding damage, missing sprite icons and mis-nesting are repaired deterministically; assets the browser had cached
-  and never recorded are reported and can be supplied by a supplementary HAR.
+  request. Encoding damage, missing sprite icons and mis-nesting are repaired deterministically; files that could not be
+  captured are reported.
 - **Kind** comes from the inbox subfolder (`inbox/demos/` or `inbox/guides/`) or an explicit `--demo` / `--guide`.
 - **Recording contract.** Every provider writes one normalized recording, and a validator runs before an import reports success
   ([../contracts/recording.md](../contracts/recording.md)). An optional authorization statement is kept as provenance.
-- **Capture Assistant (optional).** `factory.js capture` turns an authorized Navattic flow URL into a validated HAR in the inbox,
-  read-only; the user logs in themselves and the Factory never sees credentials.
-- **Original storage and archive.** Originals are stored losslessly compressed; a processed recording can be archived (packed,
+- **Original storage and archive.** The original package is kept unchanged; a processed recording can be archived (packed,
   verified) and restored.
 - Detail: [CAPTURE-SPECIFICATION.md](CAPTURE-SPECIFICATION.md).
 
@@ -371,7 +368,7 @@ section 8 and the [roadmap](../project/ROADMAP.md); none is described as availab
  │ Engine (independent):  │       │             │ JSON decisions (story, guide content,
  │ official product docs  │       │             │ content map, refinement, plans)
  └────────────────────────┘       │             ▼
-                 compact briefs / packs (never raw HAR bodies)
+                 compact briefs / packs (never raw recordings)
  ┌──────────────────────── Factory Engine: deterministic (Node.js) ───────────────┐
  │  factory.js: one command over all tools                                        │
  │  import · evidence · validate & generate · personalize · compose · build ·     │
@@ -387,11 +384,11 @@ Dependencies point downward only; the guide and demo domains never use each othe
 | Layer (`factory/`) | Responsibility | Used by |
 |---|---|---|
 | `platform/` | Utilities (JSON, hashing), where content lives (`paths.js`), browser launch, packing and the screen store, the cache manager, memo and fingerprints, run telemetry, archive, OS differences, the ecosystem registry reader | every layer |
-| `capture/` | Importing a recording and checking it against the recording contract; the provider-independent preview writer; offline rendering and the reach model. Providers live in `capture/navattic/` (HAR importer, Capture Assistant, asset library) | evidence, library |
+| `capture/` | Importing a recording and checking it against the recording contract; the provider-independent preview writer; offline rendering and the reach model. The one provider is `capture/pxcap/` | evidence, library |
 | `evidence/`, `content/`, `knowledge/` | Evidence extraction and the shared story-to-flow generator; the text engine, native-label rule, business content lint, business identity and customer worlds; product concepts | library, guides, demos |
 | `library/`, `runtime/` | Library catalog and item manifests; the shared player runtime, edit model and browser check | guides, demos |
 | `guides/`, `demos/` | The two domains: guide references, composition, outputs and context; demo references, customer demos, refinement, Studio | cli |
-| `cli/` | `factory.js` is a thin dispatcher over command modules (setup, demos, guides, knowledge, capture, approve, workspace) | the user and the skills |
+| `cli/` | `factory.js` is a thin dispatcher over command modules (setup, demos, guides, knowledge, approve, workspace) | the user and the skills |
 | `schema/`, `standards/`, `test/` | JSON Schemas; the client-neutral AI standards with numbered rule ids; tests and authored synthetic fixtures | all |
 
 **Portable orchestration.** The workflow is owned by the engine commands (gates: approve, pack verification, build checks) and by the
@@ -402,10 +399,9 @@ only the documented commands and the standards.
 
 | Layer | Component | What it does, in plain terms |
 |---|---|---|
-| Entry point | `factory.js`, `cli/`, `platform/paths.js` | One command for everything (status, inbox, import, reference, context, refine, customer, look, rebuild, check, library, evidence, guide, recording, knowledge, tidy, cache, metrics, capture, approve, init, doctor, workspace). `platform/paths.js` is the only place that knows where content lives; every tool uses it. Finds demos by any unique part of their name |
+| Entry point | `factory.js`, `cli/`, `platform/paths.js` | One command for everything (status, inbox, import, reference, context, refine, customer, look, rebuild, check, library, evidence, guide, recording, knowledge, tidy, cache, metrics, approve, init, doctor, workspace). `platform/paths.js` is the only place that knows where content lives; every tool uses it. Finds demos by any unique part of their name |
 | Capture (`.pxcap`) | `capture/pxcap/package.js`, `import.js` | Reads the package as untrusted input (size limits, hash checks); one step per recorded screen, with the observed action and marks |
-| Capture (HAR) | `capture/navattic/import-har.js`, `recover-assets.js`, `asset-library/`, `capture/nesting.js`, `capture/recording.js`, `capture/preview.js` | Reads the HAR; rebuilds each screen as a self-contained page; removes live links and scripts; repairs encoding, sprites and nesting; validates the recording |
-| Capture Assistant (optional) | `capture/navattic/assistant.js`, `factory.js capture` | An authorized Navattic flow URL to one validated HAR in the inbox |
+| Capture (shared) | `capture/preview.js`, `capture/nesting.js`, `capture/recording.js` | Rebuilds each screen as a self-contained page; removes live links and scripts; repairs encoding, sprites and nesting; validates the recording |
 | Rendering and packaging | `capture/render.js`, `capture/reach.js`, `platform/pack.js`, `platform/store.js` | Opens screens in an offline browser to measure what is visible (cached by content); shares stylesheets and assets once per deliverable |
 | Evidence and generation | `evidence/extract.js`, `evidence/generate.js`, `evidence/anchors.js`, `evidence/excerpt.js`, `evidence/docs.js` | Evidence, validation and generation of references, anchor measurement, selective evidence, document text extraction |
 | Content | `content/text.js`, `content/world.js`, `content/identity.js`, `content/native.js`, `content/business-content.js`, `content/writing.js` | Scoped personalization, business worlds and customer worlds, identity, the native-label rule, content and writing lints |
@@ -427,11 +423,10 @@ only the documented commands and the standards.
 ### 3.4 The journey of a deliverable (pipeline)
 
 ```
- Navattic recording (HAR / ZIP / folder)  [+ optional context/ documents]
-   or: Navattic editor URL ─► CAPTURE ASSISTANT (optional) ─► validated HAR
+ Product Experience Capture recording (.pxcap)  [+ optional context/ documents]
         │  inbox/demos/  or  inbox/guides/
         ▼
- ① IMPORT          capture/navattic/import-har.js  → library/recordings/<kind>/<id>/   (screens, assets, flow; contract-validated)
+ ① IMPORT          capture/pxcap/import.js  → library/recordings/<kind>/<id>/   (screens, assets, flow; contract-validated)
         ▼
  ② EVIDENCE        evidence/extract.js              → fingerprinted screen evidence
         ├──────────────── demo recording ───────────────┬──────────── guide recording ──────────────┐
@@ -471,7 +466,7 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
   factory.local.json                machine-local workspace pointer (not versioned)
   workspace/                        the default workspace: ALL user content (configurable)
     workspace.json                  { schema_name: factory-workspace, layout: 2 }
-    inbox/demos/, inbox/guides/     incoming recordings (HAR or ZIP) and exported Studio edits
+    inbox/demos/, inbox/guides/     incoming recordings (.pxcap) and exported Studio edits
     inbox/knowledge/                incoming knowledge packages (factory.js knowledge)
     library/recordings/{demos,guides}/<id>/     imported recordings (originals in original/)
     library/references/{demos,guides}/<id>/     Reference Demos (demo.html) and Guide References (guide.html)
@@ -584,7 +579,7 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 
 | You want | What happens | Main commands |
 |---|---|---|
-| Bring in a recording | Authorized HAR into the inbox (or captured from a Navattic URL), imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import`, `capture` |
+| Bring in a recording | Authorized `.pxcap` into the inbox, imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import` |
 | A Reference Demo | Evidence, AI story and knowledge, validation, `demo.html` | `reference <id>` |
 | Change a demo | Natural-language refinement validated before promotion; history, rollback, archive | `demo output refine`, `refine`, `demo outputs` |
 | A Presales Demo (customer, industry, use case, product) | Discovery, research, demo brief (mode and references, approved once), pack, AI story and content map, build, one focused review | `customer library`, `customer pack`, `customer build`, `demo output review` |
@@ -618,7 +613,7 @@ and lifecycle; the checks.
 ### 5.2 Onboarding another product (intended; not yet validated)
 1. Register the product (and its ecosystem, if new) in `knowledge/ecosystems.json`.
 2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the ecosystem.
-3. Capture journeys with a supported capture provider (`.pxcap` or Navattic HAR), import, create references, validate.
+3. Capture journeys with a supported capture provider (today Product Experience Capture, `.pxcap`), import, create references, validate.
 
 No engine change is expected for these steps. A new capture provider is an adapter that writes the recording contract. Two couplings
 were resolved so this holds: the Knowledge Engine folder was hardcoded in four files and is now read from the registry, and vendor words
@@ -626,7 +621,7 @@ in product-name comparison now come from the registry; guide continuity link-cla
 asset types.
 
 ### 5.3 Remaining product-specific dependencies (documented, not blocking)
-- The Navattic Capture Assistant and HAR importer (a provider adapter; another recorder needs another adapter).
+- The `.pxcap` importer (a provider adapter; another recorder needs another adapter).
 - One Knowledge Engine (Informatica) and its MCP server name, reached through the registry.
 - Informatica examples in the standards (clearly labelled examples; the product-knowledge rules themselves point to the registry).
 - A few generic English heuristics tuned on the first product's screens: placeholder categories in business-content lint and a
@@ -709,15 +704,13 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 ---
 
 ## 7. Limitations (implemented system)
-- **Recording sources:** `.pxcap` packages and Navattic HAR recordings. In `.pxcap` recordings, content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
-- **Capture Assistant:** Playwright's Chromium on macOS or Windows; one flow per run; it depends on Navattic's current editor responses and CDN
-  layout (a change can stop it; manual HAR export still works); it needs the user's own login, again when the session expires.
+- **Recording sources:** `.pxcap` packages only. Content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
 - **Knowledge Engine:** coverage is limited to the installed guides (for example no dedicated Cloud Data Quality or business glossary guide; the AI
   then uses web sources and the screens); the index is English only; index updates are about 33 MB each and archived packages accumulate in
   `archive/`; each Claude Code session starts its own server process; a fully air-gapped first install needs a pre-filled uv cache; the
   index-update path is implemented but no update package has been applied yet; existing references and demos are enriched only on request.
   One engine (Informatica) exists; multi-product requirements are in section 5.4.
-- **Missing assets:** assets the browser cached during recording can be missing (blank icons) and need a cache-disabled supplementary HAR.
+- **Missing files:** files the recorder could not capture are reported at import and show as blank icons or pictures.
 - **Studio** (Presales Demos): it does not edit captured product text, values or images; direct file saving works in Chrome and Edge, while Safari and Firefox use
   Export; edits kept only in a browser are invisible to the Factory.
 - **AI steps run in the Claude Code conversation:** guided by skills and gated by engine commands, but not one-click.
@@ -729,7 +722,6 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
   renames what was recorded: dates, counts, row order, memberships and blank fields stay.
 - **Reference approval:** the code verifies the recorded `selection` (references, order, edits revisions), not the conversation itself; the AI
   must record it only after the user's answer. Demos made before the rule have no selection; they build, but packing them again needs an approval.
-- **Original recordings:** ZIP recordings stay as captured. Other tools need a decompressed copy of a `.har.gz` (`gunzip -k`).
 - **Duplicate recordings** are not detected; re-importing under a new id creates a second reference.
 - **Rebuild to adopt fixes:** deliverables built before a player or runtime fix adopt it only when rebuilt; built pages carry the
   `Product Experience Builder` generator tag from their next build.

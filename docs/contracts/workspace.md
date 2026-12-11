@@ -85,7 +85,7 @@ An item is named independently of layout, folder and machine:
 | `guide-output:<context>/<guide>` | a guide output (context: the customer's slug or the named context) |
 | `concepts:<product>` | a product's concepts |
 
-- `@<revision>` pins a revision, for example `guide-reference:cdgc-create-policy@a23f8a508dd5`.
+- `@<revision>` pins a revision, for example `guide-reference:cdgc-glossary-domain@e9872099bbd9`.
 - `#<file>` addresses a file inside the item, for example `customer:saudia#customer.json`.
 
 ## Stored references

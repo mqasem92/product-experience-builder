@@ -1,7 +1,7 @@
 'use strict';
 /** Factory CLI: workspace: status, inbox, tidy, cache, recording, library, check, evidence, metrics. */
 const { fs, path, PATHS, ROOT, F, rel, die, pos, opt, node, readJSON, today, kebab, subdirs, demos, guides, taken, resolve, state, classify, archive } = require('./common.js');
-const { installEdits, editsCopies, downloads, plainOriginals, compressHar, mb } = require('./demos.js');
+const { installEdits, editsCopies, downloads } = require('./demos.js');
 const { kbState } = require('./knowledge.js');
 const M = require('../platform/metrics.js');
 
@@ -98,15 +98,7 @@ function tidy() {
   { const CA = require('../platform/cache.js'), R = CA.report(), tot = R.reduce((a, x) => a + x.bytes, 0);
     if (opt['clear-cache']) { CA.clear(); console.log('Cleared .cache/ (' + (tot / 1048576).toFixed(1) + ' MB of derived data; rebuilt when needed).'); }
     else console.log('.cache/: ' + (tot / 1048576).toFixed(1) + ' MB (' + R.filter(x => x.files).map(x => x.type + ' ' + (x.bytes / 1048576).toFixed(0) + ' MB').join(', ') + '; factory.js cache for budgets; --clear-cache removes it safely).'); }
-  // original HAR recordings not yet stored compressed (recorded before 2026-12-07): compressed losslessly with --apply
-  // archived recordings (set-aside HARs in archive/) are originals too: same lossless, verified compression
-  const archived = []; const scanA = d => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) scanA(q); else if (e.isFile() && /\.har$/i.test(e.name)) archived.push(q); } };
-  scanA(F('archive'));
-  const plain = [...PATHS.KINDS.flatMap(k => subdirs(PATHS.recordings(k)).flatMap(r => plainOriginals(PATHS.recordings(k, r)))), ...archived];
-  if (plain.length && !opt.apply) for (const p of plain) console.log('- ' + rel(p) + ' (original recording, ' + mb(fs.statSync(p).size) + ') → compressed to .har.gz (lossless, verified)');
-  if (plain.length && opt.apply) { let b = 0, a = 0; for (const p of plain) { try { const r = compressHar(p); b += r.before; a += r.after; console.log('- ' + rel(p) + '.gz: ' + mb(r.before) + ' → ' + mb(r.after) + ' (verified)'); } catch (e) { console.log('Warning: ' + e.message); } } console.log('Original recordings: ' + mb(b) + ' → ' + mb(a)); }
-  if (opt.originals) found.length = 0;   // only the original recordings
-  if (!found.length) { if (!plain.length) console.log('Nothing to tidy.'); else if (!opt.apply) console.log('\nDry run. Nothing changed; run with --apply.'); return; }
+  if (!found.length) { console.log('Nothing to tidy.'); return; }
   for (const [p, why] of found) {
     if (!opt.apply) { console.log('- ' + rel(p) + ' (' + why + ')' + (/edits copy/.test(why) ? '' : ' → archive/' + today() + '/')); continue; }
     console.log('- ' + rel(p) + ' → ' + archive(p, path.relative(ROOT, path.dirname(p)).replace(/[\\/]/g, '-') || 'root'));
