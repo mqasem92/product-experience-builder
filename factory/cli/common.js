@@ -65,8 +65,8 @@ function state(d) {
   if (fs.existsSync(html)) { const fd = fs.openSync(html, 'r'), b = Buffer.alloc(4096); fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd); const m = b.toString().match(/name="demo-source" content="[^;"]*; ([^"]*)"/); built = m ? m[1] : 'unknown'; }
   const rev = edits?.revision || 0;
   const builtRev = built && /edits revision (\d+)/.test(built) ? +built.match(/edits revision (\d+)/)[1] : built === 'original' ? 0 : null;
-  const isGuideRec = guideRecording(d.dir);
-  const st = !fs.existsSync(html) ? (isGuideRec ? 'playback not built' : 'not built') : builtRev === null ? 'built' : builtRev !== rev ? 'needs rebuild (saved revision ' + rev + ', demo.html has ' + builtRev + ')' : 'up to date';
+  const isRec = PATHS.kindOf(d.dir)?.stage === 'recordings';
+  const st = !fs.existsSync(html) ? (isRec ? 'playback not built' : 'not built') : builtRev === null ? 'built' : builtRev !== rev ? 'needs rebuild (saved revision ' + rev + ', demo.html has ' + builtRev + ')' : 'up to date';
   return { title: flow.title || '', steps: (flow.steps || []).length, id: flow.id, fingerprint: flow.source_fingerprint, edits, rev, st, html };
 }
 

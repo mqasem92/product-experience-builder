@@ -214,6 +214,8 @@ function screenMapPart(m, node, occurs) {
 // occurs: screenOccurs(...) of this screen, or omitted (every unscoped entry counts)
 const finalScreenKey = (use, node, screenSha, occurs) => { const k = sha('final|' + SCREENS_VERSION + '|' + TEXT_ENGINE + '|' + screenSha + '|' + JSON.stringify(use.map(m => screenMapPart(m, node, occurs)))); if (occurs && occurs.save) occurs.save(); return k; };
 const screenHtml = (dir, node) => T.readCapture(PATHS.internal(dir, 'previews', node + '.html')).html;
+// the same screen packed, for renders (capture/render.js serves its pictures and fonts) and text functions (the same results)
+const screenPacked = (dir, node) => { const c = T.readPacked(PATHS.internal(dir, 'previews', node + '.html'), { baseline: false }); return c.head + c.html; };
 
 // identity of a screens folder (sliced flow, manifest and every screen file): the input of evidence and signals
 function screensKey(dir) {
@@ -256,7 +258,7 @@ async function signals(ctx, ev, srcDir) {
   return JSON.parse(JSON.stringify(r));   // the same shape a memo hit returns
 }
 // the derivation itself is shared with Demo References (factory/evidence/signals.js)
-const signalsNow = (ctx, ev, srcDir) => require('../evidence/signals.js').collect({ steps: ctx.steps, nodes: ctx.nodes, html: n => screenHtml(srcDir, n), entered: T.entered }, ev);
+const signalsNow = (ctx, ev, srcDir) => require('../evidence/signals.js').collect({ steps: ctx.steps, nodes: ctx.nodes, html: n => screenPacked(srcDir, n), entered: T.entered }, ev);
 
 // ---- the business world of the recording (references/worlds/<recording>/world.json; factory/content/world.js) ----
 const world = ctx => ctx.world || null;
@@ -435,7 +437,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const scr = n => ev.screens.find(s => s.node_key === n);
   // one render per screen: the anchor and text scans (as A.analyze) plus what the learner sees (displayScan)
   const idsOf = n => [...new Set([...(want.get(n) || [])].map(String))].sort();
-  const fin = (await R.render(nodesAll.map(n => ({ html: () => screenHtml(finalDir, n), id: MEMO.fileHash(screenFile(finalDir, n)), viewport: scr(n).viewport,
+  const fin = (await R.render(nodesAll.map(n => ({ html: () => screenPacked(finalDir, n), id: 'packed:' + MEMO.fileHash(screenFile(finalDir, n)), viewport: scr(n).viewport,
     scans: { a: [A.anchorScan, { ids: idsOf(n), screen: true }], t: [A.textScan], d: [displayScan, { ids: idsOf(n) }] } })))).map(r => ({ ...r.a, text: r.t, display: r.d }));
   const M = new Map(nodesAll.map((n, k) => [n, fin[k]]));
   const an = (n, id) => (M.get(n).anchors || {})[id];

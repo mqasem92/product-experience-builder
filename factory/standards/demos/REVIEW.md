@@ -36,7 +36,8 @@ A fix keeps or improves the point: never solve a repetition or a highlight by re
 one. Wording variants are taste and not findings. If a step is good, say nothing. End with one sentence: would you present this demo as it is?
 
 ## Recheck
-**REVIEW-9** After the correction round the same reviewer looks once at the changed steps only (`--review` lists them): is the finding solved, is the point still as
+**REVIEW-9** After the correction round a reviewer looks once at the changed steps only (`--review` lists them; a fresh reviewer is given only those steps, their
+pictures and the findings to recheck): is the finding solved, is the point still as
 strong, does the highlight fit? One line per remaining problem, with its exact fix. Only a **must** is fixed again. A remaining wording fix closes the review: the
 reviewer's sentence is used as given, `--check` passes, and it is not looked at again. A changed highlight, click, step or order, or a wording the reviewer did not
 give, is looked at once more before the demo is delivered.

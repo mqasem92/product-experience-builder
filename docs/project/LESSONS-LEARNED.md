@@ -476,8 +476,8 @@ replaced automatically before authoring; a Reference Demo replaces only mapped a
 ### L-89: Privacy detection misses a signed-in person whose e-mail address is not recorded (2026-12-10)
 **Cause:** engine gap: `factory/content/privacy.js` confirms a person through the login e-mail address. `idmc-platform-overview` records none, so only the organization was replaced
 before authoring, and the author saw the name on three screens. The built page is clean only because an earlier name map was still there.
-**Resolution:** none yet. Idea: also confirm the person from person areas (requested by, owner, the user menu's initials) and the organization's name.
-**Status:** open
+**Resolution:** with L-115 (avatars) and, on 2026-12-12, without a login: a user-menu name that is also a person area's value, a person area's name that begins the menu's label, and the name a greeting addresses (a first name: the one known full name it begins, or the greeting replaced as a whole text). Validated on synthetic screens and on the AI Governance recording (unchanged detection); the original recording was removed (D-P28).
+**Absorbed in:** `factory/content/privacy.js` (`detect`, `GREET`), `factory/test/privacy.test.js`
 
 ### L-90: Reference generation spent most of its time waiting and repeating (2026-12-10)
 **Cause:** engine and standard gaps, measured on `idmc-platform-overview` (25 minutes, 11 million tokens): the review pictures were taken one by one with fixed waits and all again in every round; the
@@ -623,3 +623,28 @@ text or years. The review found it.
 **Cause:** platform gap: with several Knowledge Bases installed, choosing by words mixes vendors ("Customer 360"), and one vendor's documentation describes connectors to another's product.
 **Resolution:** the item decides which Knowledge Bases are searched; a connection to another product is described as a connection.
 **Absorbed in:** `factory/cli/knowledge.js`, `factory/knowledge/guard.js`, PRODUCT-DOCS section 6, `factory/test/knowledge.test.js`
+
+### L-115: A product that shows its user only as an avatar (2026-12-11)
+**Cause:** gap in the privacy detection (L-89 again): the signed-in person appeared only as an avatar (a name label whose text is its own initials), the login e-mail on fewer than half the screens and the login abbreviated from the name (first initial and surname), so nothing was found; two full `reference` runs and a search by hand cost 17 minutes.
+**Resolution:** an avatar on most screens counts as the signed-in person when it is linked to the login (its user name, or an abbreviated login), or, without a linked login, when it also appears where the product names people (Created By, the user menu); its initials are replaced as an exact value, and a longer token or link host that carries the login is replaced too. Detection reads the packed screens' text and renders only six sample screens, so a first run no longer renders every screen for it.
+**Absorbed in:** `factory/content/privacy.js` (`detect`, `abbreviatedLogin`, `sampleEvidence`, `--detect`), `factory/cli/demos.js` (`privateMap`), `factory/test/privacy.test.js`
+
+### L-116: The same screen was loaded three to four times per reference (2026-12-11)
+**Cause:** engine inefficiency, measured on a heavy recording (45k elements per screen): privacy detection, evidence, signals and the brief's pictures each loaded every screen in their own browser page, with every picture inlined, and the sanitized copy was written expanded (1.2 GB).
+**Resolution:** screens are rendered in their packed form (the renderer serves pictures and fonts from the parts, with the capture's own security policy widened only for them; 63 of 63 screens give identical inventories); the brief's pictures, regions and signals share one page load per screen; the sanitized copy is packed (44 MB, identical screens); the import no longer builds a playback page nobody reads.
+**Absorbed in:** `factory/capture/render.js` (`served`, `load`, `after` jobs), `factory/evidence/extract.js`, `factory/evidence/signals.js` (`jobs`), `factory/evidence/anchors.js` (`renderJobs`), `factory/demos/screens.js`, `factory/demos/brief.js`, `factory/demos/discover.js`, `factory/demos/customize.js`, `factory/guides/guide.js`, `factory/content/privacy.js` (`sanitized`), `factory/cli/demos.js`
+
+### L-117: A correction resumed an author whose cache had expired (2026-12-11)
+**Cause:** workflow cost: the review's findings reached the author seven minutes after it finished, so its whole 288k context was written again for a one-step fix, and the browser check ran only after the corrections, so its finding needed a second round.
+**Resolution:** the browser check runs beside the independent review and its issues join the one correction round; local fixes go to a fresh correction author given only the steps concerned and their chapters (continuity); structural changes stay with the author; rechecks get only the changed steps. The default brief leaves out what the story never used (rows further down, what appears next, the page as a whole), which stays in `brief-full.md` with the full-size pictures.
+**Absorbed in:** `.claude/skills/new-recording/SKILL.md`, `.claude/skills/customer-demo/SKILL.md`, REVIEW-9, `factory/demos/brief.js`, `factory/platform/metrics.js` (active time, cold resumes)
+
+### L-118: A browser check walked a whole heavy demo for one changed sentence (2026-12-11)
+**Cause:** engine inefficiency and a timing flaw: the check's result was keyed by the whole page, so one changed step walked all 71 steps again; with four pages on 45k-element screens, the call that starts the settle wait blocked for up to 12 s before its timer began, and a hidden highlight was found only by this check, after the review.
+**Resolution:** the check stores each passed step under its own key (with its neighbours, the shell and its screen) and walks only what changed, with a result equal to a full walk (an injected defect was found by both); a busy page no longer counts against the settle time; heavy demos use two pages. `--check` warns when an explained row would be mostly cut off, and the review marks steps whose explained element is not in view.
+**Absorbed in:** `factory/runtime/check.js`, `factory/runtime/settle.js` (`arm`), `factory/runtime/built.js`, `factory/demos/review.js`, `factory/evidence/generate.js`, `factory/test/generation.test.js`
+
+### L-119: The review and the check judged "in view" in different windows (2026-12-12)
+**Cause:** engine inconsistency: the review pictured steps at 1536×760 and the browser check walked them at 1512×860, so the review flagged three steps of an approved reference that the check passed.
+**Resolution:** one validation window (`WINDOW`, 1512×860) for the check, the review and the generator's visibility warning; the review now flags none of them.
+**Absorbed in:** `factory/runtime/built.js`, `factory/runtime/check.js`, `factory/demos/review.js`

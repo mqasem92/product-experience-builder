@@ -95,7 +95,7 @@ function summary({ since, last } = {}) {
   if (ai.length) {
     const t = ai.reduce((s, r) => s + r.tokens, 0), s = ai.reduce((x, r) => x + r.seconds, 0);
     o.push('', 'AI subagents: ' + ai.length + ' · ' + Math.round(t / 1000) + 'k tokens · ' + sec(s * 1000) + ' (sum; parallel runs overlap)');
-    for (const r of ai.slice(-8)) o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ': ' + Math.round(r.tokens / 1000) + 'k tokens' + (r.context_tokens ? ' (' + r.requests + ' requests, last ' + Math.round(r.context_tokens / 1000) + 'k)' : '') + ', ' + sec(r.seconds * 1000));
+    for (const r of ai.slice(-8)) o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ': ' + Math.round(r.tokens / 1000) + 'k tokens' + (r.context_tokens ? ' (' + r.requests + ' requests, last ' + Math.round(r.context_tokens / 1000) + 'k)' : '') + ', ' + sec(r.seconds * 1000) + (r.active_seconds != null && r.active_seconds < r.seconds ? ' (active ' + sec(r.active_seconds * 1000) + (r.cold_resumes ? ', ' + r.cold_resumes + ' cold resume(s)' : '') + ')' : ''));
   }
   o.push('', 'Not recorded: main-session tokens (see the session\'s own usage view).');
   return o.join('\n');
@@ -119,11 +119,15 @@ function transcriptUsage(file) {
   const u = { input: 0, output: 0, cache_read: 0, cache_write: 0 }; let last = 0;
   for (const m of msgs.values()) { u.input += m.input_tokens || 0; u.output += m.output_tokens || 0; u.cache_read += m.cache_read_input_tokens || 0; u.cache_write += m.cache_creation_input_tokens || 0;
     last = (m.input_tokens || 0) + (m.cache_read_input_tokens || 0) + (m.cache_creation_input_tokens || 0); }
-  const ts = L.map(x => Date.parse(x.timestamp)).filter(Boolean);
+  const ts = L.map(x => Date.parse(x.timestamp)).filter(Boolean).sort((a, b) => a - b);
   let meta = {}; try { meta = JSON.parse(fs.readFileSync(file.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch {}
+  // active time: the gaps between its own events, without the waits of a resumed subagent (a gap of more than 2 minutes);
+  // a resume after more than 5 minutes finds its prompt cache expired and writes its whole context again (cold)
+  const gaps = ts.slice(1).map((t, i) => t - ts[i]);
   return { type: 'ai', source: 'hook', at: new Date().toISOString(), agent_id: path.basename(file, '.jsonl'), agent: meta.agentType || 'subagent', purpose: meta.description || null, model,
     tokens: u.input + u.output + u.cache_read + u.cache_write, context_tokens: last, requests: msgs.size, usage: u, tool_uses: tools,
-    seconds: ts.length ? Math.round((Math.max(...ts) - Math.min(...ts)) / 1000) : 0 };
+    seconds: ts.length ? Math.round((ts[ts.length - 1] - ts[0]) / 1000) : 0, active_seconds: Math.round(gaps.filter(g => g <= 120000).reduce((s, g) => s + g, 0) / 1000),
+    resumes: gaps.filter(g => g > 120000).length, cold_resumes: gaps.filter(g => g > 300000).length };
 }
 if (require.main === module && process.argv[2] === 'hook') {
   let s = ''; process.stdin.on('data', d => { s += d; }).on('end', () => {

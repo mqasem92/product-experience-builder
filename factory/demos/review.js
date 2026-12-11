@@ -15,34 +15,9 @@
  * (stepKeys) covers everything the page draws for it, read from the built demo.html itself.
  */
 const fs = require('fs'), os = require('os'), path = require('path');
-const PATHS = require('../platform/paths.js'), MEMO = require('../platform/memo.js'), { launch } = require('../platform/browser.js'), { readJSON } = require('../platform/util.js'), C = require('../evidence/lookup.js'), SC = require('./screens.js'), { demoStops } = require('../runtime/player/demo-stops.js'), { quiet } = require('../runtime/settle.js');
-const VIEW = { width: 1536, height: 760 };
+const PATHS = require('../platform/paths.js'), MEMO = require('../platform/memo.js'), { launch } = require('../platform/browser.js'), { readJSON } = require('../platform/util.js'), C = require('../evidence/lookup.js'), SC = require('./screens.js'), { quiet, arm } = require('../runtime/settle.js'), { readBuilt, titled, stepKeys } = require('../runtime/built.js');
+const VIEW = require('../runtime/built.js').WINDOW;   // the browser check's window: the same steps are "in view" for both
 
-// The content of a built demo.html (player/assemble.js writes one constant per line) and, as `shell`, everything else in it:
-// player, template, styles, settings
-function readBuilt(html) {
-  const out = {};
-  let shell = html.replace(/\r\n/g, '\n').replace(/<meta name="demo-source"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, '').replace(/<script type="text\/plain" id="dx-guide-file-\d+">[^<]*<\/script>\n?/g, '');
-  for (const n of ['FLOW', 'CAPTURES', 'CAPTURE_PARTS', 'VIEWPORTS', 'CHAPTERS', 'DEMO_TITLE', 'DEMO_DATA']) {
-    const m = new RegExp('^const ' + n + '\\s*= (.*);$', 'm').exec(shell);
-    if (!m) throw new Error('demo.html is not a current build (no ' + n + '): rebuild it');
-    out[n] = JSON.parse(m[1]); shell = shell.slice(0, m.index) + shell.slice(m.index + m[0].length);
-  }
-  return { ...out, shell };
-}
-// The steps where the player shows the chapter title: a chapter's first step, and the one after the opening page
-const titled = (S, CH, k) => CH.some(c => c.start === k) || (k === 1 && S[0].appearance === 'MODAL');
-// One key per step: all that its picture depends on. The step's number and the chapter borders are drawn (the Ring), so a
-// step added or removed changes every picture; a changed title, text, highlight or click changes those of its screen only.
-function stepKeys(b) {
-  const S = b.FLOW.steps, CH = b.CHAPTERS.length ? b.CHAPTERS : [{ title: b.DEMO_TITLE, start: 0 }], stops = demoStops(S, CH, b.DEMO_DATA.inputs);
-  const shell = MEMO.sha(b.shell), common = [shell, VIEW, process.env.CHROME || '', b.FLOW.settings || null, b.DEMO_DATA.guides, S.length, CH.map(c => c.start)], hash = new Map();
-  const data = n => { if (!hash.has(n)) hash.set(n, MEMO.sha(b.CAPTURES[n] + JSON.stringify(b.VIEWPORTS[n] || null))); return hash.get(n); };
-  return S.map((s, k) => {
-    const st = stops.find(x => x.points.some(p => p.i === k)), page = st.kind || s.appearance === 'MODAL';
-    return MEMO.key('review-step', common, k, data(s.node_key), st, st.points.map(p => S[p.i]), titled(S, CH, k) ? [CH[st.c], CH[st.c - 1] || null] : null, page ? [b.DEMO_TITLE, CH] : null);
-  });
-}
 // The areas of a screen that a step may highlight, largest first (the generator accepts each of them)
 function areas(sc, max = 9) {
   if (!sc) return [];
@@ -72,7 +47,7 @@ async function main() {
   const out = PATHS.cache('review', own && kind.owner ? kind.owner + '--' + path.basename(dir) : path.basename(dir)), kept = path.join(out, 'shots'); fs.mkdirSync(kept, { recursive: true });
 
   // unchanged steps come from the cache; the others are pictured, a chapter at a time
-  const keys = stepKeys(built), file = k => path.join(kept, keys[k].slice(0, 20) + '.jpg'), marks = steps.map((_, k) => !look(k) ? 'not pictured' : fs.existsSync(file(k)) ? (MEMO.get('review-step', keys[k]) || {}).mark : undefined);
+  const keys = stepKeys(built, VIEW), file = k => path.join(kept, keys[k].slice(0, 20) + '.jpg'), memo = steps.map((_, k) => look(k) && fs.existsSync(file(k)) ? MEMO.get('review-step', keys[k]) || {} : {}), marks = steps.map((_, k) => !look(k) ? 'not pictured' : memo[k].mark), unseen = steps.map((_, k) => memo[k].unseen || []);
   const todo = steps.map((_, k) => k).filter(k => marks[k] === undefined), parts = [];
   for (const k of todo) { const c = [...starts.keys()].filter(x => x <= k).length, last = parts[parts.length - 1]; if (last && last.c === c) last.list.push(k); else parts.push({ c, list: [k] }); }
   if (todo.length) {
@@ -80,7 +55,7 @@ async function main() {
     parts.sort((a, b) => b.list.length - a.list.length);   // longest first: the pages finish together
     const one = async ({ list }) => {
       const ctx = await browser.newContext({ viewport: VIEW }), p = await ctx.newPage(); let still = true;
-      const settled = async () => { await p.evaluate(() => { window.__quiet = 0; }); if (!(await p.waitForFunction(quiet, '#dx-fx', { polling: 50, timeout: 20000 }).then(() => true, () => false))) still = false; };
+      const settled = async () => { if (!(await arm(p, 60000)).ok || !(await p.waitForFunction(quiet, '#dx-fx', { polling: 50, timeout: 20000 }).then(() => true, () => false))) still = false; };
       await p.goto(url); await p.waitForFunction(() => window.DemoRuntime && DemoRuntime.active, null, { timeout: 30000 }); await settled();
       for (const k of list) {
         still = true; await p.evaluate(k => { DemoRuntime.active.goStep(k); }, k); await settled();
@@ -95,8 +70,10 @@ async function main() {
         }, title);
         let shot; for (let n = 0; n < 3; n++) { if (await ribbon()) await settled(); await p.waitForTimeout(150); shot = await p.screenshot({ type: 'jpeg', quality: 70 }); if (!(await ribbon())) break; }
         const mark = steps[k].appearance !== 'TOOLTIP' ? 'no highlight needed' : await p.evaluate(() => { const l = [...document.querySelectorAll('#dx-focus.in, .dx-focus.in')].map(e => e.getBoundingClientRect()); return l.length ? 'drawn: ' + l.map(r => Math.round(100 * r.width * r.height / (innerWidth * innerHeight)) + '%').join(' + ') + ' of the screen' : 'NO HIGHLIGHT DRAWN'; });
+        // every explained element of the step in view, by the player's own test (the technical check's: "explained but not in view"), here at the window of the pictures
+        unseen[k] = await p.evaluate(() => { const R = DemoRuntime.active, x = R.said; return x ? [x.on, ...(x.also || [])].filter(id => id && !R.visible(id)) : []; });
         fs.writeFileSync(file(k), shot); marks[k] = mark + (still ? '' : ' · DID NOT SETTLE');
-        if (still && mark !== 'NO HIGHLIGHT DRAWN') MEMO.put('review-step', keys[k], { mark });   // a possible accident is never kept
+        if (still && mark !== 'NO HIGHLIGHT DRAWN') MEMO.put('review-step', keys[k], { mark, unseen: unseen[k] });   // a possible accident is never kept
       }
       await ctx.close();
     };
@@ -107,12 +84,18 @@ async function main() {
 
   const shown = new Map(); steps.forEach((s, k) => { if (s.appearance === 'TOOLTIP') shown.set(s.node_key, [...(shown.get(s.node_key) || []), k + 1]); });
   const usable = [...shown].map(([n, l]) => [l, areas(ev && ev.screens.find(x => x.node_key === n))]).filter(([, a]) => a.length);
-  fs.writeFileSync(path.join(out, 'steps.md'), (sc ? 'Only what differs from the approved reference is reviewed: **adapted** steps in full, **personalized** ones for whether the words and the highlight still fit the new data. Unchanged steps are listed for the story only.\n' : '') + steps.map((s, k) => (starts.has(k) ? '\n## ' + starts.get(k) + '\n\n' : '') + '- **' + (k + 1) + '. ' + s.title + '** (' + s.appearance + ')' + (sc ? ' [' + sc[k].change + (sc[k].why.length ? ': ' + sc[k].why.join(', ') : '') + ']' : '') + ': ' + C.stepParas(s).join(' / ') + '\n  explains ' + lab(s, s.selector) + ' · ' + marks[k] + ' · click ' + lab(s, ((s.beacons || [])[0] || {}).selector) + (typed.has(s.node_key) ? ' · played live: types "' + typed.get(s.node_key) + '" first (the picture shows the empty field)' : '')).join('\n') + '\n'
+  fs.writeFileSync(path.join(out, 'steps.md'), (sc ? 'Only what differs from the approved reference is reviewed: **adapted** steps in full, **personalized** ones for whether the words and the highlight still fit the new data. Unchanged steps are listed for the story only.\n' : '') + steps.map((s, k) => (starts.has(k) ? '\n## ' + starts.get(k) + '\n\n' : '') + '- **' + (k + 1) + '. ' + s.title + '** (' + s.appearance + ')' + (sc ? ' [' + sc[k].change + (sc[k].why.length ? ': ' + sc[k].why.join(', ') : '') + ']' : '') + ': ' + C.stepParas(s).join(' / ') + '\n  explains ' + lab(s, s.selector) + ' · ' + marks[k] + (unseen[k].length ? ' · NOT IN VIEW: ' + unseen[k].map(id => '#' + id).join(', ') + ' (explained, but not in view at ' + VIEW.width + 'x' + VIEW.height + ')' : '') + ' · click ' + lab(s, ((s.beacons || [])[0] || {}).selector) + (typed.has(s.node_key) ? ' · played live: types "' + typed.get(s.node_key) + '" first (the picture shows the empty field)' : '')).join('\n') + '\n'
     + (usable.length ? '\n## Areas a highlight can use\n\nBy the steps that show the screen; the share is of the recorded screen. Any other element of the evidence works too.\n\n' + usable.map(([l, a]) => '- ' + (l.length > 1 ? 'Steps ' : 'Step ') + l.join(', ') + ': ' + a.map(x => '#' + x.id + ' ' + x.kind + (x.label ? ' "' + x.label + '"' : '') + ' ' + x.pct + '%').join(' · ')).join('\n') + '\n' : ''));
   const know = readJSON(PATHS.internal(dir, 'intelligence', own ? 'customer-knowledge.json' : 'reference-knowledge.json')), at = n => steps.map((s, k) => s.node_key === n ? k + 1 : 0).filter(Boolean).join(', ');
   if (know && (know.author_intent || []).length) fs.appendFileSync(path.join(out, 'steps.md'), '\n## What the recording\'s author marked\n\n' + know.author_intent.map(a => '- ' + (at(a.node_key) ? 'Step ' + at(a.node_key) : 'Not shown') + ': ' + a.marks.map(m => C.markText(m)).join('; ') + (a.intent ? ' → ' + a.intent : '')).join('\n') + '\n');
-  const files = await SC.sheets(steps.map((s, k) => ({ k, s })).filter(x => look(x.k)).map(({ s, k }) => ({ title: 'STEP ' + (k + 1) + ' · ' + s.title + (s.appearance === 'INVISIBLE' ? ' (silent)' : ''), jpeg: fs.readFileSync(file(k)) })), out, { prefix: 'steps', width: 1280 });
-  console.log('Review: ' + files.length + ' pictures (two steps each) and ' + path.join(out, 'steps.md'));
+  // the sheets are made again only when a picture or a title changed (or a sheet is missing)
+  const list = steps.map((s, k) => ({ k, s })).filter(x => look(x.k)).map(({ s, k }) => ({ k, title: 'STEP ' + (k + 1) + ' · ' + s.title + (s.appearance === 'INVISIBLE' ? ' (silent)' : '') })), sheetKey = MEMO.sha(JSON.stringify(list.map(x => [x.title, keys[x.k]]))), stamp = path.join(out, 'steps.sheets');
+  const have = Array.from({ length: Math.ceil(list.length / 2) }, (_, n) => path.join(out, 'steps-' + String(n + 1).padStart(2, '0') + '.jpg')), same = fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === sheetKey && have.every(f => fs.existsSync(f)) && fs.readdirSync(out).filter(f => /^steps-d+.jpg$/.test(f)).length === have.length;
+  const files = same ? have : await SC.sheets(list.map(x => ({ title: x.title, jpeg: fs.readFileSync(file(x.k)) })), out, { prefix: 'steps', width: 1280 });
+  if (!same) fs.writeFileSync(stamp, sheetKey);
+  console.log('Review: ' + files.length + ' pictures (two steps each' + (same ? ', unchanged' : '') + ') and ' + path.join(out, 'steps.md'));
+  const off = steps.map((s, k) => unseen[k].length ? 'step ' + (k + 1) + ' ' + unseen[k].map(id => '#' + id).join(', ') : null).filter(Boolean);
+  if (off.length) console.log('NOT IN VIEW (explained, but not in view in the ' + VIEW.width + 'x' + VIEW.height + ' window; steps.md): ' + off.join(' · '));
   if (sc) console.log('To review: ' + sc.filter(x => x.change === 'adapted').length + ' adapted and ' + sc.filter(x => x.change === 'personalized').length + ' personalized steps; ' + sc.filter(x => x.change === 'unchanged').length + ' unchanged (approved with the reference).');
   console.log(!todo.length ? 'Every step is unchanged since it was last pictured.' : todo.length === steps.filter((_, k) => look(k)).length ? 'All ' + todo.length + ' steps pictured.' : 'Pictured again (changed): step' + (todo.length > 1 ? 's ' : ' ') + todo.map(k => k + 1).join(', ') + '; the other ' + (steps.length - todo.length) + ' are unchanged.');
 }

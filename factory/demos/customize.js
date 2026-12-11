@@ -612,7 +612,7 @@ async function build() {
   const pending = [];
   if (imageRules.length) for (const x of files) {
     const im = T.emptyImages(x.html, imageRules.filter(r => !r.screens || r.screens.includes(x.node)));
-    if (im.emptied.length) pending.push({ node: x.node, before: STORE.expand(x.head + x.html), after: STORE.expand(x.head + im.html), viewport: viewportOf(x.node) });
+    if (im.emptied.length) pending.push({ node: x.node, before: x.head + x.html, after: x.head + im.html, viewport: viewportOf(x.node) });
   }
   if (pending.length) console.log('Checking empty image states against sticky product UI …');
   const inPlaceOnly = await D.layoutGuard(pending);
@@ -655,7 +655,7 @@ async function build() {
   const demoNodes = [...new Set(steps.map(s => s.node_key))];
   const shared = {}, shotOf = n => path.join(oi, 'previews', n + '.html');
   console.log('Checking all reachable content of the demo screens …');   // every text a viewer can see or reach by scrolling
-  const seenOn = await RENDER.render(demoNodes.map(n => ({ id: D.idOf(shotOf(n)), html: () => T.readCapture(shotOf(n)).html, viewport: viewportOf(n),
+  const seenOn = await RENDER.render(demoNodes.map(n => ({ id: 'packed:' + D.idOf(shotOf(n)), html: () => D.packedOf(shotOf(n), false), viewport: viewportOf(n),
     scans: { inventory: [X.inventory, X.recordedIds(flow, n)], scan: [D.scan] } })), { progress: true, stats: shared });
   const reach = new Map(demoNodes.map((n, i) => [n, seenOn[i].scan]));
   console.log('Rendered ' + shared.rendered / 2 + ' screen(s), ' + shared.cached / 2 + ' unchanged (cached)');

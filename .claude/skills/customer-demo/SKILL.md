@@ -31,8 +31,10 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
   `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, without a build).
   When the context already has a demo of this recording, `pack` has started content-map.json: extend it, do not rewrite it (CUSTOMER-DEMO-74).
 - Review once: `node factory/factory.js demo output review experiences/<context>/<product>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
-  CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`. One correction round, one recheck.
-- Check the built demo: `node factory/factory.js check experiences/<context>/<product>/demos/<demo>` (technical only, read-only): once, after the corrections, together with the review pictures of the corrected steps (run both commands at the same time).
+  CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`; at the same time `node factory/factory.js check experiences/<context>/<product>/demos/<demo>`
+  (technical only, read-only), so its issues join the review's findings in **one** correction round. Local fixes (wording, a highlight, single steps) go to one fresh
+  `factory-author` (Opus) given only those steps, their chapters (continuity), `request.json` and the findings; structural ones to the author. Then one recheck by a fresh
+  reviewer given only the changed steps, together with the review pictures of the corrected steps and `check` again (it walks only the changed steps; the final run is the acceptance check).
 - While an author or reviewer works, change no Factory code: every engine change discards the cached screens.
 
 **One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval with `AskUserQuestion`. Ask even when only one reference fits or the

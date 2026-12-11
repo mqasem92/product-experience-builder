@@ -7,7 +7,7 @@
  *   - a picture with every explainable area outlined and numbered with its capture id, the same ids the story uses.
  * Pictures are derived data in the workspace cache (.cache/screens/<recording>/), two visits per sheet; nothing is published.
  *
- *   collect(list, { html, shots })   list: [{ key, viewport, items, clicks }] → Map key → { regions, shot (jpeg buffer) }
+ *   collect(list, { shots, also })   list: [{ key, viewport, items, clicks, html }] → Map key → { regions, shot (jpeg buffer), file (the full-size picture) }
  *   addRegions(ev, map)              adds the regions to evidence items (kind section); returns how many
  *   sheets(visits, dir)              visits: [{ title, jpeg }] → the sheet files written
  *   changes(ev)                      per visit: { same, similarity, added, removed } against the visit before it
@@ -91,27 +91,25 @@ function drawMarks({ marks, clicks }) {
   clicks.forEach(m => put(m, '#d4002a', 'CLICK #' + m.id)); document.body.append(D);
 }
 
-async function collect(list, { shots }) {
+// also: other render jobs (capture/render.js) of the same screens, done in the same page loads (one load per screen)
+async function collect(list, { shots, also = [] }) {
   const out = new Map(), todo = [];
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  const kf = x => MEMO.sha('2' + regionScan.toString() + drawMarks.toString() + JSON.stringify([x.htmlHash, x.items.map(i => i.id + i.kind), x.clicks]));
-  for (const x of list) { const k = kf(x), f = path.join(shots, k.slice(0, 20) + '.jpg'), r = MEMO.get('demo-regions', k); if (r && fs.existsSync(f)) out.set(x.key, { regions: r, shot: fs.readFileSync(f) }); else todo.push({ x, k, f }); }
-  if (!todo.length) return out;
-  const browser = await launch(); let n = 0;
-  const one = async ({ x, k, f }) => {
-    const vp = x.viewport || { width: 1728, height: 929 }, ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } }), page = await ctx.newPage(), html = x.html();
-    await page.route('**/*', r => (r.request().url() === 'http://capture.local/' ? r.fulfill({ status: 200, contentType: 'text/html', body: html }) : r.abort()));
-    await page.goto('http://capture.local/', { waitUntil: 'load' }).catch(() => {});
-    await page.evaluate(NESTING.unnest).catch(() => {}); await page.waitForTimeout(250);
+  const kf = x => MEMO.sha('3' + regionScan.toString() + drawMarks.toString() + JSON.stringify([x.htmlHash, x.items.map(i => i.id + i.kind), x.clicks]));
+  for (const x of list) { const k = kf(x), f = path.join(shots, k.slice(0, 20) + '.jpg'), r = MEMO.get('demo-regions', k); if (r && fs.existsSync(f)) out.set(x.key, { regions: r, shot: fs.readFileSync(f), file: f }); else todo.push({ x, k, f }); }
+  if (!todo.length && !also.length) return out;
+  // the screen is loaded by the shared renderer (capture/render.js: served pictures and fonts, unnest, settle); this runs on it
+  const one = ({ x, k, f }) => async page => {
+    const vp = x.viewport || { width: 1728, height: 929 };
     await page.evaluate(() => { for (const t of document.querySelectorAll('textarea[value]')) if (!t.value) t.value = t.getAttribute('value'); });   // a recorded multi-line entry
     const regions = await page.evaluate(regionScan, x.items);
     const inView = r => r && r.w > 0 && r.y < vp.height - 10 && r.x < vp.width - 10 && r.y + r.h > 10;
     const marks = [...x.items.filter(i => /^(section|chart|table)$/.test(i.kind) && i.reach !== 'scroll' && i.rect.y >= 0).map(i => ({ id: i.id, ...i.rect })), ...regions.filter(r => !r.overview && !r.row).map(r => ({ id: r.id, ...r.rect }))].filter(m => inView(m) && m.y + m.h > 80);
     await page.evaluate(drawMarks, { marks: marks.filter((m, i) => marks.findIndex(q => q.id === m.id) === i), clicks: x.items.filter((i, n2) => x.clicks.includes(i.id) && x.items.findIndex(q => q.id === i.id) === n2 && inView(i.rect)).map(i => ({ id: i.id, ...i.rect })) });
     const shot = await page.screenshot({ type: 'jpeg', quality: 70 });
-    await ctx.close(); fs.writeFileSync(f, shot); MEMO.put('demo-regions', k, regions); out.set(x.key, { regions, shot });
+    fs.writeFileSync(f, shot); MEMO.put('demo-regions', k, regions); out.set(x.key, { regions, shot, file: f });
   };
-  try { await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => { while (n < todo.length) await one(todo[n++]); })); } finally { await browser.close(); }
+  await require('../capture/render.js').render([...also, ...todo.map(t => ({ ...(t.x.id ? { id: t.x.id } : {}), html: t.x.html, viewport: t.x.viewport, after: one(t) }))]);
   return out;
 }
 function addRegions(ev, map) {

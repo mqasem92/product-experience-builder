@@ -20,17 +20,26 @@ const plain = h => norm(h.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^
 // a screen kept without an action: why (recording contract, interaction.reason)
 const KEPT = { manual: 'the author captured this screen', moment: 'the author marked this screen', outcome: 'a message that disappeared before the next action', switch: 'the screen left when the journey moved to another tab', pause: 'the recording was paused here' };
 
+// the scans collect() needs, one per visit (anchors.js jobs): rendered by collect(), or earlier by a caller that loads the same
+// screens anyway (demos/brief.js: one page load per screen), whose cached results collect() then reads
+function jobs(src, ev) {
+  const { steps, entered: enteredOf } = src;
+  const V = ev.recorded_sequence.length, scr = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key);
+  const rec = v => (steps[v] && steps[v].selector && steps[v].selector.nv_id) ? String(steps[v].selector.nv_id) : null;
+  const html = new Map(src.nodes.map(n => [n, src.html(n)]));
+  const seen = v => (steps[v] && steps[v].interaction) || null;
+  return [...Array(V).keys()].map(v => {
+    const s = scr(v), t = ev.transitions[v];
+    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : []), ...enteredOf(html.get(s.node_key)).map(e => e.id), ...(seen(v) && seen(v).changes || []).map(c => c.id)].filter(Boolean) };   // field values: is each input rendered visibly?
+  });
+}
 async function collect(src, ev) {
   const { steps, entered: enteredOf } = src;
   const V = ev.recorded_sequence.length, scr = v => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key);
   const rec = v => (steps[v] && steps[v].selector && steps[v].selector.nv_id) ? String(steps[v].selector.nv_id) : null;
   const html = new Map(src.nodes.map(n => [n, src.html(n)]));
   const seen = v => (steps[v] && steps[v].interaction) || null;
-  const jobs = [...Array(V).keys()].map(v => {
-    const s = scr(v), t = ev.transitions[v];
-    return { html: html.get(s.node_key), viewport: s.viewport, screen: true, text: true, ids: [rec(v), ...(t ? t.candidates.map(c => c.id) : []), ...enteredOf(html.get(s.node_key)).map(e => e.id), ...(seen(v) && seen(v).changes || []).map(c => c.id)].filter(Boolean) };   // field values: is each input rendered visibly?
-  });
-  const scans = await A.analyze(jobs);
+  const scans = await A.analyze(jobs(src, ev));
   const out = [];
   for (let v = 0; v < V; v++) {
     const s = scr(v), nx = v + 1 < V ? scr(v + 1) : null, t = ev.transitions[v], r = rec(v), a = scans[v];
@@ -113,4 +122,4 @@ async function collect(src, ev) {
   return { visits: out, runs: groups, dialogs };
 }
 
-module.exports = { collect };
+module.exports = { collect, jobs };

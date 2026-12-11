@@ -146,8 +146,10 @@ function textScan() {
 }
 
 // jobs: [{ html, viewport, ids, screen?: true, text?: true }] → [{ anchors, viewport, selected?, sections?, text? }]
+// the render jobs of analyze(): a caller may render them earlier, in the same page load as its own work (capture/render.js)
+const renderJobs = jobs => jobs.map(j => ({ html: j.html, viewport: j.viewport, scans: { a: [anchorScan, { ids: [...new Set((j.ids || []).map(String))].sort(), screen: !!j.screen }], ...(j.text ? { t: [textScan] } : {}) } }));
 async function analyze(jobs, opts) {
-  const res = await R.render(jobs.map(j => ({ html: j.html, viewport: j.viewport, scans: { a: [anchorScan, { ids: [...new Set((j.ids || []).map(String))].sort(), screen: !!j.screen }], ...(j.text ? { t: [textScan] } : {}) } })), opts);
+  const res = await R.render(renderJobs(jobs), opts);
   return res.map(r => ({ ...r.a, ...(r.t !== undefined ? { text: r.t } : {}) }));
 }
 
@@ -163,4 +165,4 @@ function suggest(a) {
   return { target: target.id, focus: focus.id, label: target.label || (a.field && a.field.label) || '', why: why.join('; ') };
 }
 
-module.exports = { analyze, suggest, anchorScan, textScan };
+module.exports = { analyze, renderJobs, suggest, anchorScan, textScan };

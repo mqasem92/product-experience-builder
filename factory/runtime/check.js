@@ -35,14 +35,14 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const BROWSER = require('../platform/browser.js');
-const { quiet } = require('./settle.js'), M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js'), CLEAN = require('../content/clean.js');
+const { quiet, arm } = require('./settle.js'), { readBuilt, stepKeys, journeyKey, WINDOW } = require('./built.js'), M = require('../platform/metrics.js'), MEMO = require('../platform/memo.js'), PRIVACY = require('../content/privacy.js'), CLEAN = require('../content/clean.js');
 
 const argv = process.argv.slice(2), val = k => argv.includes('--' + k) ? argv[argv.indexOf('--' + k) + 1] : null;
 const dirs = argv.filter((a, i) => !a.startsWith('--') && !['--size', '--jobs'].includes(argv[i - 1])).map(d => path.resolve(d));
-const [W, H] = (val('size') || '1512x860').split('x').map(Number);
+const [W, H] = (val('size') || WINDOW.width + 'x' + WINDOW.height).split('x').map(Number);
 const FORCE = argv.includes('--force'), FOCUS = argv.includes('--focus'), JOBS = Math.max(1, Math.min(+val('jobs') || 3, dirs.length || 1));
-const PAGES = Math.max(1, Math.floor(Math.min(4, Math.floor(require('os').cpus().length / 2)) / JOBS));   // pages that share one demo's steps
-const SETTLE_MS = +process.env.CHECK_SETTLE_MS || 8000, START_MS = 30000;   // CHECK_SETTLE_MS: shorter timeout for the check's own fault tests
+const PAGES = +process.env.CHECK_PAGES || Math.max(1, Math.floor(Math.min(4, Math.floor(require('os').cpus().length / 2)) / JOBS));   // pages that share one demo's steps
+const SETTLE_MS = +process.env.CHECK_SETTLE_MS || 8000, START_MS = 30000, HEAVY = 20e6;   // CHECK_SETTLE_MS: shorter timeout for the check's own fault tests
 if (!dirs.length) { console.error('usage: check.js <dir> [<dir> …] [--size WxH] [--focus] [--jobs N]'); process.exit(1); }
 
 // Guide page: panels scrolled on the current screen (capture id → { tag, cls, y, x })
@@ -77,8 +77,9 @@ async function openTarget(browser, dir, file, vp, T) {
   const t = { p, ctx, url, legacy: false };
   t.settle = async (what, legacyMs) => {
     if (t.legacy) { await p.waitForTimeout(legacyMs); return true; }
+    const a = await arm(p, START_MS); T.blockedMs += a.ms;   // a busy page answers late: that is not settle time
+    if (!a.ok) { T.issues.push(what + ': the page did not answer within ' + START_MS / 1000 + ' s'); T.timeouts++; return false; }
     const t0 = Date.now();
-    await p.evaluate(() => { window.__quiet = 0; });
     const ok = await p.waitForFunction(quiet, t.decor || null, { polling: 50, timeout: SETTLE_MS }).then(() => true, () => false);
     const ms = Date.now() - t0; T.settleMs += ms; T.settles++; T.slow.push([what, ms]);
     if (!ok) { T.issues.push(what + ': did not settle within ' + SETTLE_MS / 1000 + ' s (settle timeout)'); T.timeouts++; }
@@ -128,7 +129,7 @@ async function checkOneGuide(browser, dir, T, id) {
   T.lines.push('Guide: ' + n + ' learner steps at ' + W + 'x' + H + (TC ? ' · template "' + theme + '" step checks: ' + Object.entries(stats).map(([s, v]) => v + ' ' + s).join(', ') : ' · no template checks for "' + theme + '"'));
   if (TC && TC.journey) {
     const j0 = Date.now(), res = [];
-    await p.setViewportSize({ width: 1512, height: 860 });
+    await p.setViewportSize(WINDOW);
     if (await t.load('', 'guide')) {
       await TC.journey({ p, ev: (f, a) => p.evaluate(f, a), key: k => p.keyboard.press(k), click: s => p.click(s), settle: t.settle,
         ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'guide') });
@@ -143,15 +144,30 @@ async function checkOneGuide(browser, dir, T, id) {
 
 // A demo: several pages walk a share of the steps each while another one runs the journey, in contexts of their own. A busy
 // machine can only make something fail, never pass: what failed there counts only when it fails again on a page alone.
+// Reuse (per step): a step that passed with the same player, settings, window, definition, screen content and neighbours
+// (stepKeys, runtime/built.js) is not walked again, and the journey is not run again when what it depends on is unchanged
+// (journeyKey). Only passes are stored; the result is the one a full walk gives (--force walks everything).
 async function checkDemo(browser, dir, T) {
-  const part = () => ({ issues: [], errs: T.errs, net: T.net, slow: T.slow, settleMs: 0, settles: 0, timeouts: 0 });
-  const add = P => { T.settleMs += P.settleMs; T.settles += P.settles; };
+  const part = () => ({ issues: [], errs: T.errs, net: T.net, slow: T.slow, settleMs: 0, blockedMs: 0, settles: 0, timeouts: 0 });
+  const add = P => { T.settleMs += P.settleMs; T.blockedMs += P.blockedMs; T.settles += P.settles; };
   const page = async (P, size) => { const t = await openTarget(browser, dir, 'demo.html', size, P); if (!(await t.load('', 'demo'))) { await t.ctx.close(); return null; } t.decor = decor; return t; };
-  let decor = null; const size = { width: W, height: H }, P0 = part(), t0 = await page(P0, size);
-  if (!t0) { T.issues.push(...P0.issues); add(P0); return; }
-  const TC = require('./themes/' + await t0.p.evaluate(() => DemoPlayer.theme) + '/check.js'), n = await t0.p.evaluate(() => DemoPlayer.steps.length), pages = Math.min(PAGES, n), w0 = Date.now();
-  decor = t0.decor = TC.decor;
-  const found = Array.from({ length: n }, () => ['not checked']), cards = Array(n).fill(0), all = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
+  let B = null; try { B = readBuilt(fs.readFileSync(path.join(dir, 'demo.html'), 'utf8')); } catch { /* an older build: walked completely */ }
+  const view = [W, H, FOCUS], keys = B && stepKeys(B, view), sk = i => MEMO.key('check-step', keys[i - 1] || null, keys[i], keys[i + 1] || null), jk = B && journeyKey(B, view);
+  const known = B ? keys.map((_, i) => !FORCE && MEMO.get('check-step', sk(i))) : [], jprev = B && !FORCE && MEMO.get('check-journey', jk);
+  let decor = null; const size = { width: W, height: H };
+  const n0 = B ? keys.length : 0, todo0 = B ? known.map((k, i) => k ? -1 : i).filter(i => i >= 0) : null;
+  let n = n0, TC = null, pages = 0, found, cards, todo = [], res = null, PJ = part(), reusedJourney = false;
+  const P0 = part(); let t0 = null;
+  if (!B || todo0.length || !jprev) {
+    t0 = await page(P0, size);
+    if (!t0) { T.issues.push(...P0.issues); add(P0); return; }
+    TC = require('./themes/' + await t0.p.evaluate(() => DemoPlayer.theme) + '/check.js'); decor = t0.decor = TC.decor;
+    if (!B) n = await t0.p.evaluate(() => DemoPlayer.steps.length);
+  }
+  const all = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
+  found = Array.from({ length: n }, (_, i) => B && known[i] ? [] : ['not checked']); cards = Array.from({ length: n }, (_, i) => B && known[i] ? known[i].card : 0);
+  todo = B ? todo0 : all(0, n); pages = Math.min(HEAVY < fs.statSync(path.join(dir, 'demo.html')).size ? Math.min(PAGES, 2) : PAGES, todo.length);   // large screens: every page decodes and scans them, more pages only block one another (measured: 2 pages 104 s, 4 pages 229 s on 63 screens of 45k elements)
+  const w0 = Date.now();
   // the given steps on one page; every one is reached from the step before it, as in a walk from start to end
   const walk = async (t, P, list) => {
     if (FOCUS) { await t.p.keyboard.press('z'); await t.settle('focus zoom', 0); }
@@ -164,38 +180,49 @@ async function checkDemo(browser, dir, T) {
     }
   };
   const journey = async P => {
-    const t = await page(P, { width: 1512, height: 860 }), res = []; if (!t) return res;
+    const t = await page(P, WINDOW), res = []; if (!t) return res;
     await TC.journey({ p: t.p, ev: (f, a) => t.p.evaluate(f, a), key: k => t.p.keyboard.press(k), click: s => t.p.click(s), settle: w => t.settle(w, 0), ok: (name, pass, info) => res.push({ name, pass: !!pass, info }), load: q => t.load(q, 'demo') });
     await t.ctx.close(); return res;
   };
-  const edge = k => Math.round(n * k / pages); let PJ = part(), res = null;
-  await Promise.allSettled([
-    ...all(0, pages).map(async k => { const P = k ? part() : P0, t = k ? await page(P, size) : t0; if (t) { await walk(t, P, all(edge(k), edge(k + 1))); await t.ctx.close(); } add(P); }),
-    (async () => { const j0 = Date.now(); res = await journey(PJ); T.phases.journey = Date.now() - j0; })()]);
+  const edge = k => Math.round(todo.length * k / pages), jobs = [];
+  for (let k = 0; k < pages; k++) jobs.push((async () => { const P = k ? part() : P0, t = k ? await page(P, size) : t0; if (t) { await walk(t, P, todo.slice(edge(k), edge(k + 1))); await t.ctx.close(); t0 = k ? t0 : null; } add(P); })());
+  if (jprev) reusedJourney = true; else jobs.push((async () => { const j0 = Date.now(); res = await journey(PJ); T.phases.journey = Date.now() - j0; })());
+  await Promise.allSettled(jobs);
+  if (t0) { await t0.ctx.close(); add(P0); }   // opened for the theme only
   const again = found.map((l, i) => l.length ? i : -1).filter(i => i >= 0);
   if (again.length) { const P = part(), t = await page(P, size); if (t) { await walk(t, P, again); await t.ctx.close(); } else T.issues.push(...P.issues); add(P); }
   add(PJ);
-  if (!res || PJ.issues.length || res.some(r => !r.pass)) { PJ = part(); res = await journey(PJ); add(PJ); }
-  T.phases.walk = Date.now() - w0; T.steps = n;
+  if (!reusedJourney && (!res || PJ.issues.length || res.some(r => !r.pass))) { PJ = part(); res = await journey(PJ); add(PJ); }
+  T.phases.walk = Date.now() - w0; T.steps = todo.length;
   T.issues.push(...found.flat(), ...PJ.issues); T.timeouts += T.issues.filter(x => /settle timeout/.test(x)).length;
-  T.lines.push('Demo: ' + n + ' steps (' + cards.reduce((a, b) => a + b, 0) + ' narration cards) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : ''));
-  const bad = res.filter(r => !r.pass);
-  T.lines.push('Journey: ' + (res.length - bad.length) + '/' + res.length + ' passed');
+  T.lines.push('Demo: ' + n + ' steps (' + cards.reduce((a, b) => a + b, 0) + ' narration cards) at ' + W + 'x' + H + (FOCUS ? ', focus zoom' : '') + (B ? ': ' + todo.length + ' walked, ' + (n - todo.length) + ' unchanged since they passed' + (FORCE ? '' : ' (--force walks all)') : ''));
+  const bad = reusedJourney ? [] : res.filter(r => !r.pass), total = reusedJourney ? jprev.total : res.length;
+  T.lines.push('Journey: ' + (total - bad.length) + '/' + total + ' passed' + (reusedJourney ? ' (unchanged since it passed: not run again)' : ''));
   bad.forEach(r => T.issues.push('journey: ' + r.name + (r.info ? ' (' + r.info + ')' : '')));
-  if (fs.existsSync(path.join(dir, 'studio.html'))) {
-    const s = await openTarget(browser, dir, 'studio.html', { width: 1512, height: 900 }, T);
-    await s.p.goto(s.url);
-    const listed = await s.p.waitForFunction(() => document.querySelectorAll('[data-step-id],.sd-step').length, null, { timeout: START_MS }).then(h => h.jsonValue(), () => 0);
-    if (!listed) T.issues.push('studio lists no steps within ' + START_MS / 1000 + ' s');
-    T.lines.push('Studio: opens, ' + listed + ' step entries');
-    await s.ctx.close();
+  const clean = !T.errs.length && !T.net.size;   // an error somewhere cannot be assigned to a step: nothing is stored then
+  if (B && clean) {
+    todo.forEach(i => { if (!found[i].length) MEMO.put('check-step', sk(i), { card: cards[i] }); });
+    if (!reusedJourney && !bad.length && !PJ.issues.length && res.length) MEMO.put('check-journey', jk, { total: res.length });
+  }
+  const sf = path.join(dir, 'studio.html');
+  if (fs.existsSync(sf)) {
+    const key = MEMO.key('check-studio', MEMO.fileHash(sf)), prev = !FORCE && MEMO.get('check-studio', key);
+    if (prev) T.lines.push('Studio: opens, ' + prev.listed + ' step entries (unchanged since it passed)');
+    else {
+      const s = await openTarget(browser, dir, 'studio.html', { width: 1512, height: 900 }, T);
+      await s.p.goto(s.url);
+      const listed = await s.p.waitForFunction(() => document.querySelectorAll('[data-step-id],.sd-step').length, null, { timeout: START_MS }).then(h => h.jsonValue(), () => 0);
+      if (!listed) T.issues.push('studio lists no steps within ' + START_MS / 1000 + ' s'); else if (!T.errs.length) MEMO.put('check-studio', key, { listed });
+      T.lines.push('Studio: opens, ' + listed + ' step entries');
+      await s.ctx.close();
+    }
   } else T.lines.push('Studio: no studio.html');
 }
 
 (async () => {
   let launched = null;   // launched on first need: a run whose targets are all reused starts no browser
   const getBrowser = () => launched || (launched = BROWSER.launch());
-  const T0 = Date.now(), results = dirs.map(dir => ({ dir, issues: [], lines: [], errs: [], net: new Set(), phases: {}, settleMs: 0, settles: 0, slow: [], timeouts: 0, steps: 0 }));
+  const T0 = Date.now(), results = dirs.map(dir => ({ dir, issues: [], lines: [], errs: [], net: new Set(), phases: {}, settleMs: 0, blockedMs: 0, settles: 0, slow: [], timeouts: 0, steps: 0 }));
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < results.length; i = next++) {
@@ -222,7 +249,7 @@ async function checkDemo(browser, dir, T) {
   for (const T of results) {
     if (T.reused) { console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · unchanged since it passed on ' + T.reused.at + ': result reused (--force walks it again)'); T.reused.lines.forEach(l => console.log(l)); continue; }
     const legacy = T.lines.length && !T.settles ? ' · built before the settle signals: fixed waits (rebuild for a faster check)' : '';
-    console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · ' + (T.ms / 1000).toFixed(1) + ' s' + (T.settles ? ' · ' + T.settles + ' settles, ' + (T.settleMs / 1000).toFixed(1) + ' s waiting' : '') + legacy);
+    console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · ' + (T.ms / 1000).toFixed(1) + ' s' + (T.settles ? ' · ' + T.settles + ' settles, ' + (T.settleMs / 1000).toFixed(1) + ' s waiting' + (T.blockedMs > 2000 ? ', ' + (T.blockedMs / 1000).toFixed(1) + ' s pages busy' : '') : '') + legacy);
     if (T.settles) console.log('Slowest settles: ' + T.slow.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, ms]) => w + ' ' + (ms / 1000).toFixed(1) + ' s').join(' · '));
     T.lines.forEach(l => console.log(l));
     if (T.issues.length) { failed++; console.log('Issues (' + T.issues.length + '):'); T.issues.slice(0, 40).forEach(x => console.log('  - ' + x)); if (T.issues.length > 40) console.log('  … ' + (T.issues.length - 40) + ' more'); }

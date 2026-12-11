@@ -1,5 +1,6 @@
 'use strict';
 /** Factory CLI: demos: import, reference, context, refine, customer, look, rebuild, and the Studio-edits install helpers. */
+const MT = require('../platform/metrics.js');
 const { fs, path, PATHS, ROOT, OS, rel, die, rest, pos, opt, node, readJSON, kebab, editsFileOf, demos, findRecording, guideRecording, recordingIds, taken, resolve, classify, docsIn, archive, inboxFile } = require('./common.js');
 
 // copy the current saved edits into edits/history/<slug>.edits.r<N>.json (once per revision); returns that path
@@ -86,12 +87,11 @@ function importRecording() {
   if (typeof opt.products !== 'string') { const t = CL.describe(found); die('the products are not confirmed yet; nothing was imported. Detected in ' + rel(file) + ':\n- ' + t.lines.join('\n- ') + '\nConfirm with the user, then add --products "' + t.value + '"'); }
   try { c = CL.parse(opt.products, found); } catch (e) { die(e.message + '; nothing was imported'); }
   const home = PATHS.home(CL.folder(c.products), 'recordings', kind), out = path.join(home, id);
-  node('capture/pxcap/import.js', ['--input', file, '--output', home, '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
-  const flow = readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
+  MT.time('import package', () => node('capture/pxcap/import.js', ['--input', file, '--output', home, '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]));
+  const flow =readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
   c.register.forEach(e => require('../platform/ecosystems.js').register(e)); CL.write(out, c.products);
-  if (kind === 'demos') node('demos/build-demo.js', ['--input', out], true);
-  else console.log('Guide recording: playback (demo.html) not built; build it on demand with factory.js rebuild ' + id + '.');
+  // no playback page of the recording itself (PERF-3): nothing uses it; factory.js rebuild <id> builds it on demand
   fs.mkdirSync(path.join(out, 'original'), { recursive: true });
   // a re-import from another recording's original/ copies it (that recording keeps its original)
   const dest = path.join(out, 'original', path.basename(src));
@@ -115,11 +115,11 @@ function reference() {
   if (opt.check) { conceptIds(intel); try { node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out, '--check']); } catch { process.exit(1); } metaCheck(out); return; }
   if (!fs.existsSync(PATHS.internal(rec, 'previews'))) die('the recording ' + id + ' is archived: factory.js recording restore ' + id + ' first (its Reference Demo works without it)');
   if (!opt.generate) {
-    privateMap(rec, out);
-    const clean = PV.sanitized(rec);
-    node('evidence/extract.js', ['--input', clean, '--output', intel, ...(clean === rec ? [] : ['--identity', rec]), ...(opt['with-source'] ? [] : ['--blind'])]);
+    MT.time('privacy map', () => privateMap(rec, out));
+    const clean = MT.time('sanitized copy', () => PV.sanitized(rec));
+    MT.time('evidence', () => node('evidence/extract.js', ['--input', clean, '--output', intel, ...(clean === rec ? [] : ['--identity', rec]), ...(opt['with-source'] ? [] : ['--blind'])]));
     if (!opt.blind) node('evidence/docs.js', ['--recording', rec, '--intel', intel]);   // optional supporting documents (none: no output change)
-    if (!opt.blind) node('demos/brief.js', ['--recording', clean, '--intel', intel]);   // recorded interactions, suggested targets, concepts
+    if (!opt.blind) MT.time('brief', () => node('demos/brief.js', ['--recording', clean, '--intel', intel]));   // recorded interactions, suggested targets, concepts
     // the recorder's own titles and narration are editorial content: excluded unless --with-source
     const ctx = !opt.blind && fs.existsSync(path.join(intel, 'context', 'context.md'));
     console.log('Next (AI): follow factory/standards/demos/AUTHORING.md with ' + rel(path.join(intel, 'evidence.md')) + (ctx ? ' and the supporting context ' + rel(path.join(intel, 'context', 'context.md')) : '') + ' → write story.json and knowledge.json' + (ctx ? ' (and context-notes.md)' : '') + ' in ' + rel(intel) + '; then: factory.js reference ' + id + ' --generate');
@@ -130,9 +130,9 @@ function reference() {
   if (fs.existsSync(PATHS.internal(out, 'flow.json')) && !opt['accept-dependents']) try { require('../library/library.js').guard(PATHS.store(out), 'regenerating the reference'); } catch (e) { die(e.message); }
   conceptIds(intel);
   privateMap(rec, out);   // also when the evidence was prepared earlier and the recording's map is gone: a built demo is always sanitized
-  node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out]);
-  rebuild({ dir: out, name: rel(out) });
-  try { node('demos/discover.js', ['--input', out]); } catch { console.warn('Screens not prepared for customer demos (the first pack will do it).'); }
+  MT.time('validate and generate', () => node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out]));
+  MT.time('build', () => rebuild({ dir: out, name: rel(out) }));
+  try { MT.time('prepare customer screens', () => node('demos/discover.js', ['--input', out])); } catch { console.warn('Screens not prepared for customer demos (the first pack will do it).'); }
   require('../library/library.js').note(PATHS.store(out));
   if (fs.existsSync(path.join(intel, 'context', 'context.md')) && !fs.existsSync(path.join(intel, 'context-notes.md'))) console.log('Note: supporting context was available but ' + rel(path.join(intel, 'context-notes.md')) + ' is missing (AUTHORING.md, "Supporting context").');
 }
@@ -150,10 +150,12 @@ function privateMap(rec, out) {
   if (fs.existsSync(f)) return;
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'df-private-'));
   try {
-    node('evidence/extract.js', ['--input', rec, '--output', tmp, '--blind'], true);
-    const prev = PATHS.internal(rec, 'previews'), own = (readJSON(PATHS.internal(out, 'content-map.json')) || {}).entities || [];
-    const ents = PV.detect(readJSON(path.join(tmp, 'evidence.json')), fs.readdirSync(prev).filter(x => x.endsWith('.html')).map(x => path.join(prev, x)),
-      { known: own, hosts: require('../capture/recording.js').captureUrls(rec).map(c => c.u.host), notes: ((readJSON(PATHS.internal(rec, 'flow.json')) || {}).steps || []).flatMap(x => x.marks || []).map(m => m.note).filter(Boolean) });
+    // text of all screens (packed), the layout of a sample for the user menu: no full evidence render (PERF-4)
+    const own = (readJSON(PATHS.internal(out, 'content-map.json')) || {}).entities || [];
+    fs.writeFileSync(path.join(tmp, 'options.json'), JSON.stringify({ known: own, hosts: require('../capture/recording.js').captureUrls(rec).map(c => c.u.host), notes: ((readJSON(PATHS.internal(rec, 'flow.json')) || {}).steps || []).flatMap(x => x.marks || []).map(m => m.note).filter(Boolean) }));
+    node('evidence/extract.js', ['--sample', rec, '--out', path.join(tmp, 'sample.json')], true);
+    node('content/privacy.js', ['--detect', rec, '--evidence', path.join(tmp, 'sample.json'), '--out', path.join(tmp, 'entities.json'), '--options', path.join(tmp, 'options.json')], true);
+    const ents = readJSON(path.join(tmp, 'entities.json'));
     fs.writeFileSync(f, JSON.stringify({ schema_name: 'content-map', schema_version: '1', entities: ents, keep: [] }, null, 2) + '\n');
     console.log('Privacy: ' + (ents.length ? 'replaced automatically, visible and hidden: ' + ents.map(e => e.kind + ' → "' + e.to + '"').join(', ') : 'no signed-in person, organization or internal hostname found') + ' (' + rel(f) + '). The recording is unchanged.' + (ents.some(e => e.kind === 'person') ? '' : ' The signed-in person could not be confirmed: if the pictures show their name, add it to this file before authoring.'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
@@ -224,7 +226,7 @@ function studio() {
   console.log('Studio built: ' + rel(path.join(d.dir, 'studio.html')) + ' (it holds the demo as saved now; save edits, then factory.js inbox or rebuild)');
 }
 function rebuildCommand() {
-  if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !guideRecording(d.dir)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0]));
+  if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || PATHS.kindOf(d.dir)?.stage !== 'recordings').forEach(d => rebuild(d)); else rebuild(resolve(pos[0]));
 }
 
 // ---- pass-through to the existing AI-assisted tools (same options), with demo names resolved ----

@@ -9,7 +9,7 @@ const step = (node, o = {}) => ({ id: o.id || node, node_key: node, appearance: 
 const built = () => ({ shell: 'player', DEMO_TITLE: 'D', DEMO_DATA: { inputs: [], guides: [] }, VIEWPORTS: {}, CAPTURES: { a: 'A', b: 'B', c: 'C', d: 'D' },
   CHAPTERS: [{ title: 'One', start: 0 }, { title: 'Two', start: 3 }],
   FLOW: { steps: [step('a', { type: 'MODAL', id: 's1' }), step('a', { on: 1, act: 2 }), step('b', { on: 3 }), step('c', { on: 4, id: 's4' }), step('c', { on: 5, act: 6 }), step('d', { type: 'MODAL' })] } });
-const changed = f => { const a = built(), b = built(); f(b); const x = RV.stepKeys(a), y = RV.stepKeys(b); return y.map((k, i) => k === x[i] ? 0 : i + 1).filter(Boolean); };
+const changed = f => { const a = built(), b = built(); f(b); const x = RV.stepKeys(a, 'v'), y = RV.stepKeys(b, 'v'); return y.map((k, i) => k === x[i] ? 0 : i + 1).filter(Boolean); };
 
 test('review pictures: a change pictures the steps it can show on again, and no others', () => {
   assert.deepStrictEqual(changed(() => {}), []);
@@ -18,6 +18,14 @@ test('review pictures: a change pictures the steps it can show on again, and no 
   assert.deepStrictEqual(changed(b => { b.FLOW.steps[4].title = 'New'; }), [4, 5], 'the explanations of one screen are one stop');
   assert.deepStrictEqual(changed(b => { b.CAPTURES.b = 'B2'; }), [3], 'the screen itself changed');
   assert.deepStrictEqual(changed(b => { b.VIEWPORTS.b = { width: 1 }; }), [3]);
+});
+test('check: a step is walked again only when something it depends on changed; the journey only when its inputs changed', () => {
+  const B = require('../runtime/built.js'), keys = f => { const b = built(); f(b); return B.stepKeys(b, [1512, 860]); }, base = keys(() => {});
+  const diff = f => keys(f).map((k, i) => k === base[i] ? 0 : i + 1).filter(Boolean), jk = f => { const b = built(); f(b); return B.journeyKey(b, [1512, 860]); }, j0 = jk(() => {});
+  assert.deepStrictEqual(diff(b => { b.FLOW.steps[2].narration = text('Other.'); }), [3]);
+  assert.notStrictEqual(B.stepKeys(built(), [1512, 860])[0], B.stepKeys(built(), [1536, 760])[0], 'the window is part of the key');
+  assert.strictEqual(jk(b => { b.FLOW.steps[2].narration = text('Other.'); b.FLOW.steps[2].title = 'New'; }), j0, 'words do not change the journey');
+  for (const f of [b => { b.shell = 'new'; }, b => { b.CAPTURES.c = 'C2'; }, b => { b.FLOW.steps[2].selector = { nv_id: 9 }; }, b => { b.CHAPTERS[1].start = 2; }, b => { b.FLOW.settings = { x: 1 }; }, b => { b.FLOW.steps[1].beacons = []; }]) assert.notStrictEqual(jk(f), j0);
 });
 test('review pictures: what every picture shows changes all of them', () => {
   const all = [1, 2, 3, 4, 5, 6];

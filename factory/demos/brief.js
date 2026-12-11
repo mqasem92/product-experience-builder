@@ -11,7 +11,7 @@
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js'), { loadJSON } = require('../platform/util.js'), T = require('../content/text.js'), MEMO = require('../platform/memo.js'), CN = require('../knowledge/concepts.js');
-const SG = require('../evidence/signals.js'), L_ = require('../evidence/lookup.js'), SC = require('./screens.js');
+const SG = require('../evidence/signals.js'), A = require('../evidence/anchors.js'), L_ = require('../evidence/lookup.js'), SC = require('./screens.js'), M = require('../platform/metrics.js');
 const screenOf = (ev, v) => ev.screens.find(s => s.node_key === ev.recorded_sequence[v].node_key), vis = b => b && b.w > 0 && b.h > 0;
 
 // The panels, cards and regions the brief proposes become evidence items (kind section), so that a story or a refinement may
@@ -72,12 +72,15 @@ function clickNote(c) {
   return e.includes('recorded-click') ? 'recorded click' : e.some(x => /^(link-to|label-of)/.test(x)) ? 'click confirmed by its link or label' : 'source anchor only: check it on the picture';
 }
 const LIST = (l, n) => l.slice(0, n).map(x => '"' + String(x).slice(0, 60) + '"').join(', ') + (l.length > n ? ' +' + (l.length - n) : '');
-function render(ev, sig, products, pics) {
+// full: the complete brief (brief-full.md: also the rows further down, the content of the page, what appears next, the full-size
+// picture of each visit); the default brief leaves these out, so the author's context stays small, and names brief-full.md
+function render(ev, sig, products, pics, { full = false, shots = [] } = {}) {
   const CH = pics ? SC.changes(ev) : [], REL = pics ? SC.relations(ev) : [], LV = sig.states ? loadingVisits(ev, sig.states) : [];
   const valid = (v, id) => !!L_.itemOn(screenOf(ev, v), id), navOf = v => ((ev.transitions[v] || {}).candidates || [])[0], uniq = l => (l || []).filter((t, i) => t !== l[i - 1]).join(' / ');
   const V = sig.visits, cell = s => String(s || '').replace(/\s*\|\s*/g, ' / '), box = b => b ? b.w + '×' + b.h + ' at ' + b.x + ',' + b.y : '';
   const L = ['# Authoring brief (Reference Demo)', '',
     'Read with evidence.md (AUTHORING.md). Signals are proposals from the recording, not decisions. Say what each capability is and why it matters to a business; the audience watches, so never write instructions.', '',
+    ...(full ? ['Complete brief: every row further down, the content of each page as a whole, the text that appears next, and the full-size picture of each visit.', ''] : pics ? ['More detail when a visit needs it: `brief-full.md` next to this file (rows further down, text that appears next, the full-size picture of each visit) and `factory.js evidence <id> --visits a-b`.', ''] : []),
     '## Journey at a glance', '', '| Visit | Screen | Click (candidate) | What changes |', '|---|---|---|---|'];
   for (const x of V) L.push('| ' + x.visit + ' | ' + cell(x.name).slice(0, 60) + (x.dialog.now ? ' · ' + x.dialog.now : '') + ' | ' + (x.recorded ? '#' + x.recorded.id + ' "' + cell(x.recorded.label).slice(0, 40) + '"' : '—') + ' | '
     + ([x.url_change ? 'opens another page' : '', x.dialog.next !== x.dialog.now ? (x.dialog.next ? 'opens "' + x.dialog.next + '"' : 'closes the dialog') : '', ...x.entered.map(e => e.field + ' = "' + e.value.slice(0, 40) + '"')].filter(Boolean).join('; ') || '—') + ' |');
@@ -116,17 +119,22 @@ function render(ev, sig, products, pics) {
     else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
     if (x.interaction && x.interaction.type && x.interaction.type !== 'click') L.push('- Done with: ' + x.interaction.type + (x.interaction.key ? ' ' + x.interaction.key : ''));
     if (x.interaction && x.interaction.arrived === 'tab') L.push('- This screen is in another browser tab than the visit before.');
-    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + L_.markText(m));
+    for (const m of x.marks || []) { const it = m.id && screenOf(ev, x.visit).items.find(i => i.id === String(m.id)), where = !it ? '' : /^(missing|hidden)$/.test(it.kind) ? ' (not visible on this screen: it cannot be highlighted here)' : it.reach === 'scroll' ? ' (below the visible area: the demo scrolls to it)' : '';
+      L.push('- MARKED BY THE AUTHOR: ' + L_.markText(m) + where); }
     const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
     const ow = pics && screenOf(ev, x.visit).items.find(i => i.source === 'overview'), rows = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach !== 'scroll') : [], lower = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach === 'scroll') : [];
-    if (ow) L.push('- Content of the page as a whole: #' + ow.id + ' ' + box(ow.rect));
+    if (ow && full) L.push('- Content of the page as a whole: #' + ow.id + ' ' + box(ow.rect));
     if (main.length) L.push('- Main content: ' + main.map(i => '#' + i.id + ' ' + i.kind + (i.label ? ' "' + cell(i.label).slice(0, 40) + '"' : '') + ' ' + box(i.rect)).join(', '));
     if (x.sections.length) L.push('- Titled sections worth explaining: ' + x.sections.map(s => '#' + s.id + ' "' + s.label + '" ' + box(s.box)).join(', '));
     const reg = pics ? screenOf(ev, x.visit).items.filter(i => i.source && !/^(signals|overview|row)$/.test(i.source)) : [];
     if (reg.length) L.push('- Other areas (groups, panels, lists): ' + reg.map(i => '#' + i.id + (i.source === 'group' ? ' group' : '') + ' "' + cell(i.label).slice(0, 50) + '" ' + box(i.rect)).join(', '));
     if (rows.length) L.push('- Table rows: ' + rows.slice(0, 14).map(i => '#' + i.id + ' "' + cell(i.label).slice(0, 44) + '"').join(', ') + (rows.length > 14 ? ' +' + (rows.length - 14) : ''));
-    if (lower.length) L.push('- Table rows further down (the demo scrolls to a row it explains): ' + lower.slice(0, 14).map(i => '#' + i.id + ' "' + cell(i.label).slice(0, 44) + '"').join(', ') + (lower.length > 14 ? ' +' + (lower.length - 14) : ''));
-    if (x.newText.length) L.push('- Appears next: ' + x.newText.map(t => '"' + t.slice(0, 80) + '"').join(', '));
+    // the default brief: only the rows further down that this visit's click or marks use; the others are counted (brief-full.md)
+    const used = new Set([x.recorded && x.recorded.id, ...(x.marks || []).map(m => m.id)].filter(Boolean).map(String)), lowerShown = full ? lower : lower.filter(i => used.has(String(i.id)));
+    if (!full && lower.length > lowerShown.length) L.push('- ' + (lower.length - lowerShown.length) + ' more table rows further down (brief-full.md)');
+    if (lowerShown.length) L.push('- Table rows further down (the demo scrolls to a row it explains): ' + lowerShown.slice(0, 14).map(i => '#' + i.id + ' "' + cell(i.label).slice(0, 44) + '"').join(', ') + (lowerShown.length > 14 ? ' +' + (lowerShown.length - 14) : ''));
+    if (full && shots[x.visit]) L.push('- Full-size picture: ' + shots[x.visit]);
+    if (full && x.newText.length) L.push('- Appears next: ' + x.newText.map(t => '"' + t.slice(0, 80) + '"').join(', '));
     L.push('');
   }
   return L.join('\n');
@@ -136,22 +144,30 @@ async function main(recording, intel) {
   const nodes = [...new Set(ev.recorded_sequence.map(v => v.node_key))], file = n => PATHS.internal(recording, 'previews', n + '.html');
   const key = MEMO.key('demo-signals-4', ev.evidence_fingerprint, steps, nodes.map(n => MEMO.fileHash(file(n))));
   let sig = MEMO.get('demo-signals', key);
+  // the screens packed (their stylesheets and embedded files not inlined, baseline content applied: T.readPacked); the text
+  // functions read them as they read the full screens, and the renderer serves their pictures and fonts (capture/render.js)
+  const html = new Map(), htmlOf = n => { if (!html.has(n)) { const c = T.readPacked(file(n)); html.set(n, c.head + c.html); } return html.get(n); };
+  const src = { steps, nodes, html: htmlOf, entered: T.entered };
+  // pictures and layout regions (derived data in the workspace cache), with the signals' scans in the same page loads: one per screen
+  const dir = PATHS.cache('screens', path.basename(recording)), clicksOf = n => ev.recorded_sequence.map((v, i) => v.node_key === n ? ((ev.transitions[i] || {}).candidates || [])[0] : null).filter(Boolean).map(c => c.id);
+  const seen = await M.time('brief render', () => SC.collect(nodes.map(n => ({ key: n, htmlHash: MEMO.fileHash(file(n)), html: () => htmlOf(n), viewport: ev.screens.find(s => s.node_key === n).viewport, items: ev.screens.find(s => s.node_key === n).items.filter(i => !i.source), clicks: clicksOf(n) })),
+    { shots: path.join(dir, 'shots'), also: sig ? [] : A.renderJobs(SG.jobs(src, ev)) }));
   if (!sig) {
-    const html = new Map(), htmlOf = n => { if (!html.has(n)) html.set(n, T.readBaseline(file(n)).html); return html.get(n); };
-    sig = await SG.collect({ steps, nodes, html: htmlOf, entered: T.entered }, ev);
+    sig = await M.time('brief signals', () => SG.collect(src, ev));   // its scans are cached by now
     sig.states = ev.recorded_sequence.map((r, v) => screenState(htmlOf(r.node_key), screenOf(ev, v)));
     sig.visits.forEach(v => { delete v.text; }); MEMO.put('demo-signals', key, sig);
   }
   fs.writeFileSync(path.join(intel, 'signals.json'), JSON.stringify({ ...sig, states: undefined }, null, 1));
   const added = addSections(ev, sig);
-  // pictures and layout regions (derived data in the workspace cache)
-  const dir = PATHS.cache('screens', path.basename(recording)), clicksOf = n => ev.recorded_sequence.map((v, i) => v.node_key === n ? ((ev.transitions[i] || {}).candidates || [])[0] : null).filter(Boolean).map(c => c.id);
-  const seen = await SC.collect(nodes.map(n => ({ key: n, htmlHash: MEMO.fileHash(file(n)), html: () => T.readBaseline(file(n)).html, viewport: ev.screens.find(s => s.node_key === n).viewport, items: ev.screens.find(s => s.node_key === n).items.filter(i => !i.source), clicks: clicksOf(n) })), { shots: path.join(dir, 'shots') });
   if (SC.addRegions(ev, seen) + added) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
-  const pics = await SC.sheets(ev.recorded_sequence.map((v, i) => ({ title: 'VISIT ' + i + ' · ' + (screenOf(ev, i).name || ''), jpeg: seen.get(v.node_key).shot })), dir);
+  // sheets of two visits at 1100 px (enough to read the screens and the ids; the full-size picture of each visit is in brief-full.md)
+  const pics = await M.time('brief sheets', () => SC.sheets(ev.recorded_sequence.map((v, i) => ({ title: 'VISIT ' + i + ' · ' + (screenOf(ev, i).name || ''), jpeg: seen.get(v.node_key).shot })), dir, { width: 1100 }));
+  const shots = ev.recorded_sequence.map(v => seen.get(v.node_key).file);
   const PR = require('../library/products.js'), own = PATHS.recordings('demos', path.basename(recording));   // `recording` may be its private copy
-  const md = render(ev, sig, conceptsShown(ev, PR.services(path.basename(recording))), pics).replace('\n## Journey at a glance', () => '\n' + require('../platform/knowledge.js').scope(own, PR.of(own)) + '\n\n## Journey at a glance');
+  const concepts = conceptsShown(ev, PR.services(path.basename(recording))), scope = () => '\n' + require('../platform/knowledge.js').scope(own, PR.of(own)) + '\n\n## Journey at a glance';
+  const md = render(ev, sig, concepts, pics).replace('\n## Journey at a glance', scope);
   fs.writeFileSync(path.join(intel, 'brief.md'), md + '\n');
+  fs.writeFileSync(path.join(intel, 'brief-full.md'), render(ev, sig, concepts, pics, { full: true, shots }).replace('\n## Journey at a glance', scope) + '\n');
   console.log('Authoring brief: ' + PATHS.relPath(path.join(intel, 'brief.md')) + ' (' + sig.visits.length + ' visits, ' + sig.visits.filter(v => v.recorded).length + ' recorded clicks, ' + Math.round(md.length / 1024) + ' KB)');
 }
 module.exports = { loadingVisits, screenState, visitSteps, conceptsShown, addSections, render };

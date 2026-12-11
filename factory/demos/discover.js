@@ -106,9 +106,11 @@ function idOf(file) {
   return 'screen-file:' + (map ? MEMO.key(map, MEMO.fileHash(file)) : MEMO.fileHash(file));
 }
 // the screens of a reference, as the customer pack asks for them; run once when the reference is made (below), so the first customer demo finds them
-const reference = screens => discover(screens.map(s => ({ ...s, id: idOf(s.file) })), f => T.readBaseline(f).html);
+// packed (T.readPacked: baseline applied, pictures and fonts served by the renderer); the same form as the customer pack's renders
+const packedOf = (f, baseline = true) => { const c = T.readPacked(f, { baseline }); return c.head + c.html; };
+const reference = screens => discover(screens.map(s => ({ ...s, id: 'packed:' + idOf(s.file) })), f => packedOf(f));
 
-module.exports = { discover, reference, idOf, layoutGuard, scan };
+module.exports = { discover, reference, idOf, packedOf, layoutGuard, scan };
 
 if (require.main === module) {
   const dir = path.resolve(process.argv[process.argv.indexOf('--input') + 1]), read = f => JSON.parse(fs.readFileSync(PATHS.internal(dir, f), 'utf8'));

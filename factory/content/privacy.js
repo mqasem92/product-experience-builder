@@ -110,44 +110,92 @@ const POOL = [['Alex Rivera', 'arivera', 'AR'], ['Morgan Chen', 'mchen', 'MC'], 
 //   organization / person   the label of the signed-in user's menu (facts: header, right side, on at least half of the screens)
 //   login e-mail            an e-mail address on at least half of the screens (the user panel, usually hidden), or one that belongs to that person
 //   person, user name       a name on at least half of the screens whose user-name form is the login's; that user name
-//   internal hostname       a bare machine name or private address in the text (not a link, an e-mail domain, or a host of the recorded product itself)
+//   person (avatar)         a person's name given as the label of an element whose own text is its initials ("Pat D" / "PD"), on at
+//                           least half of the screens, that is the login's or sits in a person area (created by, owner …): the signed-in
+//                           person of products that show the user only as an avatar (L-89); its initials are replaced too
+//   person (no login)       a name in the user menu that is also a person area's value, a person area's name that begins the menu's label,
+//                           and the name a greeting addresses (a first name: the one known full name it begins; otherwise the greeting itself)
+//   internal hostname       a bare machine name or private address in the text (not a link, an e-mail domain, or a host of the recorded product itself),
+//                           and the host of a link that carries the login's user name (a personal repository, a profile page)
+// Text only: the screens are read packed (stylesheets and embedded files are never searched). The user menu needs the layout
+// (facts(ev)); ev may be the evidence of a sample of the screens (evidence/extract.js sample): a menu label must then also be in the text
+// of at least half of all screens, as the menu rule asks of the full evidence.
 // opts: known (entities whose replacements are reused), keep (texts never replaced), hosts (hosts the pages were recorded from),
 //   notes (what the recording's author wrote on marks)
 const MAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
 const HOST = /(?<![\w.@/:-])(?:(?:[a-z0-9-]+\.){2,}(?:com|net|org|io|cloud|[a-z]{2})|(?:[a-z0-9-]+\.)+(?:local|internal|corp|lan|intranet)|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?![\w-]|\.\w)/g;
 const site = h => h.toLowerCase().split('.').slice(-2).join('.');
+const LABEL_ATTR = /^(aria-label|title|alt)$/;
+// a greeting that addresses the signed-in user by name ("Welcome back, Pat Doe", "Hi Pat"); "Welcome" alone needs a comma ("Welcome Data Center" is a title)
+const GREET = /^(?:(?:[Ww]elcome back|[Hh]ello|[Hh]i|[Hh]ey|[Gg]ood (?:morning|afternoon|evening))[,!]?\s+|[Ww]elcome,\s*)(\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}.'’-]*){0,2})\s*[!.]?$/u;
+// a login of an abbreviated name: "Pat D" → pd…, patd… (the surname written out in the login)
+const abbreviatedLogin = (name, local) => { const p = String(name).replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean), l = (p[p.length - 1] || '').toLowerCase(); local = local.toLowerCase();
+  return p.length >= 2 && l.length <= 2 && local.length >= 5 && [p[0][0], p[0]].some(f => local.startsWith(f.toLowerCase() + l)); };
 function detect(ev, files, { known = [], keep = [], hosts = [], notes = [] } = {}) {
-  const on = new Map(), machines = new Set(), own = new Set(hosts.map(site));
+  const on = new Map(), avatar = new Map(), machines = new Set(), own = new Set(hosts.map(site)), person = SHAPES[2][1];
   for (const f of files) {
-    const seen = new Set();
-    for (const { text } of T.strings(T.readCapture(f).html, 4000)) {
+    const seen = new Set(), texts = new Set(), labels = new Set();
+    for (const { text, kinds } of T.strings(T.readPacked(f, { baseline: false }).html, 4000)) {
       seen.add(text); for (const m of text.match(MAIL) || []) seen.add(m);
       for (const h of text.match(HOST) || []) if (!/^www\./.test(h) && !own.has(site(h))) machines.add(h);
+      if (kinds.has('text')) texts.add(text);
+      if (text.length <= 60 && person.test(text) && [...kinds].some(k => LABEL_ATTR.test(k))) labels.add(text);
     }
+    for (const l of labels) if (texts.has(initialsOf(l))) avatar.set(l, (avatar.get(l) || 0) + 1);   // an avatar: the label's own initials are its text
     for (const s of seen) on.set(s, (on.get(s) || 0) + 1);
   }
   for (const t of notes) for (const h of String(t).match(HOST) || []) if (!/^www./.test(h) && !own.has(site(h))) machines.add(h);
   const most = s => (on.get(s) || 0) >= files.length * .5, userNames = n => formsOf(n).filter(([k]) => k === 'user name').map(([, v]) => v), localOf = m => m.split('@')[0].toLowerCase();
-  const person = SHAPES.find(([n]) => n === 'person name')[1], menu = [...facts(ev).person].filter(([l, a]) => person.test(l) && a.some(x => x.ctx === 'user menu')).map(([l]) => l);
-  const mails = [...on.keys()].filter(s => new RegExp('^' + MAIL.source + '$', 'i').test(s)), logins = mails.filter(m => most(m) || menu.some(l => userNames(l).includes(localOf(m))));
-  const people = [...on.keys()].filter(s => person.test(s) && (most(s) || menu.includes(s)) && logins.some(m => userNames(s).includes(localOf(m))));
+  const F = facts(ev), sample = ev.screens.length < files.length;
+  const menu = [...F.person].filter(([l, a]) => person.test(l) && a.some(x => x.ctx === 'user menu') && (!sample || most(l))).map(([l]) => l);
+  const inArea = new Set([...F.person.keys(), ...ev.screens.flatMap((s, si) => s.items.filter(i => F.area.has(si + '#' + i.id)).map(i => (i.label || '').trim()))]);
+  const avatars = [...avatar].filter(([l, n]) => n >= files.length * .5 && !UI_WORDS.test(l) && !isProduct(l, F, true)).map(([l]) => l);
+  const mails = [...on.keys()].filter(s => new RegExp('^' + MAIL.source + '$', 'i').test(s));
+  const logins = mails.filter(m => most(m) || menu.some(l => userNames(l).includes(localOf(m))) || avatars.some(l => userNames(l).includes(localOf(m)) || abbreviatedLogin(l, localOf(m))));
+  const linked = l => logins.some(m => userNames(l).includes(localOf(m)) || abbreviatedLogin(l, localOf(m)));
+  // one signed-in person: the avatar the login belongs to; without such a login, the avatars shown in person areas (other people
+  // shown as avatars on many screens, a shared dashboard's owner, are business data and stay)
+  const own_ = avatars.filter(linked), signedIn = own_.length ? own_ : avatars.filter(l => inArea.has(l));
+  // without a login to confirm it (L-89): a name in the user menu that is also a value of a person area (created by, owner, a person column), a
+  // person area's name that begins the menu's label ("Pat Doe" / "Pat Doe SubOrg"), and the name a greeting addresses ("Welcome back, Pat Doe")
+  const areaNames = new Set([...[...F.person].filter(([, a]) => a.some(x => x.ctx !== 'user menu')).map(([l]) => l), ...ev.screens.flatMap((s, si) => s.items.filter(i => F.area.has(si + '#' + i.id)).map(i => (i.label || '').trim()))]);
+  const named = l => person.test(l) && personShaped(l) && !isProduct(l, F, true);
+  const menuPeople = menu.filter(l => named(l) && areaNames.has(l)), areaPeople = [...areaNames].filter(l => named(l) && menu.some(m => m !== l && m.startsWith(l + ' ')));
+  const greetPeople = [], greetings = [];
+  const greets = [...on.keys()].map(t => { const g = GREET.exec(t); return g && { text: t, name: g[1].replace(/\.$/, '') }; }).filter(g => g && !UI_WORDS.test(g.name) && !isProduct(g.name, F, true));
+  for (const g of greets) if (g.name.includes(' ') && named(g.name)) greetPeople.push(g.name);
+  for (const g of greets) if (!g.name.includes(' ')) {   // a first name: the one known full name it begins; the greeting is then replaced as a whole text
+    const full = [...new Set([...areaNames, ...menu, ...greetPeople])].filter(l => named(l) && l.startsWith(g.name + ' '));
+    if (full.length === 1) { greetPeople.push(full[0]); greetings.push({ ...g, full: full[0] }); } else if (!full.length && g.text.includes(',')) greetings.push(g); }   // "Welcome, Pat" (not "Hello World")
+  const people = [...new Set([...on.keys()].filter(s => person.test(s) && (most(s) || menu.includes(s)) && logins.some(m => userNames(s).includes(localOf(m)))).concat(signedIn, menuPeople, areaPeople, greetPeople))];
   // one person can have several recorded forms ("Pat Doe" and the menu's "Pat Doe SubOrg"): the shortest is the person, the rest name the organization
   const who = people.filter(p => !people.some(q => q !== p && p.includes(q))), orgs = [...new Set([...menu, ...people])].filter(l => !who.includes(l));
   const out = new Map(), was = new Map(known.map(e => [e.from, e.to])), used = new Set(known.map(e => e.to)), no = new Set(keep.map(k => (k && k.text) || k));
-  const add = (from, kind, to) => { if (!no.has(from) && !out.has(from)) out.set(from, { from, to: was.get(from) || to, match: 'words', kind }); };
+  const add = (from, kind, to, match = 'words') => { if (!no.has(from) && !out.has(from)) out.set(from, { from, to: was.get(from) || to, match, kind }); };
   orgs.forEach((o, i) => add(o, 'organization', 'Demo Organization' + (i ? ' ' + (i + 1) : '')));
   const pick = () => { const p = POOL.find(x => !x.some(v => used.has(v))) || ['Person ' + (used.size + 1), 'user' + (used.size + 1)]; p.forEach(v => used.add(v)); return p; };
   for (const p of who.length ? who : logins.length ? [null] : []) {
     const set = pick(), name = (p && was.get(p)) || set[0]; if (p) add(p, 'person', name);
-    for (const m of logins.filter(m => !p || who.length === 1 || userNames(p).includes(localOf(m)))) {
+    if (p && avatars.includes(p)) add(initialsOf(p), 'initials', initialsOf(name), 'exact');   // the avatar's own text, never a word inside other text
+    for (const m of logins.filter(m => !p || who.length === 1 || userNames(p).includes(localOf(m)) || abbreviatedLogin(p, localOf(m)))) {
       add(m, 'e-mail', name.toLowerCase().replace(/[^\p{L}]+/gu, '.') + '@example.com');
-      const u = m.split('@')[0]; if (u.length >= 5 && on.has(u)) add(u, 'user name', set[1]);
+      const u = m.split('@')[0]; if (u.length < 5) continue;
+      if (on.has(u)) add(u, 'user name', set[1]);
+      // the user name inside a longer token of a link or path ("…/patdoe-tools/…"), and the host of such a link
+      const re = new RegExp('[\\w.-]*' + u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\w.-]*', 'gi');
+      for (const s of on.keys()) { if (s.length > 2000 || !s.toLowerCase().includes(u.toLowerCase()) || s === m) continue;
+        for (const t of s.match(re) || []) if (t.includes('@') || new RegExp('^' + MAIL.source + '$', 'i').test(t)) continue;
+          else if (t.toLowerCase() === u.toLowerCase()) add(t, 'user name', set[1]);   // the login itself as a word of a link or path ("…/patdoe/…")
+          else add(t, 'user name', t.replace(new RegExp(u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), set[1]));
+        const h = (s.match(/\bhttps?:\/\/([^/\s"'<>]+)/i) || [])[1]; if (h && !own.has(site(h)) && !/^www\./i.test(h)) machines.add(h.toLowerCase()); }
     }
   }
+  // a greeting with a first name only, as a whole text: the first name of its person's replacement, or of a new one when no full name is known
+  const lone = greetings.some(g => !g.full) && !who.length ? pick()[0].split(' ')[0] : null;
+  for (const g of greetings) { const to = g.full ? ((out.get(g.full) || {}).to || '').split(' ')[0] : lone; if (to) add(g.text, 'greeting', g.text.replace(g.name, to), 'exact'); }
   [...machines].forEach((h, i) => add(h, 'hostname', 'server-' + (i + 1) + '.example.com'));
   return [...out.values()];
 }
-
 // private data can also sit in hidden test attributes (data-testid, …): same replacements, data-* values only
 function hidden(html, entities) {
   const ents = (entities || []).filter(e => e.match !== 'exact').sort((a, b) => b.from.length - a.from.length);
@@ -167,8 +215,10 @@ function sanitized(recDir) {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(O, 'previews'), { recursive: true });
   const ents = [...map.entities].sort((a, b) => b.from.length - a.from.length), plain = s => ents.reduce((r, e) => (e.match === 'exact' ? (r === e.from ? e.to : r) : r.split(e.from).join(e.to)), s);
   for (const f of json) fs.writeFileSync(path.join(O, f), JSON.stringify(JSON.parse(fs.readFileSync(path.join(I, f), 'utf8')), (k, v) => (typeof v === 'string' && !/(^|_)(id|key|fingerprint|sha\d*)$/.test(k) ? plain(v) : v), 1));
-  // targeted: only the map's own values; other e-mail addresses are captured data and stay (AUTHORING-21)
-  for (const f of files) { const c = T.readCapture(path.join(src, f)), n = f.slice(0, -5); T.writeCapture(path.join(O, 'previews', f), c.page, hidden(T.personalize(c.html, T.compile({ ...map, email: false }, n), n).html, map.entities)); }
+  // targeted: only the map's own values; other e-mail addresses are captured data and stay (AUTHORING-21). The screens stay packed
+  // (T.readPacked, as customer demos do: stylesheets and embedded files are never personalized) and read their parts from the recording's store.
+  for (const f of files) { const c = T.readPacked(path.join(src, f), { baseline: false }), n = f.slice(0, -5); T.writeCapture(path.join(O, 'previews', f), c.page, c.head + hidden(T.personalize(c.html, T.compile({ ...map, email: false }, n), n).html, map.entities)); }
+  const pj = readJSON(path.join(I, 'parts.json')); require('../platform/store.js').linkPreviews(path.join(O, 'previews'), [I, ...((pj && pj.dirs) || []).map(d => path.resolve(I, d))]);
   if (fs.existsSync(path.join(recDir, 'chapters.json'))) fs.copyFileSync(path.join(recDir, 'chapters.json'), path.join(out, 'chapters.json'));
   fs.copyFileSync(path.join(I, 'private-map.json'), path.join(O, 'private-map.json')); fs.writeFileSync(sf, stamp);
   return out;
@@ -193,3 +243,15 @@ function survivors(dir) {
 }
 
 module.exports = { SHAPES, PERSON_COL, UI_WORDS, personShaped, facts, isProduct, stepsOf, formsOf, uncovered, POOL, detect, hidden, mapOf, sanitized, survivors };
+
+// node factory/content/privacy.js --detect <recording-dir> --evidence <sample.json> --out <file> [--options <json file>]: the recorder's environment
+// as map entities; the sample is the inventory of a few screens (evidence/extract.js --sample: the user-menu rule needs their layout)
+if (require.main === module) {
+  const a = process.argv.slice(2), val = k => { const i = a.indexOf('--' + k); return i < 0 ? null : a[i + 1]; }, M = require('../platform/metrics.js');
+  try {
+    const rec = path.resolve(val('detect')), prev = PATHS.internal(rec, 'previews'), opts = val('options') ? readJSON(path.resolve(val('options'))) : {};
+    const ev = readJSON(path.resolve(val('evidence')));
+    const ents = M.time('privacy detect', () => detect(ev, fs.readdirSync(prev).filter(x => x.endsWith('.html')).map(x => path.join(prev, x)), opts));
+    fs.writeFileSync(path.resolve(val('out')), JSON.stringify(ents));
+  } catch (e) { console.error('ERROR: ' + (e && e.message || e)); process.exit(1); }
+}

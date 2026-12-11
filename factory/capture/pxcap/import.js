@@ -26,13 +26,14 @@ function importPackage({ input, output, id, authorization }) {
     fs.mkdirSync(path.join(I, 'previews'), { recursive: true });
     const captures = [], steps = [], assets = new Map(), missing = new Set(), css = new Map();
     let targets = 0, frames = 0, marked = 0;
+    const M = require('../../platform/metrics.js'), t0 = Date.now();
     pkg.visits.forEach((v, i) => {
       const last = i === pkg.visits.length - 1, node_key = 'pxc_' + key8 + '_' + v.id, title = v.page && v.page.title || '';
       const viewport = { width: Math.round(v.viewport.width), height: Math.round(v.viewport.height), dpr: v.viewport.dpr || 1 };
       const x = PKG.expand(pkg.state(v.state), pkg.resource, css);
       x.missing.forEach(k => missing.add(k)); frames += x.frames;
       for (const h of x.asset_hashes) assets.set(h, x.assetStore.byHash.get(h));
-      fs.writeFileSync(path.join(I, 'previews', node_key + '.html'), buildPreviewHTML({ node_key, viewport, xmlns_map: {}, injected_fonts: [], dom: x.dom, asset_hashes: x.asset_hashes }, x.assetStore));
+      fs.writeFileSync(path.join(I, 'previews', node_key + '.html'), buildPreviewHTML({ node_key, viewport, xmlns_map: {}, injected_fonts: [], dom: x.dom, asset_hashes: x.asset_hashes }, x.assetStore, { level: 1 }));
       captures.push({ id: 'cap-' + node_key, node_key, source_name: title, original_url: v.page && v.page.url || '', viewport, asset_hashes: x.asset_hashes });
       let selector = null;
       const t = v.action && v.action.target, have = PKG.ids(x.dom), o = v.observed || {};
@@ -49,6 +50,7 @@ function importPackage({ input, output, id, authorization }) {
       steps.push({ id: 'pxc-' + key8 + '-' + v.id, order: null, capture_id: 'cap-' + node_key, node_key, title, appearance: 'TOOLTIP', narration: [], selector, interaction, ...(marks.length ? { marks } : {}), settings: { backdrop: false }, patches: [],
         beacons: selector ? [{ id: 'click-' + v.id, selector, actions: [{ type: 'next' }], show_highlight: false, hide_beacon: false }] : [] });
     });
+    M.phase('screens', Date.now() - t0);
     const unused = new Set((pkg.manifest.missing || []).filter(m => m.used_by_page === false).map(m => m.key)), lost = [...missing].filter(k => !unused.has(k));
     if (lost.length) warnings.push(lost.length + ' files could not be captured');
     if (frames) warnings.push('content inside frames is not shown yet');
@@ -61,7 +63,7 @@ function importPackage({ input, output, id, authorization }) {
     json('import-report.json', { ...head, schema_name: 'import-report', summary, warnings: [...new Set(warnings)], missing: pkg.manifest.missing || [] });
     const v = require('../recording.js').validate(dir);
     if (v.E.length) throw new Error('the written recording does not meet the recording contract:\n- ' + v.E.join('\n- '));
-    const packed = require('../../platform/store.js').packPreviews(I);   // each distinct stylesheet, font and image once
+    const packed = M.time('pack screens', () => require('../../platform/store.js').packPreviews(I));   // each distinct stylesheet, font and image once
     return { dir, summary, warnings: [...new Set(warnings)], packed };
   } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }   // created here, so nothing of the user's is in it
 }

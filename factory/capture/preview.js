@@ -250,7 +250,8 @@ function buildSvgSpriteCtx(svgNode, svgSymbolMap, symbolCatalog, svgFiles) {
 // inside a sandboxed iframe with restrictive CSP, using declarative shadow DOM.
 // ---------------------------------------------------------------------------
 
-function buildPreviewHTML(normalizedCapture, assetStore) {
+// opts.level: gzip level of the page's data (an import's previews are packed right after it: a fast level suffices)
+function buildPreviewHTML(normalizedCapture, assetStore, opts = {}) {
   const { viewport, dom, xmlns_map, injected_fonts } = normalizedCapture;
 
   // Build asset lookup: hash → data: URI
@@ -293,7 +294,7 @@ function buildPreviewHTML(normalizedCapture, assetStore) {
   const captureDoc = serializeDOM(dom, assetDataUris, xmlns_map, injected_fonts, cssByHash, svgSymbolMap, symbolCatalog, headInjections);
 
   // Compress the capture doc
-  const compressed = zlib.gzipSync(Buffer.from(captureDoc, 'utf8'));
+  const compressed = zlib.gzipSync(Buffer.from(captureDoc, 'utf8'), opts.level ? { level: opts.level } : {});
   const b64data    = compressed.toString('base64');
 
   const { width, height } = viewport;

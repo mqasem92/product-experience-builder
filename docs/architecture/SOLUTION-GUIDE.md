@@ -105,7 +105,9 @@ elements the presenter clicked.
 #### 2.1.3 Presales Demos
 - **Privacy (Demos and Guides).** One module, `content/privacy.js`, finds who recorded and where (signed-in person, login e-mail, organization, internal hostnames) and replaces
   it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`;
-  texts in the map's `keep` list are not people and pass its gate.
+  texts in the map's `keep` list are not people and pass its gate. The signed-in person is confirmed by the login e-mail address, by an avatar (a name label whose text is its
+  initials) linked to the login or shown in a person area, by a user-menu name that is also a person area's value or begins the menu's label, or by a greeting
+  ("Welcome back, Pat Doe"; a first name only replaces the greeting as a whole text). The person's initials, the login inside a link or path and that link's host are replaced too.
   When a deliverable is built, `content/clean.js` also removes what nobody sees: browser-extension filter lists, recorded addresses in markup and the data of cleared pictures.
   Synthetic business data and captured errors are kept. Other likely private values are reported, never replaced by guess. `check` fails on a mapped value left in a built page.
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
@@ -697,7 +699,34 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
   naming the standard, the brief, the files to write and the check to iterate; the common method lives in the agent, the intelligence in
   the standards. Its tools are listed (files, shell, web research; product documentation through `factory.js knowledge search`), so it starts with about 16k tokens instead of 43k.
 - **Smaller briefs, same standards:** selective evidence (`evidence --visits`), targeted refinement briefs (`guide refine --steps`), a fast
-  context tier, and per-screen cache keys so a one-value change revalidates only the screens it can reach.
+  context tier, and per-screen cache keys so a one-value change revalidates only the screens it can reach. The Reference Demo's `brief.md` leaves out the rows
+  further down that no click or mark uses, the content of the page as a whole and the text that appears next, and its picture sheets are 1100 px wide; everything
+  stays available on demand in `brief-full.md` (with the full-size picture of each visit) and through `evidence --visits`.
+- **Packed rendering, one load per screen** (`capture/render.js`). Every render (evidence, brief, privacy samples, customer and guide renders) gets the screen in its
+  packed form: pictures and fonts are served from the shared parts instead of being inlined (the capture's security policy is widened for them only during the
+  render), which gives identical inventories at about 20 to 40% less time. A render job may carry an `after(page)` step that runs on the loaded page: the brief's
+  pictures and regions run that way, in the same page loads as the signals' scans. The sanitized copy is written packed.
+- **Privacy detection without a full render** (`content/privacy.js --detect`): the screens' text is read packed, and only six evenly spaced screens are rendered for
+  the areas the rules need (the signed-in person's avatar, the user menu, person areas). Each `reference` run still loads every screen twice (the evidence, then the brief: its click
+  candidates come from all screens' evidence) and packs screens after writing them at import; one load and direct packing are deferred (they need changes to
+  the shared pack format and the order of the evidence). The import builds no playback page of the recording (`factory.js rebuild <id>` builds it on demand).
+- **Phase times** (`metrics`): `import` and `reference` record their phases (package, screens, pack screens, privacy map, sanitized copy, evidence, evidence
+  render, brief render, brief signals, brief sheets, validate and generate, build, prepare customer screens). A subagent's record also holds its active time
+  (gaps over two minutes left out) and its cold resumes (a gap of more than five minutes: its prompt cache had expired).
+- **One validation window** (`runtime/built.js` `WINDOW`, 1512×860): the browser check walks it, the review pictures it and the generator's visibility warning assumes
+  it, so all three judge "in view" alike (the review used 1536×760 before and flagged three steps the check passed).
+- **Per-step browser check** (`runtime/check.js`, `runtime/built.js`): a passed step is stored under a key of the step, its two neighbours, the shell, the settings,
+  its screen content, the window and the focus setting; a later check walks only the steps whose key changed (and the step before them, to reach them as a viewer
+  would), and the journey only when its key (shell, settings, chapters, step structure, navigation, screens) changed. Only passes of a run without script errors
+  or network attempts are stored; `--force` walks everything. Waiting for a busy page no longer counts against the settle time (`settle.js` `arm`); demos over
+  20 MB use two walking pages (four blocked each other: 229 s against 102 s), `CHECK_PAGES` overrides. Measured on the heavy benchmark: a full check 203 s → 102 s,
+  after a one-sentence change 221 s → 20 s, the same issue found incrementally and by a full walk.
+- **Visibility before the review** (A6): `reference --check`/`--generate` warn when an explained table row would be mostly cut off by its own table (50% or less
+  shown) or when a scroll item explained beside a primary lies below the screen; `reference --review` marks each pictured step whose explained element fails the
+  player's `visible()` ("NOT IN VIEW" in `steps.md`) and skips rebuilding its sheets when no picture changed.
+- **One correction round, targeted correctors** (new-recording and customer-demo skills): the browser check runs beside the independent review, so its issues and the
+  review's findings are fixed in one round; local fixes go to a fresh correction author given only the steps concerned and their chapters, structural ones to the
+  author; the recheck gets only the changed steps.
 
 ### 6.4 Performance report of a QA cycle
 Every Demo and Guide QA cycle ends with one, as analysis only. Sources: `factory.js metrics`, `.metrics/runs.jsonl` and the subagents' recorded usage. Each value is marked measured, estimated or

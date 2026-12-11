@@ -194,7 +194,8 @@ assistant reads the state from the project.
 **Results**
 - `library/<product>/references/demos/<id>/demo.html`. The reference keeps its own copy of its screens, so its recording can later
   be archived (section 9).
-- `library/<product>/recordings/demos/<id>/demo.html` is a plain playback of the recording as captured.
+- A plain playback of the recording as captured is built only when asked for: `rebuild <id>` writes `library/<product>/recordings/demos/<id>/demo.html`.
+- The author's brief is `brief.md` (compact); `brief-full.md` next to it holds every detail and the full-size picture of each visit, for when a visit needs more.
 
 **Review and next:** play the demo (story order, narration, highlights, clicks, missing icons). Ask for changes
 in words (section 4). The reference now appears in the customer library.
@@ -526,7 +527,7 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 - Guides (Guide References and composed guides) get one complete suite in the same walk: runtime checks, the Coach's panel
   and semantic checks (examples, highlights, no raw bold) and its interaction journey (keys, Contents drawer, appearance
   and persistence, task and completion pages, narrow widths).
-- Demos report, for every step: a screen that doesn't load, a missing target, a narration card outside the window, over the next
+- Demos report, for every step: an explained element that is not in view, a screen that doesn't load, a missing target, a narration card outside the window, over the next
   control or pointing nowhere, a missing beacon, a wrong step number, script errors and attempted network requests. A short journey then tries
   clicking, Next, a wrong click, typing, the menu, the settings and a deep link.
 - Opens the Studio, where one was built, and confirms that it lists the steps.
@@ -543,7 +544,9 @@ review (Solution Guide 6.2). Checks are never weakened to save time.
 
 **Repeated checks are fast (incremental validation).** Nothing that is unchanged is checked twice: `check` reports a demo
 or guide whose built page, browser and Factory code are unchanged since it passed as "result reused" in under a second
-(say "check it again from scratch", or add `--force`, to walk it anyway); a guide `--check`, build, refinement apply or
+(say "check it again from scratch", or add `--force`, to walk it anyway). After a change to a demo, `check` walks only the steps whose content, screen or
+neighbours changed ("71 steps: 3 walked, 68 unchanged since they passed") and the journey only when the shell, the chapters or the navigation changed; a full
+walk (`--force`) gives the same result. A heavy demo (over 20 MB) is walked with two pages at a time (`CHECK_PAGES=n` sets another number); a guide `--check`, build, refinement apply or
 composed build reuses the evidence and, when nothing changed, the whole validation ("Validation reused"). Any edit or
 Factory code change validates again automatically; failures are never reused (Solution Guide 6.3).
 

@@ -18,7 +18,7 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 ## Standing notes
 - Feature freeze: no new features; changes only for quality, reliability, performance, installation and usability.
 - Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 18. Every Demo and Guide QA cycle ends with a performance report (D-P20).
-- L-89 (privacy detection) is best done before a new recording, and before more references are shared.
+- **Generation performance (closed 2026-12-12):** the performance plan (PERF-8, A1–A10) is implemented; the deterministic Recording-to-Reference benchmark went from 26.3 to 10.8 min with identical output (VALIDATION-BASELINE). The AI Governance benchmark recording and reference were removed; the library is empty again. Next: the owner's re-recording as the first production run, with its performance report (token effects of A9/A10). Deferred: ROADMAP item 13.
 - What a workspace holds, and its open decisions, are in its own `workspace/NOTES.md` (local, never in Git).
 
 ## Open lessons
@@ -27,7 +27,6 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-39: Saudia guide test: six check gaps proposed to the user
 - L-69: GLC closure: three small checks are still missing
 - L-73: A world correction can cascade into the reference guide (design limitation; Twin Pines left unchanged, D-P7)
-- L-89: Privacy detection misses a signed-in person whose e-mail address is not recorded
 - L-98: A screen rendered on an overloaded machine stays in the cache
 - L-100: The world check rejects readable names for camelCase test names
 - L-101: Discovery took a page counter for unfinished work

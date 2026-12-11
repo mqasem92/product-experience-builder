@@ -56,6 +56,16 @@ for (const sc of knowledge.screens || []) for (const kc of sc.key_content || [])
 for (const p of knowledge.personalization_opportunities || []) for (const w of p.where || []) w.id = bare(w.id);
 
 const errors = [], warnings = [];
+// the share of a table row that is shown: a row can be wider than its table, which scrolls sideways (the player counts only what
+// the table shows; the recorded rect is the whole row). Other elements are not judged here.
+const visibleShare = (node, x) => {
+  const q = x.rect; let r = Infinity;
+  if (x.kind === 'row') for (const c of itemsOf(node)) {
+    if (c.id === x.id || c.reach === 'scroll' || !c.rect || !/^(section|table)$/.test(c.kind) || c.rect.x > q.x + 2 || c.rect.x + c.rect.w < q.x + 2 || c.rect.y > q.y + 2 || c.rect.y + c.rect.h < q.y + q.h - 2) continue;
+    r = Math.min(r, c.rect.x + c.rect.w);
+  }
+  return Math.max(0, Math.min(q.x + q.w, r) - q.x) / Math.max(1, q.w);
+};
 const err = m => errors.push(m), warn = m => warnings.push(m);
 if (evidence.source_flow_id !== flow0.id) die('evidence was extracted from another reference (' + evidence.source_flow_id + ')');
 if (story.schema_name !== 'reference-story') err('story.json: schema_name must be reference-story');
@@ -173,6 +183,12 @@ if (!args.guide) {
     if (!it || s.type !== 'TOOLTIP') return;
     const vp = screens.get(node).viewport || { width: 1728, height: 929 };
     const boxes = [s.explain, ...(s.also || [])].map(id => itemOf(node, id)).filter(Boolean).map(x => x.rect);
+    // in view in the player (its test, runtime/player/demo-runtime.js visible(): more than half of the element, not clipped by its panel, is in the window)
+    for (const [n, id] of [s.explain, ...(s.also || [])].entries()) { const x = itemOf(node, id); if (!x || !x.rect) continue;
+      if (x.reach === 'scroll') { if (n && it.reach !== 'scroll' && x.rect.y + Math.min(x.rect.h, 60) > vp.height) warn(where + ': #' + id + ' is below the visible part of the screen (' + Math.round(x.rect.y) + ' of ' + vp.height + '): the player scrolls to it only while #' + s.explain + ' stays in view'); continue; }
+      const share = visibleShare(node, x);
+      if (share <= .5) warn(where + ': #' + id + ' would not be in view in the player (its table shows ' + Math.round(100 * share) + '% of this row): explain the table or a part of the row that is shown');
+    }
     const top = Math.min(...boxes.map(r => r.y)), low = Math.max(...boxes.map(r => r.y + Math.min(r.h, 60)));   // the start of each element is enough
     if (s.also && low - top > .85 * vp.height) warn(where + ': its highlighted elements are too far apart to be seen together');
     // a highlight over much of the screen is right only when the words are about all of it (AUTHORING-42)

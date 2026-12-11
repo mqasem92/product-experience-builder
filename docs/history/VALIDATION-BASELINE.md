@@ -514,3 +514,39 @@ One run each, on a copy of the workspace; Opus; the author and reviewer ran as t
 | Independent review | 120 s, 959,019 tokens | 167 s, 793,327 tokens, with 18 documentation lookups (28 s, about 23,000 tokens) the review was asked to make |
 | One search, running server / command line | 6–15 ms / 0.8 s | about 30 ms / 0.5 to 1.1 s |
 | Clean setup with both packages, nothing cached | | 14.6 s; 300 MB on disk |
+
+## Generation performance plan, Phase 1 and 2 (A1–A10, PERF-8), 2026-12-11
+
+Deterministic benchmark, no AI: the AI Governance recording (63 heavy catalog screens, about 45k elements each; 71 steps) imported into a scratch
+workspace, `reference` without a map (detection) and with the approved map, then the approved story generated, reviewed and checked, then a one-sentence
+change to one step generated, reviewed and checked again. Same machine; the old engine is the last commit (81178d1 plus the uncommitted work before this plan). All measured.
+
+| Stage | Before | After | |
+|---|---|---|---|
+| `import` | 172 s | 122 s | no playback page (A5); expanding 65 s and packing 52 s remain |
+| `reference`, first run (privacy detection) | 744 s | 233 s | detection 23 s instead of a full render (A1); packed sanitized copy 19 s (A3); evidence render 99 s, brief render (pictures, regions, signals in one load) 71 s |
+| `reference` with a changed map | 340 s | 219 s | all screens change with the map, so they are rendered again |
+| `--generate`, first | 95 s | 95 s | of which preparing the customer screens 63 s (unchanged) |
+| `--review`, first | 119 s | 61 s | measured alone; 152 s in the benchmark while other work ran |
+| `check`, first | 203 s | 108 s | two pages for a demo over 20 MB; busy pages no longer counted as settle time (A7) |
+| `--generate` after a one-step change | 6.6 s | 3.1 s | measured alone; 43 s in the benchmark, the engine code changed during the run (cache keys) |
+| `--review` after it | 15.9 s | 11.1 s | |
+| `check` after it | 221 s | 15–21 s | 3 steps walked, 68 reused, journey not run again; same result as a full walk with an injected defect |
+| Deterministic total (all rows above except the changed map) | 1,576 s (26.3 min) | 648 s (10.8 min) | −59% |
+
+Not repeated in the after run: the two `reference` re-runs and the search by hand caused by the missed signed-in person (1,042 s in production); detection now finds the person, the initials,
+the e-mail address, the login inside a link and both internal hosts on the first run (7 entries; every approved value is replaced).
+
+**Equivalence:** `demo.html` (46,360,069 bytes), `signals.json`, `evidence.md` and `generation-report.md` byte-identical; `evidence.json` identical except its timestamp; packed renders gave
+identical inventories on 63 of 63 screens (82 s expanded, 68 s packed); the packed sanitized copy is identical on all 63 screens. `npm test` 220 of 220.
+
+**Sizes:** sanitized copy 1.2 GB → 44 MB; workspace cache 1.6 GB → 319 MB; recording folder 187 → 142 MB; `demo.html` unchanged (A11 not done).
+
+**Authoring context (A10):** the default brief 137 → 116 KB (the content of the page as a whole, 54 lines; rows further down that no click or mark uses, 21; text that appears next, left out; all in
+`brief-full.md`, 148 KB, with the full-size picture of each visit); sheets 1480 → 1100 px (ids and small text readable, checked by eye on visits 18–19); two of the author's marks flagged as not
+visible on their screen, two as below the visible area. Token effects of A9 and A10 are measured on the owner's re-recording (no AI run for the benchmark).
+
+**Closure round (2026-12-12):** the review now uses the check's window (1512×860; first review 65 s, no step flagged, in agreement with the check: 1536×760 flagged three); privacy detection also confirms a person
+without a login (user menu with a person area, greeting), with unchanged detection on this recording (7 entries); `npm test` 221 of 221. Not done: one page load per screen (A2: the evidence render, 99 s,
+stays separate from the brief render, 71 s) and direct packing at import (A5: packing 52 s, writing the full screens about 28 s of the 65 s; it needs a change to the shared pack entry point). The benchmark
+recording, its reference and the scratch workspaces were removed after this measurement.

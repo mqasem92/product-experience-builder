@@ -63,13 +63,23 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
 5. `node factory/factory.js reference <id> --generate`. This validates and builds. On rejection, give the subagent the
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.
-5b. **One independent review:** `node factory/factory.js reference <id> --review` (pictures of every step), then one fresh `factory-author` subagent (Opus):
-   "Follow factory/standards/demos/REVIEW.md for <id>; write no files." Give its findings once, all together, to the authoring subagent (SendMessage keeps its context):
-   "Fix every **must**. Apply a **should** only when it is simple, safe and cannot cause another correction; leave the rest and say so." Then `--generate`, `--review`
-   (pictures again only what changed, and names those steps) and, at the same time in the background, `factory.js check <id>`, while the same reviewer rechecks the named
-   steps (REVIEW-9). A remaining wording **must**: put the reviewer's exact sentence into story.json yourself, `--check`, `--generate`; no further look. A changed highlight,
-   click or step gets one more look. If the page changed after the check, run `factory.js check <id>` again on the final page. Keep the pauses between these steps short: after five idle minutes
-   an agent's whole context is paid for again. Comparing with an earlier version (REVIEW-10) only when the user asks.
+5b. **One independent review, with the browser check beside it:** `node factory/factory.js reference <id> --review` (pictures of every step), then at the same time one fresh
+   `factory-author` subagent (Opus): "Follow factory/standards/demos/REVIEW.md for <id>; write no files." and, in the background, `factory.js check <id>`. Give the review's
+   findings and the check's issues once, all together, in **one** correction round: "Fix every **must** and every check issue. Apply a **should** only when it is simple,
+   safe and cannot cause another correction; leave the rest and say so."
+   - **Local fixes** (wording, a highlight, a click, a few single steps; order, chapters, skipped visits and the story's arc stay): one fresh `factory-author` subagent
+     (Opus), the correction author: "Follow factory/standards/demos/AUTHORING.md and NARRATION.md for steps <ids> of <id> only. Read the chapters they belong to in
+     <intel>/story.json first, so the narration before and after them still reads on. Their visits: `factory.js evidence <id> --visits a-b`; their pictures: the review's
+     steps.md (full detail: <intel>/brief-full.md, the full-size pictures it lists). Change only these steps (and knowledge.json `data_findings` where a finding asks);
+     iterate `factory.js reference <id> --check`." It starts small instead of resuming the author's whole context.
+   - **Structural or larger changes** (order, chapters, skipped visits, the arc, many steps): the original author (SendMessage keeps its context; it is cheaper while
+     it finished less than five minutes ago).
+   Then `--generate`, `--review` (pictures again only what changed, and names those steps) and, at the same time, `factory.js check <id>` (it walks only the changed
+   steps and their neighbours; its result covers the whole demo) and the recheck (REVIEW-9): one fresh `factory-author` (Opus) reviewer with REVIEW.md, the findings it
+   rechecks and only the named steps of steps.md and their pictures. A remaining wording **must**: put the reviewer's exact sentence into story.json yourself, `--check`,
+   `--generate`; no further look. A changed highlight, click or step gets one more look (the same way, that step only). If the page changed after the check, run
+   `factory.js check <id>` again on the final page: it is the acceptance check and must pass. Keep the pauses between these steps short. Comparing with an earlier
+   version (REVIEW-10) only when the user asks.
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
 5a. **Library metadata:** the author writes it with the story (AUTHORING.md, `library.json`) and step 5 stamps it. If step 5 still reports it missing or stale, ask the
    same authoring subagent to write it again; never start another one for it.

@@ -39,7 +39,7 @@ if (main) for (let i = 2; i < process.argv.length; i++) {
   else if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
 }
 const die = m => { console.error('ERROR:', m); process.exit(1); };
-if (main && (!args.input || !args.output)) die('usage: extract.js --input <reference-dir> --output <dir> [--blind]');
+if (main && !args.sample && (!args.input || !args.output)) die('usage: extract.js --input <reference-dir> --output <dir> [--blind] | --sample <recording-dir> --out <file>');
 
 const sha = require('../platform/util.js').sha256;
 // A capture preview embeds its screen as gzip (const DATA = "<base64>"). The gzip header records the operating system
@@ -230,9 +230,22 @@ function inventory(recordedIds) {
 
 // the page scan with the shared reach model inlined (its source is part of the render cache key)
 const inventoryScan = new Function('return (' + inventory.toString().replace('__REACH_KIT__', '(' + REACH.reachKit.toString() + ')()') + ')')();
-module.exports = { inventory: inventoryScan, recordedIds, canonicalPreview };
+// The inventory of a few screens spread over a recording (privacy detection's user-menu rule, content/privacy.js: not all of them, PERF-4).
+// Packed screens, one cached render each. → { screens: [{ node_key, viewport, items }] }
+async function sample(recDir, n = 6) {
+  const I = PATHS.internal(recDir), ST = require('../platform/store.js'), read = f => JSON.parse(fs.readFileSync(path.join(I, f), 'utf8'));
+  const flow = read('flow.json'), vp = new Map(read('captures-manifest.json').captures.map(c => [c.node_key, c.viewport]));
+  const nodes = [...new Set(flow.steps.map(s => s.node_key))].filter(k => fs.existsSync(path.join(I, 'previews', k + '.html')));
+  const pick = nodes.length <= n ? nodes : [...new Set(Array.from({ length: n }, (_, i) => nodes[Math.round(i * (nodes.length - 1) / (n - 1))]))];
+  ST.forPreviews(path.join(I, 'previews'));
+  const res = await RENDER.render(pick.map(k => ({ html: () => ST.skeletonOf(path.join(I, 'previews', k + '.html')).html, viewport: vp.get(k), scans: { inventory: [inventoryScan, recordedIds(flow, k)] } })));
+  return { screens: pick.map((k, i) => ({ node_key: k, viewport: vp.get(k), items: res[i].inventory.items })) };
+}
+module.exports = { inventory: inventoryScan, recordedIds, canonicalPreview, sample };
 
-if (main) (async () => {
+if (main && args.sample) require('../platform/metrics.js').time('privacy sample render', () => sample(path.resolve(args.sample)))
+  .then(ev => fs.writeFileSync(path.resolve(args.out), JSON.stringify(ev)), e => die(e.stack || e.message));
+else if (main) (async () => {
   const dir = path.resolve(args.input), out = path.resolve(args.output);
   const internal = PATHS.internal(dir);
   const flow = JSON.parse(fs.readFileSync(path.join(internal, 'flow.json'), 'utf8'));
@@ -277,7 +290,8 @@ if (main) (async () => {
     return e ? ST.open(path.join(root, 'screens', e.store)) : null;
   })();
   const previewPage = node => arch ? arch.file(node, ST.gz(arch.html(node))) : fs.readFileSync(path.join(internal, 'previews', node + '.html'), 'utf8');
-  const screenOf = node => arch ? arch.html(node) : ST.readScreen(path.join(internal, 'previews', node + '.html')).html;
+  // a screen as stored (a packed skeleton is rendered with its pictures and fonts served from the store: capture/render.js)
+  const screenOf = node => { if (arch) return arch.html(node); const f = path.join(internal, 'previews', node + '.html'); ST.forPreviews(path.dirname(f)); return ST.skeletonOf(f).html; };
   const full = d => { const h = zlib.gunzipSync(Buffer.from(d, 'base64')).toString('utf8'); return ST.isSkeleton(h) ? ST.expand(h) : h; };
   const MEMO = require('../platform/memo.js'), fileH = [], contentH = [], pageH = [];
   for (const node of screens) { const p = previewPage(node), h = sha(p); let c = MEMO.get('evidence-content', h);   // a pure function of the file (its parts are named by their content)
@@ -298,10 +312,10 @@ if (main) (async () => {
   }
   // one page load per screen, cached by content (factory/capture/render.js): unchanged screens are not rendered again
   const stats = {};
-  const res = await RENDER.render(screens.map(node => ({
-    id: 'screen-file:' + pageH[screens.indexOf(node)], html: () => screenOf(node),
+  const res = await require('../platform/metrics.js').time('evidence render', () => RENDER.render(screens.map(node => ({
+    id: 'screen-stored:' + pageH[screens.indexOf(node)], html: () => screenOf(node),
     viewport: caps.get(node)?.viewport, scans: { inventory: [inventoryScan, recordedIds(flow, node)] },
-  })), { progress: true, stats });
+  })), { progress: true, stats }));
   const inv = {};
   screens.forEach((node, i) => { inv[node] = res[i].inventory; });
   if (stats.cached) console.log('Screens analysed: ' + stats.rendered + ' rendered, ' + stats.cached + ' unchanged (cached)');
