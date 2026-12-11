@@ -174,7 +174,7 @@ function checkComposition(c, seq) {
   // C2.3: the guide teaches capabilities, not the scenarios: no sample values in its own text, and a guide title that
   // names the collective learning objective rather than stringing task titles together
   // F1: native product labels (an option such as the asset type "Data Set"; product concepts) are not sample content
-  const nativeOf = s => { const w = require('../content/world.js').load(s.recording); return require('../knowledge/concepts.js').native(w && w.product); };
+  const nativeOf = s => { const WD = require('../content/world.js'); return require('../knowledge/concepts.js').native(WD.products(WD.load(s.recording))); };
   const kept = c => c.chosen === c.recorded || /\(kept\)\s*$/i.test(c.chosen || ''), samples = segs.flatMap(s => { const nat = nativeOf(s);
     // a kept option or setting (a security level, a role, a type) is configuration, not sample content
     return ((s.guide && s.guide.content_choices) || []).filter(c => !(kept(c) && /^(option|setting)$/.test(c.kind || '') && c.field && !/name|description|parent|asset|term|domain|system/i.test(c.field))).flatMap(c => [String(c.recorded || ''), kept(c) ? String(c.recorded) : String(c.chosen)]).filter(v => !nat.has(v.toLowerCase().replace(/\s+/g, ' ').trim())); });

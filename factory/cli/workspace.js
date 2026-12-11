@@ -1,6 +1,6 @@
 'use strict';
 /** Factory CLI: workspace: status, inbox, tidy, cache, recording, library, check, evidence, metrics. */
-const { fs, path, PATHS, ROOT, F, rel, die, pos, opt, node, readJSON, today, kebab, subdirs, demos, guides, taken, resolve, state, classify, archive } = require('./common.js');
+const { fs, path, PATHS, ROOT, F, rel, die, pos, opt, node, readJSON, today, kebab, subdirs, demos, guides, findRecording, taken, resolve, state, classify, archive } = require('./common.js');
 const { installEdits, editsCopies, downloads } = require('./demos.js');
 const { kbState } = require('./knowledge.js');
 const M = require('../platform/metrics.js');
@@ -67,6 +67,8 @@ function inbox() {
   for (const { f, p, kind } of items) {
     const c = classify(p), name = rel(p);
     if (!kind) { console.log('- ' + name + ': directly in inbox/, not processed → move it to inbox/demos/ (demo recording, Studio edits, look) or inbox/guides/ (guide recording)'); continue; }
+    let shows = '', value = ''; if (c.type === 'recording') try { const CL = require('../capture/classify.js'), x = fs.statSync(p).isDirectory() ? path.join(p, fs.readdirSync(p).find(y => /\.pxcap$/i.test(y))) : p, t = CL.describe(CL.ofPackage(x)); shows = '; shows ' + t.lines.join('; '); value = t.value; } catch (e) { shows = '; cannot be read: ' + e.message; }
+    if (shows) console.log('- ' + name + shows + (value ? ' (confirm the products with the user, then import with --products "' + value + '")' : ''));
     if (c.type === 'recording') console.log('- ' + name + ': ' + (kind === 'guides' ? 'guide' : 'demo') + ' recording' + (c.docs ? ' with ' + c.docs + ' supporting document(s) in context/' : '') + ' → import with: factory.js import "' + f + '" --id ' + kebab(f) + (taken(kebab(f), p) ? ' (that id exists: choose another)' : ''));
     else if (c.type === 'context') console.log('- ' + name + ': supporting documents (no recording) → add to an existing recording with: factory.js context <recording-id> "' + f + '"');
     else if (kind === 'guides' && /edits|look/.test(c.type)) console.log('- ' + name + ': ' + (c.type === 'edits' ? 'Studio edits' : 'look file') + ' for a demo → move it to inbox/demos/');
@@ -132,12 +134,32 @@ function metrics() {
   console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0 }));
 }
 
-const library = () => { try { node('library/library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...pos]); } catch { process.exit(1); } };
+const library = () => { try { node('library/library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...(opt.product ? ['--product', opt.product] : []), ...pos]); } catch { process.exit(1); } };
+// ---- recording classify: show or correct the products and services of a recording (capture/classify.js); its items follow ----
+function classifyRecording(id) {
+  const CL = require('../capture/classify.js'), P = require('../library/products.js'), ECO = require('../platform/ecosystems.js');
+  const r = findRecording(id || '') || die('usage: factory.js recording classify <id> [--products "<product>:<service>,…"]');
+  const d = CL.detect((readJSON(PATHS.internal(r.dir, 'captures-manifest.json')) || {}).captures), t = CL.describe(d), cur = CL.read(r.dir), f = CL.file(r.dir);
+  if (typeof opt.products !== 'string') { console.log((cur ? 'Confirmed: ' + CL.label(cur) : 'Not confirmed yet') + '\nDetected:\n- ' + t.lines.join('\n- ') + '\nConfirm or correct it with the user, then: factory.js recording classify ' + id + ' --products "' + t.value + '"'); return; }
+  let c; try { c = CL.parse(opt.products, d); } catch (e) { die(e.message); }
+  const before = fs.existsSync(f) ? fs.readFileSync(f) : null;
+  c.register.forEach(e => ECO.register(e)); CL.write(r.dir, c.products);
+  if (PATHS.LAYOUT === 3) {   // the recording, its world, its references and the experiences made from them
+    const m = P.misplaced(), bad = m.problems.filter(p => /^target exists/.test(p));
+    try { if (bad.length) throw new Error(bad.join('; ')); P.move(m.moves); }
+    catch (e) { if (before) fs.writeFileSync(f, before); else fs.rmSync(f, { force: true }); die(e.message + '; the classification is unchanged'); }
+    for (const [a, b] of m.moves) console.log('- ' + a + ' → ' + b);
+  }
+  const MF = require('../library/manifest.js');
+  for (const k of PATHS.KINDS) for (const x of [...PATHS.ids('references', k).map(i => PATHS.references(k, i)), ...PATHS.owners(k).flatMap(o => subdirs(o.dir).map(i => path.join(o.dir, i)))]) if (fs.existsSync(path.join(x, 'manifest.json'))) MF.write(x);
+  console.log('Recording ' + id + ': ' + CL.label(c.products));
+}
 // ---- recording: archive, restore, verify a processed recording (factory/platform/archive.js; F1) ----
 function recording() {
   const AR = require('../platform/archive.js'), sub = pos[0], id = pos[1], kind = process.argv.includes('--demo') || (id && !fs.existsSync(PATHS.recordings('guides', id)) && fs.existsSync(PATHS.recordings('demos', id))) ? 'demos' : 'guides', mb = b => (b / 1048576).toFixed(1) + ' MB';
-  if (sub === 'list' || !sub) { const l = PATHS.KINDS.flatMap(k => subdirs(PATHS.recordings(k)).map(r => ({ kind: k, id: r, state: AR.state(k, r) })));
+  if (sub === 'list' || !sub) { const l = PATHS.KINDS.flatMap(k => PATHS.ids('recordings', k).map(r => ({ kind: k, id: r, state: AR.state(k, r) })));
     if (opt.json) console.log(JSON.stringify(l, null, 1)); else for (const x of l) console.log('- ' + x.kind + '/' + x.id + ': ' + x.state); return; }
+  if (sub === 'classify') return classifyRecording(id);
   if (sub === 'organization') {   // declare that recordings come from one organization: the only cross-recording identity evidence (docs/contracts/identity.md)
     const ID = require('../content/identity.js'), all = ID.organizations(), recs = String(opt.recordings || '').split(',').map(s => s.trim()).filter(Boolean);
     if (!id) { console.log(all.length ? all.map(s => '- ' + s.id + ': ' + s.recordings.join(', ') + ' (' + s.at + ': "' + s.statement + '")').join('\n') : 'No organization scope declared: every recording world is isolated (a shared application host is no evidence).'); return; }
@@ -151,16 +173,16 @@ function recording() {
     fs.writeFileSync(f, JSON.stringify({ schema_name: 'organizations', schema_version: '1', scopes: all }, null, 1) + '\n');
     console.log('Organization scope ' + id + ': ' + cur.recordings.join(', ') + ' (' + rel(f) + '). Their worlds now share business identities and private-data replacements.'); return;
   }
-  if (!['archive', 'restore', 'verify'].includes(sub) || !id) die('usage: factory.js recording list | organization [<scope> --recordings a,b --statement "…"] | archive|restore|verify <id> [--demo]');
+  if (!['archive', 'restore', 'verify'].includes(sub) || !id) die('usage: factory.js recording list | classify <id> [--products "<product>:<service>,…"] | organization [<scope> --recordings a,b --statement "…"] | archive|restore|verify <id> [--demo]');
   if (sub === 'verify') { const v = AR.verify(AR.archDir(kind, id)); console.log(v.ok ? 'Archive of ' + kind + '/' + id + ' verified: ' + v.files + ' files restore exactly.' : 'Archive problems:\n- ' + v.problems.join('\n- ')); if (!v.ok) process.exitCode = 1; return; }
   if (sub === 'restore') { const r = AR.restore(kind, id); console.log('Restored ' + kind + '/' + id + ': ' + r.files + ' file(s) written back and verified.'); return; }
   if (kind === 'guides') {   // every Guide Reference of the recording must hold its own recorded source first
-    const deps = subdirs(PATHS.references('guides')).filter(g => { try { return JSON.parse(fs.readFileSync(PATHS.internal(PATHS.references('guides', g), 'source.json'), 'utf8')).recording === id; } catch (e) { return false; } });
+    const deps = PATHS.ids('references', 'guides').filter(g => { try { return JSON.parse(fs.readFileSync(PATHS.internal(PATHS.references('guides', g), 'source.json'), 'utf8')).recording === id; } catch (e) { return false; } });
     const G = require('../guides/guide.js'); for (const g of deps) G.loadSource(PATHS.references('guides', g));
     if (deps.length) console.log('Guide References with their own recorded source: ' + deps.join(', '));
   }
   else {   // every Reference Demo of the recording must hold its own screens first (packed and verified when it does not)
-    const ST = require('../platform/store.js'), deps = subdirs(PATHS.references('demos')).filter(g => readJSON(PATHS.internal(PATHS.references('demos', g), 'flow.json'))?.generated?.from_reference === id);
+    const ST = require('../platform/store.js'), deps = PATHS.ids('references', 'demos').filter(g => readJSON(PATHS.internal(PATHS.references('demos', g), 'flow.json'))?.generated?.from_reference === id);
     for (const g of deps) { const I = PATHS.internal(PATHS.references('demos', g)); if (!ST.independent(I)) { ST.packPreviews(I); if (!ST.independent(I)) die('Reference Demo ' + g + ' still needs the recording: nothing archived'); console.log('Reference Demo ' + g + ': its screens were packed into its own store'); } }
     if (deps.length) console.log('Reference Demos with their own screens: ' + deps.join(', '));
   }

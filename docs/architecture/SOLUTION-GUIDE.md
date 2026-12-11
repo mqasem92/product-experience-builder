@@ -40,7 +40,7 @@ enterprise products are intended ecosystems (not implemented, not validated; sec
 | Reference form | **Reference Demo**: the full, faithful, editable journey with original sample data | **Guide Reference**: a validated guide for one task, built once |
 | Tailored form | **Experience demo**: for a customer, an industry, a use case or a product (no customer required): its audience, story and duration; illustrative data | **Customer guide**: one or several references composed into one guide with one business story (a customer is optional: a guide without a customer lives in a named context) |
 | Experience | The presenter narrates; tooltips, highlights, chapters; refined in plain words | The learner clicks the highlighted control; learning panel with insights (the Coach template) |
-| Lives in | `library/references/demos/<id>/`, `experiences/<c>/demos/<demo>/` | `library/references/guides/<id>/`, `experiences/<context>/guides/<guide>/` |
+| Lives in | `library/<product>/references/demos/<id>/`, `experiences/<c>/<product>/demos/<demo>/` | `library/<product>/references/guides/<id>/`, `experiences/<context>/<product>/guides/<guide>/` |
 | Independence | Pinned to the reference revision it was built from | Pinned to its reference revisions; refined through its own artifacts |
 
 The two paths have independent business logic and share only generic mechanisms (capture, evidence, rendering, packing, the
@@ -206,7 +206,7 @@ elements the presenter clicked.
   - *Layering:* anything drawn over the product lives in a top layer; the live stage is never moved in the DOM.
 
 #### 2.1.5 Interactive Product Guides
-- **Task discovery and the Task Catalog.** One catalog per guide recording (`library/recordings/guides/<id>/_internal/catalog/`)
+- **Task discovery and the Task Catalog.** One catalog per guide recording (`library/<product>/recordings/guides/<id>/_internal/catalog/`)
   holds its tasks, shared subtasks and ranges; discovery material, never playable. Deterministic `tasks.js` prints an outline and
   generic boundary signals, the AI writes `catalog.json` (TASKS.md), and `guide discover <recording> --apply` validates it. Private
   data is replaced before the AI sees it, and a private-data check covers person columns, header menus, initials and e-mail
@@ -426,20 +426,20 @@ only the documented commands and the standards.
  Product Experience Capture recording (.pxcap)  [+ optional context/ documents]
         │  inbox/demos/  or  inbox/guides/
         ▼
- ① IMPORT          capture/pxcap/import.js  → library/recordings/<kind>/<id>/   (screens, assets, flow; contract-validated)
+ ① IMPORT          capture/pxcap/import.js  → library/<product>/recordings/<kind>/<id>/   (screens, assets, flow; contract-validated)
         ▼
  ② EVIDENCE        evidence/extract.js              → fingerprinted screen evidence
         ├──────────────── demo recording ───────────────┬──────────── guide recording ──────────────┐
         ▼                                                ▼                                           ▼
  ③ AI authoring: story.json + knowledge.json     ③ Task discovery: catalog.json (tasks, subtasks)
  ④ evidence/generate.js validates and builds     ④ guide new → Guide Reference; AI writes guide.json; guide build validates
-   → library/references/demos/<id>/                 → library/references/guides/<id>/guide.html
+   → library/<product>/references/demos/<id>/                 → library/<product>/references/guides/<id>/guide.html
         ├─► refine in words ─► edits/<id>.edits.json ─► rebuild   ├─► refine in words (guide refine)
         │                                                         ▼
         ▼                                                    ⑤ Composition plan (approved once) + business context
- ⑤ Presales Demo: discovery → research → selection            → experiences/<context>/guides/<guide>/guide.html
+ ⑤ Presales Demo: discovery → research → selection            → experiences/<context>/<product>/guides/<guide>/guide.html
    (→ composition plan) → pack → AI story + content map
-   → build → experiences/<context>/demos/<demo>/ → refine in words
+   → build → experiences/<context>/<product>/demos/<demo>/ → refine in words
         ▼
  ⑥ VALIDATE        build --check · build report · factory.js check · the user's visual review
 ```
@@ -465,24 +465,27 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
   tools/migration/                  the old data-bundle manifest utility (supporting infrastructure)
   factory.local.json                machine-local workspace pointer (not versioned)
   workspace/                        the default workspace: ALL user content (configurable)
-    workspace.json                  { schema_name: factory-workspace, layout: 2 }
+    workspace.json                  { schema_name: factory-workspace, layout: 3 }
     inbox/demos/, inbox/guides/     incoming recordings (.pxcap) and exported Studio edits
     inbox/knowledge/                incoming knowledge packages (factory.js knowledge)
-    library/recordings/{demos,guides}/<id>/     imported recordings (originals in original/)
-    library/references/{demos,guides}/<id>/     Reference Demos (demo.html) and Guide References (guide.html)
-    library/worlds/<recording>/world.json       the business world of a recording
+    library/<product>/              one folder per product or platform (e.g. informatica); cross-product/ for items of several
+      recordings/{demos,guides}/<id>/   imported recordings (originals in original/)
+      references/{demos,guides}/<id>/   Reference Demos (demo.html) and Guide References (guide.html)
+      worlds/<recording>/world.json     the business world of a recording
+    library/ecosystems.json         private applications of this workspace; organizations.json: organization scopes
     experiences/<context>/          one folder per context: a customer, a use case, a product overview or a learning objective
       profile/                      customer.json (a customer) or context.json (industry, use case, product); world.json (world v2)
-      demos/<demo>/                 Presales Demos (demo.html)
-      guides/<guide>/               Interactive Guides (guide.html)
+      <product>/demos/<demo>/       Presales Demos (demo.html)
+      <product>/guides/<guide>/     Interactive Guides (guide.html)
     archive/                        set-aside items (archive/<date>/<workspace path>/), processed knowledge packages (archive/<date>/knowledge/)
     .cache/  .metrics/  _migration/ derived data (safe to delete), run telemetry, a migration's journal
 ```
 A **context** needs no customer. A guide with a customer lives in the customer's context, a guide without one names its own context
 (`guide compose check` enforces it); Presales Demos follow the same rule (`customer pack` enforces it). The Knowledge Engine installs into
 `knowledge/bases/informatica-kb/`; only its runtime and generated packages live here, never its development project.
-Layout 2 (as above) is the default for new workspaces; `factory.js init [<folder>] [--use]` creates one. The live
-workspace was migrated to it on 2026-12-09 (verified backup, deliverables byte-identical, journaled rewrites). An installation from before
+Layout 3 (as above) is the default for new workspaces; `factory.js init [<folder>] [--use]` creates one. The live
+workspace was migrated to it on 2026-12-11 (`workspace migrate`: verified backup, only folders move, reversible with `--undo`). Layout 2, the same without
+product folders, is still read. An installation from before
 Phase 2A (layout 1: `recordings/`, `references/`, `outputs/` in the installation folder) is still read there and is moved into `workspace/`
 by `factory.js workspace migrate --apply` (dry run first); it stays as it is until then. `_internal/` folders hold technical content; the user rarely opens them, except a
 customer demo's `report.md`. Contract: [../contracts/workspace.md](../contracts/workspace.md).
@@ -498,7 +501,7 @@ else is plain Node.js.
   replacements (person placeholders) and template worlds are shared across recordings only within a user-declared **organization
   scope**: `factory.js recording organization <scope> --recordings a,b --statement "<the user's words>"` (stored in `organizations.json`
   of the library; `recording organization` lists). None is declared today, so every recording world is isolated.
-- **Business worlds.** A recording's world (`library/worlds/<recording>/world.json`) maps every business value of a recording to one
+- **Business worlds.** A recording's world (`library/<product>/worlds/<recording>/world.json`) maps every business value of a recording to one
   general world or keeps it with a class; it is applied by every build of the recording's references and never copied. A customer
   world (`experiences/<c>/profile/world.json`) carries that customer's translations across guides.
 - **Customer-demo identity stability.** A customer demo keeps its flow id once it exists (`factory/demos/identity.js`), so step ids
@@ -508,7 +511,7 @@ else is plain Node.js.
 - **Approvals are recorded by the engine.** `factory.js approve <folder> --statement "<the user's words>"` writes the guide-plan approval
   or the customer-demo selection with the exact items and revisions it verified at that moment; skills never write approval files by hand.
 - **Logical ids.** Items are named independently of folder and machine: `recording:`, `demo-reference:`, `guide-reference:`, `world:`,
-  `customer:`, `demo-output:`, `guide-output:`, `concepts:` (with optional `@<revision>` and `#<file>`). A layout 2 workspace stores
+  `customer:`, `demo-output:`, `guide-output:`, `concepts:` (with optional `@<revision>` and `#<file>`). A workspace (since layout 2) stores
   pins, plans, approvals, contexts and provenance as logical ids; readers accept layout 1 paths too; references are compared by key
   and absolute paths are never stored.
 - **Item manifests.** Every reference and output folder carries `manifest.json` (`factory-manifest` v1): id, kind, revision, entry file and
@@ -562,10 +565,16 @@ else is plain Node.js.
 | Standards (narration, personalization, authoring, guiding, composition) | `factory/standards/` | every AI step, for consistency |
 
 ### 3.10 Ecosystems
-A registry, `knowledge/ecosystems.json` (read by `factory/platform/ecosystems.js`), lists each ecosystem: its products, the words in
+A registry, `knowledge/ecosystems.json` (read by `factory/platform/ecosystems.js`), lists each ecosystem (a product or platform): its services, the words in
 recorded product names that do not identify a product (vendor, deployment), its official sources, and its optional Knowledge Engine
 (folder and MCP server). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
-Informatica is the ecosystem with products today; MuleSoft, Salesforce and Tableau are registered for their brand only.
+Informatica is the ecosystem with services and knowledge today; MuleSoft, Salesforce and Tableau are registered with their web addresses and brand. Private
+applications are registered in the workspace (`library/ecosystems.json`).
+
+**Products of a recording.** On import the engine detects the products and services from the recorded web addresses and page titles (`capture/classify.js`), the user confirms
+them, and they are kept once, with the recording (`classification.json`). Folders, library search, manifests and the product knowledge an item may use are derived from it
+(`library/products.js`): a recording sees only the concepts and the Knowledge Engine of its own products. An unknown application needs no registration, concepts or logo. An
+item of several products exists once, in `cross-product/`, and is found under each of them.
 
 **Branding** has no engine of its own: an ecosystem's entry also holds its web domains and its `brand` (accent, local logo in `knowledge/brands/`). Every demo, guide
 and Studio build asks `brandOf` which ecosystem most of its recorded screens come from, and embeds the answer as one page constant (`BRAND`); the two templates
@@ -580,7 +589,7 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 
 | You want | What happens | Main commands |
 |---|---|---|
-| Bring in a recording | Authorized `.pxcap` into the inbox, imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import` |
+| Bring in a recording | Authorized `.pxcap` into the inbox; the detected products confirmed; imported and validated; purpose (demo or guide) from the conversation | `inbox`, `import` |
 | A Reference Demo | Evidence, AI story and knowledge, validation, `demo.html` | `reference <id>` |
 | Change a demo | Natural-language refinement validated before promotion; history, rollback, archive | `demo output refine`, `refine`, `demo outputs` |
 | A Presales Demo (customer, industry, use case, product) | Discovery, research, demo brief (mode and references, approved once), pack, AI story and content map, build, one focused review | `customer library`, `customer pack`, `customer build`, `demo output review` |
@@ -607,12 +616,13 @@ and lifecycle; the checks.
 |---|---|
 | Which products belong to which ecosystem; vendor words in product names; official sources; the Knowledge Engine | `knowledge/ecosystems.json` |
 | Product concepts (ids, native labels, asset types, definitions with sources) | `knowledge/products/<product>/concepts.json` |
-| What a recording's business values are | `library/worlds/<recording>/world.json` |
+| What a recording's business values are | `library/<product>/worlds/<recording>/world.json` |
 | What a reference teaches or shows | the reference's knowledge, library metadata and `product-docs.md` |
 | How the AI explains products | `factory/standards/` (rules reference the registry; product names appear only as examples) |
 
-### 5.2 Onboarding another product (intended; not yet validated)
-1. Register the product (and its ecosystem, if new) in `knowledge/ecosystems.json`.
+### 5.2 Onboarding another product (validated with synthetic recordings only)
+A recording of an unknown application is imported, organized and used without any preparation (section 3.10). To enrich it:
+1. Register the product in `knowledge/ecosystems.json` (or keep its private registration).
 2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the ecosystem.
 3. Capture journeys with a supported capture provider (today Product Experience Capture, `.pxcap`), import, create references, validate.
 
@@ -629,6 +639,9 @@ asset types.
   "catalog/glossary" phrase check in the composed-guide check.
 
 ### 5.4 Future Knowledge Engine requirements (multi-product; not implemented)
+Before a second engine can be installed: `factory.js knowledge` installs every bundle into the first registered engine's folder; the registry allows one engine per ecosystem; and
+the authoring agent's tool list (`.claude/agents/factory-author.md`) names only the first engine's MCP tools. Reference bundles are not implemented either.
+
 To be assessed in the Knowledge Engine project, which stays independent: product- and ecosystem-scoped indexes or a product filter on
 search; product and version metadata per document; per-product concepts and terminology export compatible with `concepts.json`;
 cross-product grounding (for example MuleSoft and Salesforce integration topics) with provenance; multiple engines or one engine with

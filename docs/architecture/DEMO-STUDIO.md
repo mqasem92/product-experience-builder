@@ -21,7 +21,7 @@ workflow builds it, and changes are normally made in plain words (`demo output r
   `demo.html`). The edit canvas runs it in an edit mode that disables product-click actions and adds the pick agent
   `factory/demos/studio/canvas.js`. What you edit is what ships.
 - **One Studio for both kinds.** The header shows the demo title and its kind, Reference or Customer (a demo that lives
-  under `experiences/<customer>/demos/` is Customer). There is no demo-specific logic.
+  under `experiences/<customer>/<product>/demos/` is Customer). There is no demo-specific logic.
 - **Offline and self-contained.** `studio.html` embeds every captured screen of the demo (shared assets stored once, see
   SOLUTION-GUIDE section 3.8), the player, the themes and the saved edits present at build time.
 - **Captures are never changed.** Edits are a separate layer (section 4).
@@ -80,7 +80,7 @@ Shortcuts are inactive while typing in a field.
 
 ## 3. Save, reopen, rebuild
 
-Per demo folder (`library/references/demos/<id>/` or `experiences/<customer>/demos/<demo>/`):
+Per demo folder (`library/<product>/references/demos/<id>/` or `experiences/<customer>/<product>/demos/<demo>/`):
 ```
 demo.html                 the presentation: one offline file, no editor code, no external files
 studio.html               the internal editor

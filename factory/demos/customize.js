@@ -114,11 +114,13 @@ const recordingOf = P => P.flow.generated?.from_reference || P.flow.generated?.s
 // library [--brief] [--only a,b]: --brief gives a shortlist view (no scenario, chapters or content), --only the full
 // entries of the named references (for the comparison). Both reuse the stored reference knowledge; nothing is analysed.
 function library() {
-  const base = PATHS.references('demos');
+  const P = require('../library/products.js'), L = require('../library/library.js'), ids = PATHS.ids('references', 'demos');
+  let shown = L.entries('demos'); if (args.product) try { shown = L.ofProduct(shown, args.product); } catch (e) { die(e.message); }
+  const platforms = new Map(shown.map(e => [e.id, e.platforms]));
   const only = args.only ? new Set(String(args.only).split(',').map(s => s.trim().replace(/^references\/(demos\/)?/, ''))) : null;
-  const md = ['# Reference library (' + rel(base) + ')' + (args.brief ? ' · shortlist view (full entries: library --only <id>,<id>)' : ''), ''];
-  for (const id of fs.readdirSync(base).sort()) {
-    const dir = path.join(base, id);
+  const md = ['# Reference library' + (args.brief ? ' · shortlist view (full entries: library --only <id>,<id>)' : ''), ''];
+  for (const id of ids.filter(x => platforms.has(x))) {
+    const dir = PATHS.references('demos', id);
     if (!fs.existsSync(PATHS.internal(dir, 'flow.json'))) continue;
     if (only && !only.has(id)) continue;
     const { flow, chapters } = B.loadInputs(dir, null, { screens: false });
@@ -134,7 +136,7 @@ function library() {
       const depth = c => src ? (c.steps || []).filter(x => ids.has('gs-' + sha(src + ':' + x).slice(0, 20))).length : null;
       const caps = '- Capabilities (role in the story, steps): ' + (k.capabilities || []).map(c => c.name + ' (' + [c.role, depth(c)].filter(x => x !== null && x !== undefined).join(', ') + ')').join('; ');
       if (k.storyline?.question) md.push('- Answers: ' + k.storyline.question);
-      md.push('- Products: ' + (k.products || []).map(p => p.name).join('; '));
+      md.push('- Products: ' + (k.products || []).map(p => p.name).join('; ') + (platforms.get(id).length ? ' · ' + P.label(platforms.get(id)) : ''));
       if (args.brief) md.push(caps);
       else md.push('- Scenario: ' + (k.scenario?.title || '') + ' — ' + (k.scenario?.summary || ''),
         '- Personas in the scenario: ' + (k.scenario?.personas || []).join('; '), caps,
@@ -142,8 +144,9 @@ function library() {
         ...(k.capabilities || []).map(c => '  - ' + c.name + (c.role ? ' [' + c.role + ']' : '') + ' · matters to ' + ((c.audiences || []).join(', ') || 'anyone') + ': ' + (c.why_it_matters || c.what || '')),
         '- Personalizable content: ' + (k.personalization_opportunities || []).map(p => p.kind + ' "' + p.label + '"').join(', '));
     }
-    const same = fs.readdirSync(base).filter(o => o !== id && (fs.existsSync(PATHS.internal(path.join(base, o), 'flow.json')) ? readJSON(PATHS.internal(path.join(base, o), 'flow.json')) : null)?.generated?.source_flow_id === flow.generated?.source_flow_id && flow.generated?.source_flow_id);
-    if (same.length) md.push('- Same recording as: ' + same.map(o => '`' + PATHS.store(path.join(base, o)) + '`').join(', ') + ' (alternative versions of one journey; never composed together)');
+    const flowOf = o => { const f = PATHS.internal(PATHS.references('demos', o), 'flow.json'); return fs.existsSync(f) ? readJSON(f) : null; };
+    const same = ids.filter(o => o !== id && flowOf(o)?.generated?.source_flow_id === flow.generated?.source_flow_id && flow.generated?.source_flow_id);
+    if (same.length) md.push('- Same recording as: ' + same.map(o => '`' + PATHS.store(PATHS.references('demos', o)) + '`').join(', ') + ' (alternative versions of one journey; never composed together)');
     md.push('');
   }
   console.log(md.join('\n'));
@@ -246,6 +249,7 @@ async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
   const R = combine(refDirs.map(d => loadReference(d, null)));
   checkSelection(request, refDirs, d => R.parts.find(P => P.dir === d)?.edits?.revision || 0, 'pack');
+  { const PR = require('../library/products.js'), misplaced = PR.place(out, PR.ofReferences(refDirs.map(d => PATHS.store(d)))); if (misplaced) die('this demo folder: ' + misplaced); }
   { const bad = G.requestProblems(request, request.references || [request.reference]); if (bad.length) die('request.json:\n- ' + bad.join('\n- ')); }
   XP.ensureProfile(experience);
   const shots = pictures(R);

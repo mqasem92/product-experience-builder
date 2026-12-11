@@ -223,6 +223,17 @@ personalizing packed screens; a reference's screens are prepared once, when it i
 **Rules out:** weaker checks or a dropped independent review for speed; separate mechanisms for demos and guides; treating the remaining PERF items as approved.
 **Status:** accepted.
 
+### D-P25: Organized by product; products confirmed on import (2026-12-11)
+**Decision:** the library, and each context of the experiences, has one folder per product or platform; services and modules are metadata only; the inbox is unchanged. The products
+and services of a recording are detected, confirmed by the user on import and kept once, with the recording; everything else derives from that. An item of several products exists
+once, in `cross-product`. An unknown application needs no Knowledge Base, concepts file or branding, and is registered privately in the workspace. The live workspace was migrated
+(14 folder moves, approved after the dry run).
+**Why:** the platform will hold recordings of many products; the flat layout mixed them, and concepts of one product could reach another's recordings.
+**Rules out:** folders per service; products stated in several places; copies of cross-product items; product names in ids; building Knowledge Engine integration or reference
+bundles as part of this.
+**Status:** accepted; both migrated outputs visually approved by the user on 2026-12-11. Refines D-P8 (layout 2). End-to-end validation with a real recording of another product, and
+with a real cross-product recording, is left to the upcoming QA phase.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

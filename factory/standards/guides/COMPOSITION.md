@@ -72,8 +72,8 @@ learner needs to complete the journey.
 
 ## 4. The plan and its single approval
 Write `<output>/_internal/compose/request.json`:
-- Customer guides: output `experiences/<customer-slug>/guides/<guide-slug>/`, in the customer's own context (the folder of its profile).
-- Guides without a customer: output `experiences/<context>/guides/<guide-slug>/`, where `<context>` is a kebab-case name of the use case, product overview or learning objective that is not a customer's context (`guide compose check` enforces both rules).
+- Customer guides: output `experiences/<customer-slug>/<product>/guides/<guide-slug>/`, in the customer's own context (the folder of its profile).
+- Guides without a customer: output `experiences/<context>/<product>/guides/<guide-slug>/`, where `<context>` is a kebab-case name of the use case, product overview or learning objective that is not a customer's context (`guide compose check` enforces both rules).
 ```json
 { "schema_name": "guide-request", "schema_version": "1",
   "request": "<the user's words, verbatim>",
@@ -206,7 +206,7 @@ recorded interactions and the approved educational content stay as they are. Cod
   for this customer validated, marked "known" in the pack. Reuse them so the customer has one world across guides,
   recordings and products. A different value is allowed when this guide needs it: it stays in this context and the build
   reports it as an override. A validated build adds its new translations; it never changes existing ones.
-- The baseline values come from the recordings' business worlds (`library/worlds/<recording>/world.json`, applied to
+- The baseline values come from the recordings' business worlds (`library/<product>/worlds/<recording>/world.json`, applied to
   every reference) and the references' own task values. Each world lists its `terms`: the words of the general world
   (its industry, organization and brand names) that must not survive in another context.
 

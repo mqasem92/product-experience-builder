@@ -14,8 +14,7 @@ test('approve: refuses without a statement and outside approvable folders', () =
 });
 
 test('approve: a customer demo selection records the references at their current edits revisions', () => {
-  const ref = PATHS.references('demos');
-  const id = fs.existsSync(ref) && fs.readdirSync(ref).find(x => fs.existsSync(PATHS.internal(path.join(ref, x), 'flow.json')));
+  const id = PATHS.ids('references', 'demos').find(x => fs.existsSync(PATHS.internal(PATHS.references('demos', x), 'flow.json')));
   if (!id) return;   // no Reference Demo in this workspace
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'appr-')), f = PATHS.internal(d, 'customer', 'request.json');
   fs.mkdirSync(path.dirname(f), { recursive: true });

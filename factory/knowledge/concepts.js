@@ -19,17 +19,18 @@
  *
  *   load(product)        the concepts (null when absent)
  *   file(product)        its path
- *   native(product)      Set of normalised native labels (validators: never treated as business content)
+ *   native(product)      (also a list of products) Set of normalised native labels (validators: never treated as business content)
  *   check(product)       { E, W }: schema, ids, sources, staleness against the installed Knowledge Base, and no customer
  *                        data (the workspace's customer names, e-mail addresses): concepts are shared product knowledge
  *   brief(product, ids?) compact text for an authoring brief (definitions without sources)
  *   unknown(ids)         problems of product-qualified ids ("<product>/<concept id>")
- *   kbGeneration()       the installed index generation (null when the Knowledge Engine is not installed)
+ *   kbGeneration(product)  the installed index generation of a product's ecosystem (null without one)
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js');
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const file = product => PATHS.knowledge(product, 'concepts.json');
+const each = p => [...new Set([].concat(p == null ? [] : p))];
 const memo = new Map();
 function load(product) {
   if (!product) return null;
@@ -38,12 +39,12 @@ function load(product) {
   let c = null; try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { c = { unreadable: e.message, concepts: [] }; }
   memo.set(f, { st, c }); return c;
 }
-function kbGeneration() {
-  try { return JSON.parse(fs.readFileSync(require('path').join((require('../platform/ecosystems.js').engines()[0] || { dir: '-' }).dir, 'manifest.json'), 'utf8')).index.generation || null; } catch (e) { return null; }
+function kbGeneration(product) {
+  try { return JSON.parse(fs.readFileSync(path.join((require('../platform/ecosystems.js').engineOf(product) || { dir: '-' }).dir, 'manifest.json'), 'utf8')).index.generation || null; } catch (e) { return null; }
 }
 function native(product) {
-  const c = load(product), s = new Set();
-  for (const x of (c && c.concepts) || []) for (const l of [x.name, ...(x.native || [])]) if (l) s.add(norm(l));
+  const s = new Set();
+  for (const p of each(product)) for (const x of (load(p) || {}).concepts || []) for (const l of [x.name, ...(x.native || [])]) if (l) s.add(norm(l));
   return s;
 }
 const KINDS = ['asset-type', 'feature', 'role', 'attribute', 'relationship', 'term'];
@@ -71,11 +72,12 @@ function check(product) {
     for (const n of [name, slug.replace(/-/g, ' ')].filter(x => x && x.length >= 4))
       if (new RegExp('\\b' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) E.push('concepts.json names the customer "' + n + '": concepts hold product knowledge only (customer facts belong in the customer profile)');
   }
-  const g = kbGeneration(), used = c.knowledge && c.knowledge.generation;
+  const g = kbGeneration(product), used = c.knowledge && c.knowledge.generation;
   if (g && used && g > used) W.push('product concepts of ' + product + ' were checked against Knowledge Base generation ' + used + '; generation ' + g + ' is installed: review them when the product changed (PRODUCT-DOCS.md 5)');
   return { E, W };
 }
 function brief(product, ids) {
+  if (Array.isArray(product)) return each(product).flatMap(p => brief(p, ids));
   const c = load(product); if (!c) return [];
   const xs = (c.concepts || []).filter(x => !ids || ids.includes(x.id));
   return xs.map(x => '- **' + x.name + '** (' + x.kind + ', `' + x.id + '`): ' + x.definition + (x.fields && x.fields.length ? ' Fields: ' + x.fields.join(', ') + '.' : '') + (x.relations && x.relations.length ? ' Relations: ' + x.relations.map(r => r.label + ' ' + r.to).join('; ') + '.' : ''));

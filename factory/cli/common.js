@@ -18,7 +18,7 @@ const pos = [], opt = {};
 // a folder may be named from the project or from the workspace: every command gets its full path
 const whole = a => (/^(\.[\\/])?(workspace|library|experiences)[\\/]/.test(a) && [path.resolve(a), path.resolve(ROOT, a)].find(p => fs.existsSync(p))) || a;
 rest.forEach((a, i) => { const p = whole(a); if (p !== a) rest[i] = process.argv[i + 3] = p; });
-for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
+for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); if (['brief', 'demos', 'json', 'use', 'all', 'superseded', 'accept-dependents', 'skip', 'keep-both', 'discard', 'blind', 'generate', 'apply', 'force', 'missing', 'targets', 'focus', 'clear-cache', 'check', 'update-source', 'demo', 'guide', 'private-check', 'fix', 'confirm', 'compact', 'evict', 'clear', 'fast', 'with-source', 'review', 'undo'].includes(k)) opt[k] = true; else opt[k] = rest[++i]; } else pos.push(a); }
 // Screen evidence needs a local Chromium: use $CHROME, else the newest Playwright-installed one (macOS or Windows)
 const chrome = OS.chrome;
 const node = (script, args, quiet) => execFileSync(process.execPath, ['--max-old-space-size=12288', E('factory/' + script), ...args], { cwd: ROOT, env: { ...process.env, ...(chrome() ? { CHROME: chrome() } : {}) }, stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit' });
@@ -33,17 +33,17 @@ const subdirs = d => fs.existsSync(d) ? fs.readdirSync(d).filter(x => !x.startsW
 function demos() {
   const out = [];
   const add = (dir, kind) => { if (fs.existsSync(PATHS.internal(dir, 'flow.json'))) out.push({ dir, kind, name: rel(dir) }); };
-  for (const [stage, kind] of [['recordings', 'demos'], ['recordings', 'guides'], ['references', 'demos']]) for (const d of subdirs(PATHS[stage](kind))) add(PATHS[stage](kind, d), PATHS.LABELS[stage + '/' + kind]);
+  for (const [stage, kind] of [['recordings', 'demos'], ['recordings', 'guides'], ['references', 'demos']]) for (const d of PATHS.ids(stage, kind)) add(PATHS[stage](kind, d), PATHS.LABELS[stage + '/' + kind]);
   for (const { dir } of PATHS.owners('demos')) for (const d of subdirs(dir)) if (!d.startsWith('_')) add(path.join(dir, d), 'Experience demo');
   return out;
 }
-const guides = () => subdirs(PATHS.references('guides')).filter(d => fs.existsSync(PATHS.internal(PATHS.references('guides', d), 'source.json')));
+const guides = () => PATHS.ids('references', 'guides').filter(d => fs.existsSync(PATHS.internal(PATHS.references('guides', d), 'source.json')));
 // a recording by id, of either kind (ids are unique across demos and guides)
 function findRecording(id) {
   const k = PATHS.KINDS.find(k => fs.existsSync(PATHS.internal(PATHS.recordings(k, id), 'flow.json')));
   return k ? { kind: k, dir: PATHS.recordings(k, id) } : null;
 }
-const recordingIds = k => subdirs(PATHS.recordings(k)).join(', ') || 'none';
+const recordingIds = k => PATHS.ids('recordings', k).join(', ') || 'none';
 // an id is taken when any recording, reference or waiting inbox item of either kind uses it
 const taken = (id, except) => PATHS.KINDS.flatMap(k => [PATHS.recordings(k, id), PATHS.references(k, id), PATHS.inbox(k, id), PATHS.inbox(k, id + '.pxcap')]).find(p => p !== except && fs.existsSync(p));
 function resolve(name) {
@@ -56,6 +56,7 @@ function resolve(name) {
   if (hits.length === 1) return hits[0];
   die((hits.length ? '"' + name + '" matches several demos: ' : 'no demo matches "' + name + '". Demos: ') + (hits.length ? hits : all).map(d => d.name).join(', '));
 }
+const guideRecording = dir => { const k = PATHS.kindOf(dir); return !!k && k.stage === 'recordings' && k.kind === 'guides'; };
 function state(d) {
   const flow = readJSON(PATHS.internal(d.dir, 'flow.json')) || {};
   const ef = editsFileOf(d.dir), edits = fs.existsSync(ef) ? readJSON(ef) : null;
@@ -64,7 +65,7 @@ function state(d) {
   if (fs.existsSync(html)) { const fd = fs.openSync(html, 'r'), b = Buffer.alloc(4096); fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd); const m = b.toString().match(/name="demo-source" content="[^;"]*; ([^"]*)"/); built = m ? m[1] : 'unknown'; }
   const rev = edits?.revision || 0;
   const builtRev = built && /edits revision (\d+)/.test(built) ? +built.match(/edits revision (\d+)/)[1] : built === 'original' ? 0 : null;
-  const isGuideRec = d.dir.startsWith(PATHS.recordings('guides') + path.sep);
+  const isGuideRec = guideRecording(d.dir);
   const st = !fs.existsSync(html) ? (isGuideRec ? 'playback not built' : 'not built') : builtRev === null ? 'built' : builtRev !== rev ? 'needs rebuild (saved revision ' + rev + ', demo.html has ' + builtRev + ')' : 'up to date';
   return { title: flow.title || '', steps: (flow.steps || []).length, id: flow.id, fingerprint: flow.source_fingerprint, edits, rev, st, html };
 }
@@ -98,4 +99,4 @@ function inboxFile(f) {
   return hits[0] || die('not found: ' + f + ' (looked in inbox/demos/ and inbox/guides/)');
 }
 
-module.exports = { fs, path, execFileSync, PATHS, ROOT, OS, F, E, rel, die, cmd, rest, pos, opt, chrome, node, readJSON, today, kebab, editsFileOf, subdirs, demos, guides, findRecording, recordingIds, taken, resolve, state, classify, docsIn, archive, inboxFile };
+module.exports = { fs, path, execFileSync, PATHS, ROOT, OS, F, E, rel, die, cmd, rest, pos, opt, chrome, node, readJSON, today, kebab, editsFileOf, subdirs, demos, guides, findRecording, guideRecording, recordingIds, taken, resolve, state, classify, docsIn, archive, inboxFile };

@@ -8,15 +8,16 @@
  */
 const { fs, path, execFileSync, ROOT, OS, F, E, PATHS, rel, die, readJSON, archive } = require('./common.js');
 
-const KE = require('../platform/ecosystems.js').engines()[0] || die('no Knowledge Engine registered in knowledge/ecosystems.json'), KB = KE.dir, KB_REL = KE.rel;
+const KE = require('../platform/ecosystems.js').engines()[0] || null, KB = KE && KE.dir, KB_REL = KE && KE.rel;   // optional: null when no ecosystem registers one
 function rag(args, quiet) {
   return execFileSync('uv', ['run', '--quiet', '--frozen', '--directory', KB, 'rag', ...args], { cwd: ROOT, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'inherit', 'inherit'] });
 }
 function kbState() {
-  const m = readJSON(path.join(KB, 'manifest.json'));
+  const m = KE && readJSON(path.join(KB, 'manifest.json'));
   return m ? 'generation ' + m.index?.generation + ' · ' + m.index?.documents + ' documents · index of ' + String(m.index?.updated_at || '').slice(0, 10) + ' · engine ' + m.engine?.version : null;
 }
 function knowledge() {
+  if (!KE) { console.log('Knowledge Engine: none registered in knowledge/ecosystems.json (optional).'); return; }
   const IN = PATHS.knowledgeInbox();
   fs.mkdirSync(IN, { recursive: true });
   try { execFileSync('uv', ['--version'], { stdio: 'ignore' }); } catch { die('uv is required for the Knowledge Engine (https://docs.astral.sh/uv/)'); }

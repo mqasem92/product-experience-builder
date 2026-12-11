@@ -17,7 +17,7 @@
  *   context <dir>   approved and pinned plan: (re)writes _internal/context/context-pack.md, the input of the guide's
  *                   business context (factory/guides/context.js, COMPOSITION.md 7); pins unchanged
  *
- * Output folders (layout 2): experiences/<context>/guides/<guide>/. A customer guide lives in the customer's context
+ * Output folders: experiences/<context>/<product>/guides/<guide>/ (a guide of several products: cross-product). A customer guide lives in the customer's context
  * (its slug, next to the customer's profile); a guide without a customer names its own context (a use case, product
  * overview or learning objective).
  */
@@ -97,7 +97,9 @@ function gaps(all) {
 }
 
 function list() {
-  const all = relations(guides()), gp = gaps(all);
+  const pi = process.argv.indexOf('--product'), id = pi < 0 ? null : process.argv[pi + 1], PR = require('../library/products.js');
+  const only = id && new Set(L.entries('guides').filter(e => PR.has(e.platforms, id)).map(e => e.path));
+  const every = relations(guides()), all = only ? every.filter(x => only.has(x.path)) : every, gp = gaps(every).filter(g => !only || PR.has(PR.ofSteps(g.recording, g.steps), id));
   if (process.argv.includes('--json')) { console.log(JSON.stringify({ guides: all, catalog_tasks_without_guide: gp }, null, 1)); return; }
   const o = ['# Guide References for composition (' + all.length + ')', '', 'Select by meaning (factory/standards/guides/COMPOSITION.md). Only `validated`, not superseded references can be used.', ''];
   for (const x of all) {
@@ -144,7 +146,7 @@ function validate(dir) {
   const cust = q.customer || null;
   if (cust) {
     if (!cust.name || !KEBAB.test(cust.slug || '') || cust.slug === GENERAL) E.push('customer: { "name", "slug" } with a kebab-case slug other than "general"');
-    else if (at.owner !== cust.slug) E.push('a guide for ' + cust.name + ' belongs in its context ' + PATHS.relPath(PATHS.outputs('guides', cust.slug, at.slug)));
+    else if (at.owner !== cust.slug) E.push('a guide for ' + cust.name + ' belongs in its context ' + PATHS.relPath(dir).replace('/' + at.owner + '/', '/' + cust.slug + '/'));
   } else if (PATHS.LAYOUT === 1 ? at.owner !== GENERAL : PATHS.customerSlugs().includes(at.owner)) E.push(PATHS.LAYOUT === 1 ? 'a generic guide belongs in ' + PATHS.relPath(PATHS.outputs('guides', GENERAL, at.slug)) + ' (or name the customer)'
     : 'the context ' + at.owner + ' belongs to a customer (it holds a customer profile): name the customer, or choose another context for a guide without a customer');
 
@@ -190,13 +192,15 @@ function validate(dir) {
     if (r.how === 'mentioned') I.push('possible prerequisite: ' + s.x.path + ' needs ' + what + ', which ' + r.reference + ' may teach: decide by meaning');
     else E.push('foundational: ' + s.x.path + ' has ' + what + ' ' + r.reference + ' ("' + r.title + '"): include it (the default), or list it in prerequisites with include false, a reason (covered, unnecessary, excluded) and why');
   }
+  const PR = require('../library/products.js'), platforms = new Map(all.map(x => [x.path, PR.of(PATHS.resolveStored(x.path))]));
+  const misplaced = PR.place(dir, PR.ofReferences(seq.filter(s => s.x).map(s => s.x.path))); if (misplaced) E.push('this guide folder: ' + misplaced);
   // GLC: tasks of several products form one guide only where they relate (INTENT.md 5): otherwise propose separate guides
   // product names as recorded vary ("Informatica Data Governance and Catalog", "Cloud Data Governance and Catalog (CDGC)"):
-  // compared without vendor, deployment and abbreviation words (each ecosystem's product_name_words, knowledge/ecosystems.json)
-  const NW = require('../platform/ecosystems.js').nameWords().map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
-  const pkey = p => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(NW.length ? new RegExp('\\b(' + NW.join('|') + ')\\b', 'g') : /$^/g, ' ').replace(/\s+/g, ' ').trim();
-  const prods = [...new Map(seq.filter(s => s.x && s.x.product).map(s => [pkey(s.x.product), s.x.product])).values()];
-  if (prods.length > 1 && !collection) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)?.product) !== pkey(s.x.product)));
+  // compared within their own platform, without its vendor, deployment and abbreviation words (product_name_words of the registry)
+  const pkey = x => { const at = ((x && platforms.get(x.path)) || []).map(p => p.id), NW = require('../platform/ecosystems.js').nameWords(at).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean); return at.join('+') + '|' + pname(x && x.product, NW); };
+  const pname = (p, NW) => String(p || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(NW.length ? new RegExp('\\b(' + NW.join('|') + ')\\b', 'g') : /$^/g, ' ').replace(/\s+/g, ' ').trim();
+  const prods = [...new Map(seq.filter(s => s.x && s.x.product).map(s => [pkey(s.x), s.x.product])).values()];
+  if (prods.length > 1 && !collection) { const related = seq.some(s => (s.x?.relations || []).some(r => r.reference && sp.includes(r.reference) && pkey(byPath.get(r.reference)) !== pkey(s.x)));
     (related ? I : W).push('the tasks span ' + prods.length + ' products (' + prods.join(', ') + ')' + (related ? ', joined by task relations' : ' with no relation between them: one guide only if they form one learning journey; otherwise propose separate guides ("separate", INTENT.md 5)')); }
   // missing coverage: recorded tasks without a Guide Reference that may cover it (candidates for guide new, shown in the plan)
   for (const r of req.filter(r => r.coverage === 'missing')) { const c = L.candidates(r.ask).slice(0, 3); if (c.length) r._candidates = c; }

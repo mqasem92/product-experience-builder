@@ -603,3 +603,13 @@ text or years. The review found it.
 **Cause:** gap in a check: `--check` did not show what the screens would say, so the author read engine code and wrote programs to find out; full-size screens made every build slow.
 **Resolution:** `--check` writes `check.md`; the pack says how the content map is applied and has the pictures ready; demos are personalized in packed form, as guides already were.
 **Absorbed in:** `factory/demos/customize.js`, `factory/demos/content.js` (`leftovers`), CUSTOMER-DEMO-19, CUSTOMER-DEMO-22, `.claude/agents/factory-author.md`, `factory/test/store.test.js`, `factory/test/demos.test.js`
+
+### L-111: A test wrote into the engine the other tests were reading (2026-12-11)
+**Cause:** test error: the fingerprint test put probe files into `factory/`, so a test running at the same time sometimes listed a file that was gone when it read it ("world coverage" failed now and then).
+**Resolution:** the probes go into a private copy of the engine; eight full runs in a row pass.
+**Absorbed in:** `factory/test/memo.test.js`
+
+### L-112: A reused path lookup must be cheap (2026-12-11)
+**Cause:** engine error, found in validation: looking for an item's product folder on every path made the library search of 300 references slower than before the change.
+**Resolution:** the lookup is remembered for the run, and the search reads the library once instead of twice (1.2 s; 1.8 s before the change).
+**Absorbed in:** `factory/platform/paths.js`, `factory/library/library.js`

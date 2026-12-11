@@ -36,7 +36,7 @@ grouping, the instructions, the explanations and a coherent, realistic sample co
 - `factory/standards/demos/NARRATION.md` (no invention, claims and figures; the guide voice below replaces its storytelling),
   `factory/standards/shared/PRODUCT-DOCS.md` (product knowledge), `factory/standards/shared/WRITING.md` (naming and capitalization), `factory/standards/shared/SAMPLE-CONTENT.md` (sample content), and the
   section "`content-map.json`" of `factory/standards/demos/CUSTOMER-DEMO.md` (the map format).
-- The **business world** of the recording (`library/worlds/<recording>/world.json`, shown in the brief): applied to
+- The **business world** of the recording (`library/<product>/worlds/<recording>/world.json`, shown in the brief): applied to
   this guide automatically by every build (SAMPLE-CONTENT.md). The **product concepts**
   (`knowledge/products/<product>/concepts.json`, shown in the brief): shared, cited product understanding.
 - **GUIDING-8** Do not read other guides, earlier versions of this guide, demos or review folders: the guide stands on its evidence.

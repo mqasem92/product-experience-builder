@@ -153,7 +153,7 @@ async function main(args) {
     const sf = path.join(I, 'source.json'), cur = read(sf);
     cur.validated = { revision: require('../library/library.js').guideRevision(dir), at: new Date().toISOString().slice(0, 10) };
     fs.writeFileSync(sf, JSON.stringify(cur, null, 2) + '\n');
-    require('../library/library.js').note(path.relative(require('../platform/paths.js').ROOT, dir).split(path.sep).join('/'));
+    require('../library/library.js').note(require('../platform/paths.js').store(dir));
     try { require('../library/manifest.js').write(dir); } catch (e) { console.warn('manifest.json not written: ' + e.message); }   // Phase 2A-4: item manifest
   }
   console.log('Guide written: ' + rel(file) + ' (' + built.screens + ' screens, ' + (Buffer.byteLength(built.html) / 1e6).toFixed(1) + ' MB) · report: ' + rel(path.join(I, 'report.md')));

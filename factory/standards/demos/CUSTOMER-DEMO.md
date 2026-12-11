@@ -129,7 +129,7 @@ the same references. Never combine references without that approval. Composition
 the customer demo only; the references and other demos are not changed.
 
 ## 4. Request, pack, authoring, build
-Demo folder: `experiences/<customer-slug>/demos/<demo-slug>/`. Write `_internal/customer/request.json`:
+Demo folder: `experiences/<customer-slug>/<product>/demos/<demo-slug>/`. Write `_internal/customer/request.json`:
 ```json
 { "experience": { "type": "customer | industry | use-case | product", "name": "Retail banking" },
   "customer": "customer:<slug> (customer demos only)", "customer_name": "", "reference": "demo-reference:<id>",
@@ -147,19 +147,19 @@ an adapted demo shows only the beats that serve it.
 `revisions` holds each one's approved edits revision. `pack` and `build` enforce it; never fill it without the user's answer (INTENT-18).
 Then:
 ```
-node factory/factory.js customer pack  experiences/<context>/demos/<demo>     # pins the reference, writes pack.md
+node factory/factory.js customer pack  experiences/<context>/<product>/demos/<demo>     # pins the reference, writes pack.md
 # AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (same folder)
-node factory/factory.js customer build experiences/<context>/demos/<demo>     # validates, personalizes, builds
+node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>     # validates, personalizes, builds
 ```
 **CUSTOMER-DEMO-19** While authoring, check the story and content map (no rendering) before the full
-build (a few seconds): `node factory/factory.js customer build experiences/<context>/demos/<demo> --check`. It reports the story,
+build (a few seconds): `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check`. It reports the story,
 navigation, composition and content-map rules and warnings, and every name that no screen shows. It also applies the content map
 to every screen and writes `check.md` next to it: each replacement, the texts that keep a source term, the entered values, and the replaced names that are still
 anywhere, hidden text included. Only pictures and layout need the full build. Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild
 after a story fix takes seconds.
 
 **CUSTOMER-DEMO-20** Read `_internal/customer/report.md`. Fix any rejection or warning that matters, then rebuild. Review it once (CUSTOMER-DEMO-70), then run
-`node factory/factory.js check experiences/<customer>/demos/<demo>` once, after the corrections, at the same time as the
+`node factory/factory.js check experiences/<customer>/<product>/demos/<demo>` once, after the corrections, at the same time as the
 review pictures of the corrected steps (about a second per step, read-only): it reports
 screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Present
 `demo.html`, then summarise:
@@ -337,7 +337,7 @@ One review, one correction round, one recheck of what was corrected. Must-fix fi
 ### `content-map.json`: personalize the product content (scoped, not a global search and replace)
 ```json
 { "schema_name": "content-map", "schema_version": "1",
-  "entities": [ { "kind": "dataset | business term | domain | system | person | initials | organization | metric | value | other",
+  "entities": [ { "kind": "person | initials | organization | system | metric | value | other, or the kind of item in this product (dataset, business term, report, employee, …)",
                   "from": "visible reference text", "to": "customer text",
                   "asset": "<type>:<id>, optional", "field": "name | description | alias | …", "type": "<product>/<concept id>, optional",
                   "match": "words | exact", "screens": ["node_key (optional: limit scope)"], "except": ["capture id"] } ],

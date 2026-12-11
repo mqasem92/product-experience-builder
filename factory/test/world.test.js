@@ -22,7 +22,7 @@ test('customer world: new translations are added, existing ones never change (re
     const cw = WD.customer(slug);   // v2 (Phase 2A-5): pairs without identities are kept with identity null, explicitly
     assert.strictEqual(cw.schema_version, '2'); assert.strictEqual(cw.entries.find(e => e.value === 'People Domain').to, 'Crew Domain');
     assert.strictEqual(WD.recordCustomer('general', [{ value: 'a', to: 'b' }], 'g').added, 0);
-  } finally { fs.rmSync(PATHS.LAYOUT === 2 ? path.dirname(PATHS.customers(slug)) : PATHS.customers(slug), { recursive: true, force: true }); }   // the whole context folder (layout 2: experiences/<slug>/profile/)
+  } finally { fs.rmSync(PATHS.LAYOUT >= 2 ? path.dirname(PATHS.customers(slug)) : PATHS.customers(slug), { recursive: true, force: true }); }   // the whole context folder (layout 2: experiences/<slug>/profile/)
 });
 
 test('world: technical names keep their naming convention', () => {

@@ -1,11 +1,12 @@
 'use strict';
 /**
  * Factory CLI: workspace setup and migration (Phase 2A-4).
- *   init [<folder>]                 a new empty workspace (layout 2) at <folder> (default: the current workspace if empty);
+ *   init [<folder>]                 a new empty workspace (layout 3) at <folder> (default: the current workspace if empty);
  *                                   checks Node, Chromium and the optional Knowledge Engine
  *   doctor [--fix] [--json]         checks the workspace: layout, stored references resolve, manifests, recordings;
  *                                   --fix writes missing or outdated item manifests (nothing else)
- *   workspace migrate [--apply]     layout 1 → layout 2 (lifecycle: workspace/ with inbox, library, experiences; logical ids) and customer worlds v1 → v2
+ *   workspace migrate [--apply | --undo]   layout 2 → layout 3 (library and experiences by product; needs every recording's confirmed
+ *                                   products): moves only, all or none, with a journal that --undo reverses; layout 1 → layout 2 (lifecycle: workspace/ with inbox, library, experiences; logical ids) and customer worlds v1 → v2
  *                                   (translations keyed by business identity). Without --apply: the dry run
  *                                   (every move, every rewritten stored reference, conflicts); nothing changes.
  * The migration never rebuilds deliverables; it moves folders, rewrites stored references to logical ids, writes
@@ -131,7 +132,39 @@ function migrateCustomerWorlds() {
   console.log('\nApplied. Journal: ' + rel(jf) + ' (v1 files kept in _migration/). Verify with: factory.js doctor');
 }
 
+// ---- layout 2 → 3: library and experiences by product (docs/contracts/workspace.md). Folders move, nothing inside them changes. ----
+const PRODUCTS_JOURNAL = 'journal-products.json';
+function byProduct() {
+  const P = require('../library/products.js'), { moves: M, problems } = P.misplaced(), wf = path.join(ROOT, 'workspace.json'), jf = path.join(ROOT, '_migration', PRODUCTS_JOURNAL);
+  if (opt.json) console.log(JSON.stringify({ workspace: ROOT, from_layout: 2, to_layout: 3, moves: M, problems }, null, 1));
+  else {
+    console.log('Workspace migration layout 2 → 3, by product (' + (opt.apply ? 'APPLY' : 'dry run') + '): ' + ROOT + '\n\nMoves (' + M.length + '; nothing inside a folder changes):');
+    for (const [a, b] of M) console.log('  ' + a + '  →  ' + b);
+    if (problems.length) console.log('\nProblems (nothing is changed while there are any):\n- ' + problems.join('\n- '));
+  }
+  if (problems.length) { process.exitCode = 1; return; }
+  if (!opt.apply) { if (!opt.json) console.log('\nDry run: nothing changed. Apply with: factory.js workspace migrate --apply (on a verified backup; --undo reverses it)'); return; }
+  const before = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : null;
+  fs.mkdirSync(path.dirname(jf), { recursive: true });
+  fs.writeFileSync(jf, JSON.stringify({ schema_name: 'workspace-migration', from_layout: 2, to_layout: 3, at: new Date().toISOString(), workspace_json: before, moves: M }, null, 1) + '\n');   // before the first move
+  try { P.move(M); } catch (e) { fs.rmSync(jf, { force: true }); die(e.message); }
+  fs.writeFileSync(wf, JSON.stringify({ ...(before ? JSON.parse(before) : { schema_name: 'factory-workspace', schema_version: '1' }), layout: 3, migrated_at: new Date().toISOString(), journal: '_migration/' + PRODUCTS_JOURNAL }, null, 2) + '\n');
+  if (!opt.json) console.log('\nApplied. Journal: ' + rel(jf) + '. Now run factory.js doctor --fix (refreshes the manifests); to reverse: factory.js workspace migrate --undo');
+}
+function undoByProduct() {
+  const jf = path.join(ROOT, '_migration', PRODUCTS_JOURNAL), j = readJSON(jf); if (!j) die('no migration by product to reverse (' + rel(jf) + ')');
+  const here = p => fs.existsSync(path.join(ROOT, ...p.split('/')));
+  const changed = j.moves.filter(([a, b]) => !here(b) && !here(a)); if (changed.length) die('cannot reverse, these items moved again since: ' + changed.map(m => m[1]).join(', '));
+  const known = new Set(j.moves.map(m => m[1])), later = [...PATHS.KINDS.flatMap(k => ['recordings', 'references'].flatMap(s => PATHS.ids(s, k).map(id => PATHS.relPath(PATHS[s](k, id))))), ...PATHS.worldIds().map(r => PATHS.relPath(PATHS.worlds(r))), ...PATHS.KINDS.flatMap(k => PATHS.owners(k).flatMap(o => lsDirs(o.dir).map(id => PATHS.relPath(path.join(o.dir, id)))))].filter(p => !known.has(p));
+  if (later.length) die('cannot reverse, these items were created since the migration: ' + later.join(', '));
+  require('../library/products.js').move(j.moves.filter(([, b]) => here(b)).map(([a, b]) => [b, a]));
+  const wf = path.join(ROOT, 'workspace.json'); if (j.workspace_json) fs.writeFileSync(wf, j.workspace_json); else fs.writeFileSync(wf, JSON.stringify({ schema_name: 'factory-workspace', schema_version: '1', layout: 2 }, null, 2) + '\n');
+  fs.rmSync(jf); console.log('Reversed: ' + j.moves.length + ' folder(s) are back in layout 2.');
+}
+
 function migrate() {
+  if (opt.undo) return undoByProduct();
+  if (PATHS.LAYOUT === 2 && !customerWorldPlan().length) return byProduct();
   if (PATHS.LAYOUT !== 1) return migrateCustomerWorlds();
   const M = moves(), K = knowledgeMoves(), C = conceptCopies(), R = planRewrites(), CWP = customerWorldPlan(), problems = [], TARGET = path.join(ROOT, TO());
   for (const [a, b] of M) if (fs.existsSync(path.join(ROOT, b))) problems.push('target exists: ' + b);
@@ -175,8 +208,8 @@ function migrate() {
 }
 
 
-// ---- init: a new, empty layout 2 workspace ----
-const LAYOUT2_DIRS = ['inbox/demos', 'inbox/guides', 'inbox/knowledge', 'library/recordings/demos', 'library/recordings/guides', 'library/references/demos', 'library/references/guides', 'library/worlds', 'experiences', 'archive'];
+// ---- init: a new, empty workspace (a product's folders come with its first recording) ----
+const DIRS = ['inbox/demos', 'inbox/guides', 'inbox/knowledge', 'library', 'experiences', 'archive'];
 function environment() {
   const OS = require('../platform/os.js'), KE = require('../platform/ecosystems.js').engines()[0], kb = KE && readJSON(path.join(KE.dir, 'manifest.json'));   // knowledge/ecosystems.json
   const major = +process.versions.node.split('.')[0], NODE_MIN = +(/\d+/.exec(readJSON(path.join(PATHS.ENGINE, 'package.json'))?.engines?.node || '24') || [24])[0];   // package.json engines
@@ -191,10 +224,10 @@ function init() {
   if (fs.existsSync(wf)) die(dir + ' is already a workspace (' + wf + ')');
   const legacy = ['recordings', 'references', 'outputs'].filter(d => fs.existsSync(path.join(dir, d)));
   if (legacy.length) die(dir + ' holds a layout 1 workspace (' + legacy.join(', ') + '): migrate it with factory.js workspace migrate');
-  for (const d of LAYOUT2_DIRS) fs.mkdirSync(path.join(dir, ...d.split('/')), { recursive: true });
-  fs.writeFileSync(wf, JSON.stringify({ schema_name: 'factory-workspace', schema_version: '1', layout: 2, created_at: new Date().toISOString() }, null, 2) + '\n');
+  for (const d of DIRS) fs.mkdirSync(path.join(dir, ...d.split('/')), { recursive: true });
+  fs.writeFileSync(wf, JSON.stringify({ schema_name: 'factory-workspace', schema_version: '1', layout: 3, created_at: new Date().toISOString() }, null, 2) + '\n');
   if (opt.use) fs.writeFileSync(PATHS.engine('factory.local.json'), JSON.stringify({ workspace: dir }, null, 2) + '\n');
-  console.log('Workspace created: ' + dir + ' (layout 2)');
+  console.log('Workspace created: ' + dir + ' (layout 3)');
   for (const e of environment()) console.log((e.ok ? '  ok   ' : '  MISSING ') + e.check + ': ' + e.detail);
   if (path.resolve(dir) !== path.resolve(ROOT) && !opt.use) console.log('Use it with: set FACTORY_WORKSPACE=' + dir + '   (or: factory.js init "' + dir + '" --use, which records it in factory.local.json)');
 }
@@ -225,10 +258,19 @@ function doctor() {
   I.push(n + ' stored reference(s) checked');
   // recordings meet the recording contract
   const REC = require('../capture/recording.js');
-  for (const k of PATHS.KINDS) for (const id of lsDirs(PATHS.recordings(k))) { const v = REC.validate(PATHS.recordings(k, id)); for (const e of v.E) E.push('recording ' + k + '/' + id + ': ' + e); }
+  for (const k of PATHS.KINDS) for (const id of PATHS.ids('recordings', k)) { const v = REC.validate(PATHS.recordings(k, id)); for (const e of v.E) E.push('recording ' + k + '/' + id + ': ' + e); }
+  // every recording's products are confirmed and every item sits in its product's folder (library/products.js)
+  if (PATHS.LAYOUT === 2) W.push('layout 2 (before the product folders): factory.js workspace migrate shows the move');
+  if (PATHS.LAYOUT === 3) {
+    const { moves: M, problems } = require('../library/products.js').misplaced(); W.push(...problems);
+    for (const [a, b] of M) W.push(a + ' belongs in ' + b + ' (its recording was classified differently): factory.js recording classify moves it');
+    const seen = new Map(), dup = (key, d) => { if (seen.has(key)) E.push(key + ' exists twice: ' + seen.get(key) + ' and ' + d); seen.set(key, d); };
+    for (const p of lsDirs(path.join(ROOT, 'library'))) { for (const s of ['recordings', 'references']) for (const k of PATHS.KINDS) for (const id of lsDirs(path.join(ROOT, 'library', p, s, k))) dup(s + '/' + k + '/' + id, 'library/' + p); for (const id of lsDirs(path.join(ROOT, 'library', p, 'worlds'))) dup('worlds/' + id, 'library/' + p); }
+    for (const k of PATHS.KINDS) for (const o of PATHS.owners(k)) for (const id of lsDirs(o.dir)) dup('experiences/' + o.owner + ' ' + k + '/' + id, rel(o.dir));
+  }
   // item manifests (docs/contracts/workspace.md): present, of this folder, their required items in this workspace
   const MF = require('../library/manifest.js'), items = [];
-  for (const k of PATHS.KINDS) { for (const id of lsDirs(PATHS.references(k))) items.push(PATHS.references(k, id));
+  for (const k of PATHS.KINDS) { for (const id of PATHS.ids('references', k)) items.push(PATHS.references(k, id));
     for (const o of PATHS.owners(k)) for (const id of lsDirs(o.dir)) items.push(path.join(o.dir, id)); }
   let missing = 0, fixed = 0;
   for (const d of items) {
@@ -245,7 +287,7 @@ function doctor() {
   for (const c of PATHS.customerSlugs()) { const cw = WD.customer(c); if (cw.v1 && cw.entries.length) W.push('customer world ' + c + ': v1 (translations without business identity; known by text only): factory.js workspace migrate upgrades it'); }
   // product concepts are sound and hold no customer data
   const C = require('../knowledge/concepts.js');
-  for (const p of lsDirs(PATHS.knowledge())) { const v = C.check(p); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
+  for (const p of PATHS.conceptProducts()) { const v = C.check(p); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
   if (opt.json) { console.log(JSON.stringify({ ok: !E.length, errors: E, warnings: W, info: I }, null, 1)); }
   else {
     console.log('Workspace check\n- ' + I.join('\n- '));
@@ -255,8 +297,8 @@ function doctor() {
   if (E.length) process.exitCode = 1;
 }
 function workspace() {
-  if (pos[0] !== 'migrate') die('usage: factory.js workspace migrate [--apply] [--json]   (layout 1 → 2; without --apply a dry run)');
+  if (pos[0] !== 'migrate') die('usage: factory.js workspace migrate [--apply | --undo] [--json]   (to the current layout; without --apply a dry run)');
   migrate();
 }
 
-module.exports = { commands: { init, doctor, workspace }, moves, conceptCopies, planRewrites, toId, migrate, LAYOUT2_DIRS };
+module.exports = { commands: { init, doctor, workspace }, moves, conceptCopies, planRewrites, toId, migrate };

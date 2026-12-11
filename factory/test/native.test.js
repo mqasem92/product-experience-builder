@@ -22,8 +22,7 @@ test('native labels: broad adds navigation links and dialog/header controls, nev
 });
 
 test('native labels: on every guide recording the strict set is a subset of the broad set', () => {
-  const dir = PATHS.recordings('guides');
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).map(id => PATHS.internal(path.join(dir, id), 'catalog', 'evidence', 'evidence.json')).filter(f => fs.existsSync(f)) : [];
+  const files = PATHS.ids('recordings', 'guides').map(id => PATHS.internal(PATHS.recordings('guides', id), 'catalog', 'evidence', 'evidence.json')).filter(f => fs.existsSync(f));
   for (const f of files) { const e = JSON.parse(fs.readFileSync(f, 'utf8')), b = N.broad(e);
     assert.deepStrictEqual([...N.strict(e)].filter(x => !b.has(x)), [], f); }
 });

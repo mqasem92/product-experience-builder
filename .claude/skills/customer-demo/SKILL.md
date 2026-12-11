@@ -18,21 +18,21 @@ separate deliverables when the capabilities do not form one story (INTENT-16). `
 
 Then, unless already answered: *Would you like to include related interactive guides in your demo?* Yes · No (CUSTOMER-DEMO-76), and one demo brief for approval, which names the guides you chose. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
 **A customer is never required (CUSTOMER-DEMO-51, 52):** for an industry, a use case or a product, set `experience` in `request.json`, put the
-demo in `experiences/<context>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
+demo in `experiences/<context>/<product>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
 
 Follow `factory/standards/demos/CUSTOMER-DEMO.md` exactly. It covers discovery (the questions above), public
 research, the mode (Standard, Executive, Business, Technical), the demo brief, the request, authoring and the report. Use these commands; they are the same tools:
 
 - Library: `node factory/factory.js customer library --brief` (shortlist), then `--only <id>,<id>` (full entries of the candidates)
-- Pack: `node factory/factory.js customer pack experiences/<context>/demos/<demo>`
+- Pack: `node factory/factory.js customer pack experiences/<context>/<product>/demos/<demo>`
   (after writing `_internal/customer/request.json`). Brief the author with the demo folder, the approved brief and the user's constraints; `pack.md` says what else to read (CUSTOMER-DEMO-22).
-- Build: `node factory/factory.js customer build experiences/<context>/demos/<demo>`
+- Build: `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>`
   (after writing customer-story.json and content-map.json). While fixing the story, use
-  `node factory/factory.js customer build experiences/<context>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, without a build).
+  `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, without a build).
   When the context already has a demo of this recording, `pack` has started content-map.json: extend it, do not rewrite it (CUSTOMER-DEMO-74).
-- Review once: `node factory/factory.js demo output review experiences/<context>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
+- Review once: `node factory/factory.js demo output review experiences/<context>/<product>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
   CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`. One correction round, one recheck.
-- Check the built demo: `node factory/factory.js check experiences/<context>/demos/<demo>` (technical only, read-only): once, after the corrections, together with the review pictures of the corrected steps (run both commands at the same time).
+- Check the built demo: `node factory/factory.js check experiences/<context>/<product>/demos/<demo>` (technical only, read-only): once, after the corrections, together with the review pictures of the corrected steps (run both commands at the same time).
 - While an author or reviewer works, change no Factory code: every engine change discards the cached screens.
 
 **One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval with `AskUserQuestion`. Ask even when only one reference fits or the

@@ -491,3 +491,15 @@ main points (chat dates, locations, names, live typing) were then corrected and 
 **Limits:** one regeneration, so no spread is known; the machine was not always idle; discovery, approval and coordination are carried over from the earlier run; subagent tokens only (the main session's are not available); another reference or
 a shorter demo can differ. One-time cost per reference: about 20 s of screens, plus 32 s of pictures made by the first pack.
 **Visual acceptance:** the user reviewed and approved the regenerated demo on 2026-12-11, after the corrections above. It is now `stc/mobile-revenue-growth-marketplace` r004.
+
+## Product organization (layout 3), 2026-12-11
+Same machine, same content, previous engine against the new one; seconds.
+
+| Operation | Previous engine | New engine |
+|---|---|---|
+| Customer demo `--check`, cold / warm cache | 3.7 / 2.5 | 3.6 / 2.5 |
+| Composed guide `--check`, cold / warm | 2.9 / 0.55 | 2.8 / 0.54 |
+| Guide Reference `--check`, warm | 0.25 | 0.22 |
+| Library search, 300 test references | 1.8 | 1.2 |
+
+"Cold" reused screens rendered earlier on the copy. Migration of 14 folders: 0.3. No AI was used: the migration rebuilds nothing.

@@ -20,10 +20,13 @@ function guideNew() {
   const blocked = tk && AU.gate(e.recording, tk); if (blocked) die(blocked);
   const dec = tk && AU.decisions(e.recording).find(x => x.task === e.id && x.decision === 'replace');
   const id = opt.id || kebab(e.title.replace(/\b(a|an|the|in|under|by|of)\b/gi, ' '));
-  const dir = PATHS.references('guides', id);
-  if (fs.existsSync(dir)) die(rel(dir) + ' exists: choose another --id (nothing is overwritten)');
+  const had = PATHS.references('guides', id);
+  if (fs.existsSync(had)) die(rel(had) + ' exists: choose another --id (nothing is overwritten)');
   // F1: references use the recording's business world (SAMPLE-CONTENT.md): it is written before the first reference
   const WD = require('../content/world.js'); if (!WD.load(e.recording)) die('no business world for ' + e.recording + ' yet: write ' + rel(WD.file(e.recording)) + ' first (factory/standards/shared/SAMPLE-CONTENT.md; node factory/content/world.js --recording ' + e.recording + ')');
+  const products = require('../library/products.js').ofSteps(e.recording, e.steps);
+  if (!products.length) die('the products of ' + e.recording + ' are not confirmed: factory.js recording classify ' + e.recording);
+  const dir = path.join(PATHS.home(require('../capture/classify.js').folder(products), 'references', 'guides'), id);
   const cat = TK.catDirOf(e.recording), I = PATHS.internal(dir), copy = (f, to) => { if (fs.existsSync(path.join(cat, f))) fs.copyFileSync(path.join(cat, f), path.join(I, to || f)); return fs.existsSync(path.join(cat, f)); };
   fs.mkdirSync(I, { recursive: true });
   const hasPrivate = copy('private-map.json');
@@ -53,7 +56,7 @@ function guide() {
   if (sub === 'compose') {   // guide composition C1–C2 (factory/standards/guides/COMPOSITION.md): list | check <dir> | pack <dir> | build <dir> [--check]
     if (!['list', 'check', 'pack', 'context', 'build'].includes(pos[1]) || (pos[1] !== 'list' && !pos[2])) die('usage: factory.js guide compose list [--json] | check <guide folder> | pack <guide folder> | context <guide folder> | build <guide folder> [--check [--fast]]   (folders: ' + PATHS.outputHint('guides') + ')');
     try { if (pos[1] === 'build') node('guides/build-composed.js', [pos[2], ...(process.argv.includes('--check') ? ['--check'] : []), ...(process.argv.includes('--fast') ? ['--fast'] : [])]);
-      else node('guides/compose.js', [pos[1], ...(pos[2] ? [pos[2]] : []), ...(opt.json ? ['--json'] : []), ...(opt.all ? ['--all'] : [])]); } catch { process.exit(1); } return;
+      else node('guides/compose.js', [pos[1], ...(pos[2] ? [pos[2]] : []), ...(opt.json ? ['--json'] : []), ...(opt.all ? ['--all'] : []), ...(opt.product ? ['--product', opt.product] : [])]); } catch { process.exit(1); } return;
   }
   if (sub === 'plan') { if (!pos[1]) die('usage: factory.js guide plan <guide recording> [--json | --confirm [--by user]]'); try { node('guides/auto.js', ['plan', pos[1], ...(opt.json ? ['--json'] : []), ...(opt.confirm ? ['--confirm'] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }
   if (sub === 'decide') { if (!pos[2]) die('usage: factory.js guide decide <recording> <task id> --skip | --keep-both | --replace <guide id> [--note "…"] [--by user]'); try { node('guides/auto.js', ['decide', pos[1], pos[2], ...(opt.skip ? ['--skip'] : opt['keep-both'] ? ['--keep-both'] : opt.replace ? ['--replace', opt.replace] : []), ...(opt.note ? ['--note', opt.note] : []), ...(opt.by ? ['--by', opt.by] : [])]); } catch { process.exit(1); } return; }

@@ -29,7 +29,7 @@ example in another); each is its own value.
   only, and private-data replacements (person placeholders) are never reused across recordings.
 - **Declared organization scope (evidence-supported).** When the user states why several recordings come from one
   organization, `factory.js recording organization <scope> --recordings a,b --statement "<the user's words>"` records it
-  in `organizations.json` (layout 2: `library/`; layout 1: `references/`), with the statement and date. A recording
+  in `organizations.json` (since layout 2: `library/`; layout 1: `references/`), with the statement and date. A recording
   belongs to one scope at most. Only then do those worlds share identities, person placeholders (one person, one
   placeholder) and template worlds. `factory.js recording organization` lists the scopes. None is declared today.
 - **Existing mappings are preserved.** Private maps and customer-world translations already written stay as they are.

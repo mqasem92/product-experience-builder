@@ -87,13 +87,14 @@ function archiveItem(dir, opts) {
   fs.writeFileSync(PATHS.internal(dir, 'archived.json'), JSON.stringify({ from: rel, at: new Date().toISOString() }, null, 2) + '\n');
   fs.mkdirSync(base, { recursive: true });
   fs.renameSync(dir, t);
-  const owner = path.dirname(dir); try { if (!fs.readdirSync(owner).length) fs.rmdirSync(owner); } catch { /* not empty */ }
+  for (let d = path.dirname(dir), n = 0; n < (PATHS.LAYOUT === 3 ? 2 : 1); n++, d = path.dirname(d)) { try { fs.rmdirSync(d); } catch { break; /* not empty */ } }
   return { from: rel, to: PATHS.store(t) };
 }
 function restoreItem(dir, opts) {
   const meta = readJSON(PATHS.internal(dir, 'archived.json')), rel = PATHS.store(dir);
   if (!meta || !/^archive\//.test(rel)) throw new Error(rel + ' is not an archived ' + opts.what + ' (archive/<date>/…/<' + opts.what.split(' ')[0] + '>)');
-  const t = PATHS.resolveStored(meta.from);
+  let t = PATHS.resolveStored(meta.from);
+  if (PATHS.LAYOUT === 3 && !fs.existsSync(t)) { const l = require('./products.js').of(dir), k = PATHS.kindOf(t); if (l.length && k && k.stage === 'outputs') t = path.join(PATHS.ROOT, 'experiences', k.owner, require('../capture/classify.js').folder(l), k.kind, k.id); }   // in its product's folder
   if (fs.existsSync(t)) throw new Error(meta.from + ' exists again: nothing was restored (nothing is overwritten); archive or rename it first');
   fs.rmSync(PATHS.internal(dir, 'archived.json'));
   fs.mkdirSync(path.dirname(t), { recursive: true });

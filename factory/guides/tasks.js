@@ -145,7 +145,7 @@ function productHints(id, ev, P, F) {
   const heads = [...hdr].filter(([l, c]) => c >= N * 0.5 && !F.person.has(l) && !UI_WORDS.test(l) && /^\p{Lu}/u.test(l) && words(l).length >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const titles = caps.map(c => c.title.split(/\s+[|–—-]\s+/).map(z => z.trim()).filter(Boolean)), first = cnt(titles.map(t => t[0])).slice(0, 3), last = cnt(titles.map(t => t.length > 1 ? t[t.length - 1] : '')).filter(([, c]) => c >= 2).slice(0, 3);
   const segs = cnt(caps.map(c => c.u.pathname.split('/').filter(Boolean)[0])).slice(0, 6);
-  let known = []; try { known = fs.readdirSync(PATHS.knowledge()).filter(d => fs.existsSync(PATHS.knowledge(d, 'concepts.json'))); } catch (e) { /* no knowledge folder yet */ }
+  const own = new Set(require('../library/products.js').services(id)), known = PATHS.conceptProducts().filter(p => own.has(p));   // this recording's services only
   return { header: heads.map(([l, c]) => q(l) + ' (' + c + ' screens)'), first: first.map(([l, c]) => q(l) + ' (' + c + ')'), last: last.map(([l, c]) => q(l) + ' (' + c + ')'), paths: segs.map(([l, c]) => '/' + l + ' (' + c + ')'), hosts: new Set(caps.map(c => c.u.host)).size, known };
 }
 function fixMap(id, found, P) {

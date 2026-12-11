@@ -5,7 +5,7 @@
  * Single sources of truth for business content:
  *   references/worlds/<recording>/world.json   the recording's business world: every business value its screens show,
  *       mapped to one coherent fictional (general) world, or kept with a class. Content-map format, extended:
- *       { schema_name: "business-world", schema_version: "1", recording, product, industry, organization,
+ *       { schema_name: "business-world", schema_version: "1", recording, product, products?, industry, organization,
  *         terms: [tell-tale words of the general world, e.g. its industry and organization names],
  *         entities: [{ from, to, match?, screens?, asset: "<type>:<id>", type: "<concept id>", field: "name|description|alias|…", technical? }],
  *         elements: [...], keep: [{ text, class: "native|technical|configuration|business", reason? }] }
@@ -33,6 +33,9 @@ const esc = require('../platform/util.js').reEscape;
 const wordRe = s => new RegExp(T.bounded(String(s)), 'iu');
 
 const file = rec => PATHS.worlds(rec, 'world.json');
+// the services whose native labels and concepts apply to a world: its main one ("product") and, for a recording of several, "products"
+const products = w => w ? [...new Set([w.product, ...(Array.isArray(w.products) ? w.products : [])].filter(Boolean))] : [];
+const related = (a, b) => products(a).some(p => products(b).includes(p));
 function load(rec) {
   if (!rec) return null;
   const w = readJSON(file(rec)); if (!w) return null;
@@ -132,7 +135,7 @@ function recordScreens(slug, rec, map, opts = {}) {
 // the people, organizations and data the context's demos show, for another recording or a guide: [{ kind, to }]
 function names(slug, except = []) {
   const out = new Map();
-  for (const [r, m] of Object.entries((slug && customer(slug).recordings) || {})) if (!except.includes(r)) for (const e of m.entities || []) if (/^(person|organization|dataset|business term|domain|system)$/.test(e.kind || '') && String(e.to).length <= 60) out.set(e.to, { kind: e.kind, to: e.to });
+  for (const [r, m] of Object.entries((slug && customer(slug).recordings) || {})) if (!except.includes(r)) for (const e of m.entities || []) if (e.kind && !/^(other|value|initials|metric)$/.test(e.kind) && String(e.to).length <= 60) out.set(e.to, { kind: e.kind, to: e.to });
   return [...out.values()];
 }
 
@@ -190,7 +193,7 @@ function coverage(rec, opts = {}) {
   const w = load(rec), P = PATHS.internal(PATHS.recordings('guides', rec), 'previews');
   const pm = readJSON(PATHS.internal(PATHS.recordings('guides', rec), 'catalog', 'private-map.json')), priv = s => pm ? T.personalizeText(s, pm) : s;
   if (!fs.existsSync(P)) return { unavailable: true, items: [] };
-  const C = require('../knowledge/concepts.js'), conceptNative = C.native(w && w.product), ev = evidenceOf(rec);
+  const C = require('../knowledge/concepts.js'), conceptNative = C.native(products(w)), ev = evidenceOf(rec);
   const files = fs.readdirSync(P).filter(f => f.endsWith('.html')), freq = new Map(), at = new Map(), where = new Map();
   const stepsOf = new Map(); ((ev && ev.recorded_sequence) || []).forEach((r, k) => { if (!stepsOf.has(r.node_key)) stepsOf.set(r.node_key, []); stepsOf.get(r.node_key).push(k + 1); });
   const entered = enteredOf(rec, ev, files, P, priv);
@@ -221,7 +224,7 @@ const EMAILS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;   // always replaced o
 const orgForms = o => { const p = String(o || '').trim(); if (p.length < 3) return []; const w = p.split(/[\s_-]+/).filter(Boolean); return [...new Set([p, w.join(''), w.join('_'), w.join('-'), w.join('.')].map(x => x.toLowerCase()))]; };
 function orgNames(w) {
   const out = [{ org: w.organization, forms: orgForms(w.organization) }];
-  for (const r of fs.existsSync(PATHS.worlds()) ? fs.readdirSync(PATHS.worlds()) : []) { const o = r === w.recording ? null : load(r); if (o && o.product === w.product && o.organization && norm(o.organization) !== norm(w.organization) && !out.some(z => norm(z.org) === norm(o.organization))) out.push({ org: o.organization, forms: orgForms(o.organization) }); }
+  for (const r of PATHS.worldIds()) { const o = r === w.recording ? null : load(r); if (o && related(o, w) && o.organization && norm(o.organization) !== norm(w.organization) && !out.some(z => norm(z.org) === norm(o.organization))) out.push({ org: o.organization, forms: orgForms(o.organization) }); }
   return out;
 }
 // the organization named in a text (null when none)
@@ -236,10 +239,10 @@ function check(rec, opts = {}) {
   if (!w) return { E: ['no business world for ' + rec + ' (' + path.relative(PATHS.ROOT, file(rec)) + '; SAMPLE-CONTENT.md)'], W };
   if (w.schema_name !== 'business-world') E.push('world.json: schema_name must be "business-world"');
   if (w.recording !== rec) E.push('world.json: recording must be "' + rec + '"');
-  if (!w.product) E.push('world.json: product is required (its concepts: references/knowledge/<product>/concepts.json)');
+  if (!w.product) E.push('world.json: product is required (the service or application it shows; "products" lists further ones; concepts are optional)');
   if (!w.organization || !w.industry) E.push('world.json: organization and industry of the general world are required');
   if (!w.terms.length) E.push('world.json: terms (tell-tale words of the general world: its industry and organization names) are required');
-  const C = require('../knowledge/concepts.js'), nat = C.native(w.product), concepts = C.load(w.product);
+  const C = require('../knowledge/concepts.js'), nat = C.native(products(w)), known = products(w).map(p => C.load(p)).filter(Boolean), concepts = known.length ? { concepts: known.flatMap(k => k.concepts || []) } : null;
   const orgs = orgNames(w), from = new Map(), ids = new Map();
   for (const e of w.entities) {
     if (from.has(e.from)) E.push('world: "' + e.from + '" is mapped twice'); from.set(e.from, e);
@@ -251,8 +254,8 @@ function check(rec, opts = {}) {
     if (e.field === 'name') { const k = e.asset + '|' + norm(e.to); if (ids.has(norm(e.to)) && ids.get(norm(e.to)) !== e.asset) E.push('world: "' + e.to + '" names two assets (' + ids.get(norm(e.to)) + ', ' + e.asset + ')'); ids.set(norm(e.to), e.asset); }
     if (/^(name|description|alias|examples?)$/.test(e.field || '') && e.from !== e.to) { const o = orgIn(String(e.to), orgs); if (o) E.push('world: typed value "' + String(e.to).slice(0, 50) + '" (' + (e.field) + ' of "' + String(e.from).slice(0, 40) + '") names the organization' + (o === w.organization ? '' : ' of another world') + ': typed sample values never name the organization (SAMPLE-CONTENT.md)'); }
   }
-  for (const other of fs.existsSync(PATHS.worlds()) ? fs.readdirSync(PATHS.worlds()).filter(r => r !== rec) : []) {
-    const o = load(other); if (!o || o.product !== w.product) continue;
+  for (const other of PATHS.worldIds().filter(r => r !== rec)) {
+    const o = load(other); if (!o || !related(o, w)) continue;
     const om = new Map(o.entities.map(e => [e.from, e]));
     for (const e of w.entities) { const x = om.get(e.from); if (x && x.to !== e.to) E.push('world: "' + String(e.from).slice(0, 50) + '" is "' + String(e.to).slice(0, 40) + '" here but "' + String(x.to).slice(0, 40) + '" in the world of ' + other + ' (one general world per tenant: use the same value)'); if (x && x.asset !== e.asset) W.push('world: "' + String(e.from).slice(0, 50) + '" has asset ' + e.asset + ' here, ' + x.asset + ' in ' + other); }
   }
@@ -269,14 +272,14 @@ function check(rec, opts = {}) {
   return { E, W };
 }
 
-module.exports = { orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, check, TECH, wordRe, keepTexts };
+module.exports = { products, orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, check, TECH, wordRe, keepTexts };
 
 if (require.main === module) {
   const a = process.argv.slice(2), rec = a[a.indexOf('--recording') + 1];
   if (!rec || a.indexOf('--recording') < 0) { console.error('usage: world.js --recording <id> [--check]'); process.exit(1); }
   if (a.includes('--check')) { const r = check(rec); r.W.forEach(x => console.log('WARN  ' + x)); r.E.forEach(x => console.log('ERROR ' + x)); console.log(r.E.length ? 'World check: ' + r.E.length + ' error(s)' : 'World check passed (' + rec + ')'); process.exit(r.E.length ? 1 : 0); }
-  { const ID = require('./identity.js'), mine = ID.sameScope(rec), prod = load(rec) ? load(rec).product : null;   // declared organization first; a shared host is no evidence
-    const tpl = fs.existsSync(PATHS.worlds()) ? fs.readdirSync(PATHS.worlds()).filter(r => r !== rec && load(r) && (mine.length ? mine.includes(r) : load(r).product === prod)) : [];
+  { const ID = require('./identity.js'), mine = ID.sameScope(rec), own = load(rec);   // declared organization first; a shared host is no evidence
+    const tpl = PATHS.worldIds().filter(r => r !== rec && load(r) && (mine.length ? mine.includes(r) : related(load(r), own)));
     console.log('Recording: ' + path.relative(PATHS.ROOT, PATHS.recordings('guides', rec)) + ' (world: ' + path.relative(PATHS.ROOT, file(rec)) + (load(rec) ? '' : ', not written yet') + ')');
     console.log('Template world (same ' + (mine.length ? 'declared organization' : 'product') + '): ' + (tpl.map(r => path.relative(PATHS.ROOT, file(r))).join(', ') || 'none') + '\n'); }
   const cv = coverage(rec);

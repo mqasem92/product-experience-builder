@@ -1,12 +1,18 @@
 {
  "schema_name": "ecosystems",
  "schema_version": "1",
- "note": "Product ecosystems (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code. An entry with no products is registered for its brand only.",
+ "note": "Product ecosystems (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code. An entry is a product or platform; its products are its services or modules, as a plain id or with a title and the names its pages use.",
  "ecosystems": [
   {
    "id": "informatica",
    "title": "Informatica",
-   "products": ["administrator", "cdgc", "customer-360", "data-marketplace", "product-360"],
+   "products": [
+    { "id": "administrator", "title": "Administrator" },
+    { "id": "cdgc", "title": "Data Governance and Catalog", "names": ["Cloud Data Governance and Catalog", "CDGC"] },
+    { "id": "customer-360", "title": "Customer 360" },
+    { "id": "data-marketplace", "title": "Data Marketplace", "names": ["Cloud Data Marketplace"] },
+    { "id": "product-360", "title": "Product 360" }
+   ],
    "product_name_words": ["informatica", "cloud", "idmc", "saas"],
    "hosts": ["informaticacloud.com", "informatica.com"],
    "brand": { "accent": "#d83a00", "logo": "knowledge/brands/informatica.svg", "logo_height": 42, "ground": "dark" },

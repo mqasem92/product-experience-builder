@@ -9,9 +9,9 @@
  * discovery of available tasks, recordings/guides/<id>/_internal/catalog/. A task enters the library only through a
  * validated Guide Reference; the library keeps the task as provenance.)
  *
- *   node factory/library/library.js [--brief] [--demos|--guides] [--json] ["<words>"]
+ *   node factory/library/library.js [--brief] [--demos|--guides] [--product <id>] [--json] ["<words>"]   (--product: a product, platform or service id)
  *
- * Entry: id, kind, path, title, steps, products, capabilities, revision, state, provenance (guides), dependents.
+ * Entry: id, kind, path, title, steps, products, platforms (product and service ids), capabilities, revision, state, provenance (guides), dependents.
  * State: validated (built and current) · needs build (files changed since the last validated build) ·
  *        not built · no knowledge (a demo without reference knowledge). Upstream changes (recording, Task Catalog) are
  *        information on the entry, never a state.
@@ -82,6 +82,15 @@ function guideEntry(id) {
     depends_on: fs.existsSync(path.join(I, 'recording.json')) ? [] : [PATHS.store(PATHS.recordings('guides', src.recording))] };   // F1: a reference owns its screens (recording.json, screens/)
 }
 
+// products (platforms) and services: as the item's manifest states them, else derived (library/products.js)
+const PR = require('./products.js'), platformsOf = dir => (readJSON(path.join(dir, 'manifest.json')) || {}).products || PR.of(dir);
+// the entries of one product or service id; an id that no reference shows is an error, never an empty answer
+function ofProduct(list, id) {
+  const known = [...new Set(list.flatMap(e => e.platforms.flatMap(p => [p.id, ...p.services])))].sort();
+  if (!known.includes(id)) throw new Error('no reference shows the product or service "' + id + '" (' + (known.join(', ') || 'none yet') + ')');
+  return list.filter(e => PR.has(e.platforms, id));
+}
+
 const metaFile = e => PATHS.internal(PATHS.resolveStored(e.path), 'library.json');
 // the semantic content the metadata describes (title, scenario, products, capabilities): metadata stays valid while this is unchanged,
 // so a rebuild, an edit of learner text or a new revision never needs a new AI call
@@ -99,8 +108,9 @@ function withMeta(e) {
 }
 function entries(kind) {
   const out = [];
-  if (!kind || kind === 'demos') for (const id of subdirs(PATHS.references('demos'))) { const e = demoEntry(id); if (e) out.push(withMeta(e)); }
-  if (!kind || kind === 'guides') for (const id of subdirs(PATHS.references('guides'))) { const e = guideEntry(id); if (e) out.push(withMeta(e)); }
+  if (!kind || kind === 'demos') for (const id of PATHS.ids('references', 'demos')) { const e = demoEntry(id); if (e) out.push(withMeta(e)); }
+  if (!kind || kind === 'guides') for (const id of PATHS.ids('references', 'guides')) { const e = guideEntry(id); if (e) out.push(withMeta(e)); }
+  for (const e of out) e.platforms = platformsOf(PATHS.resolveStored(e.path));
   for (const e of out) { const by = out.find(o => o.supersedes === e.id && o.kind === e.kind); if (by) e.superseded_by = by.id; }
   return out;
 }
@@ -109,8 +119,8 @@ function entries(kind) {
 function dependents(stored) {
   if (stored) stored = PATHS.store(PATHS.resolveStored(stored));   // any form (logical id, workspace path, legacy path) compares as one key
   const found = [], is = (p) => p && PATHS.store(PATHS.resolveStored(p)) === stored;
-  for (const id of subdirs(PATHS.references('guides'))) { const s = readJSON(PATHS.internal(PATHS.references('guides', id), 'source.json')); if (s && PATHS.store(PATHS.recordings('guides', s.recording)) === stored) found.push(PATHS.store(PATHS.references('guides', id))); }
-  for (const id of subdirs(PATHS.references('demos'))) { const g = (readJSON(PATHS.internal(PATHS.references('demos', id), 'flow.json')) || {}).generated; if (g && g.from_reference && PATHS.store(PATHS.recordings('demos', g.from_reference)) === stored) found.push(PATHS.store(PATHS.references('demos', id))); }
+  for (const id of PATHS.ids('references', 'guides')) { const s = readJSON(PATHS.internal(PATHS.references('guides', id), 'source.json')); if (s && PATHS.store(PATHS.recordings('guides', s.recording)) === stored) found.push(PATHS.store(PATHS.references('guides', id))); }
+  for (const id of PATHS.ids('references', 'demos')) { const g = (readJSON(PATHS.internal(PATHS.references('demos', id), 'flow.json')) || {}).generated; if (g && g.from_reference && PATHS.store(PATHS.recordings('demos', g.from_reference)) === stored) found.push(PATHS.store(PATHS.references('demos', id))); }
   for (const { dir: outs } of PATHS.owners('demos')) for (const d of subdirs(outs)) {
     const r = readJSON(PATHS.internal(path.join(outs, d), 'customer', 'request.json'));
     if (r && [r.reference, ...(r.references || [])].some(is)) found.push(PATHS.store(path.join(outs, d)));
@@ -139,8 +149,8 @@ function rank(list, words, hay = hayOf) {
 const focus = (hay, x) => x.matched.length / (new Set(require('../content/writing.js').stems(hay(x.e))).size || 1);
 const find = (list, words) => rank(list, words).map(x => x.e);
 // recorded tasks that no Guide Reference teaches yet (Task Catalogs): candidates for `guide new`, never composable
-function candidates(words) {
-  const TK = require('./catalog.js'), refs = entries('guides'), out = [];
+function candidates(words, refs = entries('guides')) {
+  const TK = require('./catalog.js'), out = [];
   for (const rec of TK.guideRecordings()) { const c = TK.loadCatalog(rec); if (!c) continue;
     for (const t of c.catalog.tasks) if (!refs.some(e => e.provenance && e.provenance.recording === rec && e.provenance.task === t.id)) out.push({ recording: rec, task: t.id, title: t.title, goal: t.goal || '', steps: t.steps }); }
   return words ? rank(out, words, t => [t.title, t.goal].join(' | ')).map(x => ({ ...x.e, matched: x.matched })) : out;
@@ -152,7 +162,7 @@ function render(list, brief, words) {
   for (const e of list) {
     md.push('## `' + e.path + '` · ' + e.kind + ' · ' + e.state + ' · revision ' + e.revision, '- ' + e.title + ' · ' + e.steps + ' steps');
     if (e.kind === 'demo' && found.has(e)) { const no = all.filter(t => !found.get(e).includes(t)); md.push('- Matches words: ' + found.get(e).join(', ') + (no.length ? ' · not found: ' + no.join(', ') + ' (a word match is not coverage)' : '')); }
-    md.push('- Products: ' + (e.products.join('; ') || '—'));
+    md.push('- Products: ' + (e.products.join('; ') || '—') + (e.platforms.length ? ' · ' + PR.label(e.platforms) : ''));
     if (e.superseded_by) md.push('- Superseded by `' + e.superseded_by + '` (kept; nothing removed)');
     if (!brief) md.push('- Capabilities: ' + (e.capabilities.join('; ') || '—'));
     if (e.provenance?.recording) md.push('- Source: recording `' + e.provenance.recording + '`' + (e.provenance.task ? ', task ' + e.provenance.task + ' (steps ' + e.provenance.steps.join('–') + ')' : '') + (e.provenance.upstream?.length ? ' · upstream: ' + e.provenance.upstream.join(', ') : ''));
@@ -232,10 +242,10 @@ function note(stored) {
   console.log('Reference Library metadata of ' + stored + ': ' + (!e ? 'n/a' : e.meta === 'current' ? r.done.length ? 'current (written by the author, now stamped)' : 'current (unchanged semantic content: reused, no AI call)' : e.meta + (r.done.length || r.bad.length ? '' : ' → refresh it: factory.js library meta (AI), then library meta --apply')));
 }
 
-module.exports = { entries, find, rank, candidates, dependents, guard, guideRevision, render, metaBrief, metaCheck, metaApply, metaProblems, note };
+module.exports = { entries, ofProduct, find, rank, candidates, dependents, guard, guideRevision, render, metaBrief, metaCheck, metaApply, metaProblems, note };
 
 if (require.main === module) {
-  const a = process.argv.slice(2), flag = k => a.includes('--' + k), words = a.filter(x => !x.startsWith('--')).join(' ');
+  const a = process.argv.slice(2), pi = a.indexOf('--product'), product = pi < 0 ? null : a.splice(pi, 2)[1], flag = k => a.includes('--' + k), words = a.filter(x => !x.startsWith('--')).join(' ');
   const first = a.find(x => !x.startsWith('--'));
   if (first === 'meta') {
     if (flag('apply')) { const r = metaApply(); console.log((r.done.length ? 'Stamped: ' + r.done.join(', ') : 'Nothing to stamp.') + (r.bad.length ? '\nProblems:\n- ' + r.bad.join('\n- ') : '')); process.exit(r.bad.length ? 1 : 0); }
@@ -246,9 +256,11 @@ if (require.main === module) {
     console.log(metaBrief(flag('all'))); process.exit(0);
   }
   if (first === 'uses') { const d = dependents(a[a.indexOf('uses') + 1] || ''); console.log(d.length ? d.join('\n') : 'Nothing depends on ' + a[1] + '.'); process.exit(0); }
-  const all = entries(flag('demos') ? 'demos' : flag('guides') ? 'guides' : null), hidden = flag('superseded') ? 0 : all.filter(e => e.superseded_by).length;
+  const every = entries(flag('demos') ? 'demos' : flag('guides') ? 'guides' : null); let all = every;
+  if (product) try { all = ofProduct(all, product); } catch (e) { console.error('ERROR: ' + e.message); process.exit(1); }
+  const hidden = flag('superseded') ? 0 : all.filter(e => e.superseded_by).length;
   const list = find(all.filter(e => flag('superseded') || !e.superseded_by), words);
   if (flag('json')) console.log(JSON.stringify(list, null, 2));
-  const cand = words && !flag('demos') && !flag('json') ? candidates(words) : [], NL = '\n';
+  const cand = words && !flag('demos') && !flag('json') ? candidates(words, every.filter(e => e.kind === 'guide')) : [], NL = '\n';
   if (!flag('json')) console.log((list.length ? render(list, flag('brief'), words) : 'The Reference Library has no entry' + (words ? ' for "' + words + '"' : '') + '.') + (cand.length ? NL + '## Recorded tasks without a Guide Reference (candidates for guide new; not composable)' + NL + cand.map(c => '- ' + c.recording + ' ' + c.task + ': ' + c.title + ' (steps ' + c.steps.join('–') + ')').join(NL) + NL : '') + (hidden ? '\n(' + hidden + ' superseded hidden: --superseded shows them; they stay in place and keep their dependents)' : ''));
 }

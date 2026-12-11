@@ -25,9 +25,10 @@ recording could serve either, so the purpose is decided, never defaulted:
   guide; "demo", "show the customer", "presentation" → demo). Decide yourself when it is clear.
 - **INTENT-6** When nothing says it, or the words fit both, ask, folded into the one question of section 3. An import
   outside the inbox requires `--guide` or `--demo` explicitly.
-- **INTENT-7** **Product:** taken from the evidence (`guide discover` prints product hints: service and header labels, page titles,
-  existing product concepts). Ask only when the evidence is ambiguous or shows a product without concepts that you
-  cannot name; a recording that shows several products is reported (it may need splitting).
+- **INTENT-7** **Product:** detected from the recording, confirmed by the user. `factory.js inbox` (or `import` without `--products`) prints the products and services it found. Ask once
+  (INTENT-22), in the same question call as a missing purpose or authorization: the detected products first (Recommended), naming each with its services; for an application it does
+  not know, what to call it. Then import with the `--products` value. Several products are normal: one recording, kept once, found under each of them. Never ask for
+  documentation, concepts or a logo of an unknown product.
 - **INTENT-8** **Recording authorization:** a clear statement by the user in the conversation counts ("our demo",
   "I am authorized to use it", "my workspace"). Otherwise flag it and ask, in the same single question as the purpose. An unclear
   authorization stops the import.
@@ -61,6 +62,7 @@ recording could serve either, so the purpose is decided, never defaulted:
 ## 4. Coherence across products and journeys
 - **INTENT-15** A deliverable may combine references of several products when they form one journey (a task relates to another, or
   the learning objective spans them). Product names are compared by meaning (vendor and deployment words aside).
+  The folder follows the references: `<product>`, or `cross-product` for several (docs/contracts/workspace.md); `customer pack` and `guide compose check` name it when it is wrong.
 - **INTENT-16** When the requested capabilities do not form one coherent journey, propose **separate deliverables** in the plan
   (guides: `separate`, each with a title and why) instead of forcing one.
 

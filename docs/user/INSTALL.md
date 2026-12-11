@@ -47,14 +47,14 @@ workspace elsewhere):
 node factory/factory.js init            # the active workspace folder (workspace/ by default)
 node factory/factory.js init <folder> --use   # a workspace somewhere else, remembered in factory.local.json
 ```
-`init` creates an empty **layout 2** workspace: `workspace.json`, `inbox/{demos,guides,knowledge}/`,
-`library/{recordings,references}/{demos,guides}/`, `library/worlds/`, `experiences/`, `archive/`. It checks Node.js, Chromium and the optional Knowledge
+`init` creates an empty **layout 3** workspace: `workspace.json`, `inbox/{demos,guides,knowledge}/`,
+`library/`, `experiences/`, `archive/` (the product folders appear with the first recording). It checks Node.js, Chromium and the optional Knowledge
 Engine, and with `--use` records the folder in `factory.local.json`. Without `--use`, set the environment variable
 yourself (`FACTORY_WORKSPACE=<folder>`). It refuses a folder that is already a workspace or holds layout 1 content (an
 older workspace is moved with `workspace migrate`, below). For a workspace elsewhere choose a folder outside the installation folder.
 
-Layout 2 in plain words (all inside the workspace folder): `inbox/` for incoming recordings and knowledge packages; `library/` for imported
-recordings, Reference Demos, Guide References and business worlds; `experiences/<context>/` for generated deliverables, one
+Layout 3 in plain words (all inside the workspace folder): `inbox/` for incoming recordings and knowledge packages; `library/` for imported
+recordings, Reference Demos, Guide References and business worlds, one folder per product (`library/informatica/`); `experiences/<context>/` for generated deliverables, one
 folder per context (a customer, a use case, a product overview or a learning objective; a customer context also holds the
 customer's `profile/`); `archive/` for set-aside items. See [USER-GUIDE.md](USER-GUIDE.md) section 0.
 
@@ -67,6 +67,11 @@ It prints the engine and workspace folders, the layout, the Node.js version, the
 state, and checks that every stored reference resolves, the recording contract, the item manifests and the product
 concepts. "No problems found" means ready. Warnings (an older layout, a customer world version 1, items without
 manifests) do not stop work; `doctor --fix` writes missing manifests. `doctor --json` is for tools.
+
+## Migrate a layout 2 workspace (before the product folders)
+
+`doctor` warns about it; it keeps working. Confirm each recording's products (`recording classify <id>`), read the dry run (`workspace migrate`), back up and verify the workspace,
+then `workspace migrate --apply` and `doctor --fix`. Only folders move; `workspace migrate --undo` reverses it.
 
 ## Migrate an older (layout 1) installation
 

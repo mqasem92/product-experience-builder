@@ -35,13 +35,14 @@ function visitSteps(flow, ev) {
 // Products whose concepts the screens show: the products the pages name themselves after (page name or page header). What a
 // page merely lists (a launcher tile) does not count, nor do everyday words that are also concept names ("Search", "Name"):
 // without a named product, one whose concepts of two or more words appear at least five times is proposed.
-function conceptsShown(ev, root = PATHS.knowledge()) {
+// allowed: the services of the recording's confirmed products (library/products.js); another product's concepts never apply.
+function conceptsShown(ev, allowed = PATHS.conceptProducts()) {
   const out = [], low = x => String(x).toLowerCase().replace(/\s+/g, ' ').trim();
   const textOf = l => new Set(l.flatMap(s => [s.name, ...(s.breadcrumb || []), ...s.items.map(i => i.label)]).filter(Boolean).map(low));
   const namesOf = s => [...String(s.name || '').split('|'), ...s.items.filter(i => i.kind === 'heading' && i.region === 'header').map(i => i.label)].filter(Boolean).map(low);
   const isTitle = (t, n) => n === t || (n.split(' ').length >= 2 && t.endsWith(' ' + n));
   const shown = textOf(ev.screens), hits = (c, set) => c.concepts.filter(x => [x.name, ...(x.native || [])].some(n => set.has(low(n)))), guesses = [];
-  for (const p of fs.existsSync(root) ? fs.readdirSync(root).sort() : []) {
+  for (const p of allowed) {
     const c = CN.load(p); if (!c || !(c.concepts || []).length) continue;
     const own = ev.screens.filter(s => c.title && namesOf(s).some(n => isTitle(low(c.title), n)));
     if (own.length) out.push({ product: p, title: c.title, ids: hits(c, textOf(own)).map(x => x.id) });
@@ -148,7 +149,7 @@ async function main(recording, intel) {
   const seen = await SC.collect(nodes.map(n => ({ key: n, htmlHash: MEMO.fileHash(file(n)), html: () => T.readBaseline(file(n)).html, viewport: ev.screens.find(s => s.node_key === n).viewport, items: ev.screens.find(s => s.node_key === n).items.filter(i => !i.source), clicks: clicksOf(n) })), { shots: path.join(dir, 'shots') });
   if (SC.addRegions(ev, seen) + added) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
   const pics = await SC.sheets(ev.recorded_sequence.map((v, i) => ({ title: 'VISIT ' + i + ' · ' + (screenOf(ev, i).name || ''), jpeg: seen.get(v.node_key).shot })), dir);
-  const md = render(ev, sig, conceptsShown(ev), pics);
+  const md = render(ev, sig, conceptsShown(ev, require('../library/products.js').services(path.basename(recording))), pics);
   fs.writeFileSync(path.join(intel, 'brief.md'), md + '\n');
   console.log('Authoring brief: ' + PATHS.relPath(path.join(intel, 'brief.md')) + ' (' + sig.visits.length + ' visits, ' + sig.visits.filter(v => v.recorded).length + ' recorded clicks, ' + Math.round(md.length / 1024) + ' KB)');
 }

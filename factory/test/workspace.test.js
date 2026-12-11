@@ -13,16 +13,17 @@ const write = (ws, rel, data) => { const f = path.join(ws, ...rel.split('/')); f
 
 test('workspace: FACTORY_WORKSPACE selects the content root; the engine stays the installation', () => {
   const ws = tmp();
-  assert.deepStrictEqual(paths(ws, '[P.WORKSPACE, P.ENGINE, P.LAYOUT]'), [ws, ENGINE, 2], 'a new, empty workspace is lifecycle-oriented (layout 2) by default');
+  assert.deepStrictEqual(paths(ws, '[P.WORKSPACE, P.ENGINE, P.LAYOUT]'), [ws, ENGINE, 3], 'a new, empty workspace is organized by product (layout 3) by default');
+  fs.mkdirSync(path.join(ws, 'library', 'references'), { recursive: true }); assert.strictEqual(paths(ws, 'P.LAYOUT'), 2, 'layout 2 content without workspace.json stays layout 2'); fs.rmSync(path.join(ws, 'library'), { recursive: true });
   fs.mkdirSync(path.join(ws, 'recordings', 'demos', 'x'), { recursive: true });
   assert.strictEqual(paths(ws, 'P.LAYOUT'), 1, 'a workspace with layout 1 content and no workspace.json stays layout 1 until migrated');
 });
 
-test('workspace: init creates an empty layout 2 workspace and refuses existing ones', () => {
+test('workspace: init creates an empty layout 3 workspace and refuses existing ones', () => {
   const ws = tmp(), r = run(ws, ['init', ws]);
   assert.strictEqual(r.code, 0, r.out);
-  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ws, 'workspace.json'), 'utf8')).layout, 2);
-  for (const d of ['inbox/demos', 'inbox/knowledge', 'library/references/guides', 'library/worlds', 'experiences']) assert.ok(fs.existsSync(path.join(ws, d)), d);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ws, 'workspace.json'), 'utf8')).layout, 3);
+  for (const d of ['inbox/demos', 'inbox/knowledge', 'library', 'experiences']) assert.ok(fs.existsSync(path.join(ws, d)), d);
   assert.match(run(ws, ['init', ws]).out, /already a workspace/);
   const old = tmp(); fs.mkdirSync(path.join(old, 'references')); assert.match(run(old, ['init', old]).out, /layout 1 workspace/);
 });
@@ -71,7 +72,7 @@ test('workspace: migrate shows a dry run, then moves items and rewrites stored r
   assert.ok(fs.existsSync(path.join(ws, 'experiences', 'acme', 'profile', 'customer.json')));
   assert.ok(fs.existsSync(path.join(ws, 'library', 'references', 'guides', 'g1')) && !['references', 'outputs', 'customers'].some(d => fs.existsSync(path.join(ws, d))));
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ws, 'workspace.json'), 'utf8')).layout, 2);
-  assert.match(run(ws, ['workspace', 'migrate']).out, /already layout 2/);
+  assert.match(run(ws, ['workspace', 'migrate']).out, /layout 2 → 3/);
 });
 
 test('workspace: content hashes are notation-independent (ids count as their layout 1 paths)', () => {
@@ -136,6 +137,6 @@ test('import: only .pxcap packages are recordings; HAR and ZIP files are refused
     assert.notStrictEqual(r.code, 0); assert.match(r.out, /not a recording: a \.pxcap package/);
     assert.ok(fs.existsSync(path.join(ws, 'inbox', 'demos', f)), f + ' stays');
   }
-  assert.ok(!fs.existsSync(path.join(ws, 'library', 'recordings', 'demos', 'old')));
+  assert.ok(!fs.existsSync(path.join(ws, 'library', 'informatica')));
   assert.match(run(ws, ['capture', 'login']).out, /usage: factory\.js/);
 });

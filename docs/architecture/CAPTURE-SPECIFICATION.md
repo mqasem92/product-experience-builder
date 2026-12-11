@@ -15,7 +15,8 @@ application.
 
 ## 2. What an import does (`factory/capture/pxcap/`)
 - **Reads the package as untrusted input** (`package.js`): size limits, hash checks, no unknown major version.
-- **Writes the normalized recording** to `library/recordings/<demos|guides>/<id>/` (`import.js`): one step per recorded screen, with the observed action, the fields that changed and the author's
+- **Products:** the products and services are detected from the web addresses and page titles and must be confirmed (`import --products`; [../contracts/ecosystems.md](../contracts/ecosystems.md)).
+- **Writes the normalized recording** to `library/<product>/recordings/<demos|guides>/<id>/` (`import.js`): one step per recorded screen, with the observed action, the fields that changed and the author's
   Focus Markers and notes. It validates the result before it reports success; a failed import leaves nothing behind.
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons in one self-contained page (`factory/capture/preview.js`). Shadow DOM and complex SVG are kept. Links, forms and scripts are
   neutralised, and a strict content-security policy blocks every network request.

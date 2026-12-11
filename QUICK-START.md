@@ -21,8 +21,8 @@ Your content lives in your **workspace**, the `workspace/` folder of this instal
 |---|---|
 | `inbox/demos/`, `inbox/guides/` | Drop new recordings here (`.pxcap` packages of Product Experience Capture): demo recordings or task-focused guide recordings. Exported Studio edits can go here too. |
 | `inbox/knowledge/` | Packages for the optional Knowledge Engine (official product documentation); the assistant installs them. |
-| `library/` | The reusable layer. `recordings/` holds imported recordings (originals kept in `original/`), `references/demos/` the **Reference Demos** (full, faithful journeys), `references/guides/` the **Guide References** (one task each), `worlds/` the business worlds of recordings. |
-| `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `demos/<demo>/` holds Presales Demos, `guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |
+| `library/<product>/` | The reusable layer, one folder per product (`cross-product/` for recordings of several). `recordings/` holds imported recordings (originals kept in `original/`), `references/demos/` the **Reference Demos** (full, faithful journeys), `references/guides/` the **Guide References** (one task each), `worlds/` the business worlds of recordings. |
+| `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `<product>/demos/<demo>/` holds Presales Demos, `<product>/guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |
 | `archive/` | Anything set aside. Nothing is deleted automatically. |
 
 A demo folder holds **`demo.html`** (present or share this), sometimes `edits/` (saved step changes and
@@ -35,9 +35,9 @@ Say what you want in your own words. The assistant asks only for what is missing
 **Process a new recording.** Put it in `inbox/demos/` (to show a capability) or `inbox/guides/` (to teach tasks).
 > "I added a new recording to the inbox." · "Process the inbox."
 
-The recording is imported and verified, the original filed away. A demo recording becomes a Reference Demo; a guide
+You confirm the products the assistant detected; the recording is imported and verified, the original filed away. A demo recording becomes a Reference Demo; a guide
 recording is analyzed into tasks, you review the task plan once, and Guide References are created.
-Results: `library/references/demos/<id>/demo.html`, `library/references/guides/<id>/guide.html`.
+Results: `library/<product>/references/demos/<id>/demo.html`, `library/<product>/references/guides/<id>/guide.html`.
 
 **Create a Reference Demo.**
 > "Create the reference demo from the new recording." · "Regenerate the reference using the supporting documents."
@@ -50,14 +50,14 @@ The assistant writes the full story (chapters, narration, highlights) and builds
 > "A demo about tracing where numbers come from." · "Show what the data catalog can do."
 
 The assistant researches what the story needs, proposes the best reference and asks you to approve it, then
-builds `experiences/<context>/demos/<demo>/demo.html` with illustrative content.
+builds `experiences/<context>/<product>/demos/<demo>/demo.html` with illustrative content.
 
 **Create an Interactive Guide** (with or without a customer).
 > "Create an interactive guide for Riyadh Municipality covering how to create a Business Domain, a Business Term and a
 > Data Governance Policy."
 
 The assistant maps your tasks to Guide References, shows one plan for your approval, then builds one `guide.html` in
-`experiences/<customer>/guides/<guide>/` in the customer's context, or in a context the assistant names for the use case or learning objective when no customer is given (for example `experiences/cdgc-fundamentals/guides/<guide>/`).
+`experiences/<customer>/<product>/guides/<guide>/` in the customer's context, or in a context the assistant names for the use case or learning objective when no customer is given (for example `experiences/cdgc-fundamentals/informatica/guides/<guide>/`).
 
 **Refine a demo or guide.** Ask in words; you review, the assistant edits.
 > "Make the stc demo shorter and more executive." · "In the Saudia guide, shorten the insight in step 4."

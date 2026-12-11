@@ -13,7 +13,7 @@ const readJSON = require('../platform/util.js').loadJSON;
 
 const recDirOf = id => PATHS.recordings('guides', id);
 const catDirOf = id => PATHS.internal(recDirOf(id), 'catalog');
-const guideRecordings = () => fs.existsSync(PATHS.recordings('guides')) ? fs.readdirSync(PATHS.recordings('guides')).filter(d => fs.existsSync(PATHS.internal(PATHS.recordings('guides', d), 'flow.json'))) : [];
+const guideRecordings = () => PATHS.ids('recordings', 'guides').filter(d => fs.existsSync(PATHS.internal(recDirOf(d), 'flow.json')));
 
 function loadCatalog(id) {
   const f = path.join(catDirOf(id), 'catalog.json');

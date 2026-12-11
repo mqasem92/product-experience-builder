@@ -48,6 +48,7 @@ important capabilities.
 | Capability | What it does | Scope | Maturity | Main command |
 |---|---|---|---|---|
 | Knowledge Engine (optional, independent) | Local search of an ecosystem's official documentation over MCP (Informatica installed) | shared | accepted | `knowledge` |
+| Product classification | Products and services detected on import, confirmed by the user, kept once; library filter `--product`; cross-product items stored once; unknown and private applications need no preparation | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `import --products`, `recording classify` |
 | Ecosystem registry | Ecosystems, products, official sources and Knowledge Engines as data; the engine names no vendor | shared | accepted | `doctor` |
 | Product concepts | Product understanding kept as versioned data in the installation, cited and stamped | guide | accepted | `doctor` |
 | Product knowledge standard | How the AI combines the Knowledge Engine, web research and reasoning | shared | accepted | (skills) |
@@ -110,7 +111,7 @@ important capabilities.
 | Capability | What it does | Scope | Maturity | Main command |
 |---|---|---|---|---|
 | Two roots (installation and workspace) | Content is separate from the engine; updating the engine never touches it | shared | accepted | `init`, `FACTORY_WORKSPACE` |
-| Lifecycle workspace (layout 2), default, and live migration | `workspace/` with `inbox/`, `library/`, `experiences/<context>/` (a context needs no customer), `archive/`; knowledge in `knowledge/bases/`; the default for new workspaces; the live workspace migrated on 2026-12-09 with a verified backup | shared | accepted | `init`, `workspace migrate` |
+| Lifecycle workspace organized by product (layout 3) | `workspace/` with `inbox/`, `library/<product>/`, `experiences/<context>/<product>/` (a context needs no customer), `archive/`; reversible migration from layout 2; the live workspace migrated on 2026-12-11 with a verified backup | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `init`, `workspace migrate` |
 | Logical ids | Items named independently of folder and machine | shared | accepted | `doctor` |
 | Doctor | Checks layout, stored references, recordings, manifests, concepts | shared | accepted | `doctor` |
 | Layer rules and shared platform | Downward-only dependencies, one place for paths, caches, fingerprints | shared | accepted | `npm test` |

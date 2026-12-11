@@ -14,10 +14,9 @@ needs, and which sequences repeat inside several tasks.
 - **TASKS-2** `... --steps a-b`: the evidence of those steps only (recorded interaction, items on screen). Read it **only** where a
   boundary, an action or a completion state is uncertain. Never read the whole recording's evidence.
 - **TASKS-3** The outline ends with **Product hints**: header product labels, page-title segments, the product areas of the captured URL
-  paths (never the tenant host) and the concepts already retained. Set the product from them and ask the user only when they
-  are ambiguous. For a product without a concepts file, create it (PRODUCT-DOCS.md 5). A recording that shows more than one
-  product (several header labels or path areas of different products) is flagged to the user: one catalog per product task, never
-  a silent mix.
+  paths (never the tenant host) and the concepts already retained. The products and services of the recording are the ones the
+  user confirmed on import (`recording classify <id>` shows them). Concepts are optional: create a concepts file (PRODUCT-DOCS.md 5) when the guides need product
+  knowledge to keep. A recording of several products has one catalog; say in each task which product it is done in.
 - **TASKS-4** The product concepts (`knowledge/products/<product>/concepts.json`) and `factory/standards/shared/PRODUCT-DOCS.md` (prerequisites, states,
   permissions); new findings go into the concepts file (PRODUCT-DOCS.md 5).
 - **TASKS-5** No invention and no unsupported claims (PRODUCT-DOCS-4, PRODUCT-DOCS-5).
@@ -51,7 +50,7 @@ needs, and which sequences repeat inside several tasks.
 8. **TASKS-24** **What the recording's author marked** (in the outline, where the recording had marks) shows what they consider worth teaching. Let it inform tasks, goals and
    completion states; it never makes a task or a boundary by itself.
 
-## catalog.json (`library/recordings/guides/<id>/_internal/catalog/`)
+## catalog.json (`library/<product>/recordings/guides/<id>/_internal/catalog/`)
 ```json
 {
   "schema_name": "task-catalog", "schema_version": "1", "recording": "<id>",
@@ -92,5 +91,5 @@ After `--apply`, `factory.js guide plan <id>` shows each task as covered, decide
    `decisions.json`. `guide new` refuses until the current catalog revision is confirmed; any later catalog change
    needs a new confirmation.
 5. **TASKS-23** After confirmation everything continues automatically: the product concepts it needs (PRODUCT-DOCS.md 5), the
-   business world `library/worlds/<id>/world.json` (SAMPLE-CONTENT.md; `world.js --check` passes), then `guide new`
+   business world `library/<product>/worlds/<id>/world.json` (SAMPLE-CONTENT.md; `world.js --check` passes), then `guide new`
    for every task to generate, with no further approvals. Existing recordings are not generated retroactively.

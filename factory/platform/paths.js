@@ -8,25 +8,28 @@
  * its content in the installation folder itself is read there until `workspace migrate` moves it into workspace/.
  * ROOT is the workspace; engine files are reached with engine(...).
  *
- * Two layouts; the workspace states its layout in workspace.json ({ schema_name: 'factory-workspace', layout: 2 }).
- * Without that file: layout 1 when layout 1 content exists (recordings/, references/ or outputs/: a workspace from before
- * Phase 2A-4, to migrate), otherwise layout 2, the default for every new installation and workspace. Layout 2 is
- * lifecycle-oriented: inbox/ (incoming), library/ (reusable), experiences/<context>/ (generated deliverables). A context
- * is a customer, use case, product overview or learning objective; a customer's context is its slug and holds its
- * reusable profile (customer.json, world.json).
- *   item                      layout 1                              layout 2 (lifecycle)
+ * The workspace states its layout in workspace.json ({ schema_name: 'factory-workspace', layout: 3 }). Layout 3, the default,
+ * is lifecycle-oriented and organized by product: inbox/ (incoming), library/<product>/ (reusable), experiences/<context>/
+ * (generated deliverables, by product). <product> is a product or platform (an ecosystem id of the registry), or
+ * "cross-product" for an item that spans several; services and modules are metadata, never folders. A context is a customer,
+ * use case, product overview or learning objective; a customer's context is its slug and holds its reusable profile.
+ * Layouts 1 and 2 are still read until `workspace migrate`. Without workspace.json the content decides; none: layout 3.
+ *   item                      layout 2 (layout 1: no library/ or experiences/)   layout 3
  *   waiting recordings        inbox/{demos,guides}/                 inbox/{demos,guides}/
  *   knowledge packages        inbox/knowledge/                      inbox/knowledge/
- *   recordings                recordings/<kind>/<id>/               library/recordings/<kind>/<id>/
- *   references                references/<kind>/<id>/               library/references/<kind>/<id>/
- *   recording worlds          references/worlds/<recording>/        library/worlds/<recording>/
- *   customer profile + world  customers/<slug>/                     experiences/<slug>/profile/
- *   demo outputs              outputs/demos/<customer>/<demo>/      experiences/<context>/demos/<demo>/
- *   guide outputs             outputs/guides/<owner>/<guide>/       experiences/<context>/guides/<guide>/  (layout 1
- *                                                                   generic guides: context = the guide's name)
+ *   recordings                library/recordings/<kind>/<id>/       library/<product>/recordings/<kind>/<id>/
+ *   references                library/references/<kind>/<id>/       library/<product>/references/<kind>/<id>/
+ *   recording worlds          library/worlds/<recording>/           library/<product>/worlds/<recording>/
+ *   customer profile + world  experiences/<slug>/profile/           experiences/<slug>/profile/
+ *   demo outputs              experiences/<context>/demos/<demo>/   experiences/<context>/<product>/demos/<demo>/
+ *   guide outputs             experiences/<context>/guides/<guide>/ experiences/<context>/<product>/guides/<guide>/
  *   archive                   archive/                              archive/
+ * Ids are unique across products, so an item is always found by its id alone: the folder is looked up, never part of the id.
+ * An id that does not exist yet resolves next to its recording, else to library/_unplaced/ (doctor reports anything there);
+ * home(product, …) is where a new item is created.
  * Product knowledge belongs to the installation (both layouts): knowledge/ecosystems.json, knowledge/products/<product>/
- * concepts.json and the installed Knowledge Engine (registered in ecosystems.json), outside the engine fingerprint.
+ * concepts.json and the installed Knowledge Engine (registered in ecosystems.json), outside the engine fingerprint. Private
+ * applications are registered in the workspace (library/ecosystems.json, their concepts in library/<product>/concepts/).
  *
  * Logical ids name items independently of layout, folder and machine: recording:<kind>/<id>, demo-reference:<id>,
  * guide-reference:<id>, world:<recording>, customer:<slug>, demo-output:<context>/<demo>, guide-output:<context>/<guide>;
@@ -50,9 +53,9 @@ function workspaceRoot() {
 const WORKSPACE = workspaceRoot(), ROOT = WORKSPACE;
 const WORKSPACE_FILE = path.join(WORKSPACE, 'workspace.json');
 function layoutOf() {
-  if (!fs.existsSync(WORKSPACE_FILE)) return ['recordings', 'references', 'outputs'].some(d => fs.existsSync(path.join(WORKSPACE, d))) ? 1 : 2;
+  if (!fs.existsSync(WORKSPACE_FILE)) return ['recordings', 'references', 'outputs'].some(d => fs.existsSync(path.join(WORKSPACE, d))) ? 1 : ['recordings', 'references'].some(d => fs.existsSync(path.join(WORKSPACE, 'library', d))) ? 2 : 3;
   let w; try { w = JSON.parse(fs.readFileSync(WORKSPACE_FILE, 'utf8')); } catch (e) { throw new Error('cannot read ' + WORKSPACE_FILE + ': ' + e.message); }
-  if (w.schema_name !== 'factory-workspace' || ![1, 2].includes(w.layout)) throw new Error(WORKSPACE_FILE + ': unsupported workspace (schema factory-workspace, layout 1 or 2 expected); a newer Factory may be needed');
+  if (w.schema_name !== 'factory-workspace' || ![1, 2, 3].includes(w.layout)) throw new Error(WORKSPACE_FILE + ': unsupported workspace (schema factory-workspace, layout 1 to 3 expected); a newer Factory may be needed');
   return w.layout;
 }
 const LAYOUT = layoutOf();
@@ -66,12 +69,37 @@ const LABELS = {
 };
 const W = (...p) => path.join(ROOT, ...p);
 const kindOk = kind => { if (!KINDS.includes(kind)) throw new Error('unknown kind ' + kind); return kind; };
-const L2 = LAYOUT === 2;
+const L2 = LAYOUT >= 2, L3 = LAYOUT === 3;   // L2: the lifecycle layouts
+const CROSS = 'cross-product', UNPLACED = '_unplaced';
+const dirs = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
+// layout 3: the product folder that holds <...tail>, below library/ or one context of experiences/ (null: none)
+// (remembered for the run; forget() after folders moved)
+const found = new Map(), forget = () => found.clear();
+function productOf(base, ...tail) {
+  const k = [base, ...tail].join('|'), at = found.get(k); if (at) return at;
+  const p = dirs(base).find(x => fs.existsSync(path.join(base, x, ...tail))) || null; if (p) found.set(k, p); return p;
+}
+const LIB = W('library');
+function inProduct(stage, kind, id, p) {
+  if (id === undefined) throw new Error('library items are kept by product: use ids(\'' + stage + '\', \'' + kind + '\')');
+  const at = productOf(LIB, stage, kind, id) || KINDS.map(k => productOf(LIB, 'recordings', k, id)).find(Boolean) || UNPLACED;   // not there yet: next to its recording
+  return path.join(LIB, at, stage, kind, id, ...p);
+}
+function worldDir(rec, p) {
+  if (rec === undefined) throw new Error('worlds are kept by product: use worldIds()');
+  const at = productOf(LIB, 'worlds', rec) || KINDS.map(k => productOf(LIB, 'recordings', k, rec)).find(Boolean) || UNPLACED;
+  return path.join(LIB, at, 'worlds', rec, ...p);
+}
+// the ids of the library items of a kind, and of the recording worlds (every product)
+const ids = (stage, kind) => L3 ? [...new Set(dirs(LIB).flatMap(p => dirs(path.join(LIB, p, stage, kindOk(kind)))))].sort() : dirs(L2 ? W('library', stage, kindOk(kind)) : W(stage, kindOk(kind)));
+const worldIds = () => L3 ? [...new Set(dirs(LIB).flatMap(p => dirs(path.join(LIB, p, 'worlds'))))].sort() : dirs(L2 ? W('library', 'worlds') : W('references', 'worlds'));
+// where new library items of a product are created
+const home = (product, stage, kind) => L3 ? path.join(LIB, product, stage, kindOk(kind)) : stage === 'recordings' ? recordings(kind) : references(kind);
 
 const inbox = (kind, ...p) => W('inbox', kindOk(kind), ...p);
-const recordings = (kind, ...p) => L2 ? W('library', 'recordings', kindOk(kind), ...p) : W('recordings', kindOk(kind), ...p);
-const references = (kind, ...p) => L2 ? W('library', 'references', kindOk(kind), ...p) : W('references', kindOk(kind), ...p);
-const worlds = (...p) => L2 ? W('library', 'worlds', ...p) : W('references', 'worlds', ...p);
+const recordings = (kind, ...p) => L3 ? inProduct('recordings', kindOk(kind), p[0], p.slice(1)) : L2 ? W('library', 'recordings', kindOk(kind), ...p) : W('recordings', kindOk(kind), ...p);
+const references = (kind, ...p) => L3 ? inProduct('references', kindOk(kind), p[0], p.slice(1)) : L2 ? W('library', 'references', kindOk(kind), ...p) : W('references', kindOk(kind), ...p);
+const worlds = (...p) => L3 ? worldDir(p[0], p.slice(1)) : L2 ? W('library', 'worlds', ...p) : W('references', 'worlds', ...p);
 // declared organization scopes of recordings (docs/contracts/identity.md): the only evidence that two recordings share an organization
 const organizations = () => L2 ? W('library', 'organizations.json') : W('references', 'organizations.json');
 // knowledge packages waiting to be installed (factory.js knowledge)
@@ -81,33 +109,40 @@ const customers = (slug, ...p) => slug === undefined ? W(L2 ? 'experiences' : 'c
 // the customers that have a profile (a context of another type, e.g. an industry, has profile/context.json instead: demos/experience.js)
 const customerSlugs = () => { const root = customers(); return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.') && (!L2 || (fs.existsSync(path.join(root, e.name, 'profile')) && !fs.existsSync(path.join(root, e.name, 'profile', 'context.json'))))).map(e => e.name).sort() : []; };
 // folder hints for messages, in this workspace's layout
-const outputHint = kind => kind === 'demos' ? (L2 ? 'experiences/<context>/demos/<demo>' : 'outputs/demos/<customer>/<demo>')
+const outputHint = kind => L3 ? 'experiences/<context>/<product>/' + kind + '/<' + (kind === 'demos' ? 'demo' : 'guide') + '>' : kind === 'demos' ? (L2 ? 'experiences/<context>/demos/<demo>' : 'outputs/demos/<customer>/<demo>')
   : (L2 ? 'experiences/<context>/guides/<guide>' : 'outputs/guides/general/<guide> or outputs/guides/<customer>/<guide>');
-// outputs(kind, owner, ...): one owner's (layout 2: context's) outputs; outputs(kind) only in layout 1 (use owners(kind) to list them)
+// outputs(kind, owner, id, ...): an output of an owner (layouts 2 and 3: a context); list them with owners(kind)
 function outputs(kind, owner, ...p) {
   kindOk(kind);
   if (!L2) return W('outputs', kind, ...(owner === undefined ? [] : [owner]), ...p);
   if (owner === undefined) throw new Error('layout 2 has no single outputs folder: use owners()');
-  return W('experiences', owner, kind, ...p);
+  if (!L3) return W('experiences', owner, kind, ...p);
+  if (p[0] === undefined) throw new Error('outputs are kept by product: use owners()');
+  const base = W('experiences', owner);
+  return path.join(base, productOf(base, kind, p[0]) || UNPLACED, kind, ...p);
 }
-// the owners of outputs of a kind: [{ owner, dir }] (layout 2: the contexts; layout 1: customer slug or "general")
+// the folders with outputs of a kind: [{ owner, dir, product? }] (layout 3: one per context and product; layout 2: per context;
+// layout 1: owner = customer slug or "general")
 function owners(kind) {
   kindOk(kind);
   const ls = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
   if (!L2) return ls(W('outputs', kind)).map(owner => ({ owner, dir: W('outputs', kind, owner) }));
+  if (L3) return ls(W('experiences')).flatMap(owner => ls(W('experiences', owner)).map(product => ({ owner, product, dir: W('experiences', owner, product, kind) })).filter(o => o.product !== 'profile' && fs.existsSync(o.dir)));
   return ls(W('experiences')).filter(c => fs.existsSync(W('experiences', c, kind))).map(owner => ({ owner, dir: W('experiences', owner, kind) }));
 }
 
-// where a folder sits: { stage, kind, label, id, owner } (null outside the item folders); id = item folder name
+// where a folder sits: { stage, kind, label, id, owner, product } (null outside the item folders); id = item folder name
 function kindOf(dir) {
   const r = path.relative(ROOT, path.resolve(dir)).split(path.sep);
   if (r[0] === '..' || path.isAbsolute(r[0])) return null;
-  const mk = (stage, kind, id, owner) => KINDS.includes(kind) ? { stage, kind, label: LABELS[stage + '/' + kind] || null, ...(id ? { id } : {}), ...(owner ? { owner } : {}) } : null;
+  const mk = (stage, kind, id, owner, product) => KINDS.includes(kind) ? { stage, kind, label: LABELS[stage + '/' + kind] || null, ...(id ? { id } : {}), ...(owner ? { owner } : {}), ...(product ? { product } : {}) } : null;
   if (r[0] === 'inbox') return mk('inbox', r[1], r[2]);
   if (!L2) {
     if (!STAGES.includes(r[0])) return null;
     return r[0] === 'outputs' ? mk('outputs', r[1], r[3], r[2]) : mk(r[0], r[1], r[2]);
   }
+  if (L3) return r[0] === 'library' && ['recordings', 'references'].includes(r[2]) ? mk(r[2], r[3], r[4], null, r[1])
+    : r[0] === 'experiences' && KINDS.includes(r[3]) ? mk('outputs', r[3], r[4], r[1], r[2]) : null;
   if (r[0] === 'library' && (r[1] === 'recordings' || r[1] === 'references')) return mk(r[1], r[2], r[3]);
   if (r[0] === 'experiences' && KINDS.includes(r[2])) return mk('outputs', r[2], r[3], r[1]);
   return null;
@@ -121,7 +156,8 @@ function idOf(dir) {
   if (k && k.id && k.stage === 'recordings') return 'recording:' + k.kind + '/' + k.id;
   if (k && k.id && k.stage === 'references') return (k.kind === 'demos' ? 'demo' : 'guide') + '-reference:' + k.id;
   if (k && k.id && k.stage === 'outputs' && k.owner) return (k.kind === 'demos' ? 'demo' : 'guide') + '-output:' + k.owner + '/' + k.id;
-  const w = path.relative(worlds(), d); if (w && !w.startsWith('..') && !w.includes(path.sep)) return 'world:' + w;
+  const w = path.relative(ROOT, d).split(path.sep), n = L3 ? 2 : 1;   // worlds: library/[<product>/]worlds/<recording>, layout 1 references/worlds/<recording>
+  if (w.length === n + 2 && w[0] === (L2 ? 'library' : 'references') && w[n] === 'worlds') return 'world:' + w[n + 1];
   const c = path.relative(customers(), d).split(path.sep);
   if (c[0] && c[0] !== '..' && (L2 ? c.length === 2 && c[1] === 'profile' : c.length === 1)) return 'customer:' + c[0];
   return null;
@@ -135,7 +171,7 @@ function resolveId(id) {
     : type === 'demo-reference' ? references('demos', name) : type === 'guide-reference' ? references('guides', name)
     : type === 'world' ? worlds(name) : type === 'customer' ? customers(name)
     : type === 'demo-output' ? outputs('demos', need2()[0], two[1]) : type === 'guide-output' ? outputs('guides', need2()[0], two[1])
-    : path.join(ENGINE, 'knowledge', 'products', name);
+    : knowledge(name);
   return file ? path.join(dir, ...file.split('/')) : dir;
 }
 // a layout 1 workspace-relative path → its logical id (with "#file" for a file inside the item); null if none
@@ -175,7 +211,16 @@ function resolveStored(p) {
 const keyOf = p => isId(p) ? p.replace(/@[^#]*/, '') : (legacyId(p) || idOf(path.resolve(ROOT, String(p))) || relPath(path.resolve(ROOT, String(p))));
 // a location-independent label of a file for cache keys: engine files relative to ENGINE, workspace files to ROOT
 const ENGINE_DIRS = ['factory', 'tools', 'knowledge', 'docs'];
-const label = f => { const e = path.relative(ENGINE, path.resolve(f)).split(path.sep); return e[0] !== '..' && !path.isAbsolute(e[0]) && ENGINE_DIRS.includes(e[0]) ? 'engine:' + e.join('/') : relPath(f); };
+const label = f => { const e = path.relative(ENGINE, path.resolve(f)).split(path.sep); return e[0] !== '..' && !path.isAbsolute(e[0]) && ENGINE_DIRS.includes(e[0]) ? 'engine:' + e.join('/')
+  : L3 ? relPath(f).replace(/^library\/[^/]+\/(recordings|references|worlds)\//, 'library/$1/').replace(/^(experiences\/[^/]+)\/[^/]+\/(demos|guides)\//, '$1/$2/') : relPath(f); };   // without the product folder: results stay valid when an item changes folder
+
+// a product's concepts folder: in the installation; a private application's in the workspace (registered there)
+function knowledge(product, ...p) {
+  const e = product === undefined ? null : require('./ecosystems.js').ofProduct(product);
+  return e && e.local ? W('library', e.id, 'concepts', product, ...p) : path.join(ENGINE, 'knowledge', 'products', ...(product === undefined ? [] : [product]), ...p);
+}
+// the products that have a concepts file (installation and workspace)
+const conceptProducts = () => [...new Set([...dirs(knowledge()), ...require('./ecosystems.js').list().filter(e => e.local).flatMap(e => dirs(W('library', e.id, 'concepts')))])].sort().filter(p => fs.existsSync(knowledge(p, 'concepts.json')));
 
 // the workspace folders that hold content (tidy, doctor)
 const contentRoots = () => (L2 ? ['inbox', 'library', 'experiences'] : STAGES).map(d => W(d));
@@ -188,5 +233,6 @@ module.exports = {
   internal: (dir, ...p) => path.join(dir, INTERNAL, ...p),
   inbox, knowledgeInbox, recordings, references, outputs, customers, customerSlugs, worlds, organizations,
   cache: (...p) => W('.cache', ...p),
-  knowledge: (...p) => path.join(ENGINE, 'knowledge', 'products', ...p),
+  knowledge, conceptProducts, ids, worldIds, home, forget, CROSS, UNPLACED,
+  ecosystems: () => W('library', 'ecosystems.json'),   // private applications of this workspace (same format as knowledge/ecosystems.json)
 };

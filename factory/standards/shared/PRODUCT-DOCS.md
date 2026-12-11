@@ -111,7 +111,8 @@ understanding also goes into `knowledge.json` (references), as before.
   its folder and its MCP server name are read from the ecosystem registry (`knowledge/ecosystems.json`,
   `knowledge_engine`; `factory/platform/ecosystems.js`). Example (Informatica, the first ecosystem): installed in
   `knowledge/bases/informatica-kb/`, MCP server `informatica-docs` with the tools `search_docs`, `read_chunk`, `list_documents`.
-  A product whose ecosystem has no Knowledge Engine uses web research and reasoning.
+  A product whose ecosystem has no Knowledge Engine uses web research and reasoning; never another ecosystem's engine. An in-house application nobody documents publicly rests on
+  its screens, the supporting documents and what the user says.
 - **PRODUCT-DOCS-15** **If it is unavailable:** use web research and the other sources. Don't mention its absence.
 - **PRODUCT-DOCS-16** **Updates:** new versions arrive in `workspace/inbox/knowledge/` and are installed only with `factory.js knowledge`.
 

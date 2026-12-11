@@ -11,13 +11,14 @@ elsewhere. One provider exists: `factory/capture/pxcap/` reads `.pxcap` packages
 
 ## Folder
 
-`library/recordings/<demos|guides>/<id>/` (workspace layout 1: `recordings/<demos|guides>/<id>/`; see [workspace.md](workspace.md))
+`library/<product>/recordings/<demos|guides>/<id>/` (workspace layout 1: `recordings/<demos|guides>/<id>/`; see [workspace.md](workspace.md))
 
 | Path | Required | Content |
 |---|---|---|
 | `_internal/captures-manifest.json` | yes | Schema `captures-manifest` v1 (`factory/schema/captures-manifest.v1.schema.json`). Holds the provider (`adapter`, `adapter_version`), sources (`source_files`, `source_fingerprint`), the captured pages (`captures[]`: `node_key`, `viewport`, `original_url`, `source_name`, `asset_hashes`), the assets and optional provenance (below). |
 | `_internal/flow.json` | yes | Schema `flow` v1. Ordered `steps[]`, each with a unique `id`, an `appearance` (`TOOLTIP`, `MODAL`, `INVISIBLE`) and the captured page it shows (`node_key`, which must be in the manifest). `selector`, `beacons`, `settings` and `patches` are optional. |
 | `_internal/previews/<node_key>.html` | yes, for every page a step shows | A self-contained offline page (inline CSS, fonts, images and SVG; no external requests) with its screen as `const DATA = "…"`. Written by the provider-independent preview writer `factory/capture/preview.js`. The packed screen store may later replace DATA with a skeleton (`factory/platform/store.js`). |
+| `_internal/classification.json` | yes, since 2026-12-11 | The products and services it shows, confirmed by the user ([ecosystems.md](ecosystems.md)). |
 | `_internal/import-report.json` | provider-specific | The import's summary and warnings. Downstream code must not depend on it. |
 | `original/` | yes, after import | The original `.pxcap` package, unchanged. |
 | `ARCHIVED.json` | when archived | The screens are in the recording archive. The recording is valid without previews until `factory.js recording restore`. |

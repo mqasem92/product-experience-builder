@@ -51,7 +51,7 @@ the text and record why.
 **SAMPLE-CONTENT-14** **Behaviour is preserved.** A replacement never implies a different field, dialog, validation or relationship than the
 screens show (the `behavior` rule of GUIDING.md 5, GUIDING-43). Keep similar lengths: the layout is fixed.
 
-## The business world of a guide recording (`library/worlds/<recording>/world.json`, F1)
+## The business world of a guide recording (`library/<product>/worlds/<recording>/world.json`, F1)
 The single source of truth for the business content a recording shows: **every** business value on its screens
 (entered values, pre-existing assets of the tenant such as the domains on a home page, their descriptions and alias
 lists, search results, picker options, hierarchies, technical business names such as `DW_CLAIMS` or a path segment),
@@ -63,7 +63,7 @@ mapped to **one coherent fictional world** (the general world, used by generic g
 - Format: the content-map format plus:
   ```json
   { "schema_name": "business-world", "schema_version": "1", "recording": "<id>", "product": "cdgc",
-    "industry": "<the general world's industry>", "organization": "<its fictional organization>",
+    "products": ["<further services, only when the recording shows several>"], "industry": "<the general world's industry>", "organization": "<its fictional organization>",
     "terms": ["<tell-tale words of the general world: industry words, organization and brand names>"],
     "entities": [{ "from": "<recorded>", "to": "<general world>", "match": "words", "asset": "domain:people",
                    "type": "asset-type:domain", "field": "name | description | alias | definition | owner | path | …", "technical": false }],

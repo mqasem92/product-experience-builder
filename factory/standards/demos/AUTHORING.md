@@ -88,7 +88,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
   "data_findings": [{ "kind": "contradiction | inconsistency | incomplete | private", "where": ["visit 0 #id"], "found": "", "proposal": "a safe, consistent correction for generated demos, or how the story avoids it", "status": "proposed | applied | avoided" }],
   "business_value": [""],
   "screens": [{ "node_key": "", "purpose": "", "key_content": [{ "id": "capture id", "label": "", "meaning": "" }] }],
-  "personalization_opportunities": [{ "kind": "dataset | business term | system | metric | person | organization | domain | other", "label": "visible text", "where": [{ "node_key": "", "id": "capture id" }], "note": "what a customer version could change and what must stay consistent" }],
+  "personalization_opportunities": [{ "kind": "person | organization | system | metric | other, or the kind of item in this product (dataset, business term, report, …)", "label": "visible text", "where": [{ "node_key": "", "id": "capture id" }], "note": "what a customer version could change and what must stay consistent" }],
   "open_questions": [""]
 }
 ```

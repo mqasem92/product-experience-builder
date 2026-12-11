@@ -1,6 +1,6 @@
 'use strict';
 /** Factory CLI: demos: import, reference, context, refine, customer, look, rebuild, and the Studio-edits install helpers. */
-const { fs, path, PATHS, ROOT, OS, rel, die, rest, pos, opt, node, readJSON, kebab, editsFileOf, demos, findRecording, recordingIds, taken, resolve, classify, docsIn, archive, inboxFile } = require('./common.js');
+const { fs, path, PATHS, ROOT, OS, rel, die, rest, pos, opt, node, readJSON, kebab, editsFileOf, demos, findRecording, guideRecording, recordingIds, taken, resolve, classify, docsIn, archive, inboxFile } = require('./common.js');
 
 // copy the current saved edits into edits/history/<slug>.edits.r<N>.json (once per revision); returns that path
 function keepHistory(dir) {
@@ -75,15 +75,21 @@ function importRecording() {
   if (from && flag && from !== flag) die(rel(src) + ' is in inbox/' + from + '/ but --' + flag.slice(0, -1) + ' was given: move it or drop the flag');
   const kind = from || flag || die(rel(src) + ' is outside the inbox: is it a demo or a guide recording? Add --demo or --guide (ask the user if unclear)');
   const id = kebab(opt.id || path.basename(src));
-  const out = PATHS.recordings(kind, id);
   if (taken(id, src)) die(rel(taken(id, src)) + ' exists: choose another --id (ids are unique across demos and guides)');
   // a .pxcap package, alone or in a folder with its supporting documents (context/)
   const inside = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(x => !x.startsWith('.') && /\.pxcap$/i.test(x)) : [];
   if (inside.length > 1) die(rel(src) + ' holds several recordings (' + inside.join(', ') + '): one .pxcap per folder');
   const file = inside.length ? path.join(src, inside[0]) : src;
-  node('capture/pxcap/import.js', ['--input', file, '--output', PATHS.recordings(kind), '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
+  // its products and services: detected, then confirmed by the user before anything is imported (INTENT.md 2)
+  const CL = require('../capture/classify.js'); let found, c;
+  try { found = CL.ofPackage(file); } catch (e) { die('cannot read ' + rel(file) + ': ' + e.message); }
+  if (typeof opt.products !== 'string') { const t = CL.describe(found); die('the products are not confirmed yet; nothing was imported. Detected in ' + rel(file) + ':\n- ' + t.lines.join('\n- ') + '\nConfirm with the user, then add --products "' + t.value + '"'); }
+  try { c = CL.parse(opt.products, found); } catch (e) { die(e.message + '; nothing was imported'); }
+  const home = PATHS.home(CL.folder(c.products), 'recordings', kind), out = path.join(home, id);
+  node('capture/pxcap/import.js', ['--input', file, '--output', home, '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]);
   const flow = readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
+  c.register.forEach(e => require('../platform/ecosystems.js').register(e)); CL.write(out, c.products);
   if (kind === 'demos') node('demos/build-demo.js', ['--input', out], true);
   else console.log('Guide recording: playback (demo.html) not built; build it on demand with factory.js rebuild ' + id + '.');
   fs.mkdirSync(path.join(out, 'original'), { recursive: true });
@@ -91,7 +97,7 @@ function importRecording() {
   const dest = path.join(out, 'original', path.basename(src));
   if (PATHS.kindOf(src)?.stage === 'recordings') fs.cpSync(src, dest, { recursive: true, preserveTimestamps: true }); else fs.renameSync(src, dest);
   const rep = readJSON(PATHS.internal(out, 'import-report.json'));
-  console.log('Imported ' + rel(out) + ': ' + flow.steps.length + ' steps, ' + man.captures.length + ' captures' + (rep?.summary ? ' · ' + JSON.stringify(rep.summary).slice(0, 160) : '') + '; original stored in ' + rel(path.join(out, 'original')));
+  console.log('Imported ' + rel(out) + ': ' + flow.steps.length + ' steps, ' + man.captures.length + ' captures' + (rep?.summary ? ' · ' + JSON.stringify(rep.summary).slice(0, 160) : '') + ' · ' + CL.label(c.products) + '; original stored in ' + rel(path.join(out, 'original')));
   console.log(kind === 'demos' ? 'Next: factory.js reference ' + id : 'Guide recording: find its tasks with factory.js guide discover ' + id + ' (then guide new --task "<words>").');
 }
 
@@ -218,7 +224,7 @@ function studio() {
   console.log('Studio built: ' + rel(path.join(d.dir, 'studio.html')) + ' (it holds the demo as saved now; save edits, then factory.js inbox or rebuild)');
 }
 function rebuildCommand() {
-  if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !d.dir.startsWith(PATHS.recordings('guides') + path.sep)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0]));
+  if (pos[0] === 'all') demos().filter(d => fs.existsSync(path.join(d.dir, 'demo.html')) || !guideRecording(d.dir)).forEach(d => rebuild(d)); else rebuild(resolve(pos[0]));
 }
 
 // ---- pass-through to the existing AI-assisted tools (same options), with demo names resolved ----
@@ -239,7 +245,7 @@ function demo() {
 }
 function customer() {
   const sub = pos[0];
-  if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : [])]);
+  if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : []), ...(opt.product ? ['--product', opt.product] : [])]);
   if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
   if (!['pack', 'build', 'adopt'].includes(sub) || !pos[1]) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> | customer build <' + PATHS.outputHint('demos') + '> [--check]');
   node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : [])]);

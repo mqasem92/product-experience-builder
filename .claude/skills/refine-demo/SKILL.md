@@ -10,13 +10,13 @@ Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are insi
 **Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):
 `node factory/factory.js guide refine <id> --request "<the user's words>" [--steps first..last | a,b]` (name the steps the request
 touches: request.md then carries their current content, warnings and evidence command) → one `factory-author` subagent (Opus):
-"Follow factory/standards/guides/GUIDING.md, section Refinement. Start with library/references/guides/<id>/_internal/refine/request.md. Edit only the
-files in library/references/guides/<id>/_internal/refine/work/." →
+"Follow factory/standards/guides/GUIDING.md, section Refinement. Start with library/<product>/references/guides/<id>/_internal/refine/request.md. Edit only the
+files in library/<product>/references/guides/<id>/_internal/refine/work/." →
 `guide refine <id> --apply` (iterate with `--apply --check`, which validates and shows warnings without promoting; validates a temporary copy; only then archives the previous revision in `_internal/history/` and promotes;
 a failure changes nothing, fix the work files and apply again; `--discard` drops it). Then refresh the library metadata
 (`factory.js library meta`, below) and apply the improvement workflow (docs/project/LESSONS-LEARNED.md) to the user's feedback.
 
-**Experience demo** (`experiences/<context>/demos/<demo>/`: story, selection, highlights or personalized content; REFINING-11):
+**Experience demo** (`experiences/<context>/<product>/demos/<demo>/`: story, selection, highlights or personalized content; REFINING-11):
 1. `node factory/factory.js demo outputs "<words>"` finds it. Then `demo output refine <dir> --request "<the user's words>"`.
 2. One `factory-author` subagent (Opus): "Follow factory/standards/demos/REFINING.md (REFINING-12). Start with `<dir>/_internal/refine/request.md`; edit only
    the files in `<dir>/_internal/refine/work/`; iterate `factory.js demo output refine <dir> --apply --check`."

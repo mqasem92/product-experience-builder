@@ -22,9 +22,9 @@ Guide References are created from a catalog task with `factory.js guide new --ta
 `factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
 apply natural-language feedback (merge, split, add, redefine, skip) to catalog.json/decisions.json and `--apply` again, then
 `guide plan <id> --confirm` only after the user confirms; `guide new` refuses before. After confirmation, with Opus subagents: complete the product
-concepts the tasks need (`knowledge/products/<product>/concepts.json`, factory/standards/shared/PRODUCT-DOCS.md 5; the product comes
-from the discovery's product hints, INTENT.md 1a), then write the business
-world `library/worlds/<id>/world.json` (factory/standards/shared/SAMPLE-CONTENT.md; input `node factory/content/world.js --recording <id>`,
+concepts the tasks need (`knowledge/products/<product>/concepts.json`, factory/standards/shared/PRODUCT-DOCS.md 5; the products are
+the confirmed ones, `recording classify <id>`; an application without concepts needs none), then write the business
+world `library/<product>/worlds/<id>/world.json` (factory/standards/shared/SAMPLE-CONTENT.md; input `node factory/content/world.js --recording <id>`,
 which prints the recording folder and the template world: put both in the subagent's task message;
 iterate `world.js --recording <id> --check` until it passes; a second recording of the same tenant gets the first world as input).`guide new` refuses without a world. Continue without per-reference approvals. Record skips for tasks that are not meaningful (`guide decide <id> <task> --skip --note "…"`), judge every
 "candidate" by factory/standards/guides/TASKS.md (`--keep-both` when it is a distinct goal, ask the user only when you cannot tell or when
@@ -43,9 +43,10 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    the inbox line says when a recording has them. A folder with documents only belongs to an existing recording:
    `node factory/factory.js context <recording-id> "<folder>"`, then continue with step 3 to enrich its reference.
 2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
-   not the file name. Ask only if the purpose is genuinely unclear. Then:
-   `node factory/factory.js import "<file>" --id <id>` (add `--demo` or `--guide` only for a file outside the inbox)
-   This creates `library/recordings/demos/<id>/` (or `library/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/recordings/<kind>/<id>/original/` only after the import is verified.
+   not the file name. **Confirm the products** (`AskUserQuestion`, INTENT-7): `inbox` printed the products and services it detected and the `--products` value; show them as the
+   recommended option, and add a missing purpose or authorization to the same call. An unknown application: ask what to call it (`--products "<id>=<Name>"`). Then:
+   `node factory/factory.js import "<file>" --id <id> --products "<product>:<service>,…"` (add `--demo` or `--guide` only for a file outside the inbox)
+   This creates `library/<product>/recordings/demos/<id>/` (or `library/<product>/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/<product>/recordings/<kind>/<id>/original/` only after the import is verified.
    Only `.pxcap` packages (Product Experience Capture) are imported; report the marks and warnings too (files that could not be captured, content inside frames).
    Report the step and capture counts and any warning about missing files. Raw recording content never goes into the conversation.
 3. `node factory/factory.js reference <id>`. This first replaces who recorded and where (signed-in person, e-mail address, organization, internal hostnames; visible and
@@ -72,7 +73,7 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
 5a. **Library metadata:** the author writes it with the story (AUTHORING.md, `library.json`) and step 5 stamps it. If step 5 still reports it missing or stale, ask the
    same authoring subagent to write it again; never start another one for it.
-6. Present `library/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the
+6. Present `library/<product>/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the
    user explicitly asks for it. Summarise the title, steps, chapters
    and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
    appears in the customer library.

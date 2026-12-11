@@ -101,7 +101,7 @@ function status(dir) {
     return { reference: norm(p.reference), pinned: p.revision, current: now, state: !now ? 'missing' : e && e.superseded_by ? 'superseded by ' + e.superseded_by : now === p.revision ? 'current' : 'changed (re-approval needed)', edited: !!edits(dir, p.reference) }; });
   const h = history(dir), hash = artifactsHash(dir), built = fs.existsSync(path.join(dir, 'guide.html'));
   const st = !built ? 'not built' : !h.length ? (build ? 'built (no revision recorded yet)' : 'built') : h[h.length - 1].artifacts === hash ? 'validated' : 'changed since the last build';
-  return { path: PATHS.store(dir), owner: path.basename(path.dirname(dir)), slug: path.basename(dir), title: (comp && comp.title) || q.title || q.objective || path.basename(dir), request: q.request || '',
+  return { path: PATHS.store(dir), owner: (PATHS.kindOf(dir) || {}).owner || null, slug: path.basename(dir), title: (comp && comp.title) || q.title || q.objective || path.basename(dir), request: q.request || '',
     customer: q.customer ? q.customer.name : null, approved: !!(q.approval && q.approval.approved), approved_on: q.approval ? q.approval.on : null,
     references: refs, context: ctx ? { organization: ctx.scenario && ctx.scenario.organization, assets: (ctx.assets || []).length } : null,
     state: st, revision: h.length ? h[h.length - 1].id : null, revisions: h.length, built_at: build ? build.built_at : null,

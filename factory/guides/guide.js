@@ -261,7 +261,7 @@ const signalsNow = (ctx, ev, srcDir) => require('../evidence/signals.js').collec
 // ---- the business world of the recording (references/worlds/<recording>/world.json; factory/content/world.js) ----
 const world = ctx => ctx.world || null;
 // shared inputs of a reference build (validation stamp): its business world and its product's concepts
-const sharedInputs = ctx => { const WD = require('../content/world.js'), C = require('../knowledge/concepts.js'), w = ctx.world; return [WD.file(ctx.src.recording), ...(w && w.product ? [C.file(w.product)] : [])]; };
+const sharedInputs = ctx => { const WD = require('../content/world.js'), C = require('../knowledge/concepts.js'), w = ctx.world; return [WD.file(ctx.src.recording), ...WD.products(w).map(p => C.file(p))]; };
 // visible strings (elements of text, not attributes) of one screen, whitespace-normalised
 const scr0 = (ev, n) => ev.screens.find(s => s.node_key === n) || {};
 const textStrings = html => T.strings(html).filter(e => e.kinds.has('text')).map(e => e.text);
@@ -311,12 +311,12 @@ function brief(ctx, ev, sig, srcDir) {
     if (W0.keep.length) L.push('', 'Kept deliberately (keep list): ' + W0.keep.slice(0, 40).map(k => '"' + String(k.text).slice(0, 50) + '"' + (k.class ? ' [' + k.class + ']' : '')).join(', '));
   }
   // F1: shared product concepts (references/knowledge/<product>/concepts.json; PRODUCT-DOCS.md 5): reuse, look up only what is missing
-  const CN = require('../knowledge/concepts.js'), cl = W0 && W0.product ? CN.brief(W0.product) : [];
-  L.push('', '## Product concepts (shared, cited; ' + (W0 && W0.product ? '`' + path.relative(process.cwd(), CN.file(W0.product)) + '`' : 'no product named by the world') + ')', '', ...(cl.length ? cl.slice(0, 40) : ['- none retained yet: add the concepts this task needs (PRODUCT-DOCS.md 5)']));
+  const CN = require('../knowledge/concepts.js'), own = require('../content/world.js').products(W0), cl = CN.brief(own);
+  L.push('', '## Product concepts (shared, cited; ' + (own.length ? own.map(p => '`' + path.relative(process.cwd(), CN.file(p)) + '`').join(', ') : 'no product named by the world') + ')', '', ...(cl.length ? cl.slice(0, 40) : ['- none retained yet: add the concepts this task needs (PRODUCT-DOCS.md 5)']));
   if (srcDir) {
     // business content on these screens: visible strings not mapped by the world, not kept, not native controls; once, at its first screen
     // (keep lists count item by item, and the product concepts' native labels are product labels; F1)
-    const mapped = (W0 ? W0.entities.map(e => norm(e.from)) : []), kept0 = (W0 ? W0.keep.flatMap(require('../content/world.js').keepTexts).map(norm) : []), nat = new Set([...nativeLabels(ev, businessValues(W0)), ...(W0 && W0.product ? CN.native(W0.product) : [])]), seen = new Set(), by = [];
+    const mapped = (W0 ? W0.entities.map(e => norm(e.from)) : []), kept0 = (W0 ? W0.keep.flatMap(require('../content/world.js').keepTexts).map(norm) : []), nat = new Set([...nativeLabels(ev, businessValues(W0)), ...CN.native(own)]), seen = new Set(), by = [];
     const nodes = [...new Set(V.map(x => x.node))], vis = n => V.filter(x => x.node === n).map(x => x.visit);
     const freq = new Map(); for (const n of nodes) for (const t of new Set(textStrings(screenHtml(srcDir, n)))) freq.set(t, (freq.get(t) || 0) + 1);
     for (const n of nodes) {
@@ -453,7 +453,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   const nativeChoice = c => kept(c) && /^(option|setting)$/.test(c.kind || '') && !bizVals.has(norm(String(c.recorded || '')));
   const sampleChoices = (guide.content_choices || []).filter(c => !nativeChoice(c));
   const bizValsN = bizVals, personTo = ctx.maps.filter(m => m.private && m.map).flatMap(m => (m.map.entities || []).map(e => norm(String(e.to || '')))).filter(p => p.length >= 2);
-  const natLabels = (() => { const w = ctx.world; try { return w && w.product ? require('../knowledge/concepts.js').native(w.product) : new Set(); } catch (e) { return new Set(); } })();
+  const natLabels = (() => { try { return require('../knowledge/concepts.js').native(require('../content/world.js').products(ctx.world)); } catch (e) { return new Set(); } })();
   for (const x of info) {
     if (x.role !== 'transition' && x.s.explain) {   // the anchor of the step's explanation: on screen, visible, inside or related to the step's region
       const ea = an(x.node, x.s.explain);
@@ -657,7 +657,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   }
   // 6d. sample content: one identity per world asset on the learner screens (the world applies automatically, F1), native
   // labels never mapped (evidence and product concepts), placeholder-looking leftovers (hints)
-  const W0 = world(ctx), CNn = require('../knowledge/concepts.js').native(W0 && W0.product), nat0 = nativeLabels(ev, businessValues(W0, guide)), nat = new Set([...nat0, ...CNn]), visitsOf = n => V.filter(x => x.node === n).map(x => x.visit);
+  const W0 = world(ctx), CNn = require('../knowledge/concepts.js').native(require('../content/world.js').products(W0)), nat0 = nativeLabels(ev, businessValues(W0, guide)), nat = new Set([...nat0, ...CNn]), visitsOf = n => V.filter(x => x.node === n).map(x => x.visit);
   for (const m of ctx.maps.filter(m => !m.private && m.map)) for (const e of (m.map.entities || [])) if (e.from && nat.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E('content map ' + m.file + ': "' + e.from + '" is a native product label (shown as a control or heading), not sample content: remove the mapping');
   const keepSet = new Set((W0 ? W0.keep : []).map(k => norm(k.text)));
   if (W0) for (const e of W0.entities) {

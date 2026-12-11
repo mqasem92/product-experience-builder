@@ -63,34 +63,35 @@ Everything here is implemented today. Ideas that are not built are listed at the
 - **Only what you ask changes.** Reference Demos and Guide References stay unchanged when a customer deliverable is made
   from them.
 
-**Where things are (layout 2).** The Factory has two roots: the **installation** (the Factory Engine, updated with git)
+**Where things are (layout 3).** The Factory has two roots: the **installation** (the Factory Engine, updated with git)
 and the **workspace** (your content). The workspace is `$FACTORY_WORKSPACE`, else the `workspace` entry of
 `factory.local.json`, else the `workspace/` folder inside the installation (the default). `node factory/factory.js doctor`
 says where it is and which layout it has. Content moves through three stages: **inbox** (incoming), **library**
 (reusable) and **experiences** (generated deliverables). A **context** is a customer, a use case, a product overview or a
-learning objective; no customer is required.
+learning objective; no customer is required. Inside the library and each context, one folder per **product** (or platform, such as `informatica`) keeps products
+apart; `cross-product` holds what shows several. Services and modules are searchable information, not folders.
 ```
 <workspace>/                                  workspace/ in the installation folder by default
-  workspace.json                              { schema_name: factory-workspace, layout: 2 }
+  workspace.json                              { schema_name: factory-workspace, layout: 3 }
   inbox/demos/   inbox/guides/                incoming recordings (.pxcap) and exported Studio edits
   inbox/knowledge/                            incoming Knowledge Engine packages
-  library/recordings/{demos,guides}/<id>/     imported recordings (original in original/)
-  library/references/demos/<id>/              Reference Demos: demo.html, edits/ (if any), _internal/
-  library/references/guides/<id>/             Guide References: guide.html, _internal/
-  library/worlds/<recording>/world.json       the business world of a recording
+  library/<product>/recordings/{demos,guides}/<id>/   imported recordings (original in original/)
+  library/<product>/references/demos/<id>/    Reference Demos: demo.html, edits/ (if any), _internal/
+  library/<product>/references/guides/<id>/   Guide References: guide.html, _internal/
+  library/<product>/worlds/<recording>/world.json     the business world of a recording
   experiences/<context>/profile/              customer.json (a customer's public research) or context.json (an industry, use case or product), world.json
-  experiences/<context>/demos/<demo>/         Presales Demos: demo.html, edits/ (if any), _internal/
-  experiences/<context>/guides/<guide>/       Interactive Guides: guide.html, _internal/
+  experiences/<context>/<product>/demos/<demo>/       Presales Demos: demo.html, edits/ (if any), _internal/
+  experiences/<context>/<product>/guides/<guide>/     Interactive Guides: guide.html, _internal/
   archive/<date>/<workspace path>/            set-aside items, mirroring their old place; processed packages in archive/<date>/knowledge/
 <installation>/knowledge/                     ecosystems.json, products/<product>/concepts.json, bases/informatica-kb/ (the installed Knowledge Engine)
 ```
-A guide for a customer goes into the customer's context (`experiences/riyadh-municipality/guides/<guide>/`, next to its
-profile); a guide without a customer gets a context of its own (`experiences/cdgc-fundamentals/guides/<guide>/`). Presales
-Demos work the same way (`experiences/<customer>/demos/<demo>/`, or `experiences/retail-banking/demos/<demo>/`).
+A guide for a customer goes into the customer's context (`experiences/riyadh-municipality/informatica/guides/<guide>/`, next to its
+profile); a guide without a customer gets a context of its own (`experiences/cdgc-fundamentals/informatica/guides/<guide>/`). Presales
+Demos work the same way (`experiences/<customer>/<product>/demos/<demo>/`, or `experiences/retail-banking/informatica/demos/<demo>/`).
 Demo and guide recordings are different in purpose and content and are kept apart; ids are unique across both. An older
-installation may still be **layout 1** (`recordings/`, `references/`, `outputs/` and `customers/<slug>/customer.json` in the
+workspace may still be **layout 2** (no product folders), and an older installation **layout 1** (`recordings/`, `references/`, `outputs/` and `customers/<slug>/customer.json` in the
 installation folder, no `workspace.json`); every command works on it, `doctor` warns, and section 0 explains the migration into
-`workspace/`. Paths in this guide are layout 2 and relative to the workspace. Every reference and output folder also holds a
+`workspace/`. Paths in this guide are layout 3 and relative to the workspace. Every reference and output folder also holds a
 `manifest.json` (id, kind, revision, entry file hash and what it requires). Logical ids name items independent of their folder
 (`recording:<kind>/<id>`, `demo-reference:<id>`, `guide-reference:<id>`, `customer:<slug>`, `demo-output:<context>/<demo>`,
 `guide-output:<context>/<guide>`).
@@ -111,7 +112,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
 
 **Commands** (`node factory/factory.js …`)
-- `init [<folder>] [--use]`: creates an empty layout 2 workspace (in the active workspace folder, `workspace/` by default, or in
+- `init [<folder>] [--use]`: creates an empty layout 3 workspace (in the active workspace folder, `workspace/` by default, or in
   `<folder>`) and checks Node.js, Chromium and the optional Knowledge Engine. `--use` records the folder in
   `factory.local.json` so every later command uses it; without it, set `FACTORY_WORKSPACE` yourself. It refuses a folder that
   is already a workspace or holds layout 1 content. For a workspace elsewhere choose a folder outside the installation folder.
@@ -119,7 +120,9 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
   manifests and the product concepts. It reports errors (something is broken) and warnings (something is outdated, such
   as a layout 1 workspace, a customer world version 1 or missing manifests). `--fix` only writes missing or outdated item
   manifests. A reference copied alone into another workspace shows up as exactly the world or concepts it still needs.
-- `workspace migrate [--apply] [--json]`: moves a layout 1 installation's content into `workspace/` (layout 2). **Without `--apply` it is a dry run**:
+- `workspace migrate [--apply | --undo]` on a layout 2 workspace: the move into product folders. The dry run lists every folder move; nothing inside a folder changes, no id,
+  revision or approval changes, and `--undo` reverses it. Every recording's products must be confirmed first. Run `doctor --fix` afterwards.
+- `workspace migrate [--apply] [--json]` on a layout 1 installation: moves a layout 1 installation's content into `workspace/` (layout 2). **Without `--apply` it is a dry run**:
   it lists every folder move, every stored reference that becomes a logical id, the product concepts copied into the
   installation, the customer worlds upgraded to version 2, and any conflict; nothing changes. Read it first. Make a
   verified backup of the workspace (yours to make) before `--apply`. `--apply` writes a journal in
@@ -147,7 +150,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | **When** | You have a new product journey to add to the library. |
 | **Prepare** | A `.pxcap` recording of the Product Experience Capture extension (the only recording format). To add documents to a `.pxcap`, put it in a folder with a `context/` folder inside. You must be authorized to use it. Your name, e-mail address, organization and internal hostnames are replaced automatically (the report says with what); real customer data must not be in it. |
 | **Do** | Put the file or folder in `inbox/demos/`, then ask the assistant. (A recording that teaches tasks goes in `inbox/guides/`: section 11a.) |
-| **Approvals** | Only a missing authorization statement or an unclear purpose (demo or guide), asked once. Regenerating a reference that has saved edits needs your explicit OK. |
+| **Approvals** | The detected products and services, and in the same question a missing authorization statement or an unclear purpose (demo or guide). Regenerating a reference that has saved edits needs your explicit OK. |
 
 **Prompts**
 > "I added a new recording to the inbox."
@@ -156,8 +159,10 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 > "Create the reference and also use the recording's own titles and narration." (they are left out by default)
 
 **What the assistant does** (skill `/new-recording`)
-1. Imports the recording into `library/recordings/demos/<id>/` and verifies it. Only then does it move the original into
-   `library/recordings/demos/<id>/original/`. Files that could not be captured are reported.
+0. Tells you which products and services the recording shows (from its web addresses and page titles) and asks you to confirm or correct them. An application it does not know
+   gets the name you give it; it needs no documentation, concepts or logo.
+1. Imports the recording into `library/<product>/recordings/demos/<id>/` and verifies it. Only then does it move the original into
+   `library/<product>/recordings/demos/<id>/original/`. Files that could not be captured are reported.
 2. Extracts the screen evidence (what is visible on every screen) and an authoring brief: the journey, screen states,
    accurate highlight targets, the product concepts the screens show, and a numbered picture of every screen.
 3. A fresh AI context looks at every screen, learns the capabilities from the product documentation, plans what is new for the viewer on
@@ -176,12 +181,12 @@ Without marks, everything works as before.
 **Faster:** start a new conversation for each new Reference Demo. A long one is sent again with every message, which costs time and tokens; nothing is lost, because the
 assistant reads the state from the project.
 
-**Commands behind it:** `inbox` → `import <file> --id <id>` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review`.
+**Commands behind it:** `inbox` → `import <file> --id <id> --products "<product>:<service>,…"` → `reference <id>` → AI author (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review`.
 
 **Results**
-- `library/references/demos/<id>/demo.html`. The reference keeps its own copy of its screens, so its recording can later
+- `library/<product>/references/demos/<id>/demo.html`. The reference keeps its own copy of its screens, so its recording can later
   be archived (section 9).
-- `library/recordings/demos/<id>/demo.html` is a plain playback of the recording as captured.
+- `library/<product>/recordings/demos/<id>/demo.html` is a plain playback of the recording as captured.
 
 **Review and next:** play the demo (story order, narration, highlights, clicks, missing icons). Ask for changes
 in words (section 4). The reference now appears in the customer library.
@@ -207,7 +212,7 @@ in words (section 4). The reference now appears in the customer library.
   in `context-notes.md`.
 
 **Results:** the documents and their extracted text are kept with the recording
-(`library/recordings/demos/<id>/context/`); after regeneration, `library/references/demos/<id>/`.
+(`library/<product>/recordings/demos/<id>/context/`); after regeneration, `library/<product>/references/demos/<id>/`.
 
 **Review and next:** compare the terminology and value statements with the documents.
 
@@ -216,7 +221,7 @@ in words (section 4). The reference now appears in the customer library.
 ## 2a. Product knowledge and the Knowledge Engine
 
 Official product documentation comes from a **separate Knowledge Engine project**. The platform is product-agnostic;
-`knowledge/ecosystems.json` registers each supported ecosystem with its products, official sources and optional
+`knowledge/ecosystems.json` registers each supported ecosystem (a product or platform) with its services, official sources and optional
 Knowledge Engine. Today that is the Informatica ecosystem: its engine is installed in `knowledge/bases/informatica-kb/` and its local MCP
 server is `informatica-docs` (architecture: SOLUTION-GUIDE 2.1.7–2.1.8; registry: `docs/contracts/ecosystems.md`). The
 Knowledge Engine project builds the knowledge; the Factory only installs packages and uses them. There is nothing to do
@@ -467,15 +472,15 @@ Name one in the request ("a Standard demo for …") to skip the question. The du
 7. **Interactive guides (only if you said Yes):** chooses them by what each screen shows, personalizes them all in one run in the customer's world, and puts them inside `demo.html`.
 
 **Explore How, in the demo:** where a guide helps, a small book button appears beside the step number (key `G`). It lists the guides for that moment; the menu lists all of them. A guide opens over
-the demo; **Back to demo** returns to exactly where you were. Everything works offline. The guides also work alone, from `experiences/<context>/guides/`.
+the demo; **Back to demo** returns to exactly where you were. Everything works offline. The guides also work alone, from `experiences/<context>/<product>/guides/`.
 
 > "Create an executive demo for Almarai with related guides." · "Add interactive guides to the Almarai demo." · "Remove the guide about systems from this demo."
 
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
-`customer pack experiences/<context>/demos/<demo>` → AI → `customer build experiences/<context>/demos/<demo> [--check]`.
+`customer pack experiences/<context>/<product>/demos/<demo>` → AI → `customer build experiences/<context>/<product>/demos/<demo> [--check]`.
 A demo keeps its identifiers across rebuilds.
 
-**Results** in `experiences/<context>/demos/<demo>/`:
+**Results** in `experiences/<context>/<product>/demos/<demo>/`:
 - `demo.html`;
 - `_internal/customer/report.md`: what was personalized, changes against the reference, omitted steps, jumps, data findings, assumptions, content kept as captured and
   limitations.
@@ -623,8 +628,9 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 
 | Symptom | Cause and fix |
 |---|---|
-| `guide compose check`: "a guide for <customer> belongs in its context …" | A guide with a customer must be in that customer's context (`experiences/<customer>/guides/<guide>/`). A guide without a customer needs a context of its own, not a customer's. Move the plan to the named folder. |
+| `guide compose check`: "a guide for <customer> belongs in its context …" | A guide with a customer must be in that customer's context (`experiences/<customer>/<product>/guides/<guide>/`). A guide without a customer needs a context of its own, not a customer's. Move the plan to the named folder. |
 | "no workspace set" or content not found after updating | The content is in the workspace (`workspace/` by default, or `$FACTORY_WORKSPACE` / `factory.local.json`). `doctor` shows which folder is used. An installation from before Phase 2A that keeps its content in the installation folder is read there until `workspace migrate --apply`. |
+| "it shows …, so it belongs in …" (`customer pack`, `guide compose check`) | The demo or guide folder is under another product than its references. Move the folder to the place the message names. |
 | The assistant doesn't see my Studio changes | They are only in the browser. Use **Save**, choosing the demo's `edits` folder, or ⋯ → **Export edits**, then ask again. `status` shows "browser only" or "needs rebuild". |
 | "Edits rejected" or a rollback after installing edits | The edits belong to another demo or source version. Export them again from the right `studio.html`. |
 | Import says "is not a recording" | Only `.pxcap` packages of Product Experience Capture are imported. Record the journey with the extension. |
@@ -655,9 +661,9 @@ control (or presses → / Enter), and the learning panel explains what and why.
 | **Prepare** | A guide recording (.pxcap) you are authorized to use, put in `inbox/guides/`. |
 | **Approvals** | The consolidated task plan (once per recording); any skip or replace of a task that may duplicate an existing guide. |
 
-A **Guide Reference** (`library/references/guides/<id>/`) is a validated guide that is built once and reused: its
+A **Guide Reference** (`library/<product>/references/guides/<id>/`) is a validated guide that is built once and reused: its
 `guide.html` plays directly, and its folder holds the workflow, learning steps, educational content, anchors and sample
-values. It is made from a **guide recording** (`library/recordings/guides/<id>/`).
+values. It is made from a **guide recording** (`library/<product>/recordings/guides/<id>/`).
 
 **Prompts**
 > "Import the guide recording in the inbox as `cdgc-glossary-tasks`."
@@ -667,13 +673,13 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
 > "The role X in the recording is custom: correct the guide."
 
 **What the assistant does** (skills `/new-recording`, `/demo-library`; standards `factory/standards/guides/TASKS.md`, `GUIDING.md`)
-- **Import:** `inbox` → `import <file> --id <id>` (a guide recording is imported only). A recording from outside the inbox
+- **Import:** `inbox` → you confirm the products → `import <file> --id <id> --products "…"` (a guide recording is imported only). A recording from outside the inbox
   must be named a demo or a guide recording; the assistant asks when it is unclear.
 - **Find the tasks (once per recording):** `guide discover <recording> --private-check` (completing the private map when
   any screen shows people the map doesn't cover, and listing under `keep` what only looks like a person); the AI reads the compact outline and boundary signals (return to the
   start screen, URL changes, dialogs, tab changes, "unsaved changes" style markers) and the detail of uncertain steps
   only; it writes the task catalog and validates it with `guide discover <recording> --apply`. Result:
-  `library/recordings/guides/<id>/_internal/catalog/catalog.md`: tasks with their steps, prerequisites and completion
+  `library/<product>/recordings/guides/<id>/_internal/catalog/catalog.md`: tasks with their steps, prerequisites and completion
   state, and the subtasks shared by several tasks. It is never playable. Everything the AI reads has recorded people and
   organizations replaced. If the recording changes later, the catalog is marked **stale** (shown in `status`).
 - **Review the task plan (mandatory, once per recording):** `guide plan <recording>` writes `catalog/plan.md`: each task
@@ -682,7 +688,7 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
   assistant applies it and shows the plan again. When you confirm, it runs `guide plan <rec> --confirm` and generates
   every guide without further questions.
 - **The business world of a recording (automatic after the plan is confirmed):** the assistant writes
-  `library/worlds/<recording>/world.json`: every business value the recording shows (pre-existing domains and their
+  `library/<product>/worlds/<recording>/world.json`: every business value the recording shows (pre-existing domains and their
   descriptions, search results, picker options, technical business names, the values entered) in one coherent fictional
   world, or kept as a product label. Every Guide Reference of the recording uses it, so a domain has the same name and
   description in every guide. The product knowledge it needs is kept once per product in
@@ -708,8 +714,8 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
 - **Guide References work without their recording:** each holds its recorded screens (packed, lossless) and its slice of
   the recording, so the recording can be archived (`recording archive <id>`) once its guides exist.
 
-**Results:** `library/references/guides/<id>/guide.html` (offline) with `_internal/report.md`. Examples:
-`library/references/guides/cdgc-glossary-business-term/guide.html`, `…/cdgc-glossary-domain/guide.html`.
+**Results:** `library/<product>/references/guides/<id>/guide.html` (offline) with `_internal/report.md`. Examples:
+`library/informatica/references/guides/cdgc-glossary-business-term/guide.html`, `…/cdgc-glossary-domain/guide.html`.
 
 **The guide player.**
 - Appearance: `?mode=dark` (or `light`, `system`) and `?accent=violet` (or `blue`, `teal`, `rose`, `amber`, or a hex
@@ -769,12 +775,12 @@ content files: "rebuild the business term guide" or `guide build <id>` (about 10
 `<guide folder>/_internal/compose/request.json` → `guide compose check <folder>` → `approve <folder> --statement "<your words>"` →
 `guide compose pack <folder>` → AI writes `_internal/context/context.json` (business context) and
 `_internal/compose/composition.json` (titles and connecting text) → `guide compose build <folder> [--check [--fast]]`.
-`<folder>` is `experiences/<context>/guides/<guide>/`: the customer's context for a customer guide, or a context you and the assistant name (a kebab-case name of the use case or learning objective, not a customer's) for a guide without a customer.
+`<folder>` is `experiences/<context>/<product>/guides/<guide>/`: the customer's context for a customer guide, or a context you and the assistant name (a kebab-case name of the use case or learning objective, not a customer's) for a guide without a customer.
 `library uses guide-reference:<id>` lists the guide plans that pin a reference.
 
-**Results:** `experiences/<context>/guides/<guide>/guide.html`, for example
-`experiences/data-governance-essentials/guides/data-governance-essentials/guide.html` and
-`experiences/riyadh-municipality/guides/glossary-and-policy-foundations/guide.html`. Guide References, recordings and demos
+**Results:** `experiences/<context>/<product>/guides/<guide>/guide.html`, for example
+`experiences/data-governance-essentials/informatica/guides/data-governance-essentials/guide.html` and
+`experiences/riyadh-municipality/informatica/guides/glossary-and-policy-foundations/guide.html`. Guide References, recordings and demos
 are not changed.
 - Each task keeps its own chapters, learner steps, recorded clicks, learning insights and sample values, unchanged.
 - The guide opens with an introduction: what you'll achieve, the task list with durations, and one consolidated "Before
@@ -860,7 +866,7 @@ Ask in plain words; the assistant finds the guide, prepares the change, validate
   shows exactly what changes since the plan you approved and asks once. Unchanged tasks are reused, not regenerated.
 - **Versions:** every validated build is kept as a revision (`guide output history`); "go back to …" restores one and
   validates it again (`guide output rollback <guide> --to rNNN`).
-- **Archive:** "archive the … guide" moves the whole guide folder to `archive/<date>/experiences/<context>/guides/<guide>/` after you confirm; nothing is deleted, and "bring back …" restores it (when its place is
+- **Archive:** "archive the … guide" moves the whole guide folder to `archive/<date>/experiences/<context>/<product>/guides/<guide>/` after you confirm; nothing is deleted, and "bring back …" restores it (when its place is
   free). An archived guide no longer appears in the guide list or in "which guides use …". The customer's shared world is
   not affected.
 - **Newer reference revisions:** when a Guide Reference was regenerated, `guide output show` marks the guide's pinned
@@ -909,28 +915,28 @@ demo rather than its recording. Rules kept everywhere: final HTML beside its sou
 `edits/history/`); ingested inbox files move only after verification; no automatic deletion of original recordings.
 
 You rarely need the commands below; the assistant runs them. All of them are `node factory/factory.js …`. A guide or demo folder
-argument is its path (`experiences/<context>/guides/<guide>`, `experiences/<customer>/demos/<demo>`);
+argument is its path (`experiences/<context>/<product>/guides/<guide>`, `experiences/<customer>/<product>/demos/<demo>`);
 a path from the project folder, a logical id or a name works too.
 ```
-init [<folder>] [--use]                  create an empty layout 2 workspace (checks Node, Chromium, Knowledge Engine); --use records it
+init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Engine); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
-workspace migrate [--apply] [--json]     layout 1 → 2; without --apply a dry run that changes nothing (back up first; --apply writes a journal)
+workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
 approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
 status [--json]                          everything, with edits and build state
 inbox                                    process inbox/demos/ and inbox/guides/ (and Studio exports in ~/Downloads)
-import <file> [--id <id>] [--demo|--guide] [--authorization "…"]   import a recording (kind from the inbox subfolder; a flag for files elsewhere; the note goes into its provenance)
+import <file> --products "…" [--id <id>] [--demo|--guide] [--authorization "…"]   import a recording (--products: the products you confirmed, e.g. "informatica:cdgc", "a:x; b", "hr-portal=HR Portal"; without it the detected ones are shown and nothing is imported; kind from the inbox subfolder; a flag for files elsewhere; the note goes into its provenance)
 reference <id> [--blind|--with-source] | --check | --generate | --review   prepare evidence, pictures and the authoring brief / validate the structure (seconds) / validate and build / picture every step for the review
 context <id> [<folder>]                  add supporting documents
 refine <demo> [--missing|--steps 3,4|--chapter 2] [--targets] [--request "…"]   AI refinement brief
 refine <demo> --apply                    apply the AI's refinement as a new edits revision
-library [--brief] [--demos|--guides] ["words"]  Reference Library: validated Demo and Guide References, searchable (state, revision, products, capabilities)
+library [--brief] [--demos|--guides] [--product <id>] ["words"]  Reference Library: validated Demo and Guide References, searchable (state, revision, products, capabilities)
 library "<words>" [--guides|--demos]     ranked discovery over both reference kinds, plus recorded tasks without a Guide Reference
 library meta [--apply|--check] · library uses <id|path> · library --superseded   library metadata (AI) · what depends on a recording or reference (e.g. guide-reference:<id>)
 guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-both|--replace <id>   automatic guides: status of each task · durable decisions
 guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe Guide Reference refinement (history; a failed refinement changes nothing)
-customer library [--brief | --only a,b]  references available for customer demos (shortlist / chosen entries)
-customer pack <experiences/c/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
-customer build <experiences/c/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
+customer library [--brief | --only a,b] [--product <id>]  references available for customer demos (shortlist / chosen entries)
+customer pack <experiences/c/p/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
+customer build <experiences/c/p/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions
 demo output review <folder>              pictures of the steps that differ from the approved reference
@@ -947,14 +953,15 @@ evidence <guide id|reference> [--visits a-b] [--find "words"]   the evidence of 
 knowledge                                install / update product documentation from the inbox/knowledge/ folder of the workspace; else status
 tidy [--apply] [--clear-cache] [--compact] [--expand <folder>.packed]   list / archive leftovers, pack set-aside archive folders (verified); cache size
 cache [--evict | --clear [type…]]        shared cache: size and budget per type (guide-screens, pack, render, memo); evict to budget; clear
+recording classify <id> [--products "…"]   show or correct the products of a recording (moves what belongs elsewhere)
 recording list [--json] | archive|restore|verify <id> [--demo]   processed recordings: archive (packed, verified, heavy files removed), restore, verify
 recording organization [<scope> --recordings a,b --statement "…"]   list / declare an organization scope (section 11c)
 guide discover <recording> [--steps a-b | --apply | --private-check [--fix]]   task outline, detail, catalog validation
 guide tasks ["<words>"] [--from <recording>]   list the catalog's tasks and shared subtasks, ranked by your words
 guide new --task "<words or id>" [--id <guide>] [--from <recording>]   create a Guide Reference from a catalog task
 guide brief <id> [--update-source]       authoring brief of a Guide Reference (_internal/authoring/brief.md)
-guide build <id> [--check] [--update-source]   validate and build library/references/guides/<id>/guide.html (Coach; report.md)
-guide compose list [--json]              composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
+guide build <id> [--check] [--update-source]   validate and build library/<product>/references/guides/<id>/guide.html (Coach; report.md)
+guide compose list [--json] [--product <id>]   composition view of every Guide Reference (task, chapters, prerequisites, catalog relations, tasks without a guide)
 guide compose check <guide folder>       validate a guide plan (request.json) and print it for approval; writes nothing
 guide compose pack <guide folder>        approved plan: verify and pin its references, write the authoring and context packs
 guide compose context <guide folder> [--all]   rewrite the context pack of a pinned plan (--all: every task in full)

@@ -6,6 +6,7 @@
  * never read by the build itself.
  *
  *   { schema_name: 'factory-manifest', schema_version: '1', id, kind, title, revision, entry, entry_sha256,
+ *     products: [{ id, services }],             // derived from the recordings' classification (library/products.js)
  *     requires: [{ id, revision?, sha256? }],   // what it needs in the workspace: world, concepts, pinned references, customer
  *     contracts: { '<file>': '<schema_name> v<version>' }, engine: { version } }
  *
@@ -21,6 +22,7 @@ const version = () => (readJSON(PATHS.engine('package.json')) || {}).version || 
 const contract = f => { const j = readJSON(f); return j && j.schema_name ? j.schema_name + ' v' + (j.schema_version || '?') : null; };
 
 // the products whose concepts a demo's chapters name (chapters.json)
+const concepts = products => products.filter(p => fs.existsSync(PATHS.knowledge(p, 'concepts.json'))).map(p => ({ id: 'concepts:' + p, sha256: fileSha(PATHS.knowledge(p, 'concepts.json')) }));   // optional knowledge: required only where it exists
 const conceptProducts = dir => [...new Set(((readJSON(path.join(dir, 'chapters.json')) || {}).chapters || []).flatMap(c => c.concepts || []).map(x => x.split('/')[0]))].sort();
 
 function build(dir) {
@@ -35,12 +37,12 @@ function build(dir) {
     title = story.title || null; revision = require('./library.js').guideRevision(dir);
     if (src.recording) { const w = PATHS.worlds(src.recording, 'world.json'), wj = readJSON(w);
       requires.push({ id: 'world:' + src.recording, sha256: fileSha(w) });
-      if (wj && wj.product) requires.push({ id: 'concepts:' + wj.product, sha256: fileSha(PATHS.knowledge(wj.product, 'concepts.json')) }); }
+      requires.push(...concepts(require('../content/world.js').products(wj))); }
     ['source.json', 'guide.json', 'story.json', 'content-map.json'].forEach(note);
   } else if (kind === 'demo-reference') {
     const flow = readJSON(I('flow.json')) || {}, ed = readJSON(path.join(dir, 'edits', path.basename(dir) + '.edits.json'));
     title = flow.title || null; revision = 'edits r' + ((ed && ed.revision) || 0) + ' · ' + String(flow.source_fingerprint || '').slice(0, 12);
-    for (const p of conceptProducts(dir)) requires.push({ id: 'concepts:' + p, sha256: fileSha(PATHS.knowledge(p, 'concepts.json')) });
+    requires.push(...concepts(conceptProducts(dir)));
     ['flow.json', 'captures-manifest.json'].forEach(note);
   } else if (kind === 'guide-output') {
     const comp = readJSON(I('compose/composition.json')) || {}, pins = (readJSON(I('compose/pins.json')) || {}).pins || [], q = readJSON(I('compose/request.json')) || {};
@@ -57,10 +59,10 @@ function build(dir) {
     // the context's world (customer or other context): its content hash, as guides
     const k2 = PATHS.kindOf(dir), slug = q.customer ? PATHS.keyOf(q.customer).replace(/^customer:/, '') : q.experience && k2 ? k2.owner : null;
     if (slug) requires.push({ id: 'customer:' + slug, sha256: fileSha(PATHS.customers(slug, 'world.json')) });
-    for (const p of conceptProducts(dir)) requires.push({ id: 'concepts:' + p, sha256: fileSha(PATHS.knowledge(p, 'concepts.json')) });
+    requires.push(...concepts(conceptProducts(dir)));
     ['flow.json', 'customer/request.json', 'customer/pin.json'].forEach(note);
   }
-  return { schema_name: 'factory-manifest', schema_version: '1', id, kind, title, revision, entry, entry_sha256: fileSha(path.join(dir, entry)), requires, contracts, engine: { version: version() } };
+  return { schema_name: 'factory-manifest', schema_version: '1', id, kind, title, revision, products: require('./products.js').of(dir), entry, entry_sha256: fileSha(path.join(dir, entry)), requires, contracts, engine: { version: version() } };
 }
 function write(dir) {
   const m = build(dir); if (!m) return null;

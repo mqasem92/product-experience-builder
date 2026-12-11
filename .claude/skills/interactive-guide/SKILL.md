@@ -22,11 +22,11 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
    otherwise propose separate guides (`separate`; INTENT-15, INTENT-16).
 
    Names and text follow `factory/standards/shared/WRITING.md`.
-3. **Write the plan** to `experiences/<customer-slug>/guides/<guide>/_internal/compose/request.json` (a customer guide goes into the customer's context) or
-   `experiences/<context>/guides/<guide>/_internal/compose/request.json` (no customer: name a context for the use case, product overview or learning objective), with `approval: null`.
+3. **Write the plan** to `experiences/<customer-slug>/<product>/guides/<guide>/_internal/compose/request.json` (a customer guide goes into the customer's context) or
+   `experiences/<context>/<product>/guides/<guide>/_internal/compose/request.json` (no customer: name a context for the use case, product overview or learning objective), with `approval: null`.
 4. **Check it.** Run `node factory/factory.js guide compose check <folder>`, then fix every error.
 5. **Ask once** (`AskUserQuestion`) with the printed plan: yours first (Recommended), plus a real alternative if one exists.
-   One unchanged reference needs no plan. Give its `library/references/guides/<id>/guide.html` instead.
+   One unchanged reference needs no plan. Give its `library/<product>/references/guides/<id>/guide.html` instead.
 6. **After the answer,** record it with `node factory/factory.js approve <folder> --statement "<the user's words>"`
    (the engine writes `approval` with the verified sequence and revisions). Then run
    `node factory/factory.js guide compose pack <folder>`. It verifies and pins each reference and writes `pack.md`. A
@@ -78,7 +78,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
   (an edit whose only change is its new base revision is applied).
 - **Roll back:** `guide output rollback <dir> --to rNNN` (restores and rebuilds with full validation).
 - **Archive / restore** (the user's request, confirmed once): `guide output archive <dir>` moves the output to
-  `workspace/archive/<date>/experiences/<context>/guides/<guide>/` (refused while a refinement is pending; never overwrites); `guide output restore
+  `workspace/archive/<date>/experiences/<context>/<product>/guides/<guide>/` (refused while a refinement is pending; never overwrites); `guide output restore
   <archived dir>` moves it back when its original place is free. Nothing is deleted; the customer world is unchanged.
 
 Never change Guide References, recordings, demos or the shared customer worlds directly. Never record an approval without the user's answer, and never write `approval` by hand (`factory.js approve`).

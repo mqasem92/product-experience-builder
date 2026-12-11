@@ -51,9 +51,9 @@ build-demo.js (run by generate.js) → demo.html   (the Studio only on request: 
 
 Command sequence for a recording (everyday use: `factory.js reference <id>`, see the [User Guide](../user/USER-GUIDE.md)):
 ```
-node factory/evidence/extract.js  --input library/recordings/demos/<id> --output <generated>/_internal/intelligence [--blind]
+node factory/evidence/extract.js  --input library/<product>/recordings/demos/<id> --output <generated>/_internal/intelligence [--blind]
 # AI author: follow factory/standards/demos/AUTHORING.md → story.json, knowledge.json in the same folder
-node factory/evidence/generate.js --input library/recordings/demos/<id> --intel <generated>/_internal/intelligence --output <generated>
+node factory/evidence/generate.js --input library/<product>/recordings/demos/<id> --intel <generated>/_internal/intelligence --output <generated>
 ```
 
 Player change (shared by every demo): a narration tooltip never hides a navigation beacon. Placement is unchanged unless the usual spot would cover a beacon; then the player tries the other sides and alignments, and as a last resort moves the tooltip the smallest distance that frees the beacon without covering more of the explained component. Verified: tooltip positions of the accepted 15- and 34-step demos are identical to before on every step in all four themes.
@@ -137,7 +137,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 "Generate a demo for <customer>" makes Claude Code follow `factory/standards/demos/CUSTOMER-DEMO.md`:
 1. **Discovery:** only missing, meaningful information (what it is for, audience, objective, duration, optional website and context). The mode and the storytelling style are recommended in the demo brief.
 2. **Research:** public sources only. Facts carry a source and date; illustrative assumptions are kept separately. The result is saved in `experiences/<slug>/profile/customer.json`, which this customer's demos reuse.
-3. **Selection:** `node factory/demos/customize.js library` summarises every reference in `library/references/demos/` with knowledge (scenario, products, personas, capabilities, chapters, personalizable content, full length). Each need is rated per reference (journey, glimpse, missing); the demo brief is always approved (6.1); an uncovered scenario is reported with the closest journey and what is missing.
+3. **Selection:** `node factory/demos/customize.js library` summarises every reference in `library/<product>/references/demos/` with knowledge (scenario, products, personas, capabilities, chapters, personalizable content, full length). Each need is rated per reference (journey, glimpse, missing); the demo brief is always approved (6.1); an uncovered scenario is reported with the closest journey and what is missing.
 4. **Pack, author, build:**
    - `pack` pins the reference revision (flow fingerprint, edits revision and hash, captures) and writes the AI's pack: request and mode, customer facts, reference knowledge (question, conclusions, capability roles, data findings, points and highlight areas), full current storyline with step ids, screen changes with navigation candidates, an inventory of visible content strings (kind, screens, DOM occurrences), recurring hidden text and hidden person/organization names.
    - The AI writes `customer-story.json` (style, persona, scenario, chapters; steps `from` reference steps or new on an adjacent screen; titles, narration, optional explanation/navigation overrides; Standard: only what is new) and `content-map.json` (entities: `from` → `to`, whole-word or exact, optional screens/except; element texts).
@@ -163,7 +163,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 - Matching is whole-word or exact, longest first, in one pass, scoped by screen or element. Every occurrence is logged in `replacements.json`.
 - After personalization the screens are re-extracted (evidence of the customer demo itself). The report lists entities not found, visible reference names that remain, and product controls renamed.
 
-**Independent customer demo** `experiences/<customer>/demos/<demo>/`:
+**Independent customer demo** `experiences/<customer>/<product>/demos/<demo>/`:
 - Contents: its own personalized captures, flow (`cust-…` id, stable `cs-…` step ids), chapters, evidence, `customer-knowledge.json` (the reference knowledge personalized through the same map, plus customer facts, persona, synthetic-content register, omitted steps), report, step changes against the reference (`changes.json`, used by `demo output review`), demo.html, and studio.html on request.
 - It never reads the reference again. Rebuilding it uses only its folder.
 - Running `build` again reproduces from the pinned reference revision (byte-identical) and refuses if the reference was regenerated.
@@ -230,7 +230,7 @@ Interactive Product Guides use their own intelligence path, independent of the P
 ### 7.1 Reference Library and library metadata
 
 Two concepts, kept apart: the **Task Catalog** is the recording-level discovery of available tasks
-(`library/recordings/guides/<id>/_internal/catalog/`; discovery material, never playable), and the **Reference Library** is the
+(`library/<product>/recordings/guides/<id>/_internal/catalog/`; discovery material, never playable), and the **Reference Library** is the
 unified, searchable collection of validated Demo References and Guide References. A task enters the library only through
 a validated Guide Reference (the library keeps the task as provenance).
 - `factory.js library [--brief] [--demos|--guides] ["<words>"]` (`factory/library/library.js`): derived on every call from the
@@ -252,7 +252,7 @@ a validated Guide Reference (the library keeps the task as provenance).
 - **Sample Content Intelligence (`factory/standards/shared/SAMPLE-CONTENT.md`):** "Preserve the product. Improve the content." Four dimensions
   (clean, consistent, contextual, enriched) over all visible business content, four classes (native labels, technical identifiers,
   configuration semantics, business sample values), decided by the AI in context. Guides: the recording's business
-  world (`library/worlds/<recording>/world.json`) is applied by every build of its references, never copied; customer
+  world (`library/<product>/worlds/<recording>/world.json`) is applied by every build of its references, never copied; customer
   worlds (`experiences/<slug>/profile/world.json`) carry a customer's translations across guides (section 7.5). Demos may carry a
   baseline `_internal/content-map.json`, applied by the same engine before customer personalization (existing demos
   unchanged). Demos share the context's world since Phase 2B (`demos/content.js`).
@@ -276,7 +276,7 @@ a validated Guide Reference (the library keeps the task as provenance).
 
 ### 7.2 Task discovery and the Task Catalog
 
-- **Task discovery and catalog**: one catalog per guide recording, in `library/recordings/guides/<id>/_internal/catalog/`
+- **Task discovery and catalog**: one catalog per guide recording, in `library/<product>/recordings/guides/<id>/_internal/catalog/`
   (discovery material: never playable, never selectable as a guide). Discovery runs once per recording; any number of
   guides then select a task, so nobody writes a step range by hand.
   - `factory/guides/tasks.js` (deterministic, evidence only: no rendering, no product-specific strings):
@@ -334,16 +334,16 @@ a validated Guide Reference (the library keeps the task as provenance).
 ### 7.3 Guide References: two content layers, guide intelligence, build
 
 - **Guide Reference: build once, validate once, reuse many times.**
-  - A Guide Reference (`library/references/guides/<id>/`) is a validated guide: the approved workflow, learning steps,
+  - A Guide Reference (`library/<product>/references/guides/<id>/`) is a validated guide: the approved workflow, learning steps,
     educational content, anchors and sample configuration (its content map).
   - Its `guide.html` plays directly, so general product guides need no separate output copy.
-  - It is made from a guide recording (`library/recordings/guides/<id>/`). Its `source.json` pins the recording's step range
+  - It is made from a guide recording (`library/<product>/recordings/guides/<id>/`). Its `source.json` pins the recording's step range
     and the evidence fingerprint, so its evidence and AI authoring are not repeated.
   - Guide References are created from the task catalog (`guide new`) or by guide intelligence regeneration; the accepted
     earlier version of a regenerated reference is kept in `archive/`.
   - A guide made from a catalog task also pins `catalog: { recording, revision, task, steps }` (see *Task discovery and
     catalog* below). Guides without a pin (the first one) are unaffected.
-  - Guide outputs (`experiences/<context>/guides/<guide>/`, with or without a customer) pin their Guide References the
+  - Guide outputs (`experiences/<context>/<product>/guides/<guide>/`, with or without a customer) pin their Guide References the
     same way: `_internal/compose/pins.json` (section 7, composition).
 - **Two content layers:**
   - `story.json` is the faithful sequence: one step per recorded visit, validated by the unchanged reference generator.
@@ -418,7 +418,7 @@ a validated Guide Reference (the library keeps the task as provenance).
   - It also holds the prerequisites (offered Guide References with `include`, and learner prerequisites), the
     sequence, an optional shared context, and the approval.
 - **`guide compose check`** validates the plan and writes nothing:
-  - the folder: `experiences/<context>/guides/<guide>/`: a guide with a customer must be in the customer's context (the folder that holds its profile), a guide without a customer names its own context (a kebab-case name that is not a customer's context);
+  - the folder: `experiences/<context>/<product>/guides/<guide>/`: a guide with a customer must be in the customer's context (the folder that holds its profile), a guide without a customer names its own context (a kebab-case name that is not a customer's context);
   - the references are validated and not superseded;
   - the coverage notes, and that the sequence holds exactly the requested and included references;
   - catalog order and unoffered prerequisites (warnings), and recordings joined without captured navigation (note);
@@ -618,7 +618,7 @@ a validated Guide Reference (the library keeps the task as provenance).
   pending refinement.
 - **Re-basing a task edit:** after a plan update accepts a new reference revision, `guide output refine --task <id>`
   carries the edit over; an edit whose only change is its new `base_revision` is applied.
-- **Archive and restore:** `guide output archive <dir>` moves the whole output to `archive/<date>/experiences/<context>/guides/<guide>` of the workspace
+- **Archive and restore:** `guide output archive <dir>` moves the whole output to `archive/<date>/experiences/<context>/<product>/guides/<guide>` of the workspace
   (refused while a refinement is pending; a name clash gets a suffix, nothing is overwritten; `_internal/archived.json`
   records the origin). `guide output restore <archived dir>` moves it back when the original path is free. Discovery and
   `library uses` scan `experiences/`, so an archived output disappears from both; references and customer worlds are not

@@ -40,9 +40,8 @@ function confirm(rec, by) {
 }
 
 function guides() {
-  const base = PATHS.references('guides');
-  return (fs.existsSync(base) ? fs.readdirSync(base) : []).map(id => {
-    const I = PATHS.internal(path.join(base, id)), src = readJSON(path.join(I, 'source.json'));
+  return PATHS.ids('references', 'guides').map(id => {
+    const I = PATHS.internal(PATHS.references('guides', id)), src = readJSON(path.join(I, 'source.json'));
     if (!src) return null;
     const k = readJSON(path.join(I, 'knowledge.json')), flow = readJSON(path.join(I, 'flow.json'));
     return { id, recording: src.recording, steps: src.steps, task: src.catalog?.task || null, title: flow?.title || id, caps: (k?.capabilities || []).map(c => c.name), supersedes: src.supersedes || null };
