@@ -94,7 +94,8 @@ function outputs() {
   for (const { dir } of PATHS.owners('guides')) for (const slug of subdirs(dir)) if (fs.existsSync(PATHS.internal(path.join(dir, slug), 'compose', 'request.json'))) out.push(status(path.join(dir, slug)));
   return out;
 }
-function status(dir) {
+const status = dir => PATHS.within(dir, () => statusOf(dir));
+function statusOf(dir) {
   const L = require('../library/library.js'), I = I_(dir), q = readJSON(path.join(I, 'compose', 'request.json')) || {}, pins = (readJSON(path.join(I, 'compose', 'pins.json')) || {}).pins || [];
   const comp = readJSON(path.join(I, 'compose', 'composition.json')), ctx = readJSON(path.join(I, 'context', 'context.json')), build = readJSON(path.join(I, 'compose', 'build.json'));
   const refs = pins.map(p => { const d = PATHS.resolveStored(p.reference), now = fs.existsSync(PATHS.internal(d, 'source.json')) ? L.guideRevision(d) : null, e = L.entries('guides').find(x => x.path === norm(p.reference));

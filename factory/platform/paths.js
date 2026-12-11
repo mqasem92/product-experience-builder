@@ -17,6 +17,7 @@
  *   item                      layout 2 (layout 1: no library/ or experiences/)   layout 3
  *   waiting recordings        inbox/{demos,guides}/                 inbox/{demos,guides}/
  *   knowledge packages        inbox/knowledge/                      inbox/knowledge/
+ *   reference bundles                                               inbox/bundles/ (to install), bundles/<product>/, bundles/incoming/
  *   recordings                library/recordings/<kind>/<id>/       library/<product>/recordings/<kind>/<id>/
  *   references                library/references/<kind>/<id>/       library/<product>/references/<kind>/<id>/
  *   recording worlds          library/worlds/<recording>/           library/<product>/worlds/<recording>/
@@ -70,7 +71,7 @@ const LABELS = {
 const W = (...p) => path.join(ROOT, ...p);
 const kindOk = kind => { if (!KINDS.includes(kind)) throw new Error('unknown kind ' + kind); return kind; };
 const L2 = LAYOUT >= 2, L3 = LAYOUT === 3;   // L2: the lifecycle layouts
-const CROSS = 'cross-product', UNPLACED = '_unplaced';
+const CROSS = 'cross-product', UNPLACED = '_unplaced', RETAINED = 'retained';   // RETAINED: library/<product>/retained/<tag>/ mirrors library/<product>/
 const dirs = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
 // layout 3: the product folder that holds <...tail>, below library/ or one context of experiences/ (null: none)
 // (remembered for the run; forget() after folders moved)
@@ -80,13 +81,24 @@ function productOf(base, ...tail) {
   const p = dirs(base).find(x => fs.existsSync(path.join(base, x, ...tail))) || null; if (p) found.set(k, p); return p;
 }
 const LIB = W('library');
+// retained references (library/bundle.js): an experience whose reference was replaced since keeps using the copy it was made from.
+// <experience>/_internal/retained.json names it: { active, items: { <logical id>: <workspace path> } }. within(dir, fn): for that experience only;
+// FACTORY_EXPERIENCE: for a whole command (set by factory.js) and the scripts it starts
+let kept = null;
+function retainedOf(dir) { try { const j = JSON.parse(fs.readFileSync(path.join(dir, INTERNAL, 'retained.json'), 'utf8')); return j.active === false ? null : j.items; } catch (e) { return null; } }
+const retained = id => kept && kept[id] ? path.join(ROOT, ...kept[id].split('/')) : null;
+function within(dir, fn) { const was = kept; kept = retainedOf(dir) || was; try { return fn(); } finally { kept = was; } }
+const keepTo = dir => { kept = retainedOf(dir); found.clear(); };
+if (process.env.FACTORY_EXPERIENCE) kept = retainedOf(process.env.FACTORY_EXPERIENCE);
 function inProduct(stage, kind, id, p) {
   if (id === undefined) throw new Error('library items are kept by product: use ids(\'' + stage + '\', \'' + kind + '\')');
+  const old = stage === 'references' && retained((kind === 'demos' ? 'demo' : 'guide') + '-reference:' + id); if (old) return path.join(old, ...p);
   const at = productOf(LIB, stage, kind, id) || KINDS.map(k => productOf(LIB, 'recordings', k, id)).find(Boolean) || UNPLACED;   // not there yet: next to its recording
   return path.join(LIB, at, stage, kind, id, ...p);
 }
 function worldDir(rec, p) {
   if (rec === undefined) throw new Error('worlds are kept by product: use worldIds()');
+  const old = retained('world:' + rec); if (old) return path.join(old, ...p);
   const at = productOf(LIB, 'worlds', rec) || KINDS.map(k => productOf(LIB, 'recordings', k, rec)).find(Boolean) || UNPLACED;
   return path.join(LIB, at, 'worlds', rec, ...p);
 }
@@ -104,6 +116,8 @@ const worlds = (...p) => L3 ? worldDir(p[0], p.slice(1)) : L2 ? W('library', 'wo
 const organizations = () => L2 ? W('library', 'organizations.json') : W('references', 'organizations.json');
 // knowledge packages waiting to be installed (factory.js knowledge)
 const knowledgeInbox = (...p) => W('inbox', 'knowledge', ...p);
+// reference bundles (docs/contracts/bundle.md): those waiting to be installed; the local collection, by product, and those received for review
+const bundleInbox = (...p) => W('inbox', 'bundles', ...p), bundles = (...p) => W('bundles', ...p);
 // a customer's reusable profile (customer.json, world.json): layout 2 experiences/<slug>/profile/
 const customers = (slug, ...p) => slug === undefined ? W(L2 ? 'experiences' : 'customers') : L2 ? W('experiences', slug, 'profile', ...p) : W('customers', slug, ...p);
 // the customers that have a profile (a context of another type, e.g. an industry, has profile/context.json instead: demos/experience.js)
@@ -134,6 +148,7 @@ function owners(kind) {
 // where a folder sits: { stage, kind, label, id, owner, product } (null outside the item folders); id = item folder name
 function kindOf(dir) {
   const r = path.relative(ROOT, path.resolve(dir)).split(path.sep);
+  if (L3 && r[0] === 'library' && r[2] === RETAINED) r.splice(2, 2);   // a retained reference: the item it is a copy of
   if (r[0] === '..' || path.isAbsolute(r[0])) return null;
   const mk = (stage, kind, id, owner, product) => KINDS.includes(kind) ? { stage, kind, label: LABELS[stage + '/' + kind] || null, ...(id ? { id } : {}), ...(owner ? { owner } : {}), ...(product ? { product } : {}) } : null;
   if (r[0] === 'inbox') return mk('inbox', r[1], r[2]);
@@ -156,7 +171,7 @@ function idOf(dir) {
   if (k && k.id && k.stage === 'recordings') return 'recording:' + k.kind + '/' + k.id;
   if (k && k.id && k.stage === 'references') return (k.kind === 'demos' ? 'demo' : 'guide') + '-reference:' + k.id;
   if (k && k.id && k.stage === 'outputs' && k.owner) return (k.kind === 'demos' ? 'demo' : 'guide') + '-output:' + k.owner + '/' + k.id;
-  const w = path.relative(ROOT, d).split(path.sep), n = L3 ? 2 : 1;   // worlds: library/[<product>/]worlds/<recording>, layout 1 references/worlds/<recording>
+  const w = path.relative(ROOT, d).split(path.sep), n = L3 ? 2 : 1; if (L3 && w[0] === 'library' && w[2] === RETAINED) w.splice(2, 2);   // worlds: library/[<product>/]worlds/<recording>, layout 1 references/worlds/<recording>
   if (w.length === n + 2 && w[0] === (L2 ? 'library' : 'references') && w[n] === 'worlds') return 'world:' + w[n + 1];
   const c = path.relative(customers(), d).split(path.sep);
   if (c[0] && c[0] !== '..' && (L2 ? c.length === 2 && c[1] === 'profile' : c.length === 1)) return 'customer:' + c[0];
@@ -231,8 +246,8 @@ module.exports = {
   DEFAULT_WORKSPACE, outputHint, kindOf, store, resolveStored, relPath, isId, idOf, resolveId, legacyId, legacyPath, canonicalText, keyOf, label, owners,
   engine: (...p) => path.join(ENGINE, ...p),
   internal: (dir, ...p) => path.join(dir, INTERNAL, ...p),
-  inbox, knowledgeInbox, recordings, references, outputs, customers, customerSlugs, worlds, organizations,
-  cache: (...p) => W('.cache', ...p),
+  inbox, knowledgeInbox, bundleInbox, bundles, within, keepTo, retainedOf, RETAINED, recordings, references, outputs, customers, customerSlugs, worlds, organizations,
+  cache: (...p) => process.env.FACTORY_CACHE_DIR ? path.join(process.env.FACTORY_CACHE_DIR, ...p) : W('.cache', ...p),
   knowledge, conceptProducts, ids, worldIds, home, forget, CROSS, UNPLACED,
   ecosystems: () => W('library', 'ecosystems.json'),   // private applications of this workspace (same format as knowledge/ecosystems.json)
 };

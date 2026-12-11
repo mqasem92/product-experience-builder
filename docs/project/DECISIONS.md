@@ -244,6 +244,15 @@ words, or an author choose by name, mixes products ("Customer 360" belongs to tw
 **Status:** accepted on 2026-12-11, after the user's own test in a fresh session (both Knowledge Bases, product-specific sources); the first engine is removed. Validated on Windows; a
 Mac and real recordings of other products are pending (ROADMAP item 18).
 
+### D-P27: Reference Bundles and the Product Experience Hub (2026-12-11)
+**Decision:** references travel as Reference Bundles: one masked, checked, versioned file per bundle, made and installed locally. New and identical references need no approval; creating,
+updating, approving, publishing, retiring, deleting and replacing always do. Existing experiences keep a retained copy of a replaced reference. Bundles of one product are kept by product, others
+in `cross-product`. The Product Experience Hub, a private GitHub repository, distributes bundles and Knowledge Packages and nothing else; the owner approved distributing packages through it.
+After this milestone: feature freeze and real-world QA (quality, reliability, performance, installation, usability).
+**Why:** colleagues need content on the first day, without recordings, and nobody's work may break when a reference improves.
+**Rules out:** recordings or customer content in bundles; installing an incomplete reference; an engine that depends on GitHub; automatic publishing; a database or an interface for bundles.
+**Status:** accepted and completed on 2026-12-11; the user visually approved a customer demo and a composed guide made from imported bundles only. Amends D-P26 (knowledge packages may be published on the Hub).
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

@@ -58,6 +58,8 @@ recording could serve either, so the purpose is decided, never defaulted:
   open, with their follow-ups (CUSTOMER-DEMO-1, CUSTOMER-DEMO-71). Fold every other choice into the plan approval (section 5).
 - **INTENT-22** **Interactive questions.** Whenever the user must answer, choose or approve (guides, demos, recordings, refinement), ask with the assistant's
   interactive question tool and selectable options, when it has one. This changes how a question is asked, never how many: the limits above stay.
+- **INTENT-23** **Reference Bundles.** Creating, updating, approving, publishing, retiring or deleting a bundle, and replacing a reference with a bundle's, need the user's approval of one
+  plan each time; installing new references and skipping identical ones need none (docs/contracts/bundle.md).
 
 ## 4. Coherence across products and journeys
 - **INTENT-15** A deliverable may combine references of several products when they form one journey (a task relates to another, or

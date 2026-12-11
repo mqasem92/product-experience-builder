@@ -126,7 +126,7 @@ function loadSource(dir, opts = {}) {
   if (world) { if (bm) { bm.own = bm.map || {}; bm.map = WD.effective(world, bm.own); } else maps.push({ file: 'world.json', world: true, own: {}, map: WD.effective(world, {}) }); }
   return { dir, I, src, notice, rec, world, storeDir: path.join(I, 'screens'), recFlow, recMan, from, to, steps, nodes: [...new Set(steps.map(s => s.node_key))], maps, flowId: recFlow.id + '-t' + (from - 1) + '-' + (to - 1) };
 }
-const privateNames = ctx => ctx.maps.filter(m => m.private && m.map).flatMap(m => (m.map.entities || []).map(e => e.from)).filter(s => s && s.length > 2);
+const privateNames = ctx => ctx.maps.filter(m => m.private && m.map).flatMap(m => (m.map.entities || []).filter(e => e.from !== e.to).map(e => e.from)).filter(s => s && s.length > 2);   // equal: masked already (a reference from a bundle)
 
 // ---- the task's screens (temporary folder; derived screens cached by content in .cache/guide-screens/) ----
 function screens(ctx, out, stage) {

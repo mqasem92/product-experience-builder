@@ -22,7 +22,7 @@
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js'), ECO = require('../platform/ecosystems.js');
-const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/, RESERVED = [PATHS.CROSS, 'recordings', 'references', 'worlds', 'concepts', 'profile', 'demos', 'guides'];
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/, RESERVED = [PATHS.CROSS, 'recordings', 'references', 'worlds', 'concepts', 'profile', 'demos', 'guides', 'retained', 'incoming'];
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(), kebab = s => norm(s).normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const segments = t => String(t || '').split(/\s*\|\s*|\s+[–—-]\s+/).map(x => x.trim()).filter(Boolean);
 const tally = l => { const m = new Map(); for (const x of l) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
@@ -88,4 +88,4 @@ function of(products, captures) {
 }
 const folder = products => products.length === 1 ? products[0].id : PATHS.CROSS;
 const label = products => (products || []).map(p => ECO.title(p.id) + ((p.services || []).length ? ' (' + p.services.map(s => ECO.title(p.id, s)).join(', ') + ')' : '')).join(', ');
-module.exports = { detect, ofPackage, describe, parse, file, read, write, of, folder, label };
+module.exports = { RESERVED, detect, ofPackage, describe, parse, file, read, write, of, folder, label };

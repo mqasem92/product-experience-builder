@@ -16,7 +16,9 @@ Everything here is implemented today. Ideas that are not built are listed at the
 
 | I want to… | Section |
 |---|---|
-| Install, set up or check a workspace, migrate an older one | 0 |
+| Install for the first time | [INSTALL.md](INSTALL.md) |
+| Get ready-made content ("Sync my inbox"); set up or check a workspace, migrate an older one | 0 |
+| Make, share, update or retire Reference Bundles | [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) |
 | Process a new recording into a Reference Demo | 1 |
 | Add supporting documents or use official product knowledge | 2, 2a |
 | Refine a demo in plain words (or, exceptionally, edit it by hand) | 4 (3) |
@@ -106,7 +108,12 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | **Prepare** | The Factory installed from git ([INSTALL.md](INSTALL.md)). |
 | **Approvals** | Applying a migration (after you read the dry run and made a verified backup). |
 
+**Ready-made content.** Put Reference Bundles (`.pxbundle`) into `inbox/bundles/` and Knowledge Packages (`.kb.zip`) into `inbox/knowledge/`, and say "Sync my inbox." New references are
+installed, identical ones skipped, and you are asked before one of yours is replaced (your demos and guides keep the version they were made from). Waiting recordings are listed for you to
+confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
+
 **Prompts**
+> "Sync my inbox."
 > "Set up a new workspace in <folder> and use it."
 > "Check the workspace." (runs `doctor`)
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
@@ -133,7 +140,8 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 - `approve <folder> --statement "<your words>"`: the assistant runs this after you approve a guide plan or a customer
   demo selection. The engine records the approval with the exact items and revisions it verified. You do not write
   approval files.
-- `import` and `capture` take `--authorization "<statement>"`: a short note that you are authorized to use the recording
+- `sync`: installs the waiting Knowledge Packages and Reference Bundles, lists waiting recordings, says what is ready.
+- `import` takes `--authorization "<statement>"`: a short note that you are authorized to use the recording
   (for example who permitted it). It is stored in the recording's provenance. The assistant asks you when it is missing;
   state it truthfully.
 
@@ -251,7 +259,7 @@ its supporting documents and its own reasoning. A product without a Knowledge Ba
 |---|---|---|
 | 1 | Product Experience Knowledge | Change the sources, sync, test and export: `kb sync <id>` (`--preview` first), `kb test <id>`, `kb export <id>` → `dist/<id>-v<N>.kb.zip` |
 | 2 | You | Copy that file into `workspace/inbox/knowledge/` (for a colleague: send it; it holds the full text of the vendor's documents, so only to people who may have them) |
-| 3 | Product Experience Builder | Say "I put a knowledge package in the inbox" (`node factory/factory.js knowledge`) |
+| 3 | Product Experience Builder | Say "Sync my inbox" (`node factory/factory.js sync`, or `knowledge` for these alone) |
 
 - The package is checked and installed beside the version in use, which is replaced last; then the package moves to `archive/<date>/knowledge/`. Each Knowledge Base is updated on its own.
 - A refused package stays in the inbox, with the reason, and nothing changes. The same package again does nothing.
@@ -893,6 +901,8 @@ You rarely need the commands below; the assistant runs them. All of them are `no
 argument is its path (`experiences/<context>/<product>/guides/<guide>`, `experiences/<customer>/<product>/demos/<demo>`);
 a path from the project folder, a logical id or a name works too.
 ```
+sync                                     install what waits in the inbox (Knowledge Packages, Reference Bundles), list recordings, say what is ready
+bundle list | inspect | create | import | approve | retire | delete   Reference Bundles (BUNDLE-GUIDE.md section 8)
 init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Bases); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
@@ -951,7 +961,7 @@ npm test                                 Factory Engine tests (no browser for mo
 node --test factory/test/docs.test.js    documentation lint
 ```
 Knowledge: `knowledge` (install what waits, show what is installed) | `knowledge rollback <id> [--to N]` | `knowledge search "<words>" --for <item>` | `knowledge read <ref> --for <item>`. Setup after cloning or updating: `setup`.
-Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
+Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/bundle-management`.
 
 ---
 
@@ -961,7 +971,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
   none is implemented or validated). **Phase 6 production library.**
-- Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than
+- Libraries shared live between workspaces (today: Reference Bundles), an MCP server for the builder, a web application, and capture providers other than
   Product Experience Capture (the recording contract is ready for them).
 - Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference
   (guides and Presales Demos can be archived and restored).

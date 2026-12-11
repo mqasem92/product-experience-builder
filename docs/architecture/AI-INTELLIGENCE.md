@@ -477,7 +477,7 @@ a validated Guide Reference (the library keeps the task as provenance).
 - **Dependencies:** `library uses` lists guide outputs whose `pins.json` pins a reference. The existing replace guard
   therefore protects pinned Guide References too.
 - **Unchanged single references are used directly** (decision D-G3). A composed `guide.html` embeds the screens it needs, so it
-  is standalone. Distributable reference bundles are outside the active roadmap.
+  is standalone. Reference Bundles carry references between workspaces (contracts/bundle.md).
 - **Composed build:** `guide compose build <dir> [--check]` (`factory/guides/build-composed.js`).
   - **Inputs:** the approved plan, `pins.json`, and the AI's connecting text `composition.json` (COMPOSITION.md 6: title,
     optional product, introduction lead and consolidated prerequisites, one transition per later task, completion title,

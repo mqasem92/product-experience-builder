@@ -278,7 +278,7 @@ Three independent parts:
 |---|---|---|
 | **Product Experience Builder**, with a pinned retrieval runtime | `knowledge/runtime/` (a Knowledge Engine wheel, `pyproject.toml`, `uv.lock`) | with the repository; `factory.js setup` installs its environment and the embedding model |
 | **Knowledge packages** `<id>-v<N>.kb.zip`, one per Knowledge Base | `knowledge/bases/<id>/` (never in Git) | prepared by the independent Product Experience Knowledge project, shared as files, dropped into `workspace/inbox/knowledge/` |
-| Reference bundles | not implemented | later |
+| **Reference Bundles** `<id>-v<N>.pxbundle` | `library/<product>/references/…` | made from another workspace's references (2.1.9) |
 
 ```
  PRODUCT EXPERIENCE KNOWLEDGE (separate project)      PRODUCT EXPERIENCE BUILDER
@@ -310,11 +310,27 @@ Three independent parts:
 - **Installed now:** Informatica version 3 (57 guides: MDM, Data Governance and Catalog, Data Marketplace, Data Integration and Ingestion, Common Services) and MuleSoft version 2
   (4,140 pages). A search takes under 1 s from the command line and about 30 ms in a running server, and costs about 1.3k tokens.
 
-#### 2.1.9 Operations and platform
-- **Workspace commands** `init`, `doctor`, `workspace migrate`; recorded `approve`; archive and restore of recordings and
+#### 2.1.9 Reference Bundles and the Product Experience Hub
+A **Reference Bundle** (`.pxbundle`) carries validated references to another installation, which makes demos and guides from them without their recordings.
+Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GUIDE.md](../user/BUNDLE-GUIDE.md).
+
+```
+ contributor: references ─► mask, build, check ─► bundles/<product>/<id>-v<N>.pxbundle ─► (a file, or the Hub)
+ user:        inbox/bundles/ ─► sync: verify, check apart, install ─► library/<product>/ ─► demos and guides
+```
+- **Private by construction:** a masked copy is bundled, never the workspace's own files; a remaining private value stops it. People's names that were never recognized as private are the
+  user's check (section 7).
+- **Whole or nothing:** references are checked in a workspace of their own and then moved in, with a journal. What cannot be complete here is reported as unresolved, not installed.
+- **Identity:** a hash of masked content, equal on every machine, recognizes what is here already.
+- **Replacing keeps experiences:** existing demos and guides keep a retained copy of the reference they were made from, and stay rebuildable (`PATHS.within`).
+- **Human approval:** every change shows a plan with a code and runs only with that code and the user's words. New content installs by itself.
+- **The Hub** is a private GitHub repository, distribution only. The engine does not know it; the assistant publishes with the skill `bundle-management`.
+
+#### 2.1.10 Operations and platform
+- **Workspace commands** `init`, `sync` (everything in the inbox that installs by itself), `doctor`, `workspace migrate`; recorded `approve`; archive and restore of recordings and
   outputs; `tidy`; a budgeted cache manager (`cache`); run telemetry (`metrics`); one browser check (`check`).
 - **Natural-language skills** in Claude Code (`new-recording`, `customer-demo`, `refine-demo`, `demo-library`,
-  `interactive-guide`) are a thin client adapter over documented commands; every step is a `node factory/factory.js …` command
+  `interactive-guide`, `bundle-management`) are a thin client adapter over documented commands; every step is a `node factory/factory.js …` command
   and the standards are client-neutral (section 3.2).
 - **Windows and macOS** are supported (`factory/platform/os.js`, accepted 2026-12-08). On Windows, DOC, RTF, RTFD and webarchive
   supporting documents are not read (save them as DOCX or PDF).
@@ -446,11 +462,13 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
   workspace/                        the default workspace: ALL user content (configurable)
     workspace.json                  { schema_name: factory-workspace, layout: 3 }
     inbox/demos/, inbox/guides/     incoming recordings (.pxcap) and exported Studio edits
-    inbox/knowledge/                incoming knowledge packages (factory.js knowledge)
+    inbox/knowledge/, inbox/bundles/   incoming knowledge packages and Reference Bundles (factory.js sync)
+    bundles/<product>/              Reference Bundles made or approved here; incoming/: received for review; HISTORY.md
     library/<product>/              one folder per product or platform (e.g. informatica); cross-product/ for items of several
       recordings/{demos,guides}/<id>/   imported recordings (originals in original/)
       references/{demos,guides}/<id>/   Reference Demos (demo.html) and Guide References (guide.html)
       worlds/<recording>/world.json     the business world of a recording
+      retained/<identity>/…             references that experiences keep after they were replaced
     library/ecosystems.json         private applications of this workspace; organizations.json: organization scopes
     experiences/<context>/          one folder per context: a customer, a use case, a product overview or a learning objective
       profile/                      customer.json (a customer) or context.json (industry, use case, product); world.json (world v2)
@@ -690,6 +708,9 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 ---
 
 ## 7. Limitations (implemented system)
+- **Reference Bundles:** masking covers the values found as private when the reference was made; names it did not recognize are found only by looking (`bundle inspect --preview`). Making a
+  bundle takes about a minute per guide. A bundle made by a newer version asks for an update first; there is no conversion of older bundles yet (only one format exists). References of real
+  second products and bundles of several products were tested with synthetic content only.
 - **Recording sources:** `.pxcap` packages only. Content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
 - **Knowledge Bases:** coverage is what the installed packages hold (for example no dedicated Cloud Data Quality guide; none for Salesforce and Tableau; the AI then uses web sources and the
   screens). English only. Not validated on a Mac yet, and not available on Intel Macs. Packages are passed on by hand and accumulate in `archive/`. The main session can search a wrong Knowledge Base
@@ -734,8 +755,7 @@ Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
 - **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; validation on a Mac
   (installation, knowledge packages, offline search); a second physical machine.
 - **Phase 6, Production Library** across products.
-- **Backlog:** Learning Paths, Knowledge Assessment, a browsable product guide library, compact standalone outputs, branding, reference packages
-  (distributable bundles), shared libraries, an MCP server for the builder, a web application, additional capture providers (readiness only).
+- **Backlog:** Learning Paths, Knowledge Assessment, a browsable product guide library, compact standalone outputs, branding, shared libraries, an MCP server for the builder, a web application, additional capture providers (readiness only).
 - **Studio backlog** ([DEMO-STUDIO.md](DEMO-STUDIO.md) section 6) and **Studio for guides** (deferred indefinitely, D-S1): guides are refined in plain words.
 - **Composition:** interleaved segments across demo references.
 - **Removal of a guide output or reference as a command** (today by hand, after `library uses` and `guide outputs`).

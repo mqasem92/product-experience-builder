@@ -18,10 +18,11 @@ const PATHS = require('../platform/paths.js'), ECO = require('../platform/ecosys
 const capturesOf = dir => (readJSON(PATHS.internal(dir, 'captures-manifest.json')) || {}).captures || [];
 const recDir = id => PATHS.KINDS.map(k => PATHS.recordings(k, id)).find(d => fs.existsSync(PATHS.internal(d, 'captures-manifest.json'))) || null;
 const detected = captures => CL.detect(captures).products.map(p => ({ id: p.id, services: p.services.map(s => s.id) }));
-// the part of a recording's products these captures show; a recording that is not here: as detected, else what the item's manifest kept
+// the part of a recording's products these captures show; a recording that is not here: as its bundle states, as detected, else what the item's manifest kept
 function narrowed(rec, captures, dir) {
   const d = rec && recDir(rec), known = d && CL.read(d);
   if (known) return CL.of(known, captures);
+  const own = dir && (readJSON(PATHS.internal(dir, 'bundle.json')) || {}).products; if (own && own.length) return own;   // from a bundle: as its designer confirmed
   const found = detected(captures); if (found.length) return found;
   return (dir && (readJSON(path.join(dir, 'manifest.json')) || {}).products) || [];
 }

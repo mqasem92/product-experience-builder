@@ -12,7 +12,7 @@ detail: [docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md) (prompt playbook), [d
 node factory/factory.js doctor
 ```
 It shows where the workspace is, its layout, Node.js, Chromium and the optional Knowledge Bases, and ends with "No
-problems found" when ready. Not installed yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
+problems found" when ready. Not installed yet, or nothing in it yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
 
 ## 2. Where things are
 Your content lives in your **workspace**, the `workspace/` folder of this installation by default (`doctor` shows where). Paths below are inside it. Items move through three stages: **inbox** (incoming), **library** (reusable), **experiences** (generated deliverables).
@@ -20,9 +20,11 @@ Your content lives in your **workspace**, the `workspace/` folder of this instal
 | Folder | What is in it |
 |---|---|
 | `inbox/demos/`, `inbox/guides/` | Drop new recordings here (`.pxcap` packages of Product Experience Capture): demo recordings or task-focused guide recordings. Exported Studio edits can go here too. |
-| `inbox/knowledge/` | Knowledge packages (official product documentation, optional); the assistant installs them. |
+| `inbox/bundles/` | Reference Bundles (`.pxbundle`: ready-made demos and guides, from the Product Experience Hub or a colleague). "Sync my inbox" installs them. |
+| `inbox/knowledge/` | Knowledge packages (official product documentation, optional). "Sync my inbox" installs them. |
 | `library/<product>/` | The reusable layer, one folder per product (`cross-product/` for recordings of several). `recordings/` holds imported recordings (originals kept in `original/`), `references/demos/` the **Reference Demos** (full, faithful journeys), `references/guides/` the **Guide References** (one task each), `worlds/` the business worlds of recordings. |
 | `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `<product>/demos/<demo>/` holds Presales Demos, `<product>/guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |
+| `bundles/` | Reference Bundles you made or received for review, to share. |
 | `archive/` | Anything set aside. Nothing is deleted automatically. |
 
 A demo folder holds **`demo.html`** (present or share this), sometimes `edits/` (saved step changes and
@@ -31,6 +33,11 @@ The assistant finds items by name, so you never type paths.
 
 ## 3. The main journeys
 Say what you want in your own words. The assistant asks only for what is missing.
+
+**Install ready-made content.** Put the downloaded files in `inbox/bundles/` and `inbox/knowledge/`.
+> "Sync my inbox."
+
+New demos and guides are installed and ready to use; you are asked before anything you have is replaced.
 
 **Process a new recording.** Put it in `inbox/demos/` (to show a capability) or `inbox/guides/` (to teach tasks).
 > "I added a new recording to the inbox." · "Process the inbox."
@@ -76,9 +83,10 @@ Share a deliverable by sending its single `demo.html` or `guide.html`. Open a sp
 ## Good to know
 - A manual editor (the Studio) is built only when you ask for it.
 - Deliverables are independent copies. Changing a reference later does not change existing ones.
-- Keep recordings private and use only authorized recordings; imports and captures take
+- To share references with colleagues: "Create a bundle with …" ([docs/user/BUNDLE-GUIDE.md](docs/user/BUNDLE-GUIDE.md)).
+- Keep recordings private and use only authorized recordings; imports take
   `--authorization "<statement>"` to record who permitted their use.
 - Add "planning only" to any request to get a proposal first.
 - Visual acceptance is yours. The assistant reports automated checks as technical results only.
 
-Skills the assistant uses: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
+Skills the assistant uses: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/bundle-management`.

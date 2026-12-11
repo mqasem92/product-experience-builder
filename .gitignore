@@ -12,6 +12,8 @@
 !/workspace/inbox/guides/README.md
 !/workspace/inbox/knowledge/
 !/workspace/inbox/knowledge/README.md
+!/workspace/inbox/bundles/
+!/workspace/inbox/bundles/README.md
 # content of an installation from before Phase 2A, kept in the installation folder until `workspace migrate` moves it
 /recordings/
 /references/
@@ -37,6 +39,7 @@ __pycache__/
 # dependencies and local files
 node_modules/
 .claude/settings.local.json
+CLAUDE.local.md
 .DS_Store
 Thumbs.db
 desktop.ini

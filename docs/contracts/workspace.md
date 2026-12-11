@@ -28,7 +28,8 @@ migrated to it on 2026-12-11 (decision D-P25).
     - the recording contract;
     - the item manifests;
     - the product concepts;
-    - items outside their product's folder, and ids that exist twice.
+    - items outside their product's folder, and ids that exist twice;
+    - retained references that an experience needs.
 
     `--fix` only writes missing or outdated item manifests.
   - `factory.js workspace migrate [--apply | --undo] [--json]` performs the next migration, layout 1 → 2 or 2 → 3 (below).
@@ -54,6 +55,8 @@ separate customer and general folders. Paths in the layout 2 column are relative
 | Recording worlds | `library/<product>/worlds/<recording>/` |
 | Experiences | `experiences/<context>/<product>/demos/<demo>/`, `experiences/<context>/<product>/guides/<guide>/` |
 | Private applications, organization scopes | `library/ecosystems.json`, `library/organizations.json`; concepts of a private application: `library/<product>/concepts/<service>/` |
+| Reference Bundles | `inbox/bundles/` (to install), `bundles/<product>/` (made or approved here), `bundles/incoming/` (received for review), `bundles/HISTORY.md` ([bundle.md](bundle.md)) |
+| Retained references | `library/<product>/retained/<identity>/…`, a mirror of `library/<product>/`: copies that experiences keep after their reference was replaced ([bundle.md](bundle.md)) |
 | Unchanged | `inbox/`, `experiences/<context>/profile/`, `archive/`, `.cache/`, `.metrics/` |
 
 - `<product>` is the id of a product or platform ([ecosystems.md](ecosystems.md)). Services and modules are metadata, never folders.

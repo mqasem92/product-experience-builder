@@ -55,14 +55,14 @@ function status() {
 function inboxItems() {
   const ls = d => fs.existsSync(d) ? fs.readdirSync(d).filter(f => !f.startsWith('.') && f !== 'README.md') : [];
   return [...PATHS.KINDS.flatMap(k => ls(PATHS.inbox(k)).map(f => ({ f, p: PATHS.inbox(k, f), kind: k }))),
-    ...ls(F('inbox')).filter(f => !PATHS.KINDS.includes(f)).map(f => ({ f, p: F('inbox/' + f), kind: null }))];
+    ...ls(F('inbox')).filter(f => ![...PATHS.KINDS, 'knowledge', 'bundles'].includes(f)).map(f => ({ f, p: F('inbox/' + f), kind: null }))];
 }
 function inbox() {
   for (const k of PATHS.KINDS) fs.mkdirSync(PATHS.inbox(k), { recursive: true });
   downloads();
   editsCopies();
   const items = inboxItems();
-  if (!items.length) { console.log('Inbox is empty.'); return; }
+  if (!items.length) { console.log('No recordings or Studio files are waiting.'); return; }
   for (const { f, p, kind } of items) {
     const c = classify(p), name = rel(p);
     if (!kind) { console.log('- ' + name + ': directly in inbox/, not processed → move it to inbox/demos/ (demo recording, Studio edits, look) or inbox/guides/ (guide recording)'); continue; }

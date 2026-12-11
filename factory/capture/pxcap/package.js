@@ -7,37 +7,11 @@
  *   open(file)      { manifest, visits, marks, state(sha), resource(key), fileSha, size, warnings }
  *   expand(tree, find)   a screen → { dom, assetStore, asset_hashes, missing, frames }  (input of ../preview.js buildPreviewHTML)
  */
-const fs = require('fs'), zlib = require('zlib'), crypto = require('crypto');
+const fs = require('fs'), crypto = require('crypto'), ZIP = require('../../platform/zip.js');
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
-const MAX_ENTRY = 64 * 1048576, MAX_TOTAL = 1024 * 1048576, MAX_ENTRIES = 20000;
 const NAME = /^(manifest\.json|timeline\.json|intent\.json|states\/[0-9a-f]{64}\.json|res\/[0-9a-f]{64}\.[a-z0-9]{1,8}|visual\/[\w.-]+)$/;
 
-function readZip(buf) {
-  let e = buf.length - 22; const low = Math.max(0, e - 65535);
-  while (e >= low && buf.readUInt32LE(e) !== 0x06054b50) e--;
-  if (e < low || e < 0) throw new Error('not a ZIP file');
-  const count = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16), total = 0;
-  if (count > MAX_ENTRIES) throw new Error('too many entries');
-  const out = new Map();
-  for (let i = 0; i < count; i++) {
-    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('damaged ZIP directory');
-    const flags = buf.readUInt16LE(p + 8), method = buf.readUInt16LE(p + 10), packed = buf.readUInt32LE(p + 20), size = buf.readUInt32LE(p + 24), n = buf.readUInt16LE(p + 28), at = buf.readUInt32LE(p + 42);
-    const name = buf.toString('utf8', p + 46, p + 46 + n);
-    p += 46 + n + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
-    if (!NAME.test(name)) continue;                                   // nothing is ever extracted to disk by name
-    if (flags & 1 || ![0, 8].includes(method)) throw new Error(name + ': unsupported ZIP entry');
-    if (out.has(name)) throw new Error(name + ' appears twice');
-    if (size > MAX_ENTRY || (total += size) > MAX_TOTAL) throw new Error('package too large');
-    out.set(name, () => {
-      if (at + 30 > buf.length || buf.readUInt32LE(at) !== 0x04034b50) throw new Error(name + ': damaged entry');
-      const s = at + 30 + buf.readUInt16LE(at + 26) + buf.readUInt16LE(at + 28), raw = buf.subarray(s, s + packed);
-      const data = method ? zlib.inflateRawSync(raw, { maxOutputLength: size || 1 }) : raw;
-      if (data.length !== size) throw new Error(name + ': damaged entry');
-      return data;
-    });
-  }
-  return out;
-}
+const readZip = buf => ZIP.read(buf, NAME);
 
 function open(file) {
   const buf = fs.readFileSync(file), zip = readZip(buf), warnings = [];

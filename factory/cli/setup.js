@@ -211,7 +211,7 @@ function migrate() {
 
 
 // ---- init: a new, empty workspace (a product's folders come with its first recording) ----
-const DIRS = ['inbox/demos', 'inbox/guides', 'inbox/knowledge', 'library', 'experiences', 'archive'];
+const DIRS = ['inbox/demos', 'inbox/guides', 'inbox/knowledge', 'inbox/bundles', 'library', 'experiences', 'archive'];
 function environment() {
   const OS = require('../platform/os.js'), state = require('./knowledge.js').kbState();
   const major = +process.versions.node.split('.')[0], NODE_MIN = +(/\d+/.exec(readJSON(path.join(PATHS.ENGINE, 'package.json'))?.engines?.node || '24') || [24])[0];   // package.json engines
@@ -237,17 +237,23 @@ function setup() {
     console.error(e.code === 'ENOENT' ? '  uv is not installed (https://docs.astral.sh/uv/). Everything else works without it; with it, run setup again for local product documentation.'
       : '  The knowledge runtime is not ready: ' + e.message + '\n  Everything else works without it. If Claude Code is open, close it and run setup again.');
   }
+  if (PATHS.LAYOUT === 3) structure(ROOT);   // a fresh clone has only its inbox folders
   if (PATHS.LAYOUT === 1 && !['recordings', 'references', 'outputs'].some(d => fs.existsSync(path.join(ROOT, d)))) init();
   else for (const e of environment()) console.log((e.ok ? '  ok   ' : '  MISSING ') + e.check + ': ' + e.detail);
-  if (RT.ready()) require('./knowledge.js').install();
+  console.log('');
+  require('./bundles.js').sync();
+}
+// the folders of a workspace and its workspace.json (what exists stays as it is)
+function structure(dir) {
+  for (const d of DIRS) fs.mkdirSync(path.join(dir, ...d.split('/')), { recursive: true });
+  const wf = path.join(dir, 'workspace.json'); if (!fs.existsSync(wf)) fs.writeFileSync(wf, JSON.stringify({ schema_name: 'factory-workspace', schema_version: '1', layout: 3, created_at: new Date().toISOString() }, null, 2) + '\n');
 }
 function init() {
   const dir = path.resolve(pos[0] || ROOT), wf = path.join(dir, 'workspace.json');
   if (fs.existsSync(wf)) die(dir + ' is already a workspace (' + wf + ')');
   const legacy = ['recordings', 'references', 'outputs'].filter(d => fs.existsSync(path.join(dir, d)));
   if (legacy.length) die(dir + ' holds a layout 1 workspace (' + legacy.join(', ') + '): migrate it with factory.js workspace migrate');
-  for (const d of DIRS) fs.mkdirSync(path.join(dir, ...d.split('/')), { recursive: true });
-  fs.writeFileSync(wf, JSON.stringify({ schema_name: 'factory-workspace', schema_version: '1', layout: 3, created_at: new Date().toISOString() }, null, 2) + '\n');
+  structure(dir);
   if (opt.use) fs.writeFileSync(PATHS.engine('factory.local.json'), JSON.stringify({ workspace: dir }, null, 2) + '\n');
   console.log('Workspace created: ' + dir + ' (layout 3)');
   for (const e of environment()) console.log((e.ok ? '  ok   ' : '  MISSING ') + e.check + ': ' + e.detail);
@@ -263,7 +269,7 @@ function storedValues(dir, out = []) {
   }
   return out;
 }
-function doctor() {
+function health() {
   const E = [], W = [], I = [];
   I.push('engine: ' + PATHS.ENGINE, 'workspace: ' + ROOT + ' (layout ' + PATHS.LAYOUT + ')');
   const content = ['recordings', 'references', 'outputs', 'customers'].some(x => fs.existsSync(path.join(ROOT, x)));
@@ -319,6 +325,12 @@ function doctor() {
   const C = require('../knowledge/concepts.js'), kbs = require('../platform/knowledge.js').status();
   for (const s of kbs) for (const x of s.problems) E.push('Knowledge Base ' + s.id + ': ' + x);
   for (const p of PATHS.conceptProducts()) { const v = C.check(p, kbs); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
+  // experiences that keep a retained reference (library/bundle.js) have it
+  for (const d of require('../library/bundle.js').keeping(true)) for (const [id, p] of Object.entries(PATHS.retainedOf(d) || {})) if (!fs.existsSync(path.join(ROOT, p))) E.push(rel(d) + ': its retained ' + id + ' is missing (' + p + ')');
+  return { errors: E, warnings: W, info: I };
+}
+function doctor() {
+  const { errors: E, warnings: W, info: I } = health();
   if (opt.json) { console.log(JSON.stringify({ ok: !E.length, errors: E, warnings: W, info: I }, null, 1)); }
   else {
     console.log('Workspace check\n- ' + I.join('\n- '));
@@ -332,4 +344,4 @@ function workspace() {
   migrate();
 }
 
-module.exports = { commands: { setup, init, doctor, workspace }, moves, conceptCopies, planRewrites, toId, migrate };
+module.exports = { commands: { setup, init, doctor, workspace }, health, structure, moves, conceptCopies, planRewrites, toId, migrate };

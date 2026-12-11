@@ -2,38 +2,98 @@
 
 Type: reference
 
-How to install the Product Experience Builder (its Factory Engine), create a workspace, verify it, migrate an older
-workspace, move it to another machine and update the engine. The two roots involved (installation and workspace) are
-explained in [SOLUTION-GUIDE.md](../architecture/SOLUTION-GUIDE.md) section 3.5 and
-[contracts/workspace.md](../contracts/workspace.md). Windows and macOS are supported. Examples use placeholders
-(`<repository-url>`, `<folder>`).
+From nothing to your first demo or guide. Follow sections 1 to 5 in order, once. Everything after that is for special cases. You do not need to be a developer.
 
-## Requirements
+Wherever you see a grey command box, open a terminal (Windows: press the Windows key, type `PowerShell`, press Enter; Mac: open **Terminal**), type the command and press Enter.
+From section 3 on you can also ask Claude Code to do the step.
 
-| Needed | For | How |
+## 1. What you need
+
+| Program | What for | Get it |
 |---|---|---|
-| Node.js (the `engines` field of `package.json` states the minimum, currently 24 or newer) | everything | nodejs.org |
-| Git | installing and updating the engine | git-scm.com |
-| Chromium for Playwright | offline rendering, evidence from screens, `check` | `factory.js setup` installs it |
-| An AI assistant (Claude Code) | the natural-language workflows (skills) | optional for the deterministic commands, required for AI authoring |
-| `uv` and internet once | the optional Knowledge Bases (official product documentation) | docs.astral.sh/uv; see "Knowledge Bases" |
+| **Node.js** 24 or newer | Runs the Product Experience Builder | nodejs.org, the version marked "LTS" (24 or higher) |
+| **Git** | Gets it and its updates | git-scm.com, all the defaults |
+| **Claude Code** | You work by talking to it | claude.com/claude-code; sign in once |
+| **uv** (recommended) | Searches official product documentation. Without it everything else works | docs.astral.sh/uv |
+| **Access** to the two private GitHub repositories | The program, and the Hub with ready-made content | Ask the person who gave you this document to invite your GitHub account, and accept the invitation e-mail |
 
-The only Node dependency is Playwright (pinned in `package.json`). There is no server and no database.
+Windows and Mac are supported. About 2 GB of free space. After installing programs, close the terminal and open it again. To check: `node --version` shows v24 or higher, `git --version` and `claude --version` show a number.
 
-## Clean installation from git
+## 2. Install
 
-1. Clone the repository: `git clone <repository-url> <installation-folder>`, then `cd <installation-folder>`.
-2. Optional: install `uv` and put the knowledge packages you were given (`*.kb.zip`) into `workspace/inbox/knowledge/`.
-3. `node factory/factory.js setup` installs everything else (Playwright, its Chromium, the workspace, the knowledge runtime and its model, the waiting packages;
-   internet once). It is safe to repeat.
-4. Verify (below). The knowledge search server starts with the next Claude Code session, which asks once to approve it.
+```
+git clone https://github.com/mqasem92/product-experience-builder.git
+cd product-experience-builder
+node factory/factory.js setup
+```
+The first time, Git opens a browser window to sign in to GitHub.
 
-Git holds the engine only (code, standards, documents, skills, configuration, product concepts). Your content (the
-`workspace/` folder) and customer content are never in git, except the README files of `workspace/inbox/`.
+`setup` installs everything else and takes a few minutes; it needs the internet this once. It is always safe to run again. It prints a report; the last line should be
+"The installation is ready; it needs content."
 
-The installation folder holds the engine: `factory/`, `knowledge/` (ecosystem registry, product concepts, the
-retrieval runtime and the installed Knowledge Bases), `docs/`, `.claude/` and `workspace/`. The `workspace/`
-folder holds all your content.
+The folder `product-experience-builder` is now inside the folder where the terminal was (on Windows usually `C:\Users\<your name>`). To see it: type `explorer .` (Mac: `open .`).
+
+## 3. Get content
+
+A new installation is empty. Ready-made content is on the **Product Experience Hub**, a private GitHub repository:
+
+1. Open the Hub, https://github.com/mqasem92/product-experience-hub, in your browser, signed in to GitHub, and choose your product in the catalog.
+2. Download what you want. Put each file, **as it is (do not unzip it)**, here:
+
+| You downloaded | It is | Put it into |
+|---|---|---|
+| `….pxbundle` | A **Reference Bundle**: demos and guides to start from | `workspace/inbox/bundles/` |
+| `….kb.zip` | A **Knowledge Package**: official product documentation (optional) | `workspace/inbox/knowledge/` |
+
+Got a file from a colleague instead? The same folders. On a Mac, Safari unzips downloads by itself: first turn off
+"Open safe files after downloading" in its settings (General).
+
+No content yet, but a recording? Section 1 of [USER-GUIDE.md](USER-GUIDE.md).
+
+## 4. Sync and check
+
+Open Claude Code in the `product-experience-builder` folder (type `claude` in the terminal) and say:
+
+> "Sync my inbox."
+
+It installs what you downloaded (1 to 5 minutes; about a minute per guide) and tells you what is ready. If Claude Code asks whether to use the `product-knowledge` server, say yes. After installing the
+first Knowledge Package, close Claude Code and open it again.
+
+The same in the terminal: `node factory/factory.js sync`. To check the installation at any time: `node factory/factory.js doctor` should end with "No problems found".
+
+## 5. Your first demo or guide
+
+> "What demos and guides can I make?"
+> "Create an interactive guide about creating a glossary."
+> "Create a demo for a retail bank." (needs a bundle with a Reference Demo in it)
+
+Claude Code asks what it needs, shows you a plan to approve, and after some minutes tells you where the finished file is: open it in your browser. It works offline and you can send it to anybody.
+Next: [QUICK-START.md](../../QUICK-START.md), then [USER-GUIDE.md](USER-GUIDE.md) and, to share what you make, [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md).
+
+## Update
+
+```
+git pull
+node factory/factory.js setup
+node factory/factory.js doctor
+```
+Your workspace is untouched. Deliverables made earlier keep working and take over improvements only when they are built again. New content: download it from the Hub and sync.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| `node`, `git` or `claude` "is not recognized" / "command not found" | Not installed, or the terminal was open while you installed it: close it and open it again |
+| "Repository not found" when cloning or on the Hub | You are not invited, have not accepted the invitation, or are signed in to GitHub with another account |
+| `setup` stops while downloading | Check the internet connection (a company network may block it: ask IT to allow npm and Playwright downloads), run it again |
+| "needs Node.js …" | Install the newer version from nodejs.org |
+| "Knowledge packages … need the knowledge runtime" | Install uv, close and open the terminal, run `setup` again |
+| A bundle was not imported | The report says why. [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md), section 2 |
+| Anything else | Ask Claude Code: "Check the installation." |
+
+---
+
+The rest is for special cases.
 
 ## Create a workspace
 
@@ -48,54 +108,21 @@ workspace elsewhere):
 node factory/factory.js init            # the active workspace folder (workspace/ by default)
 node factory/factory.js init <folder> --use   # a workspace somewhere else, remembered in factory.local.json
 ```
-`init` creates an empty **layout 3** workspace: `workspace.json`, `inbox/{demos,guides,knowledge}/`,
+`init` creates an empty **layout 3** workspace: `workspace.json`, `inbox/{demos,guides,knowledge,bundles}/`,
 `library/`, `experiences/`, `archive/` (the product folders appear with the first recording). It checks Node.js, Chromium and the optional Knowledge
 Bases, and with `--use` records the folder in `factory.local.json`. Without `--use`, set the environment variable
 yourself (`FACTORY_WORKSPACE=<folder>`). It refuses a folder that is already a workspace or holds layout 1 content (an
 older workspace is moved with `workspace migrate`, below). For a workspace elsewhere choose a folder outside the installation folder.
 
-Layout 3 in plain words (all inside the workspace folder): `inbox/` for incoming recordings and knowledge packages; `library/` for imported
+Layout 3 in plain words (all inside the workspace folder): `inbox/` for what comes in (recordings, knowledge packages, reference bundles); `library/` for imported
 recordings, Reference Demos, Guide References and business worlds, one folder per product (`library/informatica/`); `experiences/<context>/` for generated deliverables, one
 folder per context (a customer, a use case, a product overview or a learning objective; a customer context also holds the
 customer's `profile/`); `archive/` for set-aside items. See [USER-GUIDE.md](USER-GUIDE.md) section 0.
 
-## Verify
-
-```
-node factory/factory.js doctor
-```
-It prints the engine and workspace folders, the layout, the Node.js version, the Chromium path and the installed Knowledge
-Bases, and checks that every stored reference resolves, the recording contract, the item manifests and the product
-concepts. "No problems found" means ready. Warnings (an older layout, a customer world version 1, items without
-manifests) do not stop work; `doctor --fix` writes missing manifests. `doctor --json` is for tools.
-
-## Migrate a layout 2 workspace (before the product folders)
-
-`doctor` warns about it; it keeps working. Confirm each recording's products (`recording classify <id>`), read the dry run (`workspace migrate`), back up and verify the workspace,
-then `workspace migrate --apply` and `doctor --fix`. Only folders move; `workspace migrate --undo` reverses it.
-
-## Migrate an older (layout 1) installation
-
-An installation from before Phase 2A keeps its content in the installation folder itself: `recordings/`, `references/` or
-`outputs/` at its root and no `workspace.json` (layout 1). It keeps working there; migrate when you want the current
-layout, which moves the content into `workspace/` (a generic guide becomes its own context under `experiences/`, and a
-waiting `knowledge-updates/` folder moves to `workspace/inbox/knowledge/`).
-
-1. **Dry run first** (changes nothing): `node factory/factory.js workspace migrate`. It lists every folder move, every
-   stored reference that becomes a logical id, product concepts copied into the installation, customer worlds upgraded
-   to version 2, and any conflict. Read it.
-2. **Back up the whole workspace** and verify the copy (file counts and checksums). The backup is yours to make (the engine does not
-   make or check it); keep it outside the workspace.
-3. `node factory/factory.js workspace migrate --apply`. It writes a journal (`_migration/journal-<date>.json`), rewrites
-   stored references by exact string replacement, moves the folders and writes `workspace.json`. It never rebuilds a
-   deliverable: accepted `demo.html` and `guide.html` files are moved, not rewritten. Customer worlds version 1 are
-   kept in `_migration/`.
-4. Run `node factory/factory.js doctor`: it should report no problems.
-
 ## Knowledge Bases (optional)
 
 Official product documentation, searched on this computer, comes as knowledge packages (`<id>-v<N>.kb.zip`), one per product. They are not in Git (they hold the full text of the vendor's
-documents): get them from whoever prepares them, put them into `workspace/inbox/knowledge/` and run `node factory/factory.js knowledge` (or `setup`). Every workflow works without them.
+documents): get them from the Product Experience Hub or from whoever prepares them, put them into `workspace/inbox/knowledge/` and say "sync my inbox" (`node factory/factory.js sync`). Every workflow works without them.
 Nothing else is needed: not the project that prepares them, and no internet after `setup`. Windows x64 is tested; a Mac with Apple silicon (macOS 14 or newer) should work and is not validated yet;
 Intel Macs have no Knowledge Bases. Updates and troubleshooting: [USER-GUIDE.md](USER-GUIDE.md) section 2a.
 
@@ -112,12 +139,27 @@ A single reference copied alone into another workspace works too: `doctor` names
 it still needs. Portability has been verified by simulation on one machine; a second physical machine has not been
 tested. Copy or re-import the knowledge packages too: installed Knowledge Bases belong to the installation, not the workspace.
 
-## Update the engine
+## Migrating an older installation
 
-```
-git pull
-node factory/factory.js setup
-node factory/factory.js doctor
-```
-The workspace is untouched. Deliverables built by an older engine keep working and adopt engine fixes only when
-rebuilt. Knowledge Bases are updated separately (the `inbox/knowledge/` folder of the workspace, USER-GUIDE.md section 2a).
+### A layout 2 workspace (before the product folders)
+
+`doctor` warns about it; it keeps working. Confirm each recording's products (`recording classify <id>`), read the dry run (`workspace migrate`), back up and verify the workspace,
+then `workspace migrate --apply` and `doctor --fix`. Only folders move; `workspace migrate --undo` reverses it.
+
+### An installation with layout 1
+
+An installation from before Phase 2A keeps its content in the installation folder itself: `recordings/`, `references/` or
+`outputs/` at its root and no `workspace.json` (layout 1). It keeps working there; migrate when you want the current
+layout, which moves the content into `workspace/` (a generic guide becomes its own context under `experiences/`, and a
+waiting `knowledge-updates/` folder moves to `workspace/inbox/knowledge/`).
+
+1. **Dry run first** (changes nothing): `node factory/factory.js workspace migrate`. It lists every folder move, every
+   stored reference that becomes a logical id, product concepts copied into the installation, customer worlds upgraded
+   to version 2, and any conflict. Read it.
+2. **Back up the whole workspace** and verify the copy (file counts and checksums). The backup is yours to make (the engine does not
+   make or check it); keep it outside the workspace.
+3. `node factory/factory.js workspace migrate --apply`. It writes a journal (`_migration/journal-<date>.json`), rewrites
+   stored references by exact string replacement, moves the folders and writes `workspace.json`. It never rebuilds a
+   deliverable: accepted `demo.html` and `guide.html` files are moved, not rewritten. Customer worlds version 1 are
+   kept in `_migration/`.
+4. Run `node factory/factory.js doctor`: it should report no problems.

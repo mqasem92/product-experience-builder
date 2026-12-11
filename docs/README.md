@@ -4,7 +4,7 @@ Type: reference
 
 The documentation of the **Product Experience Builder**, by audience. Every subject has one authoritative document;
 the others link to it. How documents are typed, kept current and linted: [project/DOCS.md](project/DOCS.md). Start of
-a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
+an engine development session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 
 ## Management and product
 
@@ -19,9 +19,10 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 
 | Document | What it answers |
 |---|---|
-| [../QUICK-START.md](../QUICK-START.md) | The shortest path from installation to a first demo or guide |
+| [user/INSTALL.md](user/INSTALL.md) | **Start here:** from nothing to a first demo or guide; updates; special cases |
+| [../QUICK-START.md](../QUICK-START.md) | Where things are and the main journeys |
 | [user/USER-GUIDE.md](user/USER-GUIDE.md) | How to use the product in plain words, with a prompt playbook |
-| [user/INSTALL.md](user/INSTALL.md) | Installation, a workspace on another machine, updates, the Knowledge Bases |
+| [user/BUNDLE-GUIDE.md](user/BUNDLE-GUIDE.md) | Reference Bundles for users, contributors and maintainers; the Product Experience Hub |
 
 ## Architects and technical readers
 
@@ -34,6 +35,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 | [contracts/recording.md](contracts/recording.md) | The normalized recording every capture provider writes |
 | [contracts/pxcap.md](contracts/pxcap.md) | The `.pxcap` package of Product Experience Capture, as the builder reads it |
 | [contracts/workspace.md](contracts/workspace.md) | Installation and workspace, layouts, logical ids, manifests, migration |
+| [contracts/bundle.md](contracts/bundle.md) | Reference Bundles: the file, masking, identity, import, retained references |
 | [contracts/identity.md](contracts/identity.md) | Business identity, organization scopes, tenant isolation, customer worlds |
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |
 | [contracts/demo-experience.md](contracts/demo-experience.md) | How a Presales Demo behaves: steps and stops, clicks, narration, inputs |

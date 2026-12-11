@@ -112,6 +112,9 @@ important capabilities.
 |---|---|---|---|---|
 | Two roots (installation and workspace) | Content is separate from the engine; updating the engine never touches it | shared | accepted | `init`, `FACTORY_WORKSPACE` |
 | Lifecycle workspace organized by product (layout 3) | `workspace/` with `inbox/`, `library/<product>/`, `experiences/<context>/<product>/` (a context needs no customer), `archive/`; reversible migration from layout 2; the live workspace migrated on 2026-12-11 with a verified backup | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `init`, `workspace migrate` |
+| Reference Bundles | Validated references as one masked, checked file; installed, updated and replaced without breaking existing demos and guides | shared | accepted | `sync`, `bundle` |
+| Product Experience Hub | A private catalog of bundles and Knowledge Packages; distribution only | shared | accepted | (skill `bundle-management`) |
+| One inbox sync | Everything that installs by itself, then what needs the user, then readiness | shared | accepted | `sync` |
 | Logical ids | Items named independently of folder and machine | shared | accepted | `doctor` |
 | Doctor | Checks layout, stored references, recordings, manifests, concepts | shared | accepted | `doctor` |
 | Layer rules and shared platform | Downward-only dependencies, one place for paths, caches, fingerprints | shared | accepted | `npm test` |
@@ -124,7 +127,7 @@ important capabilities.
 |---|---|---|---|---|
 | Single command line | `factory.js` is a thin dispatcher over command modules; `--json` on integration-facing commands | shared | accepted | `status --json` |
 | Portable workflow orchestration | Gates in engine commands and client-neutral standards; Claude Code skills are a thin adapter | shared | accepted | (all commands) |
-| Natural-language skills | new-recording, customer-demo, refine-demo, demo-library, interactive-guide | shared | accepted | (Claude Code) |
+| Natural-language skills | new-recording, customer-demo, refine-demo, demo-library, interactive-guide, bundle-management | shared | accepted | (Claude Code) |
 | Documentation governance | Four document types, doc lint, documentation map by audience, lessons absorbed into rules | shared | accepted | `npm test` |
 
 ## Planned (not built)
@@ -136,5 +139,5 @@ important capabilities.
 | Production Reference Library | The production library across products | shared | planned | 6 |
 | Learning Paths | Guides organized by product, role, objective, sequence and prerequisites | guide | planned | backlog |
 | Knowledge Assessment | Optional end-of-guide questions with feedback and links back to steps | guide | planned | backlog |
-| Reference packages and shared libraries | Distributable bundles of references; libraries shared across workspaces | shared | planned | readiness only |
+| Shared libraries | Libraries shared live across workspaces (today: Reference Bundles) | shared | planned | readiness only |
 | MCP server for the builder, web application, additional capture providers | Other clients and other recorders over the existing contracts | shared | planned | readiness only |

@@ -30,7 +30,8 @@ const baseline = dir => { if (!history(dir).length && fs.existsSync(path.join(di
 const build = (dir, args) => execFileSync(process.execPath, ['--max-old-space-size=12288', path.join(__dirname, 'customize.js'), 'build', '--output', dir, ...args], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).toString();
 const messageOf = e => ((e.stdout || '') + (e.stderr || '')).toString().trim().split('\n').slice(-30).join('\n');
 
-function status(dir) {
+const status = dir => PATHS.within(dir, () => statusOf(dir));
+function statusOf(dir) {
   const q = readJSON(path.join(dir, C_ + 'request.json')) || {}, flow = readJSON(PATHS.internal(dir, 'flow.json')), pin = [].concat(readJSON(path.join(dir, C_ + 'pin.json')) || []);
   const ch = (readJSON(path.join(dir, 'chapters.json')) || {}).chapters || [], ed = readJSON(path.join(dir, editsRel(dir))), h = history(dir), k = PATHS.kindOf(dir) || {};
   const now = h.length ? REV.hash(dir, artifacts(dir)) : null, last = h[h.length - 1];
