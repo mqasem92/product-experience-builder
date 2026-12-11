@@ -151,6 +151,15 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
    - found by the test review: nothing checks one control used as the click of two steps with different results, or a closing that claims more than the journey showed;
    - the shared `cdgc` concepts have no entry for data lineage, a data quality rule occurrence or a ticket.
 
+19. **Recorder intent end-to-end validation, minor findings for the QA cycles** (`cdgc-ai-governance-regulation`, approved 2026-12-12; none is approved or scheduled):
+   - **Id forms:** `knowledge search --for` accepts only `recording:demos/<id>`, while `evidence` accepts only the bare id; the authoring task templates should use one form both commands accept;
+   - **Recording ends on an action:** import warns that the last click's result was not captured, but AUTHORING.md has no rule for it (the author ended on the last captured screen and noted it in open_questions);
+   - **"Same area" warning:** it fires for different lists shown in the same place on consecutive tabs (AI agents, AI models); comparing content as well as position would avoid it;
+   - **Data checks:** test-like names in long lists and contradictions in a scrolled part of a record (model properties) were found only by the review; a check for test/demo naming patterns in visible rows would find them earlier;
+   - **Privacy coverage:** a creator name ("John Admin") is outside the detected private values; confirm whether such account names need detection;
+   - **Review pictures:** two steps were marked as not settled although their pictures were complete and the browser check passed them;
+   - **Narration precision (corrected in the reference):** four wording points (a widget count named as plans instead of templates, search results described more narrowly than shown, a followed use case left out of an association list, a generic description of a specific overdue obligation); the author's first draft could compare such claims with the visible values.
+
 
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 

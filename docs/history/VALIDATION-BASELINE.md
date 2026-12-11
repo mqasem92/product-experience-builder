@@ -550,3 +550,34 @@ visible on their screen, two as below the visible area. Token effects of A9 and 
 without a login (user menu with a person area, greeting), with unchanged detection on this recording (7 entries); `npm test` 221 of 221. Not done: one page load per screen (A2: the evidence render, 99 s,
 stays separate from the brief render, 71 s) and direct packing at import (A5: packing 52 s, writing the full screens about 28 s of the 65 s; it needs a change to the shared pack entry point). The benchmark
 recording, its reference and the scratch workspaces were removed after this measurement.
+
+## Recorder intent end-to-end validation: `cdgc-ai-governance-regulation` (2026-12-12)
+
+The owner's re-recording, generated fresh in a new session with the engine of 725cc1b (Recorder intent, L-120) and visually approved. Source: `.metrics/runs.jsonl` (M = measured).
+43 screens, 41 recorded clicks, 18 focus markers; 53 steps, 8 chapters, no visit skipped; `demo.html` 30.1 MB; reference folder 98.7 MB, recording folder 94.9 MB.
+Wall time from `inbox` to the final browser check 19.5 min (M), including the product confirmation.
+
+| Stage | This run (43 screens) | A1–A10 benchmark (63 screens, deterministic) | |
+|---|---|---|---|
+| `import` | 57 s | 122 s | M |
+| `reference`, first run (privacy detection, evidence, brief) | 150 s | 233 s | M; detection complete on the first run, no second run |
+| Authoring (Opus) | 522 s | – | M; first PXC reference: 543 s |
+| `--generate`, first / after corrections | 61 s / 3.5 s | 95 s / 3.1 s | M |
+| `--review`, first / after corrections | 88 s / 23 s | 61 s / 11 s | M; 10 steps pictured again |
+| Independent review (Opus) | 134 s | – | M; first PXC reference: 120 s |
+| `check`, first / final | 80 s / 35 s | 108 s / 15–21 s | M; final walked 16 steps, reused 37 and the journey (19/19) |
+
+The correction round was four exact reviewer sentences and three `data_findings`, applied by the main session (no correction or recheck subagent: wording-only **should** findings).
+
+| Tokens (M) | Author | Reviewer | Both | First PXC reference (both, before corrections) |
+|---|---|---|---|---|
+| Requests | 30 | 13 | 43 | 25 |
+| Cache writes (new content) | 186,671 | 129,261 | 315,932 | 550,990 |
+| Cache reads | 3,037,076 | 1,143,251 | 4,180,327 | 5,086,720 |
+| Output | 58,482 | 13,738 | 72,220 | 79,507 |
+| Total processed | 3,282,289 | 1,286,276 | 4,568,565 | 5,717,271 |
+| Per step | 61,930 | 24,269 | 86,199 | 84,078 |
+
+Largest author context 187k tokens (M). **A9/A10 effect (indicative; another recording):** new content written to the author's context fell from 363k to 187k tokens (−49%), total subagent tokens per step stayed level (86k vs 84k), and no correction subagent was needed (first PXC reference: 1.83M correction tokens).
+
+**Marker coverage:** 18 of 18 marks highlighted with their own element (regression run on the earlier engine: 6 highlighted, 7 through their area, 5 not highlighted); build check: no unhighlighted mark; review REVIEW-11: none substituted or omitted. **Quality:** no review **must**, 7 **should** (4 wording, applied; 3 `data_findings`, recorded); final `check` no issues; owner's visual approval.
