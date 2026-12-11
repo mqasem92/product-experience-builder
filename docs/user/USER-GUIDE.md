@@ -573,6 +573,7 @@ making the same point). Ask: "Steps 22–23 repeat; step 52 looks orphaned; fix 
 > "Run a quick check on all Al Rajhi demos."
 > "Check the Create Policy guide and the composed governance guide."
 > "How long did validation take today?" (the assistant runs `factory.js metrics`)
+> "Include a performance report for this generation." (a standard part of every Demo and Guide QA cycle)
 
 **What the Factory does** (`factory.js check <name|path> …`, read-only; several targets run in parallel, `--jobs N`)
 - Plays every step offline and waits for each step to settle (a step that does not settle in time is reported as a failure).
@@ -717,7 +718,7 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
 - **Import:** `inbox` → `import <file> --id <id>` (a guide recording is imported only). A recording from outside the inbox
   must be named a demo or a guide recording; the assistant asks when it is unclear.
 - **Find the tasks (once per recording):** `guide discover <recording> --private-check` (completing the private map when
-  any screen shows people the map doesn't cover); the AI reads the compact outline and boundary signals (return to the
+  any screen shows people the map doesn't cover, and listing under `keep` what only looks like a person); the AI reads the compact outline and boundary signals (return to the
   start screen, URL changes, dialogs, tab changes, "unsaved changes" style markers) and the detail of uncertain steps
   only; it writes the task catalog and validates it with `guide discover <recording> --apply`. Result:
   `library/recordings/guides/<id>/_internal/catalog/catalog.md`: tasks with their steps, prerequisites and completion

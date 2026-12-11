@@ -1,0 +1,783 @@
+{
+ "schema_name": "product-concepts",
+ "schema_version": "1",
+ "product": "administrator",
+ "title": "Administrator",
+ "knowledge": {
+  "generation": 2,
+  "checked_at": "2026-12-11"
+ },
+ "concepts": [
+  {
+   "id": "feature:administrator",
+   "name": "Administrator",
+   "kind": "feature",
+   "definition": "The service where an organization administrator manages the organization: its users, user groups, user roles and settings that apply across services.",
+   "native": [
+    "Administrator",
+    "Organization",
+    "Organization Overview"
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 9,
+     "chunk": "2847"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 44,
+     "chunk": "2112"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:user",
+   "name": "User",
+   "kind": "asset-type",
+   "definition": "An individual account in the organization. What the person can do and see follows from the roles assigned to the account directly or through its groups; every user needs at least one group or role.",
+   "native": [
+    "User",
+    "Users",
+    "New User",
+    "Add User",
+    "Select the user you want to modify or define a new user",
+    "Define the user account settings, including group and role assignments.",
+    "User Information",
+    "The user was created successfully.",
+    "Update Email"
+   ],
+   "fields": [
+    "First Name",
+    "Last Name",
+    "Job Title",
+    "Phone Number",
+    "Email",
+    "Description",
+    "Authentication",
+    "Identity Type",
+    "User Name",
+    "Max Login Attempts",
+    "Account Status",
+    "Initial Application",
+    "Effective Default Service",
+    "Groups",
+    "Roles",
+    "Services"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user-group",
+     "label": "can be a member of"
+    },
+    {
+     "to": "asset-type:user-role",
+     "label": "is assigned"
+    },
+    {
+     "to": "attribute:authentication",
+     "label": "signs in with"
+    },
+    {
+     "to": "attribute:identity-type",
+     "label": "has"
+    },
+    {
+     "to": "attribute:account-status",
+     "label": "has"
+    },
+    {
+     "to": "feature:service-assignment",
+     "label": "gets services through"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2099"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2100"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 9,
+     "chunk": "2847"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:user-group",
+   "name": "User Group",
+   "kind": "asset-type",
+   "definition": "A set of users who do the same work and need the same access. Its roles and services apply to every member, so access is managed once for the group. The group name must be unique in the organization and the group needs at least one role.",
+   "native": [
+    "User Group",
+    "User Groups",
+    "Group",
+    "Groups",
+    "New Group",
+    "Add Group",
+    "Group Name",
+    "Group Information",
+    "Members",
+    "Members (0)",
+    "Manage Users",
+    "Role, Membership, and Service Assignment",
+    "Select group members and assign role and services to define the application privileges.",
+    "Changes to group saved.",
+    "Users in Groups",
+    "Users not in Groups",
+    "No Groups"
+   ],
+   "fields": [
+    "Name",
+    "Description",
+    "Roles",
+    "Members",
+    "Services"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "has members"
+    },
+    {
+     "to": "asset-type:user-role",
+     "label": "is assigned"
+    },
+    {
+     "to": "feature:service-assignment",
+     "label": "gives its members"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 41,
+     "chunk": "2108"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 42,
+     "chunk": "2109"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 43,
+     "chunk": "2110"
+    }
+   ]
+  },
+  {
+   "id": "asset-type:user-role",
+   "name": "User Role",
+   "kind": "asset-type",
+   "definition": "A collection of privileges that can be assigned to users and user groups. It sets what its holders can do, service by service. A role is either system-defined or custom.",
+   "native": [
+    "User Role",
+    "User Roles",
+    "Role",
+    "Roles",
+    "New Role",
+    "Add Role",
+    "Role Name",
+    "Role Information",
+    "No Roles",
+    "Select the role you want to modify or define a new role.",
+    "Set the privileges for users and groups assigned to the role. Configure privileges separately for each service.",
+    "The role was created successfully."
+   ],
+   "fields": [
+    "Role Name",
+    "Description",
+    "Services",
+    "Assets",
+    "Features"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "is assigned to"
+    },
+    {
+     "to": "asset-type:user-group",
+     "label": "is assigned to"
+    },
+    {
+     "to": "attribute:asset-privileges",
+     "label": "contains"
+    },
+    {
+     "to": "attribute:feature-privileges",
+     "label": "contains"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 44,
+     "chunk": "2112"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 46,
+     "chunk": "2114"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 65,
+     "chunk": "2150"
+    }
+   ]
+  },
+  {
+   "id": "role:system-defined-role",
+   "name": "System-defined role",
+   "kind": "role",
+   "definition": "A role that the product supplies. Which ones appear depends on the licenses of the organization. It cannot be edited, renamed or deleted; every one except Admin can be cloned as the start of a custom role.",
+   "native": [
+    "System-defined",
+    "Admin",
+    "Designer",
+    "Deployer",
+    "Operator",
+    "Service Consumer",
+    "Governance Administrator",
+    "Governance Owner",
+    "Governance User",
+    "Data Integration Data Previewer",
+    "Data Integration Task Executor"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user-role",
+     "label": "is a kind of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 44,
+     "chunk": "2112"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 61,
+     "chunk": "2140"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 19,
+     "chunk": "2861"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 20,
+     "chunk": "2862"
+    }
+   ]
+  },
+  {
+   "id": "role:custom-role",
+   "name": "Custom role",
+   "kind": "role",
+   "definition": "A role the organization creates for its own needs, from scratch or by cloning. A new one has no privileges until they are enabled; it can be edited, renamed and deleted, and needs the appropriate license. It cannot grant the right to create, change or delete roles.",
+   "native": [
+    "Custom role"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user-role",
+     "label": "is a kind of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 45,
+     "chunk": "2112"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 65,
+     "chunk": "2149"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 65,
+     "chunk": "2150"
+    }
+   ]
+  },
+  {
+   "id": "attribute:asset-privileges",
+   "name": "Asset privileges",
+   "kind": "attribute",
+   "definition": "The part of a role that controls what holders can do with each type of asset of a service: create, read, update, delete, run or set permission. A privilege that does not apply to an asset type is not available.",
+   "native": [
+    "Assets",
+    "Asset Type",
+    "Create",
+    "Read",
+    "Update",
+    "Delete",
+    "Run",
+    "Set Permission"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user-role",
+     "label": "belongs to"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 46,
+     "chunk": "2114"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 67,
+     "chunk": "2153"
+    }
+   ]
+  },
+  {
+   "id": "attribute:feature-privileges",
+   "name": "Feature privileges",
+   "kind": "attribute",
+   "definition": "The part of a role that controls which features of a service holders can use, such as opening the application, exporting or importing. They are enabled separately for each service.",
+   "native": [
+    "Features",
+    "Feature Name",
+    "Access Data Governance And Catalog Application",
+    "Export",
+    "Export Usage Metrics",
+    "Force Delete",
+    "Import",
+    "Manage Tickets",
+    "Manage Workflow Tasks",
+    "Participate in Change Approvals",
+    "Preview Data",
+    "View Reference Data",
+    "View Restricted Usage Metrics",
+    "View Usage Metrics"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user-role",
+     "label": "belongs to"
+    },
+    {
+     "to": "term:access-application",
+     "label": "includes"
+    },
+    {
+     "to": "term:export",
+     "label": "includes"
+    },
+    {
+     "to": "term:import",
+     "label": "includes"
+    },
+    {
+     "to": "term:manage-tickets",
+     "label": "includes"
+    },
+    {
+     "to": "term:preview-data",
+     "label": "includes"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 67,
+     "chunk": "2153"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "chunk": "2161"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "chunk": "2854"
+    }
+   ]
+  },
+  {
+   "id": "term:access-application",
+   "name": "Access Data Governance And Catalog Application",
+   "kind": "term",
+   "definition": "Lets holders open Data Governance and Catalog. Without it the other privileges for that service have no effect, because the service cannot be used.",
+   "native": [
+    "Access Data Governance And Catalog Application",
+    "Data Governance and Catalog"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "chunk": "2161"
+    }
+   ]
+  },
+  {
+   "id": "term:export",
+   "name": "Export",
+   "kind": "term",
+   "definition": "Lets holders export assets from Data Governance and Catalog.",
+   "native": [
+    "Export"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "chunk": "2161"
+    }
+   ]
+  },
+  {
+   "id": "term:import",
+   "name": "Import",
+   "kind": "term",
+   "definition": "Lets holders download the import templates and import assets into Data Governance and Catalog. The import itself also needs permission on the assets: create and update for business assets, update for technical assets.",
+   "native": [
+    "Import"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "chunk": "2161"
+    }
+   ]
+  },
+  {
+   "id": "term:manage-tickets",
+   "name": "Manage Tickets",
+   "kind": "term",
+   "definition": "Lets holders resolve or cancel tickets, and receive notifications of manual tickets, without being a stakeholder of the asset.",
+   "native": [
+    "Manage Tickets"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "chunk": "2161"
+    }
+   ]
+  },
+  {
+   "id": "term:preview-data",
+   "name": "Preview Data",
+   "kind": "term",
+   "definition": "Lets holders view the latest preview of the rows that failed a data quality rule. Deprecated since the July 2026 release, still supported.",
+   "native": [
+    "Preview Data"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "chunk": "2855"
+    }
+   ]
+  },
+  {
+   "id": "feature:service-assignment",
+   "name": "Service assignment",
+   "kind": "feature",
+   "definition": "Decides which services a user sees. It normally follows from licenses, roles and group membership; for one user a service can be allowed or denied explicitly. It only shows or hides the service: privileges still come from roles. One service can be the default that opens at login.",
+   "native": [
+    "Group, Role, and Service Assignment",
+    "Services",
+    "Service",
+    "Allow",
+    "Deny",
+    "Service Assignment Result",
+    "Set as Default Service",
+    "Effective Default Service",
+    "Denied based on the organization’s licenses"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "applies to"
+    },
+    {
+     "to": "asset-type:user-group",
+     "label": "applies to"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 37,
+     "chunk": "2102"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 38,
+     "chunk": "2103"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 43,
+     "chunk": "2109"
+    }
+   ]
+  },
+  {
+   "id": "attribute:authentication",
+   "name": "Authentication",
+   "kind": "attribute",
+   "definition": "How a user signs in. Native: the product itself checks the user name and password. The alternatives hand sign-in to another identity provider, such as Salesforce or a SAML provider.",
+   "native": [
+    "Authentication",
+    "Native",
+    "Salesforce",
+    "IDP with SAML",
+    "Azure SSO",
+    "Login Settings",
+    "Identity Source",
+    "Internal"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "is set for"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 34,
+     "chunk": "2096"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2100"
+    }
+   ]
+  },
+  {
+   "id": "attribute:identity-type",
+   "name": "Identity Type",
+   "kind": "attribute",
+   "definition": "Says who uses the account. Human is a person who logs in; Non-Human is for software, integrations and automated processes. With multi-factor authentication, only human users receive a verification code.",
+   "native": [
+    "Identity Type",
+    "Human",
+    "Non-Human",
+    "Uncategorized"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "is set for"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 34,
+     "chunk": "2096"
+    }
+   ]
+  },
+  {
+   "id": "attribute:user-name",
+   "name": "User Name",
+   "kind": "attribute",
+   "definition": "The name a native user signs in with. It must be unique in the organization and cannot be changed once the user is saved.",
+   "native": [
+    "User Name"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "identifies"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 35,
+     "chunk": "2097"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2100"
+    }
+   ]
+  },
+  {
+   "id": "attribute:max-login-attempts",
+   "name": "Max Login Attempts",
+   "kind": "attribute",
+   "definition": "How many wrong sign-ins a native user may make before the account is locked; 3 by default.",
+   "native": [
+    "Max Login Attempts"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "is set for"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 35,
+     "chunk": "2098"
+    }
+   ]
+  },
+  {
+   "id": "attribute:account-status",
+   "name": "Account Status",
+   "kind": "attribute",
+   "definition": "The state of a user account: Pending Activation, Enabled, Locked or Disabled.",
+   "native": [
+    "Account Status",
+    "Status",
+    "Enabled",
+    "Pending Activation",
+    "Locked",
+    "Disabled",
+    "Enabled Users",
+    "Users Pending Activation",
+    "Disabled Users",
+    "Locked Users",
+    "Total Users",
+    "Force password reset on next login."
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "belongs to"
+    },
+    {
+     "to": "term:account-activation",
+     "label": "changes through"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 35,
+     "chunk": "2098"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2099"
+    }
+   ]
+  },
+  {
+   "id": "term:account-activation",
+   "name": "Account activation",
+   "kind": "term",
+   "definition": "A new native user is Pending Activation until the person follows the link in the confirmation e-mail and sets a password and security question; the status then becomes Enabled. Users of a SAML provider are enabled at once.",
+   "native": [
+    "Account activation"
+   ],
+   "relations": [
+    {
+     "to": "attribute:account-status",
+     "label": "changes"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 37,
+     "chunk": "2101"
+    }
+   ]
+  },
+  {
+   "id": "relationship:role-inheritance",
+   "name": "Role inheritance through groups",
+   "kind": "relationship",
+   "definition": "A user holds the roles assigned directly plus all roles of their groups. A role that comes from a group cannot be removed from the user alone; the user must leave the group.",
+   "native": [
+    "Role inheritance"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "applies to"
+    },
+    {
+     "to": "asset-type:user-group",
+     "label": "comes from"
+    },
+    {
+     "to": "asset-type:user-role",
+     "label": "passes on"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2099"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "chunk": "2100"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 43,
+     "chunk": "2109"
+    }
+   ]
+  }
+ ]
+}

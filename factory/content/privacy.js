@@ -73,7 +73,7 @@ function formsOf(name) {
   return out;
 }
 function uncovered(ev, P) {
-  const F = facts(ev), out = new Map();
+  const F = facts(ev), out = new Map(), keep = new Set((P.keep || []).map(k => (k && k.text) || k));   // the map's keep list: reviewed texts that are not people
   const add = (l, shape, si, ctx, id) => { const e = out.get(l) || { label: l, shape, steps: [], where: [] }; for (const st of stepsOf(ev, si)) if (!e.steps.includes(st)) e.steps.push(st); e.where.push(ctx + ' #' + id); out.set(l, e); };
   // forms of every person already mapped (or found below): one mapped form makes the others (initials, user name, short name) visible wherever they appear
   const derived = new Map(), derive = n => { for (const [sh, v] of formsOf(n)) derived.set(sh + ':' + (sh === 'user name' ? v.toLowerCase() : v), sh); };
@@ -82,7 +82,7 @@ function uncovered(ev, P) {
     const picker = s.items.some(i => i.region === 'table' && /user name|e-?mail/i.test(i.label || '') && words(i.label).length > 1);
     const heads = new Set(s.items.filter(i => (i.label || '').includes(' | ')).flatMap(i => i.label.split(' | ').map(z => z.trim())));   // column headers
     const colHeads = new Set(s.items.filter(i => i.region === 'table' && i.kind === 'button').map(i => (i.label || '').trim()));
-    for (const i of s.items) { const l = (i.label || '').trim(); if (!l || P.clean(l) !== l) continue;   // replaced already
+    for (const i of s.items) { const l = (i.label || '').trim(); if (!l || keep.has(l) || P.clean(l) !== l) continue;   // kept on purpose, or replaced already
       const ctx = F.person.get(l) && F.person.get(l).find(x => x.si === si && x.id === i.id);
       const inPicker = picker && i.region === 'table' && /^(text|button|value|link)$/.test(i.kind) && !heads.has(l) && !colHeads.has(l) && s.items.some(z => z.label === l && /^(text|value)$/.test(z.kind));
       const sh = SHAPES.find(([, re]) => re.test(l));

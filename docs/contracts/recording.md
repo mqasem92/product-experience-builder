@@ -39,7 +39,7 @@ Evidence (`factory/evidence/signals.js`) uses these facts in place of its guesse
 Marks, notes and changed fields go through the same replacements as the screens; an e-mail address in a note is removed at import.
 
 `_internal/private-map.json` (demo recordings; guide recordings: `catalog/private-map.json`) lists what is replaced for privacy: `entities` (recorded value → placeholder) and
-`keep` (texts never replaced). `factory/content/privacy.js` detects the recorder's identity and environment; the map is applied to a copy of the screens
+`keep` (texts never replaced; for a guide recording also what the discovery's privacy gate passes over, exact text only). `factory/content/privacy.js` detects the recorder's identity and environment; the map is applied to a copy of the screens
 (`.cache/clean-recordings/`), visible text and hidden attributes, before evidence and authoring. The recording itself is never changed. Only mapped values change: other names
 and e-mail addresses are captured data. The evidence keeps the recording's fingerprint. `factory.js check` fails while a mapped value survives in a built page.
 

@@ -188,6 +188,12 @@ brief and no other; guides are matched to steps by meaning and keep the asset's 
 **Rules out:** a second file or an online dependency; asking which guides; matching by title, URL or keyword; re-authoring a guide for each demo.
 **Status:** implemented; visually accepted by the user on 2026-12-11.
 
+### D-P20: Performance reporting in the QA cycles (2026-12-11)
+**Decision:** every Demo and Guide QA cycle includes a performance report (SOLUTION-GUIDE section 6.4), recorded in the performance baseline, with its recommendations in the ROADMAP.
+**Why:** the user's request after the first generation from a PXC recording, the new recording source.
+**Rules out:** invented or unlabelled figures; optimizing as part of the analysis.
+**Status:** accepted.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

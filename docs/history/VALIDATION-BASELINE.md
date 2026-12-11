@@ -219,3 +219,120 @@ Targets of the F1 brief and the measured position (build and validation time; AI
 - ≤ 30 s warm: 28 s for all 7 references and 3 guides · met.
 "Build completed" and "fully validated" are the same event here: every number includes the full validation (no
 validation was skipped to improve a time); browser checks are listed separately.
+
+## First PXC Reference Demo: `marketplace-trusted-analytics-sharing` (2026-12-11)
+The first generation from a `.pxcap` recording. Sources: `.metrics/runs.jsonl` and the session's usage log. **M** = measured, **E** = estimated,
+**I** = inferred from measurements. Wall time 30.7 min (M), of which 4.9 min was idle (a mistake of the main session, see finding 1): 25.8 min without it (I).
+
+| Stage | Time | |
+|---|---|---|
+| Start, inbox, choosing the id | 24 s | M |
+| Import (including a playback build) | 82 s | M |
+| Evidence and brief, first run: privacy detection about 50 s, evidence 109 s, brief and pictures 103 s | 261 s | M (split from log times) |
+| Finding the signed-in person by hand | 50 s | M |
+| Evidence and brief, second run after the privacy map changed | 141 s | M |
+| Authoring (Opus), knowledge retrieval included (7 searches, 19 s summed) | 543 s | M |
+| Build, first (nothing cached) / after corrections | 60 s / 4 s | M |
+| Review pictures, 68 steps / 13 changed steps | 40 s / 24 s | M |
+| Independent review / recheck | 120 s / 14 s | M |
+| Corrections by the author | 92 s | M |
+| Idle | 294 s | M |
+| Browser check, 68 steps, journey 18/18 | 45 s | M |
+| Gaps between the steps | about 50 s | I |
+
+| Tokens (M) | Author | Reviewer | Both | Main session, to the final check |
+|---|---|---|---|---|
+| Requests | 18 | 7 | 25 | 28 |
+| Fresh input | 38 | 16 | 54 | 66 |
+| Cache writes (new content) | 362,538 | 188,452 | 550,990 | 160,237 |
+| Cache reads | 4,328,831 | 757,889 | 5,086,720 | 3,327,137 |
+| Output | 66,845 | 12,662 | 79,507 | 15,641 |
+| Total processed | 4,758,252 | 959,019 | 5,717,271 | 3,503,081 |
+
+The main-session figure includes part of the performance analysis itself. Correction round: 1.44M author and 0.39M reviewer tokens (M).
+
+**Size (M):** recording 18.1 MB, 88 screens, 79 recorded clicks, 16 focus markers (all used); 68 steps, 7 chapters, 28 visits skipped; `demo.html` 10.6 MB; reference folder 53 MB,
+recording folder 68 MB. About 23.5 minutes of presentation (E).
+
+**Comparison** (other recordings, other sizes; only indicative):
+| | `cdq-customer-profiling` (HAR) | `idmc-platform-overview` (HAR, before L-90) | This one (PXC) |
+|---|---|---|---|
+| Screens / steps | 19 / 24 | 54 / 52 | 88 / 68 |
+| Subagent tokens, total / per step | 4.21M / 175k | 6.38M / 123k | 5.72M / 84k |
+| Wall time | not recorded | 25 min | 30.7 min (25.8 without idle) |
+| `reference` (evidence, brief), per screen | 2.6 s | not recorded | 3.0 s first run, 1.6 s second |
+| Review pictures / check | 51–62 s / 64 s | 117 s → 36 s / 106 s → 39 s (after L-90) | 40 s / 45 s |
+| `demo.html` | 4.1 MB | 9.9 MB | 10.6 MB |
+| Expanded screen, sampled | 4.0M characters | 2.5M | 14.4M average, 23M largest |
+The 15 to 16 minutes estimated in L-90 were not reached: the recording is larger, and preparation alone (import to brief) took 9 minutes.
+
+**Reused:** 55 of 68 review pictures, all 60 cleaned screens at the second build, 53 of 88 screens at the second evidence run, the library metadata. 69 `evidence` lookups by the author cost about 4 s in all.
+
+**Findings**
+1. Idle (M): the main session's background wait never saw its signal, so the check started 4.9 min late.
+2. Privacy (M): the signed-in person was not detected (L-89), so evidence, brief and pictures were made twice: 141 s, plus 50 s of looking.
+3. Heavy PXC screens (M): catalog screens expand to 22M characters; 19.4M are 11 inlined pictures and about half is duplicated. Compressing one takes 348 ms (29 ms for an IDMC screen). This
+   explains most of the slow first build and import (I).
+4. The import builds a playback demo (inside the 82 s); its cleaned screens are not reused, because the privacy map changes them (M). Whether anyone uses that playback is not verified.
+5. All 88 screens are rendered once only for privacy detection, then again (M, about 50 s).
+6. The author carries up to 363k tokens of context through 18 requests; 91% of its tokens are cache reads (M). All 44 screen pictures are read, although 28 visits end up skipped.
+7. One of the three must-fix findings (a highlight and its click not in one view) could have been found by a check; hidden marked elements are not flagged in the brief.
+8. The main session named the wrong folder for `library.json`; the author searched the code for it (M; small cost).
+
+**Not available:** phase times inside `import` and `reference`, the split of authoring into reading, planning and writing, main-session tokens in `metrics`. The `seconds` of a resumed subagent include its idle time.
+Recommendations: ROADMAP.md, item 13. Nothing was optimized.
+
+## First PXC guide recordings: six Guide References (2026-12-11)
+Two `.pxcap` guide recordings processed in one run: `cdgc-glossary-hierarchy` (94 screens) and `idmc-admin-users-groups-roles` (50). Sources: `.metrics/runs.jsonl` and the session's usage log.
+**M** = measured, **E** = estimated, **I** = inferred. Wall time 50.4 min to the last browser check (M); about 40 min without the Task Discovery Review (10.2 min, M, which includes writing the question).
+
+| Stage | Time | |
+|---|---|---|
+| Import: Administrator / CDGC | 12 s / 112 s | M |
+| Privacy check, first run with the evidence of all 144 screens: Administrator / CDGC | 60 s / 186 s | M |
+| Privacy check, five repeats after map corrections | 127 s | M |
+| Outline and catalog validation, six runs | 48 s | M |
+| Business worlds and Administrator concepts (two authors in parallel; knowledge retrieval included) | 213 s | M |
+| `guide new` / `guide brief`, six guides | 40 s / 358 s | M |
+| Guide authoring (six authors in parallel; knowledge retrieval included) | 304 s wall, 1,569 s summed | M |
+| of which `guide build --check`: 19 runs, 9 failed; the three slowest (66 to 92 s) overlapped | 351 s summed | M |
+| Build, six guides | 38 s | M |
+| Library metadata (in parallel with the check) | 39 s | M |
+| Browser check, one guide after another | 345 s | M |
+
+| Tokens (M) | 6 guide authors | 2 world authors | Metadata | All subagents | Main session, to the final check |
+|---|---|---|---|---|---|
+| Requests | 79 | 15 | 5 | 99 | 40 |
+| Fresh input | 166 | 30 | 10 | 206 | 100 |
+| Cache writes (new content) | 1,049,637 | 293,631 | 50,949 | 1,394,217 | 225,205 |
+| Cache reads | 9,894,518 | 1,317,190 | 247,809 | 11,459,517 | 6,789,013 |
+| Output | 100,482 | 27,772 | 3,379 | 131,633 | 35,373 |
+| Total processed | 11,044,803 | 1,638,623 | 302,147 | 12,985,573 | 7,049,691 |
+
+| Guide (M) | Screens | Learner steps | Author tokens · requests · peak context · time | Check | Size |
+|---|---|---|---|---|---|
+| `cdgc-glossary-domain` | 20 | 22 | 1.51M · 12 · 155k · 262 s | 52 s | 2.0 MB |
+| `cdgc-glossary-subdomain` | 31 | 32 | 1.36M · 10 · 186k · 290 s | 65 s | 2.9 MB |
+| `cdgc-glossary-business-term` | 40 | 37 | 1.86M · 13 · 182k · 304 s | 71 s | 4.0 MB |
+| `administrator-create-user` | 20 | 23 | 2.44M · 17 · 179k · 285 s | 59 s | 2.5 MB |
+| `administrator-create-user-group` | 10 | 11 | 1.19M · 10 · 154k · 134 s | 46 s | 2.0 MB |
+| `administrator-create-user-role` | 17 | 18 | 2.69M · 17 · 192k · 294 s | 54 s | 2.3 MB |
+
+**Size (M):** packages 5.0 and 14.0 MB; 11 focus markers, all used; 143 learner steps, 3,582 words of learning content; pages 15.7 MB; recording folders 60 MB, reference folders 68 MB.
+
+**Comparison** (other sizes; only indicative): subagent tokens per step 91k here, 84k in the first PXC Reference Demo. Peak context of a guide author 154k to 192k; the W1 baseline gives about 100k to
+140k tokens for regenerating one reference. `guide brief` averaged 60 s here, about 45 s in the 15 earlier runs (I). There is no earlier full guide generation with the same measurements.
+
+**Reused:** the validation of all six guides at the build; the world's string extraction; the Administrator's evidence screens only 2 of 47 times.
+
+**Findings**
+1. Repeated rendering (M): the 144 screens are rendered once for discovery; the briefs then render the tasks' 138 screens again (136 not cached) and 272 more times for the signals: 358 s.
+2. The browser check waits (M): 291 s of 343 s are fixed or settling waits. The six guides were checked one after another; that was the main session's choice.
+3. Privacy (M): the Administrator's labels were taken for people, two stakeholder names were missed, and each repeat of the check costs 10 to 38 s: 127 s, plus reading code and the approved fix.
+4. Author iterations (M): 9 of 19 checks failed. Three authors named the same avoidable cause, a choice in a check-box table; one false warning came from a doubled entered value.
+5. CDGC screens are slow to import (M): 1.2 s a screen, against 0.2 s for the Administrator. The heavy screens of PERF-2 are the likely cause (I). Guide recordings build no playback, so it is not PERF-3.
+6. Author context (M): cache reads are 90% of the guide authors' tokens; six authors read the same standards.
+7. Parallel authoring works (M): 1,569 s of work in 304 s.
+
+**Not available:** phase times inside `import` and `guide brief`; the split of authoring into reading, retrieval and writing. There is no independent review step for guides.
+Recommendations: ROADMAP.md, item 13 (PERF-9 to PERF-13). Nothing was optimized.

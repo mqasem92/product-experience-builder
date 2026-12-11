@@ -51,6 +51,13 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 Implemented (2026-12-11): native `.pxcap` import, recorded actions and scroll positions, and author intent (Focus Markers and notes) across Reference Demos, Guides and Customer Demos
 (AUTHORING-43, GUIDING-62, TASKS-24, CUSTOMER-DEMO-82; contracts recording.md and pxcap.md). **Next:** the user's new recordings, end-to-end validation, visual approval. Only then the
 permanent retirement of Navattic, HAR and their capture tools, as a separate commit. No merge or push without the user's approval. Open lessons: L-89, L-98.
+**First PXC Reference Demo (2026-12-11):** `marketplace-trusted-analytics-sharing` (68 steps, 7 chapters), generated, reviewed and checked; **waits for the user's visual review**. Performance measured: ROADMAP, item 13
+(recommendations, none approved).
+**First PXC guides (2026-12-11):** two recordings, `cdgc-glossary-hierarchy` and `idmc-admin-users-groups-roles`, became six Guide References, built and checked; they **wait for the user's visual review**:
+`cdgc-glossary-domain`, `cdgc-glossary-subdomain`, `cdgc-glossary-business-term` (they supersede `cdgc-create-domain`, `cdgc-create-subdomain`, `cdgc-create-business-term`; nothing was removed and no
+guide output changed) and `administrator-create-user`, `administrator-create-user-group`, `administrator-create-user-role` (new product: Administrator). On approval, discovery's privacy gate now honors the
+map's `keep` list (L-99). Performance: ROADMAP item 13, PERF-9 to PERF-13.
+Every Demo and Guide QA cycle now ends with a performance report (D-P20).
 
 ## Standing notes
 The remaining sample-data, privacy and empty-content findings are in the ROADMAP backlog.
@@ -59,6 +66,7 @@ detection) is best done before a new recording. Do not redesign V5 or change Gui
 fails now and then, when a temporary file of `memo.test.js` disappears during the run.
 
 ## Decisions waiting for the user
+- **Marketplace reference:** are "Daryl Malone (Deleted)" and "Alessia Cartwright" in `marketplace-trusted-analytics-sharing` real people? Until answered, do not share that demo outside.
 - **IDMC privacy findings:** `idmc-platform-overview` still shows a signed-in person's name, a user name in a chat, a person-like customer name and internal-looking addresses (ROADMAP backlog). The user checks them before sharing it outside.
 - **MDM sample data:** are the e-mail addresses (some at real company domains) and the user name in `mdm-c360-basic-readiness` synthetic? Until answered, do not share that demo outside.
 - **Backup:** `C:\dev\df-backup-organize-2026-12-09` stays until Phase 3 is accepted.
@@ -73,6 +81,10 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-69: GLC closure: three small checks are still missing
 - L-73: A world correction can cascade into the reference guide (design limitation; Twin Pines left unchanged, D-P7)
 - L-89: Privacy detection misses a signed-in person whose e-mail address is not recorded
+- L-98: A screen rendered on an overloaded machine stays in the cache
+- L-100: The world check rejects readable names for camelCase test names
+- L-101: Discovery took a page counter for unfinished work
+- L-102: Private values outside the mapped texts
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |

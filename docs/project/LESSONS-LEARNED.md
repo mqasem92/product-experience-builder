@@ -538,3 +538,26 @@ them then turned the kept name "Customers" into "A custome": a kept value that s
 like a change of the engine. Clearing the cache gave identical evidence again.
 **Resolution:** none yet. Until then: do not run large extractions side by side; when evidence changes without a reason, clear the cache (`tidy --clear-cache`) and extract again.
 **Status:** open
+
+### L-99: The privacy gate of task discovery took product labels for people (2026-12-11)
+**Cause:** engine gap: in the Administrator's user table, filter labels, role and group names look like people. `--fix` mapped them, and without a mapping the gate stopped discovery: the
+`keep` list of the map worked for Demos only. (Compare L-12.)
+**Resolution:** the gate passes over the exact texts of `keep`, and says how many there are. Whether `--fix` can propose fewer wrong mappings is not looked into.
+**Absorbed in:** TASKS-6, `factory/content/privacy.js`, `factory/guides/tasks.js`, `factory/test/tasks-world.test.js`
+
+### L-100: The world check rejects readable names for camelCase test names (2026-12-11)
+**Cause:** check error: any camelCase text counts as a technical name, so "testDomain" → "Fraud Prevention" is an error, and coverage does not list such a value. Related: the check compares worlds of one
+product although no organization scope is declared, and then asks for a text that names the other world's organization.
+**Resolution:** none yet; three known errors remain in the world of `cdgc-glossary-hierarchy`. They do not stop guide creation or the build.
+**Status:** open
+
+### L-101: Discovery took a page counter for unfinished work (2026-12-11)
+**Cause:** check error: "of 42 items" appears on a list and counts as a progress marker, so a task could not end on that list's later screens.
+**Resolution:** none yet; the task `Create a user role` ends at step 48, where the same result already shows.
+**Status:** open
+
+### L-102: Private values outside the mapped texts (2026-12-11)
+**Cause:** engine gap: the labels of the author's marks in a guide's internal `signals.json` keep the recorded name; a person-like "Created By" user name and the organization's ids were not detected; one
+map can give only one replacement e-mail address.
+**Resolution:** values masked by hand for this recording; the built guides show none of them. The engine is unchanged.
+**Status:** open

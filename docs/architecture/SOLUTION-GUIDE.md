@@ -107,7 +107,8 @@ elements the presenter clicked.
 
 #### 2.1.3 Presales Demos
 - **Privacy (Demos and Guides).** One module, `content/privacy.js`, finds who recorded and where (signed-in person, login e-mail, organization, internal hostnames) and replaces
-  it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`.
+  it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`;
+  texts in the map's `keep` list are not people and pass its gate.
   When a deliverable is built, `content/clean.js` also removes what nobody sees: browser-extension filter lists, recorded addresses in markup and the data of cleared pictures.
   Synthetic business data and captured errors are kept. Other likely private values are reported, never replaced by guess. `check` fails on a mapped value left in a built page.
 - **Reference Demo.** `reference <id>` prepares the evidence and an authoring brief (`demos/brief.js` on `evidence/signals.js`, shared with
@@ -689,6 +690,12 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
   the standards.
 - **Smaller briefs, same standards:** selective evidence (`evidence --visits`), targeted refinement briefs (`guide refine --steps`), a fast
   context tier, and per-screen cache keys so a one-value change revalidates only the screens it can reach.
+
+### 6.4 Performance report of a QA cycle
+Every Demo and Guide QA cycle ends with one, as analysis only. Sources: `factory.js metrics`, `.metrics/runs.jsonl` and the subagents' recorded usage. Each value is marked measured, estimated or
+inferred; a metric that is not available is named as such. Contents: (1) times of import, evidence, authoring, knowledge retrieval, review, corrections, build and validation; (2) tokens: total, fresh
+input, cached input, output; (3) size: recording, screens, focus markers, steps, output; (4) reused and repeated work; (5) bottlenecks, causes, and recommendations with impact and effort; (6) comparison with
+earlier results. It is added to the performance baseline (VALIDATION-BASELINE, in the history folder); the recommendations go to the ROADMAP.
 
 ---
 

@@ -57,7 +57,7 @@ function privacy(id) {
   const clean = s => s == null ? s : T.personalizeText(String(s), { entities: ents }).replace(EMAIL, '[email]');
   const names = ents.map(e => e.from).filter(s => s && s.length > 2);
   const leaks = text => names.filter(n => new RegExp('(?<![\\p{L}\\p{N}_])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'iu').test(text)).concat(text.match(EMAIL) || []);
-  return { map, ents, clean, leaks, exists: !!map };
+  return { map, ents, keep: (map && map.keep) || [], clean, leaks, exists: !!map };
 }
 
 // ---- per-step signals (generic) ----
@@ -315,7 +315,7 @@ if (require.main === module) (() => {
       const found = uncovered(ev, P);
       if (!P.exists && !has('fix')) die('no catalog/private-map.json yet: run with --private-check --fix (or copy a map of this recording)');
       const au = audit(ev, P), raw = rawEmails(id), where = l => [...new Set(l.map(x => 'step ' + stepsOf(ev, x.si).slice(0, 4).join('/') + ' ' + x.ctx))].slice(0, 6).join('; ');
-      console.log('Private-data check: ' + found.length + ' uncovered person value(s); ' + au.leaks.length + ' mapped value(s) still visible after the map; ' + au.mails.length + ' e-mail address(es) in the evidence text; ' + au.native.length + ' product label(s) mapped as people; e-mail addresses in the raw captures: ' + raw + ' (masked as [email] by the pipeline); map ' + P.ents.length + ' entries.');
+      console.log('Private-data check: ' + found.length + ' uncovered person value(s); ' + au.leaks.length + ' mapped value(s) still visible after the map; ' + au.mails.length + ' e-mail address(es) in the evidence text; ' + au.native.length + ' product label(s) mapped as people; e-mail addresses in the raw captures: ' + raw + ' (masked as [email] by the pipeline); map ' + P.ents.length + ' entries' + (P.keep.length ? ', ' + P.keep.length + ' text(s) kept on purpose' : '') + '.');
       { const mine = new Map(P.ents.map(e => [e.from, e.to])), diff = new Set();
         for (const r of sameOrganization(id).same) { const f = mapFile(r); if (fs.existsSync(f)) for (const e of (readJSON(f).entities || [])) if (mine.has(e.from) && mine.get(e.from) !== e.to) diff.add(mine.get(e.from) + ' (here) vs ' + e.to + ' (' + r + ')'); }
         if (diff.size) console.log('- The same recorded value has another replacement in another recording (one person, one placeholder): ' + [...diff].join('; ')); }

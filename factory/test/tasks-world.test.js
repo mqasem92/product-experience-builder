@@ -49,6 +49,12 @@ test('private check: forms of a mapped person (initials, user name, short name) 
   assert.deepStrictEqual(TK.formsOf('Riley Zedman').filter(([s]) => s === 'initials').map(x => x[1]).includes('RZ'), true);
 });
 
+test('private check: only the exact texts of the keep list are passed over; other people are still flagged', () => {
+  const ev = evOf([area('a', 'Riley'), area('b', 'Riley')]);
+  assert.deepStrictEqual(TK.uncovered(ev, { ...P([]), keep: ['Riley Zedman'] }).map(f => f.label).filter(l => l === 'Riley Zedman'), []);
+  assert.ok(TK.uncovered(ev, { ...P([]), keep: ['Riley Zed', 'riley zedman'] }).some(f => f.label === 'Riley Zedman'), 'a partial or differently written text keeps nothing');
+});
+
 // ---- temporary guide recordings: tenant scope of fixMap and product hints ----
 function tmpRec(id, host, entities, titles) {
   const dir = PATHS.recordings('guides', id), cat = path.join(dir, '_internal', 'catalog');

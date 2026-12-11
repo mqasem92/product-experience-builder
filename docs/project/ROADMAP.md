@@ -82,6 +82,36 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
      some names keep an illustrative technology (Snowflake, Oracle, Tableau); the context pack does not list texts over 160 characters, so the check names them afterwards (L-97);
    - **Browsers:** tested in Chromium only; Safari and Firefox are not.
 
+13. **Generation performance after the first PXC recording** (2026-12-11; recommendations, none approved or implemented; measured values in VALIDATION-BASELINE, history folder). Savings are
+    estimates for a recording of that size (88 screens, 25.8 min without idle time); they overlap and do not add up.
+
+    | Id | Recommendation | Cause | Estimated saving | Effort |
+    |---|---|---|---|---|
+    | PERF-1 | Detect a signed-in person without an e-mail address (greeting, order initials) before the evidence is made; includes an internal host shown as a link's text | L-89 | 3 min, only when it happens | Low to medium |
+    | PERF-2 | Keep pictures out of the expanded PXC screens while they are cleaned, compressed and rendered; embed each once | 22M characters per catalog screen, half of it duplicates | 1 to 2 min | Medium |
+    | PERF-3 | Build a demo recording's playback on demand, as for guide recordings (verify first that nothing needs it) | Built at every import | about 1 min | Low |
+    | PERF-4 | Detect privacy from the screens' text, without rendering them all | Every screen is rendered once just for detection | about 40 s | Medium |
+    | PERF-5 | Start the browser check in the same step as the final rebuild; no improvised waiting | A failed wait cost 4.9 min | up to 5 min, only when it happens | Low |
+    | PERF-6 | Check that a highlight and its click fit one view; flag hidden marked elements in the brief; name the `library.json` path in the skill | Found only by the review or by searching | part of a correction round (2 min, 1.8M tokens) | Low |
+    | PERF-7 | Show near-identical neighbouring screens to the author once | All pictures are read, 28 of 88 visits are skipped | 10 to 20% of author tokens | Medium; quality risk, validate on an approved demo |
+    | PERF-8 | Record phase times inside `import` and `reference`, and a subagent's active time without idle | Not measured today | none; makes the QA reports complete | Low |
+
+    Added by the first PXC guide recordings (2026-12-11; six guides, about 40 min without the review):
+
+    | Id | Recommendation | Cause | Estimated saving | Effort |
+    |---|---|---|---|---|
+    | PERF-9 | Reuse the recording's evidence and rendered screens for its guides' briefs | 138 screens rendered again for evidence, 272 times more for signals | 3 to 5 min for six guides | Medium; the private map and slicing must give identical evidence |
+    | PERF-10 | Check several guides at once, and shorten the settling waits | 85% of the check is waiting; run one by one | 2 to 4 min for six guides | Low (parallel, two or three at a time: L-98); medium (waits) |
+    | PERF-11 | Privacy check: make a repeat after a map edit cheap, and propose fewer labels as people | Five repeats, 127 s | 1 to 2 min | Low to medium |
+    | PERF-12 | Guide check: accept a choice in a check-box table; ignore an entered value that is already in its field | 9 of 19 author checks failed, part of them for this | part of an author's iterations | Low |
+    | PERF-13 | Give guide authors a shorter reading list | 154k to 192k peak context each; 90% cache reads | 10 to 20% of author tokens | Medium; quality risk, validate on an approved guide |
+
+    Suggested order for guides: PERF-10 (parallel), PERF-12, PERF-9.
+
+    Suggested order: PERF-1, PERF-3, PERF-5, PERF-6 and PERF-8 (low effort), then PERF-2.
+
+14. **QA cycles report performance** (D-P20): every Demo and Guide QA cycle ends with the report of SOLUTION-GUIDE section 6.4.
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |
