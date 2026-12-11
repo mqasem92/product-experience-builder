@@ -34,7 +34,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 0. [Workspace: set up, check, migrate](#0-workspace-set-up-check-migrate)
 1. [Process a new recording and create a Reference Demo](#1-process-a-new-recording-and-create-a-reference-demo)
 2. [Add supporting documents (optional context)](#2-add-supporting-documents-optional-context)
-2a. [Product knowledge and the Knowledge Engine](#2a-product-knowledge-and-the-knowledge-engine)
+2a. [Product knowledge and Knowledge Bases](#2a-product-knowledge-and-knowledge-bases)
 3. [Edit a demo in the Studio (exceptional)](#3-edit-a-demo-in-the-studio)
 4. [AI refinement of a demo after editing](#4-ai-refinement-of-a-demo-after-editing)
 5. [Presales planning: which reference fits?](#5-presales-planning-which-reference-fits)
@@ -74,7 +74,7 @@ apart; `cross-product` holds what shows several. Services and modules are search
 <workspace>/                                  workspace/ in the installation folder by default
   workspace.json                              { schema_name: factory-workspace, layout: 3 }
   inbox/demos/   inbox/guides/                incoming recordings (.pxcap) and exported Studio edits
-  inbox/knowledge/                            incoming Knowledge Engine packages
+  inbox/knowledge/                            incoming knowledge packages
   library/<product>/recordings/{demos,guides}/<id>/   imported recordings (original in original/)
   library/<product>/references/demos/<id>/    Reference Demos: demo.html, edits/ (if any), _internal/
   library/<product>/references/guides/<id>/   Guide References: guide.html, _internal/
@@ -83,7 +83,7 @@ apart; `cross-product` holds what shows several. Services and modules are search
   experiences/<context>/<product>/demos/<demo>/       Presales Demos: demo.html, edits/ (if any), _internal/
   experiences/<context>/<product>/guides/<guide>/     Interactive Guides: guide.html, _internal/
   archive/<date>/<workspace path>/            set-aside items, mirroring their old place; processed packages in archive/<date>/knowledge/
-<installation>/knowledge/                     ecosystems.json, products/<product>/concepts.json, bases/informatica-kb/ (the installed Knowledge Engine)
+<installation>/knowledge/                     ecosystems.json, products/<product>/concepts.json, runtime/ (retrieval), bases/<id>/ (installed Knowledge Bases)
 ```
 A guide for a customer goes into the customer's context (`experiences/riyadh-municipality/informatica/guides/<guide>/`, next to its
 profile); a guide without a customer gets a context of its own (`experiences/cdgc-fundamentals/informatica/guides/<guide>/`). Presales
@@ -113,7 +113,7 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 
 **Commands** (`node factory/factory.js …`)
 - `init [<folder>] [--use]`: creates an empty layout 3 workspace (in the active workspace folder, `workspace/` by default, or in
-  `<folder>`) and checks Node.js, Chromium and the optional Knowledge Engine. `--use` records the folder in
+  `<folder>`) and checks Node.js, Chromium and the optional Knowledge Bases. `--use` records the folder in
   `factory.local.json` so every later command uses it; without it, set `FACTORY_WORKSPACE` yourself. It refuses a folder that
   is already a workspace or holds layout 1 content. For a workspace elsewhere choose a folder outside the installation folder.
 - `doctor [--fix] [--json]`: checks the layout, that every stored reference resolves, the recording contract, the item
@@ -218,21 +218,18 @@ in words (section 4). The reference now appears in the customer library.
 
 ---
 
-## 2a. Product knowledge and the Knowledge Engine
+## 2a. Product knowledge and Knowledge Bases
 
-Official product documentation comes from a **separate Knowledge Engine project**. The platform is product-agnostic;
-`knowledge/ecosystems.json` registers each supported ecosystem (a product or platform) with its services, official sources and optional
-Knowledge Engine. Today that is the Informatica ecosystem: its engine is installed in `knowledge/bases/informatica-kb/` and its local MCP
-server is `informatica-docs` (architecture: SOLUTION-GUIDE 2.1.7–2.1.8; registry: `docs/contracts/ecosystems.md`). The
-Knowledge Engine project builds the knowledge; the Factory only installs packages and uses them. There is nothing to do
-per demo or guide: once it is installed, the assistant uses it automatically together with web research, the recording,
-its supporting documents and its own reasoning. Everything below uses the Informatica engine as the example.
+Official product documentation comes as **Knowledge Bases**, one per product or platform (today Informatica and MuleSoft), searched on this computer without internet. A separate
+project, Product Experience Knowledge, prepares them and exports each as one file, a **knowledge package**. Here you only drop that file into the inbox. There is nothing to do
+per demo or guide: the assistant uses the Knowledge Base of the demo's or guide's own product, together with web research, the recording,
+its supporting documents and its own reasoning. A product without a Knowledge Base works too (architecture: SOLUTION-GUIDE 2.1.8; contract: `docs/contracts/ecosystems.md`).
 
 ### Using product knowledge
 | | |
 |---|---|
 | **When** | Whenever you want precise, current product explanations: technical depth, correct capability names, industry relevance, composition bridges, "does it support…" questions. |
-| **Prepare** | Nothing. The Knowledge Engine is optional: without it, the assistant uses web sources and the screens. |
+| **Prepare** | Nothing. Knowledge Bases are optional: without it, the assistant uses web sources and the screens. |
 
 **Prompts**
 > "Use the official documentation to make chapter 3 of <reference> more precise for a technical audience."
@@ -242,64 +239,42 @@ its supporting documents and its own reasoning. Everything below uses the Inform
 > "Which sources did you use for the stc demo's product explanations?"
 
 **What happens**
-- **Sources:** the assistant and its authoring subagents search the local documentation (MCP server `informatica-docs`)
-  where it helps, and combine it with web sources and reasoning (`factory/standards/shared/PRODUCT-DOCS.md`).
+- **Sources:** the assistant and its authoring subagents search the installed Knowledge Base of the product in question
+  where it helps, never another product's, and combine it with web sources and reasoning (`factory/standards/shared/PRODUCT-DOCS.md`).
 - **The screens decide what is shown.** Narration carries no citations.
 - **Sources are recorded:** they go in `product-docs.md` (a reference's `_internal/intelligence/`, a customer demo's
   `_internal/customer/`). Open it to see what was used.
 
-### Updating the knowledge: step by step
+### Adding or updating a Knowledge Base
 
-| Step | Where | What you do | Prompt (to the assistant in that project) | Command behind it |
-|---|---|---|---|---|
-| 1 | Knowledge Engine project | Add, replace or remove PDFs in its `documents/<collection>/` folders | — | — |
-| 2 | Knowledge Engine project | Sync the index | "Sync the documents into the index." | `uv run rag index` |
-| 3 | Knowledge Engine project | Check retrieval (optional) | "Run the retrieval evaluation." · "Search for 'match rules' to check." | `uv run rag eval` · `uv run rag search "…"` |
-| 4 | Knowledge Engine project | Export the package | "Export an index update with an archive." Only for engine or model changes: "Export a runtime bundle with an archive." | `uv run rag export --index-only --archive` · `uv run rag export --archive` |
-| 5 | You | Copy the `.tar.gz` from that project's `dist/` into the `inbox/knowledge/` folder of the workspace | — | (copy in Finder, File Explorer or the terminal) |
-| 6 | Factory | Install it | "I put a knowledge update in the inbox/knowledge/ folder." | `node factory/factory.js knowledge` |
-| 7 | Factory | Check the version | "Which product documentation is installed?" | `node factory/factory.js status` (or `knowledge`) |
-| 8 | Factory | Verify retrieval (optional) | "Search the product docs for 'data collection access requests' to check the update." | `uv run --frozen --directory knowledge/bases/informatica-kb rag search "…" -k 3` |
+| Step | Where | What you do |
+|---|---|---|
+| 1 | Product Experience Knowledge | Change the sources, sync, test and export: `kb sync <id>` (`--preview` first), `kb test <id>`, `kb export <id>` → `dist/<id>-v<N>.kb.zip` |
+| 2 | You | Copy that file into `workspace/inbox/knowledge/` (for a colleague: send it; it holds the full text of the vendor's documents, so only to people who may have them) |
+| 3 | Product Experience Builder | Say "I put a knowledge package in the inbox" (`node factory/factory.js knowledge`) |
 
-**What the Factory does in step 6**
-- Reads the package's manifest to tell an index update from a runtime bundle.
-- **Index update:** runs the engine's `apply-update`. It checks the checksum, compatibility, integrity and that the
-  package isn't older, swaps the index atomically and keeps the previous one for rollback. Then `rag verify` runs.
-- **Runtime bundle:** replaces `knowledge/bases/informatica-kb/`, keeps the previous runtime in the workspace archive, recreates its Python
-  environment and verifies.
-- The package moves to `archive/<date>/knowledge/` of the workspace **only after verification**. A rejected package stays in
-  `inbox/knowledge/`, with the reason printed, and the installed knowledge is unchanged.
-- Open Claude Code sessions use the new index on their next search. No restart is needed.
-- Existing demos and guides don't change. Ask for a refinement if one should benefit from the new knowledge.
+- The package is checked and installed beside the version in use, which is replaced last; then the package moves to `archive/<date>/knowledge/`. Each Knowledge Base is updated on its own.
+- A refused package stays in the inbox, with the reason, and nothing changes. The same package again does nothing.
+- Open sessions use the new version at their next search. Existing demos and guides don't change; ask for a refinement if one should benefit.
 
-### First install on a new machine
-1. Put the runtime bundle `informatica-kb.tar.gz` into the `inbox/knowledge/` folder of the workspace and say "Install the Knowledge Engine from
-   the inbox/knowledge/ folder". This needs `uv` and internet once, for the Python environment.
-2. Restart `claude` in the project and approve the `informatica-docs` MCP server when asked. Check with `claude mcp list`:
-   it should show "connected".
-3. Ask: "Which product documentation is installed?" (this also verifies it).
-4. Windows: quit Claude Code before installing a **runtime bundle** later (its MCP server keeps the engine's files
-   open), then run `node factory/factory.js knowledge` in a terminal. Index updates don't need this.
-
-Installing the Factory on another computer: [INSTALL.md](INSTALL.md).
+### First time on a computer
+Install `uv` (docs.astral.sh/uv), put the packages into `workspace/inbox/knowledge/`, run `node factory/factory.js setup` (internet once), restart Claude Code and approve the
+`product-knowledge` server when asked. Everything: [INSTALL.md](INSTALL.md).
 
 ### More prompts
-> "Is the Knowledge Engine up to date?" · "Show the installed knowledge generation and document count."
-> "Verify the Knowledge Engine installation."
-> "Roll back the last knowledge update." (index only: `rag rollback` restores the previous index)
-> "List the indexed Master Data documents."
-> "Why wasn't my knowledge update installed?"
+> "Which product documentation is installed?" · "Is the MuleSoft documentation installed?"
+> "Go back to the previous version of the Informatica documentation."
+> "Why wasn't my knowledge package installed?"
 
 ### Troubleshooting
 | Symptom | Cause and fix |
 |---|---|
-| Update "NOT installed: … older than the installed index" | The package is from an earlier generation. Export a newer one in the Knowledge Engine project, or ask explicitly for a downgrade. |
-| "… schema … not supported" or "… embedding model …" | The index needs another engine or model. Export and install a **runtime bundle**. |
-| "checksum mismatch" or "files missing or modified" | The package was damaged in transfer. Copy it again from `dist/`. |
-| `informatica-docs` tools missing, or "failed to connect" | Approve the server (restart `claude`), check `claude mcp list`, and run `uv sync --frozen --directory knowledge/bases/informatica-kb` once. Every workflow still works without it. |
-| "VERIFY FAILED" in `status` or `knowledge` | Run `uv run --frozen --directory knowledge/bases/informatica-kb rag verify` to see which check fails. Restore with `rag rollback` (index) or reinstall the runtime bundle. |
-| Search finds nothing useful on a topic | The topic may not be in the installed guides. The assistant then uses web sources. Add the guide in the Knowledge Engine project if it matters. |
-| A new runtime bundle causes problems | The previous runtime is kept in `archive/<date>/knowledge/previous-runtime/` of the workspace. Ask the assistant to restore it. |
+| "NOT installed … is damaged" | The file was damaged on the way. Copy it again. |
+| "NOT installed … older than what you have" | To go back, ask for it (`knowledge rollback <id>`) and remove the package from the inbox. |
+| "the knowledge runtime is not set up" or "not ready" | Run `node factory/factory.js setup`; when it says a file is in use, close Claude Code first. |
+| `product-knowledge` missing, or "failed to connect" | Run `setup`, restart `claude`, approve the server, check `claude mcp list`. Authoring does not need the server. |
+| "no Knowledge Base for …" | That product has none here. The assistant uses web sources; it never uses another product's. |
+| Search finds nothing useful on a topic | The topic may not be in the installed guides. The assistant then uses web sources. Add the document in Product Experience Knowledge if it matters. |
 
 ---
 
@@ -645,7 +620,7 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 | A reference refuses to regenerate | It has saved edits. The assistant asks before forcing regeneration, because forcing replaces the story. Prefer refinement. |
 | `doctor` names a missing world, concepts or manifest | A copied item lacks its dependency: copy the named world or concepts, or run `doctor --fix` for manifests. |
 | A guide build stops with "source changed" | The recording or the private map changed. Review the difference; confirm with `--update-source` only when intended (section 11a). |
-| Knowledge Engine: update not installed, tools missing, verify failed | See section 2a, Troubleshooting. Every workflow works without the Knowledge Engine. |
+| Knowledge package not installed, knowledge tools missing | See section 2a, Troubleshooting. Every workflow works without Knowledge Bases. |
 | The demo is slow to build the first time | The first render of each screen is measured. Later builds reuse the cache. |
 
 ---
@@ -918,7 +893,7 @@ You rarely need the commands below; the assistant runs them. All of them are `no
 argument is its path (`experiences/<context>/<product>/guides/<guide>`, `experiences/<customer>/<product>/demos/<demo>`);
 a path from the project folder, a logical id or a name works too.
 ```
-init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Engine); --use records it
+init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Bases); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
 approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
@@ -975,7 +950,7 @@ guide output archive <guide folder> · guide output restore <archived folder>   
 npm test                                 Factory Engine tests (no browser for most)
 node --test factory/test/docs.test.js    documentation lint
 ```
-Knowledge Engine (its own commands): `uv run --frozen --directory knowledge/bases/informatica-kb rag verify | rollback | search "<query>"`.
+Knowledge: `knowledge` (install what waits, show what is installed) | `knowledge rollback <id> [--to N]` | `knowledge search "<words>" --for <item>` | `knowledge read <ref> --for <item>`. Setup after cloning or updating: `setup`.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`.
 
 ---
@@ -985,7 +960,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
-  none is implemented or validated) and a Knowledge Engine for more than one ecosystem. **Phase 6 production library.**
+  none is implemented or validated). **Phase 6 production library.**
 - Reference packages, shared libraries, an MCP server for the builder, a web application, and capture providers other than
   Product Experience Capture (the recording contract is ready for them).
 - Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference

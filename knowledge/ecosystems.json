@@ -16,8 +16,7 @@
    "product_name_words": ["informatica", "cloud", "idmc", "saas"],
    "hosts": ["informaticacloud.com", "informatica.com"],
    "brand": { "accent": "#d83a00", "logo": "knowledge/brands/informatica.svg", "logo_height": 42, "ground": "dark" },
-   "official_sources": ["the local Knowledge Engine (official Informatica documentation)", "docs.informatica.com", "the Informatica Knowledge Base"],
-   "knowledge_engine": { "dir": "knowledge/bases/informatica-kb", "mcp_server": "informatica-docs", "optional": true }
+   "official_sources": ["the installed Knowledge Base (official Informatica documentation)", "docs.informatica.com", "the Informatica support knowledge base"]
   },
   {
    "id": "mulesoft",

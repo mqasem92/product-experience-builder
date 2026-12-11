@@ -2,15 +2,27 @@
   "permissions": {
     "allow": [
       "Bash(node factory/factory.js:*)",
-      "mcp__informatica-docs__search_docs",
-      "mcp__informatica-docs__read_chunk",
-      "mcp__informatica-docs__list_documents"
+      "mcp__product-knowledge__search_knowledge",
+      "mcp__product-knowledge__read_passage",
+      "mcp__product-knowledge__list_knowledge_bases"
     ]
   },
   "enabledMcpjsonServers": [
-    "informatica-docs"
+    "product-knowledge"
   ],
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__product-knowledge__search_knowledge",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/factory/knowledge/guard.js\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "SubagentStop": [
       {
         "hooks": [

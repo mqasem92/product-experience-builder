@@ -2,7 +2,7 @@
 /** Factory CLI: workspace: status, inbox, tidy, cache, recording, library, check, evidence, metrics. */
 const { fs, path, PATHS, ROOT, F, rel, die, pos, opt, node, readJSON, today, kebab, subdirs, demos, guides, findRecording, taken, resolve, state, classify, archive } = require('./common.js');
 const { installEdits, editsCopies, downloads } = require('./demos.js');
-const { kbState } = require('./knowledge.js');
+const { kbState, waiting } = require('./knowledge.js');
 const M = require('../platform/metrics.js');
 
 // task catalogs of the guide recordings (G3): fresh or stale, and the guides made from their tasks
@@ -19,14 +19,13 @@ function catalogsData(gl) {
 // the workspace state as data (status --json, for integrations) and as text (status)
 function statusData() {
   const all = demos(), gl = guides();
-  const kp = fs.existsSync(PATHS.knowledgeInbox()) ? fs.readdirSync(PATHS.knowledgeInbox()).filter(f => !f.startsWith('.') && f !== 'README.md') : [];
   return {
     demos: all.map(d => { const s = state(d); return { name: d.name, kind: d.kind, steps: s.steps, edits_revision: s.rev || 0, state: s.st, title: s.title || null }; }),
     guide_references: gl.map(g => { const src = readJSON(PATHS.internal(PATHS.references('guides', g), 'source.json')) || {};
       return { path: rel(PATHS.references('guides', g)), recording: src.recording, steps: src.steps || [], built: fs.existsSync(PATHS.references('guides', g, 'guide.html')) }; }),
     task_catalogs: catalogsData(gl),
     inbox: inboxItems().map(x => rel(x.p)),
-    knowledge: { state: kbState() || null, waiting: kp },
+    knowledge: { state: kbState() || null, waiting: waiting() },
   };
 }
 function status() {

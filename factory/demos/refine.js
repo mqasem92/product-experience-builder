@@ -123,6 +123,7 @@ function brief() {
   md.push('# Refinement brief — ' + slug, '',
     'Follow factory/standards/demos/REFINING.md. Write `refinement.json` in this folder; then run `node factory/demos/refine.js apply --input ' + rel(dir) + '`.', '',
     '- Request: ' + (args.request || '(not given: complete what is missing)'),
+    '- ' + require('../platform/knowledge.js').scope(dir, require('../library/products.js').of(dir)),
     '- Demo: `' + flow.id + '` · ' + steps.length + ' steps · ' + eff.structure.chapters.length + ' chapters',
     '- Based on: ' + (saved ? 'edits file ' + rel(editsPath) + ' · **revision ' + revision + '** (saved ' + (edits.saved_at || '?') + ')' : 'the original demo (no saved edits file)'),
     '- Edits saved only in a browser are not visible here (the Studio shows "browser only"): save them to the edits file first.',

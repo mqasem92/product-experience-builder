@@ -23,7 +23,7 @@ Read `steps.md` from start to end, then look through the pictures. Form your own
 ## Then the steps
 Look at every picture.
 - **REVIEW-1** **Highlight:** is it there, and does it show the point? Too wide (a table for two of its values) is as wrong as too narrow or missing.
-- **REVIEW-2** **Truth:** is every statement visible on the screen or supported by product knowledge? Does any step contradict another, or the data shown?
+- **REVIEW-2** **Truth:** is every statement visible on the screen or supported by product knowledge (look a doubtful product statement up, PRODUCT-DOCS-9)? Does any step contradict another, or the data shown?
 - **REVIEW-4** **Interaction:** does each click lead believably to the next screen? Is anything claimed that is not shown (typed text, results)?
 - **REVIEW-5** **Data:** sample data that looks wrong to a customer and is not in `data_findings`?
 - Retired: **REVIEW-7** (now in REVIEW-3 and REVIEW-6).

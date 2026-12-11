@@ -312,6 +312,7 @@ function brief(ctx, ev, sig, srcDir) {
   }
   // F1: shared product concepts (references/knowledge/<product>/concepts.json; PRODUCT-DOCS.md 5): reuse, look up only what is missing
   const CN = require('../knowledge/concepts.js'), own = require('../content/world.js').products(W0), cl = CN.brief(own);
+  L.push('', require('../platform/knowledge.js').scope(ctx.dir, require('../library/products.js').of(ctx.dir)));
   L.push('', '## Product concepts (shared, cited; ' + (own.length ? own.map(p => '`' + path.relative(process.cwd(), CN.file(p)) + '`').join(', ') : 'no product named by the world') + ')', '', ...(cl.length ? cl.slice(0, 40) : ['- none retained yet: add the concepts this task needs (PRODUCT-DOCS.md 5)']));
   if (srcDir) {
     // business content on these screens: visible strings not mapped by the world, not kept, not native controls; once, at its first screen
@@ -398,7 +399,7 @@ function displayScan(arg) {
 const ROLES = ['intro', 'action', 'review', 'transition', 'done'];
 const CUSTOM_LABEL = /(^|[^a-z])cus([^a-z]|$)|custom/i, CUSTOM_QUALIFIER = /\b(custom|example|illustrative|differ|your organization|your environment)/i;
 const PROCESS = /\b(recording|recorded|captured|capture|screenshot|this guide (selects|uses|chooses)[^.]*because)\b/i;
-const INTERNAL = /\b(p\.\s?\d|id\s?\d{3,}|chunk|recorded action|recorded interaction|inferred|evidence|visit \d|capture id|#\d{2,})/i;
+const INTERNAL = /\b(p\.\s?\d|id\s?\d{3,}|chunk|recorded action|recorded interaction|inferred|evidence|visit \d|capture id|#\d{2,}|[a-z0-9-]+:[0-9a-f]{10}-[0-9a-f]{12})/i;
 // the entered values a guide must teach, as the guide names them: [{ x: visit, e: entered, want }]
 function enteredValues(V, coverage, choices) {
   // two fields may hold the same recorded value: the choice for this field comes first

@@ -8,23 +8,22 @@
  *   knowledge/products/<product>/concepts.json   (in the installation, versioned with it, outside the engine fingerprint;
  *                                                written by the AI, checked here; an enrichment takes effect without a commit)
  *   { schema_name: "product-concepts", schema_version: "1", product: "cdgc", title: "Cloud Data Governance and Catalog",
- *     knowledge: { generation: <KB index generation used>, checked_at: "YYYY-MM-DD" },
+ *     knowledge: { knowledge_base: "<id>", version: <version checked against>, checked_at: "YYYY-MM-DD" },   // before: { generation }
  *     concepts: [ { id: "asset-type:business-term", name: "Business Term", kind: "asset-type|feature|role|attribute|relationship|term",
  *                   definition: "…", native: ["Business Term", "Business Terms"],   // product labels: never business content
  *                   fields: ["Name", "Description", …], relations: [{ to: "asset-type:domain", label: "is part of" }],
- *                   sources: [{ doc: "…pdf", page: 12, chunk: "7838" } | { url: "…", retrieved: "YYYY-MM-DD" }] } ] }
+ *                   sources: [{ doc: "…pdf", page: 12, ref: "<knowledge base>:…" } | { url: "…", retrieved: "YYYY-MM-DD" }] } ] }
  *
- * The Knowledge Engine stays independent: this module only reads its installed manifest (generation) to report when
- * retained concepts were checked against an older index. Nothing here is specific to guides or demos.
+ * A source's `ref` is a passage of a Knowledge Base; a `chunk` is a passage number of the first engine, still readable as "<its knowledge base>:<chunk>". Nothing here is specific to guides or demos.
  *
  *   load(product)        the concepts (null when absent)
  *   file(product)        its path
  *   native(product)      (also a list of products) Set of normalised native labels (validators: never treated as business content)
- *   check(product)       { E, W }: schema, ids, sources, staleness against the installed Knowledge Base, and no customer
+ *   check(product, kbs?) { E, W }: schema, ids, sources (never another product's Knowledge Base), staleness against the installed
+ *                        Knowledge Bases (kbs: platform/knowledge.js status()), and no customer
  *                        data (the workspace's customer names, e-mail addresses): concepts are shared product knowledge
  *   brief(product, ids?) compact text for an authoring brief (definitions without sources)
  *   unknown(ids)         problems of product-qualified ids ("<product>/<concept id>")
- *   kbGeneration(product)  the installed index generation of a product's ecosystem (null without one)
  */
 const fs = require('fs'), path = require('path');
 const PATHS = require('../platform/paths.js');
@@ -39,8 +38,10 @@ function load(product) {
   let c = null; try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { c = { unreadable: e.message, concepts: [] }; }
   memo.set(f, { st, c }); return c;
 }
-function kbGeneration(product) {
-  try { return JSON.parse(fs.readFileSync(path.join((require('../platform/ecosystems.js').engineOf(product) || { dir: '-' }).dir, 'manifest.json'), 'utf8')).index.generation || null; } catch (e) { return null; }
+// the Knowledge Bases a product's facts may come from (installed or not)
+function knowledgeBases(product) {
+  const ECO = require('../platform/ecosystems.js'), e = ECO.ofProduct(product);
+  return e ? ECO.knowledgeBases([{ id: e.id, services: e.id === product ? [] : [product] }]) : [];
 }
 function native(product) {
   const s = new Set();
@@ -48,13 +49,13 @@ function native(product) {
   return s;
 }
 const KINDS = ['asset-type', 'feature', 'role', 'attribute', 'relationship', 'term'];
-function check(product) {
+function check(product, kbs = []) {
   const E = [], W = [], c = load(product);
   if (!c) return { E: ['no product concepts for ' + product + ' (' + path.relative(PATHS.ROOT, file(product)) + ')'], W };
   if (c.unreadable) return { E: ['concepts.json: ' + c.unreadable], W };
   if (c.schema_name !== 'product-concepts') E.push('concepts.json: schema_name must be "product-concepts"');
   if (c.product !== product) E.push('concepts.json: product must be "' + product + '"');
-  const ids = new Set();
+  const ids = new Set(), own = knowledgeBases(product);
   for (const x of c.concepts || []) {
     if (!/^[a-z][a-z-]*:[a-z0-9]+(-[a-z0-9]+)*$/.test(x.id || '')) E.push('concept id "' + x.id + '": use kind:name-in-kebab-case');
     if (ids.has(x.id)) E.push('concept ' + x.id + ': duplicate id'); ids.add(x.id);
@@ -62,6 +63,7 @@ function check(product) {
     else if ((x.id || '').split(':')[0] !== x.kind) E.push('concept ' + x.id + ': the id prefix must be its kind (' + x.kind + ')');
     if (!x.name || !x.definition) E.push('concept ' + x.id + ': name and definition are required');
     if (!(x.sources || []).length) E.push('concept ' + x.id + ': at least one source (Knowledge Base document and page, or URL and date)');
+    for (const s of x.sources || []) if (s.ref && !own.includes(String(s.ref).split(':')[0])) E.push('concept ' + x.id + ': its source ' + s.ref + ' is not from a Knowledge Base of ' + product);
     for (const r of x.relations || []) if (r.to && !(c.concepts || []).some(y => y.id === r.to)) W.push('concept ' + x.id + ': relation to unknown concept ' + r.to);
   }
   // concepts are shared product knowledge: never a customer's name or a person's address (Phase 2A-4)
@@ -72,8 +74,9 @@ function check(product) {
     for (const n of [name, slug.replace(/-/g, ' ')].filter(x => x && x.length >= 4))
       if (new RegExp('\\b' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) E.push('concepts.json names the customer "' + n + '": concepts hold product knowledge only (customer facts belong in the customer profile)');
   }
-  const g = kbGeneration(product), used = c.knowledge && c.knowledge.generation;
-  if (g && used && g > used) W.push('product concepts of ' + product + ' were checked against Knowledge Base generation ' + used + '; generation ' + g + ' is installed: review them when the product changed (PRODUCT-DOCS.md 5)');
+  // the first engine's index generation g was published as version g + 1 of its Knowledge Base, with the same content
+  const k = c.knowledge || {}, used = k.version || (k.generation ? k.generation + 1 : null), now = kbs.find(s => s.id === (k.knowledge_base || own[0]));
+  if (now && used && now.version > used) W.push('product concepts of ' + product + ' were checked against version ' + used + ' of the Knowledge Base ' + now.id + '; version ' + now.version + ' is installed: review them when the product changed (PRODUCT-DOCS.md 5)');
   return { E, W };
 }
 function brief(product, ids) {
@@ -90,4 +93,4 @@ function unknown(ids) {
       : !(c.concepts || []).some(x => x.id === id.slice(i + 1)) ? ['"' + id + '" is not a concept of ' + product] : [];
   });
 }
-module.exports = { unknown, load, file, native, check, brief, kbGeneration };
+module.exports = { unknown, load, file, native, check, brief };

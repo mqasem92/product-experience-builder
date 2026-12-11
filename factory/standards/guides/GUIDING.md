@@ -44,9 +44,8 @@ grouping, the instructions, the explanations and a coherent, realistic sample co
   never name a person or organization in learner text.
 
 ## Product knowledge
-**GUIDING-10** Combine the ecosystem's Knowledge Engine (its folder and MCP server come from `knowledge/ecosystems.json`; Informatica
-example: MCP `informatica-docs`, or `uv run --frozen --directory knowledge/bases/informatica-kb rag search "<query>" -k 4`), the
-ecosystem's other official sources (example: docs.informatica.com, the Informatica Knowledge Base) and your
+**GUIDING-10** Combine the product's Knowledge Base (`factory.js knowledge search`, the line in the brief; PRODUCT-DOCS-9), the
+ecosystem's other official sources (example: docs.informatica.com) and your
 reasoning (PRODUCT-DOCS-1). Reuse the product concepts in the brief first; look up only what is missing, its documented
 effect and the permissions the task needs (PRODUCT-DOCS-8), and add what you learned to the shared concepts file
 (PRODUCT-DOCS-12). The evidence stays the source of truth for screens, elements and interactions (PRODUCT-DOCS-5).
@@ -136,7 +135,7 @@ Separate what every learner must do from what this scenario happened to use.
 - **GUIDING-34** `learn` (guide.json) = **learning insights: implementation knowledge.** Help the learner make this decision for
   their own requirement: what the field, option or concept is, why it matters, how the available options differ and
   when to use which, good practice, and considerations or downstream effects (search, lineage, data quality, access,
-  workflow). Use the Knowledge Engine and reliable documentation where they add substance; never generic filler
+  workflow). Use the Knowledge Base and reliable documentation where they add substance; never generic filler
   ("this is important", "make sure to fill this in"). Not every step needs every kind of content: decisions and new
   concepts get insights; routine clicks usually get none.
   - **GUIDING-35** **In step with the screen:** explain what the learner sees on that step's screen. Introduce the options of a list
@@ -184,7 +183,7 @@ of the recording gets it), never into this reference alone:
 how the guide was made: no "the recording", "recorded", "captured", "this guide selects X because…".
 
 **GUIDING-48** Know what you are teaching. Every role, option, attribute, asset type, workflow and relationship you explain is one of:
-1. **Native or standard:** a documented capability or predefined configuration (Knowledge Engine, `PRODUCT-DOCS.md`), or
+1. **Native or standard:** a documented capability or predefined configuration (Knowledge Base, `PRODUCT-DOCS.md`), or
    the product's fixed UI. You may describe what it does, as documented.
 2. **Organization-defined (custom):** roles, attributes, asset types, workflows or option lists an organization sets up.
    Signs: the user says so (record it in `product-docs.md`), a marker in the name (`cus`, `custom`, a prefix), or it is

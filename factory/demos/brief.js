@@ -101,7 +101,7 @@ function render(ev, sig, products, pics) {
   const marked = V.filter(x => x.marks);
   if (marked.length) L.push('', '## What the recording\'s author marked', '', 'What the author wants noticed: give it real priority, with your own judgement (AUTHORING-43).', '', ...marked.map(x => '- Visit ' + x.visit + ': ' + x.marks.map(m => L_.markText(m)).join('; ')));
   L.push('', '## Product concepts', '');
-  if (!products.length) L.push('- none retained for what these screens show: ground the capabilities in the Knowledge Engine or official sources (PRODUCT-DOCS.md) and retain what is reusable');
+  if (!products.length) L.push('- none retained for what these screens show: ground the capabilities in the official documentation (PRODUCT-DOCS.md) and retain what is reusable');
   for (const p of products) L.push('### ' + p.title + ' (cite as `' + p.product + '/<id>` in `concepts` of chapters and capabilities)', '', ...CN.brief(p.product, p.ids), '');
   L.push('', '## Visits: accurate targets', '');
   for (const x of V) {
@@ -149,7 +149,8 @@ async function main(recording, intel) {
   const seen = await SC.collect(nodes.map(n => ({ key: n, htmlHash: MEMO.fileHash(file(n)), html: () => T.readBaseline(file(n)).html, viewport: ev.screens.find(s => s.node_key === n).viewport, items: ev.screens.find(s => s.node_key === n).items.filter(i => !i.source), clicks: clicksOf(n) })), { shots: path.join(dir, 'shots') });
   if (SC.addRegions(ev, seen) + added) fs.writeFileSync(path.join(intel, 'evidence.json'), JSON.stringify(ev, null, 2) + '\n');
   const pics = await SC.sheets(ev.recorded_sequence.map((v, i) => ({ title: 'VISIT ' + i + ' · ' + (screenOf(ev, i).name || ''), jpeg: seen.get(v.node_key).shot })), dir);
-  const md = render(ev, sig, conceptsShown(ev, require('../library/products.js').services(path.basename(recording))), pics);
+  const PR = require('../library/products.js'), own = PATHS.recordings('demos', path.basename(recording));   // `recording` may be its private copy
+  const md = render(ev, sig, conceptsShown(ev, PR.services(path.basename(recording))), pics).replace('\n## Journey at a glance', () => '\n' + require('../platform/knowledge.js').scope(own, PR.of(own)) + '\n\n## Journey at a glance');
   fs.writeFileSync(path.join(intel, 'brief.md'), md + '\n');
   console.log('Authoring brief: ' + PATHS.relPath(path.join(intel, 'brief.md')) + ' (' + sig.visits.length + ' visits, ' + sig.visits.filter(v => v.recorded).length + ' recorded clicks, ' + Math.round(md.length / 1024) + ' KB)');
 }

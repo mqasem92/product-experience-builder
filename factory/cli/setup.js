@@ -1,8 +1,10 @@
 'use strict';
 /**
- * Factory CLI: workspace setup and migration (Phase 2A-4).
+ * Factory CLI: installation, workspace setup and migration (Phase 2A-4).
+ *   setup                           after cloning or updating: Playwright and its Chromium, the workspace, the knowledge runtime and its model
+ *                                   (optional: needs uv), then the knowledge packages waiting in the inbox
  *   init [<folder>]                 a new empty workspace (layout 3) at <folder> (default: the current workspace if empty);
- *                                   checks Node, Chromium and the optional Knowledge Engine
+ *                                   checks Node, Chromium and the optional Knowledge Bases
  *   doctor [--fix] [--json]         checks the workspace: layout, stored references resolve, manifests, recordings;
  *                                   --fix writes missing or outdated item manifests (nothing else)
  *   workspace migrate [--apply | --undo]   layout 2 → layout 3 (library and experiences by product; needs every recording's confirmed
@@ -211,13 +213,33 @@ function migrate() {
 // ---- init: a new, empty workspace (a product's folders come with its first recording) ----
 const DIRS = ['inbox/demos', 'inbox/guides', 'inbox/knowledge', 'library', 'experiences', 'archive'];
 function environment() {
-  const OS = require('../platform/os.js'), KE = require('../platform/ecosystems.js').engines()[0], kb = KE && readJSON(path.join(KE.dir, 'manifest.json'));   // knowledge/ecosystems.json
+  const OS = require('../platform/os.js'), state = require('./knowledge.js').kbState();
   const major = +process.versions.node.split('.')[0], NODE_MIN = +(/\d+/.exec(readJSON(path.join(PATHS.ENGINE, 'package.json'))?.engines?.node || '24') || [24])[0];   // package.json engines
   return [
     { check: 'Node.js', ok: major >= NODE_MIN, detail: process.versions.node + (major >= NODE_MIN ? '' : ' (' + NODE_MIN + ' or newer needed)') },
     { check: 'Chromium (screen evidence, browser checks)', ok: !!OS.chrome(), detail: OS.chrome() || 'not found: npx playwright install chromium' },
-    { check: 'Knowledge Engine (optional)', ok: true, detail: !kb ? 'not installed (optional)' : !fs.existsSync(path.join(KE.dir, 'index', 'docrag.sqlite')) ? 'index not installed (optional: a knowledge package via factory.js knowledge, see docs/user/INSTALL.md)' : 'generation ' + (kb.index && kb.index.generation) },
+    { check: 'Knowledge Bases (optional)', ok: true, detail: state || 'none installed (docs/user/INSTALL.md)' },
   ];
+}
+// ---- setup: everything a fresh clone (or a new version) needs; safe to repeat. Downloads only what is missing ----
+function setup() {
+  const { execFileSync, execSync } = require('child_process'), RT = require('../platform/knowledge.js'), EN = (...p) => path.join(PATHS.ENGINE, ...p);
+  const run = (cmd, args, o = {}) => execFileSync(cmd, args, { cwd: PATHS.ENGINE, stdio: 'inherit', ...o });
+  const want = readJSON(EN('package.json')).devDependencies.playwright;
+  if ((readJSON(EN('node_modules', 'playwright', 'package.json')) || {}).version !== want) { console.log('Installing Playwright …'); execSync('npm ci', { cwd: PATHS.ENGINE, stdio: 'inherit' }); }
+  console.log('Checking Chromium …'); run(process.execPath, [EN('node_modules', 'playwright', 'cli.js'), 'install', 'chromium']);
+  console.log('Setting up the knowledge runtime (optional) …');
+  try {
+    run('uv', ['sync', '--quiet', '--frozen', '--project', RT.DIR]);
+    const m = RT.kb(['fetch-model']); if (m.code !== 0) throw new Error(m.err);
+  } catch (e) {
+    process.exitCode = 1;
+    console.error(e.code === 'ENOENT' ? '  uv is not installed (https://docs.astral.sh/uv/). Everything else works without it; with it, run setup again for local product documentation.'
+      : '  The knowledge runtime is not ready: ' + e.message + '\n  Everything else works without it. If Claude Code is open, close it and run setup again.');
+  }
+  if (PATHS.LAYOUT === 1 && !['recordings', 'references', 'outputs'].some(d => fs.existsSync(path.join(ROOT, d)))) init();
+  else for (const e of environment()) console.log((e.ok ? '  ok   ' : '  MISSING ') + e.check + ': ' + e.detail);
+  if (RT.ready()) require('./knowledge.js').install();
 }
 function init() {
   const dir = path.resolve(pos[0] || ROOT), wf = path.join(dir, 'workspace.json');
@@ -286,8 +308,17 @@ function doctor() {
   const WD = require('../content/world.js');
   for (const c of PATHS.customerSlugs()) { const cw = WD.customer(c); if (cw.v1 && cw.entries.length) W.push('customer world ' + c + ': v1 (translations without business identity; known by text only): factory.js workspace migrate upgrades it'); }
   // product concepts are sound and hold no customer data
-  const C = require('../knowledge/concepts.js');
-  for (const p of PATHS.conceptProducts()) { const v = C.check(p); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
+  // findings kept with an item (product-docs.md) come from the Knowledge Bases of its own products
+  const PR = require('../library/products.js'), ECO = require('../platform/ecosystems.js');
+  const kept = PATHS.KINDS.flatMap(k => [...['recordings', 'references'].flatMap(s => PATHS.ids(s, k).map(id => PATHS[s](k, id))), ...PATHS.owners(k).flatMap(o => lsDirs(o.dir).map(n => path.join(o.dir, n)))]);
+  for (const d of kept) for (const sub of ['intelligence', 'customer']) {
+    const f = PATHS.internal(d, sub, 'product-docs.md'); if (!fs.existsSync(f)) continue;
+    const own = ECO.knowledgeBases(PR.of(d)), other = [...new Set([...fs.readFileSync(f, 'utf8').matchAll(/\b([a-z0-9-]+):[0-9a-f]{10}-[0-9a-f]{12}\b/g)].map(m => m[1]))].filter(x => !own.includes(x));
+    if (other.length) E.push(rel(f) + ': findings from another product\'s Knowledge Base (' + other.join(', ') + '): remove them and what they support (PRODUCT-DOCS.md 6)');
+  }
+  const C = require('../knowledge/concepts.js'), kbs = require('../platform/knowledge.js').status();
+  for (const s of kbs) for (const x of s.problems) E.push('Knowledge Base ' + s.id + ': ' + x);
+  for (const p of PATHS.conceptProducts()) { const v = C.check(p, kbs); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
   if (opt.json) { console.log(JSON.stringify({ ok: !E.length, errors: E, warnings: W, info: I }, null, 1)); }
   else {
     console.log('Workspace check\n- ' + I.join('\n- '));
@@ -301,4 +332,4 @@ function workspace() {
   migrate();
 }
 
-module.exports = { commands: { init, doctor, workspace }, moves, conceptCopies, planRewrites, toId, migrate };
+module.exports = { commands: { setup, init, doctor, workspace }, moves, conceptCopies, planRewrites, toId, migrate };

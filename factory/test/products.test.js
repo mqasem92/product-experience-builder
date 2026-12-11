@@ -128,11 +128,9 @@ test('experiences: a folder that does not match what the references show is refu
 });
 
 test('isolation: product knowledge never crosses to another product', () => {
-  assert.strictEqual(ECO.engineOf('some-service'), null, 'no Knowledge Engine of another ecosystem'); assert.strictEqual(ECO.engineOf('salesforce'), null);
+  assert.deepStrictEqual(ECO.knowledgeBases([{ id: 'some-service', services: [] }]), [], 'an unknown application has no Knowledge Base');
   assert.ok(!ECO.nameWords(['salesforce']).includes('informatica'));
   const ev = { screens: [{ name: 'Administrator | Acme HR', items: [] }] };
   assert.deepStrictEqual(BRIEF.conceptsShown(ev, []), [], 'an application without confirmed services gets no concepts');
   assert.deepStrictEqual(BRIEF.conceptsShown(ev, ['cdgc']), []);
-  const kb = execFileSync(process.execPath, ['-e', 'const F = ' + JSON.stringify(F) + '; require(F + "/platform/ecosystems.js").engines = () => []; console.log(JSON.stringify(require(F + "/cli/knowledge.js").kbState() || null))'], { encoding: 'utf8' });
-  assert.strictEqual(JSON.parse(kb), null, 'no Knowledge Engine: the commands still work');
 });

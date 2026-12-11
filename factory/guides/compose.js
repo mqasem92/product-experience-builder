@@ -314,14 +314,15 @@ function pack(dir) {
   const C = PATHS.internal(dir, 'compose');
   // GLC: unchanged pins leave pins.json as it is (the guide's artifacts, and so its revision, do not change)
   if (JSON.stringify(pins) !== JSON.stringify(old)) fs.writeFileSync(path.join(C, 'pins.json'), JSON.stringify({ schema_name: 'guide-pins', schema_version: '1', pinned_at: new Date().toISOString(), pins }, null, 2) + '\n');
-  fs.writeFileSync(path.join(C, 'pack.md'), packText(v));
+  fs.writeFileSync(path.join(C, 'pack.md'), packText(v, dir));
   const cp = require('./context.js').pack(v, dir);
   console.log('Pinned ' + pins.length + ' reference(s): ' + PATHS.store(path.join(C, 'pins.json')) + '\nAuthoring pack: ' + PATHS.store(path.join(C, 'pack.md')) + '\nContext pack: ' + PATHS.store(cp) + '\nNext: write _internal/compose/composition.json (COMPOSITION.md 6) and, for a customer, several recording worlds or tasks that build on each other (context-pack.md says), _internal/context/context.json (COMPOSITION.md 7); then factory.js guide compose build <this folder> --check.');
 }
-function packText(v) {
+function packText(v, dir) {
   const { q, cust, seq } = v, o = ['# Guide authoring pack', '', 'Input for the composed guide (C2) and its contextualization (C3). Plan: `request.json`; pins: `pins.json`. Reference files are read, never changed.', ''];
   o.push('## Request', '- Words: "' + q.request + '"', '- Objective: ' + (q.objective || '—'), '- Customer: ' + (cust ? cust.name + ' (`' + PATHS.relPath(PATHS.customers(cust.slug)) + '/`)' : 'none (generic guide: one shared sample business context)'), '- Instructions: ' + (q.instructions || '—'));
   if (q.context) o.push('- Proposed shared business context: ' + q.context);
+  o.push('- ' + require('../platform/knowledge.js').scope(dir, require('../library/products.js').ofReferences(seq.map(s => s.x.path))));
   if (cust) { const cd = PATHS.customers(cust.slug), fl = fs.existsSync(cd) ? fs.readdirSync(cd).filter(f => !f.startsWith('.')) : []; o.push('- Customer research: ' + (fl.length ? fl.map(f => '`' + PATHS.relPath(path.join(cd, f)) + '`').join(', ') : 'none yet (researched in C3)')); }
   const miss = v.req.filter(r => r.coverage === 'missing'), part = v.req.filter(r => r.coverage === 'partial');
   o.push('', '## Coverage', ...v.req.map(r => '- [' + r.coverage + '] ' + r.ask + (r.reference ? ' → `' + r.reference + '`' : '') + (r.note ? ': ' + r.note : '')));

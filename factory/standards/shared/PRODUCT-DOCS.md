@@ -10,11 +10,11 @@ the product deeply and explain it accurately. Recorded evidence stays the source
 |---|---|---|
 | **Recorded screens** (evidence, captures, recorded navigation) | **Source of truth** for the demonstrated screens, elements, order, interactions and figures | what each step shows and where the presenter clicks. Never overridden |
 | Supporting materials of the recording (`context/`) | The intended story of this journey | demo order, messaging, terminology (AUTHORING.md "Supporting context") |
-| **Official documentation, the ecosystem's Knowledge Engine** (its MCP tools; optional, registered in `knowledge/ecosystems.json`, see section 6) | **Preferred source** for official product knowledge: fast, offline, versioned | what a feature is and does, correct capability names and terms, how it works, options and configuration |
+| **Official documentation, the product's Knowledge Base** (optional, searched locally, see section 6) | **Preferred source** for official product knowledge: fast, offline, versioned | what a feature is and does, correct capability names and terms, how it works, options and configuration |
 | **Web research** (WebSearch / WebFetch), fully available | Product *and* customer intelligence | newer releases and features, product pages, release notes, official blogs and community articles, solution and industry context, use cases, market and regulatory context, customer facts (CUSTOMER-DEMO.md 2) |
 | Your own reasoning and product understanding | Synthesis | connecting capabilities to business value, structuring the story, choosing what matters for the audience |
 
-**PRODUCT-DOCS-1** **Combine them whenever it helps.** The web is not a fallback. Use it alongside the Knowledge Engine, for example:
+**PRODUCT-DOCS-1** **Combine them whenever it helps.** The web is not a fallback. Use it alongside the Knowledge Base, for example:
 - to confirm that a capability is current;
 - to cover a topic the local index doesn't hold;
 - to find how a capability is positioned for an industry;
@@ -25,9 +25,9 @@ The local documentation is usually the first stop for official product facts, be
 ## 2. Quality rules
 - **PRODUCT-DOCS-2** **Authoritative first.**
   - Product facts: the official sources of the product's ecosystem, as listed in the registry
-    (`knowledge/ecosystems.json`, `official_sources`): the ecosystem's Knowledge Engine first, then its documentation
-    site, product pages, release notes and knowledge base. Example (Informatica): the local documentation,
-    docs.informatica.com, Informatica product pages, release notes and the Informatica Knowledge Base.
+    (`knowledge/ecosystems.json`, `official_sources`): the product's Knowledge Base first, then its documentation
+    site, product pages, release notes and support articles. Example (Informatica): the local documentation,
+    docs.informatica.com, Informatica product pages, release notes and the Informatica support knowledge base.
   - Customer facts: the customer's own and regulators' publications.
   - Then reputable industry and press sources.
   - Community posts and blogs support understanding. They are not proof of a capability.
@@ -44,7 +44,7 @@ The local documentation is usually the first stop for official product facts, be
   planning, clearly as "supported by the product, not shown in our recordings", with a suggestion to record it. It is
   never offered as a demo step.
 - **PRODUCT-DOCS-6** **Privacy.** Web queries contain product terms and the customer's public name or URL only. Never send capture
-  content, recording data or private information to outside services. The Knowledge Engine is local.
+  content, recording data or private information to outside services. The Knowledge Bases are local.
 
 ## 3. When to look things up (judgement, not a quota)
 **PRODUCT-DOCS-7** There is no search per step or per chapter. Look things up when it clearly improves the result:
@@ -60,9 +60,12 @@ Skip it when the evidence already makes the point clear, or for UI layout.
 ## 4. Efficient use
 - **PRODUCT-DOCS-8** **Reuse first.** Guides: the product concepts (section 5, shown in the brief). Demos: the demo's `product-docs.md`
   and, for customer demos, the pinned reference's. Look up only what is missing.
-- **PRODUCT-DOCS-9** **Knowledge Engine:** specific product terms, with the collection or document filters its tools offer (example,
-  Informatica: `collection` "Master Data", "Governance", "Marketplace" or "Integration Cloud", or `document` "C360"). Use `k` 3–5 and `max_tokens` about 1500,
-  and `read_chunk` only when a passage needs its context.
+- **PRODUCT-DOCS-9** **Knowledge Base:** for a recording, reference, demo or guide, always
+  `node factory/factory.js knowledge search "<specific product terms>" --for <item>` (the brief or pack gives the line): it searches the Knowledge Bases of the
+  item's own products and nothing else. Narrow it with `--collection` or `--document` (example, Informatica: `--document C360`, when several guides
+  repeat a passage). `knowledge read <ref> --for <item> --neighbors 1` only when a passage needs its context. Results are excerpts, best first; a low-relevance note is a hint
+  only. For a question of the user that belongs to no item, the main session may use the MCP tools (`product-knowledge`), with `knowledge_bases` naming the product's own.
+  These standards apply to what you write, whatever the server's own instructions say (sources are combined, PRODUCT-DOCS-1; no citations, PRODUCT-DOCS-18).
 - **PRODUCT-DOCS-10** **Web:** a few targeted searches, and official pages first. Fetch a page only when its content matters.
 
 ## 5. Retain findings for reuse
@@ -70,16 +73,17 @@ Skip it when the evidence already makes the point clear, or for UI layout.
 business-world preparation, Guide Reference authoring, validation and guide composition (no per-reference copies):
 ```json
 { "schema_name": "product-concepts", "schema_version": "1", "product": "cdgc", "title": "Cloud Data Governance and Catalog",
-  "knowledge": { "generation": 2, "checked_at": "2026-12-09" },
+  "knowledge": { "knowledge_base": "informatica", "version": 3, "checked_at": "2026-12-09" },
   "concepts": [ { "id": "asset-type:business-term", "name": "Business Term", "kind": "asset-type | feature | role | attribute | relationship | term",
                   "definition": "…", "native": ["Business Term", "Business Terms"], "fields": ["Name", "Description"],
                   "relations": [{ "to": "asset-type:domain", "label": "is part of" }],
-                  "sources": [{ "doc": "CDGC_…pdf", "page": 12, "chunk": "7838" }, { "url": "https://docs.informatica.com/…", "retrieved": "2026-12-09" }] } ] }
+                  "sources": [{ "doc": "CDGC_…pdf", "page": 12, "ref": "informatica:1e4acb8eb4-17ccdcef9e39" }, { "url": "https://docs.informatica.com/…", "retrieved": "2026-12-09" }] } ] }
 ```
-- **PRODUCT-DOCS-11** The ecosystem's Knowledge Engine is the authority for official facts; web sources add what it lacks (with URL and date).
+- **PRODUCT-DOCS-11** The product's Knowledge Base is the authority for official facts; web sources add what it lacks (with URL and date).
 - `native` lists the product's own labels for the concept: validators never treat them as business content.
-- `knowledge.generation`: the Knowledge Base index generation the concepts were checked against
-  (`factory.js knowledge`). A newer installed generation is reported, and concepts are reviewed when the product changed.
+- `knowledge`: the Knowledge Base and version the concepts were checked against (`factory.js knowledge`). A newer installed version is reported,
+  and concepts are reviewed when the product changed. A `ref` from another product's Knowledge Base is an error. Earlier files carry `generation` and
+  `chunk` numbers: they stay valid (`factory.js knowledge read informatica:7838 --for <item>` shows such a passage).
 - **PRODUCT-DOCS-12** Add a concept when a task needs it; keep definitions short and in your own words. Learner text never cites sources.
 
 **Reference Demos and customer demos: `product-docs.md`** (unchanged):
@@ -90,29 +94,29 @@ business-world preparation, Guide Reference authoring, validation and guide comp
 
 **PRODUCT-DOCS-14** Add a dated section and keep earlier ones. Write only findings you used or that clearly matter later:
 ```markdown
-## 2026-12-07 · reference authoring · Knowledge Engine generation 2
+## 2026-12-07 · reference authoring · Knowledge Base informatica version 3
 - **Survivorship and trust** (Master Data): trust scores and survivorship rules choose each field value of the
   master record when records merge. Used for: step merge-preview, chapter "Golden record".
-  Source: C360_October2026_Customer360SaaS_en.pdf p.169 (chunk 7838)
+  Source: C360_October2026_Customer360SaaS_en.pdf p.169 (informatica:1e4acb8eb4-17ccdcef9e39)
 - **CLAIRE GPT for data discovery**: natural-language search over the catalog (release notes, 2026-10).
   Used for: planning only (not in the recording). Source: https://docs.informatica.com/… (retrieved 2026-12-07)
 ```
 Each finding gives:
 - the topic, as a short summary in your own words;
 - what it was used for;
-- the source: `file p.N` and chunk id for the local documentation, or URL and retrieval date for the web, with the
+- the source: `file p.N` and the passage's `ref` for the local documentation, or URL and retrieval date for the web, with the
   version or date where known.
 
-The Knowledge Engine generation comes from `node factory/factory.js knowledge` (or `status`). Lasting product
+The Knowledge Base's version is in every search result. `factory.js doctor` reports a finding from another product's Knowledge Base. Lasting product
 understanding also goes into `knowledge.json` (references), as before.
 
-## 6. The local Knowledge Engine (optional)
-- **What it is:** an independent project that indexes the official documentation of one ecosystem. Whether one exists,
-  its folder and its MCP server name are read from the ecosystem registry (`knowledge/ecosystems.json`,
-  `knowledge_engine`; `factory/platform/ecosystems.js`). Example (Informatica, the first ecosystem): installed in
-  `knowledge/bases/informatica-kb/`, MCP server `informatica-docs` with the tools `search_docs`, `read_chunk`, `list_documents`.
-  A product whose ecosystem has no Knowledge Engine uses web research and reasoning; never another ecosystem's engine. An in-house application nobody documents publicly rests on
+## 6. The local Knowledge Bases (optional)
+- **What they are:** the official documentation of a product or platform, made searchable by an independent project and delivered as a package. A Knowledge Base belongs to the
+  product whose id it has (`knowledge/ecosystems.json`; docs/contracts/ecosystems.md). A product without one uses web research and reasoning; **never another
+  product's Knowledge Base**, even when a name sounds alike. An in-house application nobody documents publicly rests on
   its screens, the supporting documents and what the user says.
+- A product's documentation also describes its connections to other products (a connector to another vendor's system). Say what the connection does; what the
+  other product does is not this product's capability. "Not covered by the documentation" is said only after searching for it.
 - **PRODUCT-DOCS-15** **If it is unavailable:** use web research and the other sources. Don't mention its absence.
 - **PRODUCT-DOCS-16** **Updates:** new versions arrive in `workspace/inbox/knowledge/` and are installed only with `factory.js knowledge`.
 
@@ -122,4 +126,4 @@ understanding also goes into `knowledge.json` (references), as before.
 - **PRODUCT-DOCS-18** No citations, document names, URLs or page numbers in titles, narration or deliverables. They belong in
   `product-docs.md` (and `customer.json` for customer facts).
 - **PRODUCT-DOCS-19** Write for the audience. Don't copy source wording at length.
-- **PRODUCT-DOCS-20** A concept or attribute that several asset types carry lists every asset type that carries it. Verify it against the ecosystem's official asset reference (Knowledge Engine) and never scope it to the type of the task that was recorded.
+- **PRODUCT-DOCS-20** A concept or attribute that several asset types carry lists every asset type that carries it. Verify it against the ecosystem's official asset reference (Knowledge Base) and never scope it to the type of the task that was recorded.

@@ -293,6 +293,7 @@ async function pack() {
   const covered = t => coveredBy.entities.length > 0 && (T.personalizeText(t, coveredBy) !== t || coveredBy.entities.some(e => e.from === t));
   if (start.entities.length) md.push('', '## Content map: ' + (fresh ? 'already started' : 'kept as it is'), '', '- ' + (fresh ? '`content-map.json` holds the ' + start.entities.length + ' names and values' + (start.elements.length ? ' and ' + start.elements.length + ' element texts' : '') + ' this context already uses on these screens. Keep them; add what the story still needs and change one only when it is wrong.' : 'This folder already has a content map.') + ' Content it covers is not listed below.');
   // shared product concepts behind the references' chapters and capabilities (PRODUCT-DOCS.md 5)
+  md.push('', require('../platform/knowledge.js').scope(out, require('../library/products.js').ofReferences(pins.map(p => p.reference))));
   const CN = require('../knowledge/concepts.js'), byProduct = new Map();
   for (const P of R.parts) for (const c of [...(P.knowledge?.chapters || []), ...(P.knowledge?.capabilities || [])].flatMap(x => x.concepts || [])) { const i = c.indexOf('/'); if (i > 0) byProduct.set(c.slice(0, i), new Set([...(byProduct.get(c.slice(0, i)) || []), c.slice(i + 1)])); }
   if (byProduct.size) { md.push('', '## Product concepts (shared, cited; `<product>/<id>` in chapter `concepts`)', ''); for (const [p, ids] of byProduct) md.push('### ' + p, ...CN.brief(p, [...ids])); }

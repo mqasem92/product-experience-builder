@@ -1,8 +1,7 @@
 'use strict';
 /**
  * Product ecosystems (docs/contracts/ecosystems.md): which products belong to which ecosystem, the words product names
- * carry that do not identify a product, the official sources, and the optional Knowledge Engine of an ecosystem (its
- * installation folder and MCP server). Engine data in knowledge/ecosystems.json; nothing in the engine names a vendor.
+ * carry that do not identify a product, the official sources, and the optional Knowledge Bases of an ecosystem. Engine data in knowledge/ecosystems.json; nothing in the engine names a vendor.
  *
  * An ecosystem is what the user calls a product or platform; its "products" are its services or modules (optional; text id
  * or { id, title, names }). Private applications are registered in the workspace (library/ecosystems.json, same format),
@@ -15,8 +14,8 @@
  *   title(id, s?)      the display name of an ecosystem, or of its service s (the id itself when it has no name)
  *   register(entry)    adds an application to the workspace's registry (a known one: its new web addresses)
  *   nameWords(ids?)    words that never identify a product (vendor, deployment, platform), of these ecosystems (default: all)
- *   engines()          [{ ecosystem, dir (absolute), rel, mcp_server }] of the ecosystems with a Knowledge Engine
- *   engineOf(p)        the Knowledge Engine of a service's ecosystem, or null (never another ecosystem's)
+ *   knowledgeBases(l)  ids of the Knowledge Bases of these products ([{ id, services }]): those the ecosystem names in `knowledge_bases` (an id, or
+ *                      { id, services } for some of its services), else the one with its own id; never another ecosystem's, installed or not
  *   brandOf(captures)  the brand of the ecosystem that most of these recorded screens come from (by the web address of
  *                      each, `hosts` in the registry), ready to embed in a page:
  *                      { id, title, accent, logo (data URI or null), height, ground, accents: [{ id, title, accent }] }, or null
@@ -48,8 +47,12 @@ function register(entry) {
 }
 const ofProduct = p => list().find(e => e.products.includes(String(p || '').toLowerCase())) || get(String(p || '').toLowerCase());
 const nameWords = ids => [...new Set(list().filter(e => !ids || ids.includes(e.id)).flatMap(e => e.product_name_words || []).map(w => String(w).toLowerCase()))];
-const engines = () => list().filter(e => e.knowledge_engine && e.knowledge_engine.dir).map(e => ({ ecosystem: e.id, rel: e.knowledge_engine.dir, dir: PATHS.engine(...e.knowledge_engine.dir.split('/')), mcp_server: e.knowledge_engine.mcp_server || null }));
-function engineOf(product) { const e = ofProduct(product); return (e && engines().find(x => x.ecosystem === e.id)) || null; }
+function knowledgeBases(products) {
+  return [...new Set((products || []).flatMap(p => {
+    const e = get(p.id), mine = p.services || []; if (!e) return [];
+    return (e.knowledge_bases || [e.id]).map(k => typeof k === 'string' ? { id: k } : k).filter(k => !k.services || !mine.length || k.services.some(s => mine.includes(s))).map(k => k.id);
+  }))];
+}
 const hostOf = u => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } };
 const ofHost = h => list().find(e => (e.hosts || []).some(x => h === x || h.endsWith('.' + x))) || null;
 const MIME = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
@@ -64,4 +67,4 @@ function brandOf(captures) {
   return { id: e.id, title: e.title, accent: b.accent, logo, height: b.logo_height || 44, ground: b.ground || 'none',
     accents: list().filter(x => x.brand).map(x => ({ id: x.id, title: x.title, accent: x.brand.accent })) };
 }
-module.exports = { list, get, title, register, ofHost, hostOf, brandOf, ofProduct, nameWords, engines, engineOf };
+module.exports = { list, get, title, register, ofHost, hostOf, brandOf, ofProduct, nameWords, knowledgeBases };

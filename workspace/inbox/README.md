@@ -5,7 +5,7 @@ Put waiting items into the subfolder for their purpose, then tell Claude Code "p
 - `demos/`: demo recordings (`.pxcap`) and exported Studio files (`*.edits.r<N>.json`,
   `*.appearance.json`). A demo recording becomes a Reference Demo.
 - `guides/`: guide recordings (task-focused captures for interactive product guides).
-- `knowledge/`: knowledge packages of the optional Knowledge Engine (see `knowledge/README.md`).
+- `knowledge/`: knowledge packages (official product documentation, optional) (see `knowledge/README.md`).
 
 Files left directly in `inbox/` are not processed. A recording moves to `library/recordings/<demos|guides>/<name>/original/`
 after its import is verified. Installed Studio files move to `archive/<date>/inbox-processed/` (the `library/` and `archive/` folders sit next to `inbox/` in the workspace). Nothing is deleted.

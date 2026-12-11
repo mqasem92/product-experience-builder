@@ -8,9 +8,8 @@ migrated to it on 2026-12-11 (decision D-P25).
 ## Installation and workspace
 
 - **Installation (engine):** the cloned Factory: `factory/`, `docs/`, `.claude/` and `knowledge/` (the ecosystem registry
-  `ecosystems.json`, product concepts in `products/<product>/concepts.json` and the installed knowledge bases in
-  `bases/<id>/`, today `bases/informatica-kb/`: the Knowledge Engine runtime and its index, installed from knowledge
-  packages). It is updated with git and never contains customer content.
+  `ecosystems.json`, product concepts in `products/<product>/concepts.json` the retrieval runtime in
+  `runtime/` and the Knowledge Bases in `bases/<id>/`, installed from knowledge packages and not in Git). It is updated with git and never contains customer content.
 - **Workspace:** the content and its caches. Its location is the first of:
   1. `$FACTORY_WORKSPACE`;
   2. `"workspace"` in `factory.local.json` in the installation folder (machine-local, not versioned);
@@ -21,7 +20,7 @@ migrated to it on 2026-12-11 (decision D-P25).
 - Moving content between machines means copying the workspace folder. Updating the engine never touches it.
 - **Commands:**
   - `factory.js init <folder> [--use]` creates an empty layout 3 workspace and checks Node.js, Chromium and the
-    optional Knowledge Engine index. `--use` records the folder in `factory.local.json` (without a folder it initializes the active workspace folder, `workspace/` by default). It refuses a folder that is
+    optional Knowledge Bases. `--use` records the folder in `factory.local.json` (without a folder it initializes the active workspace folder, `workspace/` by default). It refuses a folder that is
     already a workspace or holds layout 1 content.
   - `factory.js doctor [--fix] [--json]` checks:
     - the layout;

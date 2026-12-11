@@ -14,9 +14,9 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | **Phase 1 Interactive Guide Lifecycle Completion (GLC)** | Shared intent and discovery; guide output refinement and management; scenario continuity (closure cycle) | **Accepted 2026-12-09** |
 | **Phase 2A Architecture & Foundation Consolidation** | Layered engine, thin CLI, client-neutral standards, recorded approvals, recording contract with provenance, workspace (two roots, lifecycle layout 2 (`workspace/`: inbox, library, experiences) as default, logical ids, manifests, init, doctor, migrate), business identity and customer world v2, tenant isolation and organization scopes, ecosystem registry, concepts as versioned data, deep link, customer demo id stability, documentation consolidated by audience; the live workspace migrated to layout 2 | **Accepted 2026-12-09** |
 | **Phase 2B Presales Demo capability adoption** | Authoring brief and fast loop, signals, anchors and comfortable scrolling, concepts, business-content lint, customer worlds and asset ids, composed-demo continuity, demo chapter ids and concepts, output lifecycle, Studio on request only, store and recording archive, stamps, telemetry, tests, pilot regeneration. No teaching-oriented behavior in Presales Demos | **Accepted 2026-12-10 as an implementation milestone (D-P11);** final demo quality acceptance is in Phase 3 |
-| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; Knowledge Engine use verified on the demo path | In progress since 2026-12-10. **Accepted:** the V5 experience and Reference Intelligence (D-P12 to D-P15), reference generation performance (L-90), Customer Demo Generation (D-P16), and the **Product Experience Capture integration** with its customer demo for stc (D-P23), now the only recording source, and **Performance Optimization** of customer demos (D-P24). The earlier validation demos were removed with their recordings |
+| **Phase 3 Presales Demo Validation & Calibration** | Fresh recordings; the demo lifecycle validated end to end and calibrated; product documentation use verified on the demo path | In progress since 2026-12-10. **Accepted:** the V5 experience and Reference Intelligence (D-P12 to D-P15), reference generation performance (L-90), Customer Demo Generation (D-P16), and the **Product Experience Capture integration** with its customer demo for stc (D-P23), now the only recording source, and **Performance Optimization** of customer demos (D-P24). The earlier validation demos were removed with their recordings |
 | **Phase 4 Demo-to-Guide Experience Composition** | Customer-contextualized guides alongside demos; contextual guide shortcuts from demo screens; return to the exact demo state; one customer context shared by guides and demos | **Accepted 2026-12-11** (Explore How, D-P19); the remaining limitations are item 12 below |
-| **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; the **Knowledge Engine multi-product assessment** (product-scoped indexes, product and version metadata, concepts export, cross-product grounding with provenance, package manifests declaring their ecosystem: SOLUTION-GUIDE section 5.4); **independently managed knowledge bases** under `knowledge/bases/` (for example informatica-kb, mulesoft-kb, salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, assessed later with the independent Knowledge Engine project (decision D-P8); clean installation and portability on a second physical machine | Not started, except the **product organization** (accepted 2026-12-11, D-P25); real non-Informatica and cross-product validation is pending for the QA phase |
+| **Phase 5 Multi-product & Production Readiness** | A second product's recordings with **Salesforce and MuleSoft as explicit validation candidates**; cross-product worlds and concepts; reference bundles; **validation on a Mac** (installation, knowledge packages, offline search); clean installation and portability on a second physical machine | Not started, except the **product organization** (accepted 2026-12-11, D-P25) and the **Knowledge Bases** (several products, accepted 2026-12-11, D-P26); real non-Informatica and cross-product validation is pending for the QA phase |
 | **Phase 6 Production Reference Library** | The production library across products, only after Phases 2 to 5 are stable and validated | Not started |
 
 ### Phase 3 validation and calibration items (from Phase 2B)
@@ -28,7 +28,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 5. Authoring efficiency: evidence and pack repeat unchanged content (PERF-16); one text in two fields needs a manual workaround; the concept list in
    the brief could be narrower.
 6. (done, 2026-12-11: D-P24) Performance: personalization was slow on large demos.
-7. Knowledge Engine grounding judged by an expert; real names in captured screens found and replaced.
+7. Grounding in the product documentation judged by an expert; real names in captured screens found and replaced.
 8. Small gaps: a few guide messages name the earlier concepts folder, and `--check` cannot pass before `--apply`; Reference Demos have no archive command; an older `studio.html` stays beside its demo after a rebuild.
 9. **Reference Intelligence, remaining limitations** (from the calibrated references):
    - highlight coverage: an overview that spans several related sections (a consolidated master record) tends to be highlighted too narrowly, above all after
@@ -140,6 +140,16 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
     | PERF-16 | Show the author only what can be personalized first, and product controls in a short list | The pack is 140 to 160 KB, the larger part of the author's context | 10 to 15% of author tokens | Medium; quality risk, validate on an approved demo |
     | PERF-17 | Measure PERF-9 (guide evidence) again before doing it | The cache of screen hashes never worked on Windows before this sprint (L-109) | unknown | Low |
 
+18. **Knowledge Bases, remaining limitations and pending validation** (D-P26, accepted 2026-12-11; none is scheduled):
+   - **pending:** validation on a Mac (setup, packages, offline search; Intel Macs have no retrieval runtime);
+   - **pending:** real product validation: a MuleSoft or other non-Informatica recording, and a cross-product recording (only synthetic ones were tested);
+   - **pending:** update and rollback with a real newer package (tested with a small synthetic Knowledge Base);
+   - the main session can search another product's Knowledge Base when it names it explicitly; `doctor` finds only kept findings that carry a passage reference;
+   - coverage is what the packages hold; there is none for Salesforce and Tableau;
+   - found by the test review: nothing checks one control used as the click of two steps with different results, or a closing that claims more than the journey showed;
+   - the shared `cdgc` concepts have no entry for data lineage, a data quality rule occurrence or a ticket.
+
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |
@@ -150,12 +160,11 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 | Interactive Knowledge Assessment | Guide enhancement backlog (2026-12-07) | Optional end-of-guide questions with feedback and links back to steps |
 | Browsable product guide library | Presales Deep Dive requirement | Not part of Phase 4 as accepted |
 | Real non-Informatica and cross-product validation | D-P25 | For the upcoming QA phase: a real recording of another product and one of several products, from import to accepted output; only synthetic recordings were tested |
-| Knowledge Engine preconditions for a second engine | D-P25 | `factory.js knowledge` installs into the first registered engine only; one engine per ecosystem; the authoring agent lists one engine's tools (SOLUTION-GUIDE 5.4) |
 | Reference packages (distributable bundles) and shared libraries | Packaging and distribution | Outside the active roadmap; Phase 2A keeps it possible through manifests, logical ids and contracts |
 | MCP server for the builder | MCP platform architecture | Readiness only: `--json` results, engine-recorded approvals, documented commands |
 | Web application | Future applications | Readiness only: contracts and logical ids |
 | Additional capture providers | Other recorders | Readiness only: the recording contract; Product Experience Capture is the one provider (D-P23) |
-| Knowledge Engine retrieval traceability and persistence of refinement findings | W5 | Concept data is versioned; retrieval traceability is open |
+| Knowledge retrieval traceability and persistence of refinement findings | W5 | Concept data is versioned; retrieval traceability is open |
 | Compact standalone outputs (about 20 MB where practical) | W6 | Guides are 12 to 17 MB today |
 | Branding | M08 backlog | No branding work is planned; multi-product testing moved to Phase 5 |
 | Real-world workflow testing (M07.2) | Milestone backlog | Absorbed by Phases 3 and 5 where it overlaps |
@@ -167,4 +176,4 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
   placement and versioning; per-component engine fingerprint; the ecosystem registry; clean installation simulated (a second machine stays Phase 5).
 - **Resolved in earlier phases:** the G5 carry-overs (browser walk in `factory.js check`; step ranges from task discovery); shared customer
   context (customer worlds, keyed by identity since Phase 2A).
-- **Moved to Phase 5:** Salesforce and MuleSoft validation; the Knowledge Engine multi-product assessment.
+- **Moved to Phase 5:** Salesforce and MuleSoft validation; the Knowledge Engine multi-product assessment (replaced by D-P26).

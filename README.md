@@ -39,8 +39,8 @@ are organized and kept current: `docs/project/DOCS.md`.
 - `workspace/`: all your content, in three lifecycle stages: `inbox/` (incoming recordings and knowledge packages), `library/`
   (reusable recordings, references and worlds, one folder per product) and `experiences/<context>/` (generated demos and guides, one folder per
   customer, use case or learning objective), plus `archive/`.
-- `factory/`: the Factory Engine (code, standards, tests). `knowledge/`: the ecosystem registry, product concepts and the installed
-  Knowledge Engine (`knowledge/bases/`). `docs/`: documentation. `.claude/`: the assistant's skills.
+- `factory/`: the Factory Engine (code, standards, tests). `knowledge/`: the ecosystem registry, product concepts, the retrieval runtime
+  and the installed Knowledge Bases. `docs/`: documentation. `.claude/`: the assistant's skills.
 
 ## Local handling
 Recordings, captures and demos contain captured demonstration content and can contain personal data. Keep the workspace

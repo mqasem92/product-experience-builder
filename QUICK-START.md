@@ -11,7 +11,7 @@ detail: [docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md) (prompt playbook), [d
 ```
 node factory/factory.js doctor
 ```
-It shows where the workspace is, its layout, Node.js, Chromium and the optional Knowledge Engine, and ends with "No
+It shows where the workspace is, its layout, Node.js, Chromium and the optional Knowledge Bases, and ends with "No
 problems found" when ready. Not installed yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
 
 ## 2. Where things are
@@ -20,7 +20,7 @@ Your content lives in your **workspace**, the `workspace/` folder of this instal
 | Folder | What is in it |
 |---|---|
 | `inbox/demos/`, `inbox/guides/` | Drop new recordings here (`.pxcap` packages of Product Experience Capture): demo recordings or task-focused guide recordings. Exported Studio edits can go here too. |
-| `inbox/knowledge/` | Packages for the optional Knowledge Engine (official product documentation); the assistant installs them. |
+| `inbox/knowledge/` | Knowledge packages (official product documentation, optional); the assistant installs them. |
 | `library/<product>/` | The reusable layer, one folder per product (`cross-product/` for recordings of several). `recordings/` holds imported recordings (originals kept in `original/`), `references/demos/` the **Reference Demos** (full, faithful journeys), `references/guides/` the **Guide References** (one task each), `worlds/` the business worlds of recordings. |
 | `experiences/<context>/` | The generated deliverables, one folder per **context**: a customer, a use case, a product overview or a learning objective (no customer is required). `<product>/demos/<demo>/` holds Presales Demos, `<product>/guides/<guide>/` Interactive Guides, and a customer's context also holds `profile/` (public research, reused by all its deliverables). |
 | `archive/` | Anything set aside. Nothing is deleted automatically. |

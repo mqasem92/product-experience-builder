@@ -21,7 +21,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 |---|---|
 | [../QUICK-START.md](../QUICK-START.md) | The shortest path from installation to a first demo or guide |
 | [user/USER-GUIDE.md](user/USER-GUIDE.md) | How to use the product in plain words, with a prompt playbook |
-| [user/INSTALL.md](user/INSTALL.md) | Installation, a workspace on another machine, updates, the Knowledge Engine setup |
+| [user/INSTALL.md](user/INSTALL.md) | Installation, a workspace on another machine, updates, the Knowledge Bases |
 
 ## Architects and technical readers
 
@@ -37,7 +37,7 @@ a working session: [project/CURRENT-STATE.md](project/CURRENT-STATE.md).
 | [contracts/identity.md](contracts/identity.md) | Business identity, organization scopes, tenant isolation, customer worlds |
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |
 | [contracts/demo-experience.md](contracts/demo-experience.md) | How a Presales Demo behaves: steps and stops, clicks, narration, inputs |
-| [contracts/ecosystems.md](contracts/ecosystems.md) | The ecosystem registry, product knowledge and the Knowledge Engine boundary |
+| [contracts/ecosystems.md](contracts/ecosystems.md) | The ecosystem registry, product knowledge and Knowledge Bases |
 
 ## Contributors and AI context
 

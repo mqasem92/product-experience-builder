@@ -58,8 +58,8 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Start with <intel>/brief.md and look at every screen picture it lists. Plan
    before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." The author's marks, when the recording has any, are in the brief (AUTHORING-43): mention in the final report which were left out. When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
-   add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (the ecosystem's Knowledge Engine tools, e.g. informatica-docs, when available), and record what you used in <intel>/product-docs.md." `<intel>` is the
-   folder printed in step 3. This keeps the reference independent of other demos. Subagents inherit the MCP tools.
+   add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (official documentation: `factory.js knowledge search`, the line in the brief), and record what you used in <intel>/product-docs.md." `<intel>` is the
+   folder printed in step 3. This keeps the reference independent of other demos. Subagents search the official documentation with that command, which keeps to the item's own products.
 5. `node factory/factory.js reference <id> --generate`. This validates and builds. On rejection, give the subagent the
    listed problems and repeat. If the reference already has Studio edits, the command refuses. Ask the user before
    using `--force`.

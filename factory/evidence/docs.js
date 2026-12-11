@@ -35,8 +35,8 @@ function folders(rec) {
 const documents = rec => folders(rec).flatMap(d => fs.readdirSync(d).filter(f => !f.startsWith('.')).map(f => path.join(d, f)).filter(f => fs.statSync(f).isFile()));
 
 const PY_PDF = 'import sys, fitz\nd = fitz.open(sys.argv[1])\nfor i, p in enumerate(d):\n    sys.stdout.write("\\n=== Page %d ===\\n" % (i + 1) + p.get_text())\n';
-// cross-platform PDF fallback: pypdfium2 from a Knowledge Engine's locked environment (knowledge/ecosystems.json, optional)
-const KB = (require('../platform/ecosystems.js').engines()[0] || { dir: PATHS.engine('-') }).dir;
+// cross-platform PDF fallback: pypdfium2 from the knowledge runtime's environment (optional)
+const RT = require('../platform/knowledge.js');
 const PY_PDFIUM = 'import sys, pypdfium2 as P\nsys.stdout.reconfigure(encoding="utf-8")\nd = P.PdfDocument(sys.argv[1])\nfor i in range(len(d)):\n    sys.stdout.write("\\n=== Page %d ===\\n" % (i + 1) + d[i].get_textpage().get_text_range().replace("\\r\\n", "\\n"))\n';
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
 // cross-platform DOCX/ODT/HTML fallback: the document XML read with the system tar (bsdtar reads ZIP containers)
@@ -57,7 +57,7 @@ function extract(file) {
     if (t !== null) return { text: t.split('\f').map((p, i) => '\n=== Page ' + (i + 1) + ' ===\n' + p).join(''), method: 'pdftotext' };
     t = run('python3', ['-c', PY_PDF, file]);
     if (t !== null) return { text: t, method: 'PyMuPDF' };
-    if (fs.existsSync(path.join(KB, 'pyproject.toml'))) t = run('uv', ['run', '--quiet', '--frozen', '--directory', KB, 'python', '-c', PY_PDFIUM, path.resolve(file)]);
+    if (RT.ready()) t = run('uv', ['run', '--quiet', '--no-sync', '--project', RT.DIR, 'python', '-c', PY_PDFIUM, path.resolve(file)]);
     if (t !== null) return { text: t, method: 'pypdfium2' };
     return null;
   }

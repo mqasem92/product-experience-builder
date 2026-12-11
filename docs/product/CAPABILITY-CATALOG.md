@@ -47,11 +47,11 @@ important capabilities.
 
 | Capability | What it does | Scope | Maturity | Main command |
 |---|---|---|---|---|
-| Knowledge Engine (optional, independent) | Local search of an ecosystem's official documentation over MCP (Informatica installed) | shared | accepted | `knowledge` |
+| Knowledge Bases (optional) | Offline search of a product's official documentation, limited to an item's own products; installed, updated and rolled back from packages (Informatica and MuleSoft installed) | shared | accepted | `setup`, `knowledge` |
 | Product classification | Products and services detected on import, confirmed by the user, kept once; library filter `--product`; cross-product items stored once; unknown and private applications need no preparation | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `import --products`, `recording classify` |
-| Ecosystem registry | Ecosystems, products, official sources and Knowledge Engines as data; the engine names no vendor | shared | accepted | `doctor` |
+| Ecosystem registry | Ecosystems, products, official sources and Knowledge Bases as data; the engine names no vendor | shared | accepted | `doctor` |
 | Product concepts | Product understanding kept as versioned data in the installation, cited and stamped | guide | accepted | `doctor` |
-| Product knowledge standard | How the AI combines the Knowledge Engine, web research and reasoning | shared | accepted | (skills) |
+| Product knowledge standard | How the AI combines the Knowledge Bases, web research and reasoning | shared | accepted | (skills) |
 
 ## Library
 
@@ -132,7 +132,7 @@ important capabilities.
 | Capability | What it would do | Scope | Maturity | Phase |
 |---|---|---|---|---|
 | Presales Demo validation and calibration | Fresh recordings; the demo lifecycle validated end to end | demo | planned | 3 |
-| Multi-product validation | A second product (Salesforce and MuleSoft as candidates); Knowledge Engine multi-product assessment; a second machine | shared | planned | 5 |
+| Multi-product validation | A second product (Salesforce and MuleSoft as candidates); a second machine, a Mac | shared | planned | 5 |
 | Production Reference Library | The production library across products | shared | planned | 6 |
 | Learning Paths | Guides organized by product, role, objective, sequence and prerequisites | guide | planned | backlog |
 | Knowledge Assessment | Optional end-of-guide questions with feedback and links back to steps | guide | planned | backlog |

@@ -29,7 +29,7 @@ them, not invent missing capabilities.
 ## Product-agnostic by design
 **Informatica is the first supported ecosystem, not the boundary.** Salesforce, MuleSoft and other enterprise products are intended
 future ecosystems; they are not implemented and not validated. The engine names no vendor: which products belong to which ecosystem,
-their official sources and their optional Knowledge Engine are data in an ecosystem registry, and product understanding is data per
+their official sources and their optional Knowledge Bases are data in an ecosystem registry, and product understanding is data per
 product. Adding a product is registration, knowledge and recordings, not engine change (SOLUTION-GUIDE section 5;
 [../contracts/ecosystems.md](../contracts/ecosystems.md)). Cross-product validation is part of the Multi-product & Production
 Readiness phase ([../project/ROADMAP.md](../project/ROADMAP.md)).

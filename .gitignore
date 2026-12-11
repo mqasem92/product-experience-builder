@@ -1,5 +1,5 @@
 # Product Experience Builder: Git holds the installation (engine code, docs, skills, configuration, product knowledge
-# and the Knowledge Engine source). The user content is private and large and is never versioned.
+# and the knowledge retrieval runtime). The user content is private and large and is never versioned.
 
 # the workspace (docs/contracts/workspace.md): user content, caches and telemetry; only the inbox folder guides are versioned
 /workspace/**
@@ -28,10 +28,10 @@
 # machine-local: where this installation's workspace is (factory.js init --use)
 /factory.local.json
 
-# installed Knowledge Engine: index and model come with a knowledge package; .venv is rebuilt by uv sync
-/knowledge/bases/*/.venv/
-/knowledge/bases/*/index/
-/knowledge/bases/*/models/
+# installed Knowledge Bases (vendor documentation, from knowledge packages) and what factory.js setup makes for the retrieval runtime
+/knowledge/bases/*
+/knowledge/runtime/.venv/
+/knowledge/runtime/model/
 __pycache__/
 
 # dependencies and local files

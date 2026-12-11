@@ -613,3 +613,13 @@ text or years. The review found it.
 **Cause:** engine error, found in validation: looking for an item's product folder on every path made the library search of 300 references slower than before the change.
 **Resolution:** the lookup is remembered for the run, and the search reads the library once instead of twice (1.2 s; 1.8 s before the change).
 **Absorbed in:** `factory/platform/paths.js`, `factory/library/library.js`
+
+### L-113: A command written into a brief was never run (2026-12-11)
+**Cause:** engine error, found in validation with a real reference: the authoring brief is written from a private copy of the recording, so the search command it gave the author named a folder that is not an item and would have been refused.
+**Resolution:** the brief names the recording itself.
+**Absorbed in:** `factory/demos/brief.js`
+
+### L-114: Product names do not identify a product's documentation (2026-12-11)
+**Cause:** platform gap: with several Knowledge Bases installed, choosing by words mixes vendors ("Customer 360"), and one vendor's documentation describes connectors to another's product.
+**Resolution:** the item decides which Knowledge Bases are searched; a connection to another product is described as a connection.
+**Absorbed in:** `factory/cli/knowledge.js`, `factory/knowledge/guard.js`, PRODUCT-DOCS section 6, `factory/test/knowledge.test.js`

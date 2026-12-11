@@ -57,7 +57,7 @@ function brief(id, base, request, scope) {
     else { pick = scope.split(',').map(x => all[at(x)]); if (pick.some(s => !s)) die('--steps ' + scope + ': unknown step id (ids from story.json)'); }
   }
   const report = fs.existsSync(path.join(I, 'report.md')) ? fs.readFileSync(path.join(I, 'report.md'), 'utf8').split('\n') : [];
-  const o = ['# Refinement request: ' + id, '', '- Base revision: ' + base, '- Request: ' + request, '',
+  const o = ['# Refinement request: ' + id, '', '- Base revision: ' + base, '- Request: ' + request, '- ' + require('../platform/knowledge.js').scope(dir, require('../library/products.js').of(dir)), '',
     'Edit only the files in `work/` (story.json, guide.json, knowledge.json, content-map.json), with targeted edits of the steps concerned. Follow factory/standards/guides/GUIDING.md ("Refinement"), reading only the sections the change needs. Iterate with `factory.js guide refine ' + id + ' --apply --check` (validation is incremental: seconds when the screens are unchanged), then `--apply`.', ''];
   if (pick.length) {
     const v = pick.map(s => s.visit).filter(x => x != null);

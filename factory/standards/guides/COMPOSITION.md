@@ -161,7 +161,7 @@ omits it.
   task's achievements are listed automatically). Next steps are capabilities to build next and must not repeat tasks
   this guide already teaches.
 - **COMPOSITION-28** **Sentence case** for the introduction, transitions, completion and next steps (WRITING-1). Keep official names (WRITING-3).
-- **COMPOSITION-29** **Wording:** use product names and terms as the references do (Knowledge Engine for facts,
+- **COMPOSITION-29** **Wording:** use product names and terms as the references do (Knowledge Base for facts,
   `factory/standards/shared/PRODUCT-DOCS.md`). No marketing language (WRITING-18) and no unsupported claims (PRODUCT-DOCS-4). Customer and scenario wording belongs to the business context (section 7).
 
 **COMPOSITION-30** Run `node factory/factory.js guide compose build <output> --check` until it passes, then run it without `--check`.
@@ -201,7 +201,7 @@ recorded interactions and the approved educational content stay as they are. Cod
     scenario needs, or the user asks for a refresh.
   - **COMPOSITION-40** Facts carry their source and date. Assumptions are marked as illustrative. Never name real staff.
 - **COMPOSITION-41** The shared product concepts (`knowledge/products/<product>/concepts.json`, PRODUCT-DOCS.md 5). Query the
-  Knowledge Engine only for a product fact the scenario raises, and add it there.
+  Knowledge Base only for a product fact the scenario raises, and add it there.
 - **COMPOSITION-42** **The customer world** `experiences/<slug>/profile/world.json` (F1): translations of general-world values that earlier guides
   for this customer validated, marked "known" in the pack. Reuse them so the customer has one world across guides,
   recordings and products. A different value is allowed when this guide needs it: it stays in this context and the build

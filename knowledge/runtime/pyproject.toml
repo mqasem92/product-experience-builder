@@ -1,0 +1,41 @@
+# The knowledge retrieval runtime: a pinned copy of the Knowledge Engine (built from its release commit 30684db) and
+# its locked dependencies. Installed by `node factory/factory.js setup`; docs/contracts/ecosystems.md.
+[project]
+name = "peb-knowledge-runtime"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["knowledge-engine"]
+
+[tool.uv]
+package = false
+# the versions the Knowledge Engine was released with
+constraint-dependencies = [
+    "anyio==4.16.0",
+    "click==8.5.1",
+    "colorama==0.4.6",
+    "filelock==4.3.3",
+    "flatbuffers==25.12.19",
+    "fsspec==2026.9.0",
+    "h11==0.16.0",
+    "hf-xet==1.8.0",
+    "httpcore2==2.18.0",
+    "httpx2==2.18.0",
+    "httpx2-jsfetch==1.0",
+    "huggingface-hub==2.6.0",
+    "idna==3.21",
+    "markdown-it-py==4.3.0",
+    "mdurl==0.1.2",
+    "numpy==2.5.5",
+    "onnxruntime==1.32.0",
+    "packaging==26.4",
+    "protobuf==7.36.2",
+    "pypdfium2==5.15.2",
+    "pyyaml==6.0.4",
+    "tokenizers==0.23.3",
+    "tqdm==4.70.1",
+    "truststore==0.10.5",
+    "typing-extensions==4.16.0",
+]
+
+[tool.uv.sources]
+knowledge-engine = { path = "knowledge_engine-1.0.0-py3-none-any.whl" }

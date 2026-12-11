@@ -16,7 +16,7 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
 1. **AUTHORING-31** **See.** Read `brief.md`, then **look at every screen picture it lists**. Understand each screen from three sources together:
    the picture (what the audience notices), the evidence (exact names, ids, values, interactions) and product knowledge (what the capability is for).
    No single source is enough; when they disagree, the picture decides what is visible.
-2. **AUTHORING-32** **Learn.** Name the capabilities the journey shows. Before planning the story, look up the main ones in the Knowledge Engine
+2. **AUTHORING-32** **Learn.** Name the capabilities the journey shows. Before planning the story, look up the main ones in the Knowledge Base
    (`factory/standards/shared/PRODUCT-DOCS.md`): what it does, the business problem it solves, how it relates to the others.
    Search per capability, not per screen. Record the findings in `product-docs.md`; each capability's `grounding` names its source or "screen".
 3. **AUTHORING-33** **Plan** (`knowledge.json`, written before the story): the scenario and its central question, the chapters (the question each answers and its

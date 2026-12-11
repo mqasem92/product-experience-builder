@@ -58,7 +58,7 @@ player core, the library, identity, worlds, manifests). A demo can also carry gu
 - **Fully editable and controlled.** Demos and guides are refined in plain words, validated in full before they
   replace the last validated version, and can be rolled back. The user owns the story and the final presentation.
 - **Knowledge-grounded.** Product explanations combine recorded evidence (the source of truth for what is shown), the
-  ecosystem's official documentation through an independent Knowledge Engine, web research and reasoning.
+  ecosystem's official documentation through locally installed Knowledge Bases, web research and reasoning.
 
 ### 1.4 The key idea: AI for meaning, code for bulk and safety
 The AI never reads raw recordings. Deterministic code turns recordings into compact, fingerprinted evidence ("what is on each
@@ -261,76 +261,54 @@ The AI combines several sources by judgement, not by quota (standard: `factory/s
 |---|---|
 | **Recorded evidence** (screens, elements, navigation) | **Source of truth** for what is shown and where the presenter clicks. Never overridden |
 | Supporting context of a recording | The intended story, messaging and terminology |
-| **The ecosystem's Knowledge Engine** (section 2.1.8) | **Preferred** for official product facts. Offline, fast, versioned |
+| **The product's Knowledge Base** (section 2.1.8) | **Preferred** for official product facts. Offline, fast, versioned |
 | **Web research** | Fully available for product and customer intelligence: newer releases, industry use cases, regulations, customer facts |
 | AI reasoning | Connects capabilities to business value, chooses what matters for the audience |
 
 Rules: prefer authoritative, version-appropriate sources; make no unsupported claims; sources explain what the screens show and
 never add screens, steps, elements, navigation, figures or integrations; narration carries no citations. Findings are retained: for
-guides as cited **product concepts** per product (`knowledge/products/<product>/concepts.json`, stamped with the index generation
+guides as cited **product concepts** per product (`knowledge/products/<product>/concepts.json`, stamped with the Knowledge Base version
 and read by every guide brief, world, validation and composition), for demos as `product-docs.md` in the reference's or customer
 demo's `_internal/`. Customer facts stay in `experiences/<c>/profile/customer.json`.
 
-#### 2.1.8 The Knowledge Engine: independent projects, one consumer
-The official documentation of an ecosystem is prepared by a **separate Knowledge Base project**. The Factory Engine only
-**consumes** the result: it never handles PDFs, never indexes and never edits the index. Today one engine exists (Informatica,
-`knowledge/bases/informatica-kb/`, MCP server `informatica-docs`, registered through `knowledge/ecosystems.json`; section 3.10).
+#### 2.1.8 Knowledge Bases: prepared elsewhere, searched here
+Three independent parts:
 
-```
- KNOWLEDGE BASE PROJECT (separate folder, own Claude Code)        PRODUCT EXPERIENCE BUILDER (this project)
- ────────────────────────────────────────────────────────         ──────────────────────────────────────────
- documents/<collection>/*.pdf   official guides
-        │  rag index            incremental sync: extract, chunk, embed
-        ▼
- index/docrag.sqlite            search index (text + vectors)
-        │  rag export [--index-only] --archive
-        ▼
- dist/informatica-kb.tar.gz           runtime bundle (first install,    ──copy──►  workspace/inbox/knowledge/
- dist/index-update-g<N>-<ts>.tar.gz   engine or model change)                        │  factory.js knowledge
-                                      index update (each refresh)                    │  (verify, install or apply, verify,
-                                                                                     │   archive the package)
-                                                                                     ▼
-                                                                  knowledge/bases/informatica-kb/   engine + model + index
-                                                                     │  rag-mcp (local stdio server, offline)
-                                                                     ▼
-                                                                  MCP server "informatica-docs"
-                                                                     │  search_docs · read_chunk · list_documents
-                                                                     ▼
-                                                                  Claude Code session + authoring subagents
-                                                                     │  PRODUCT-DOCS.md: judgement, reuse, no citations
-                                                                     ▼
-                                                                  product-docs.md / concepts.json → stories, narration,
-                                                                  knowledge, customer deliverables, composition plans
-```
-
-| Responsibility | Knowledge Base project | Factory Engine |
+| Part | Where | How it arrives |
 |---|---|---|
-| Choosing and storing documents (PDFs) | yes | no |
-| Indexing, chunking, embedding, retrieval quality | yes | no |
-| Exporting packages (runtime bundle, index updates) | yes | no |
-| Receiving packages (`workspace/inbox/knowledge/`) | no | yes |
-| Installing and updating, with verification and rollback | the engine's own commands (`rag verify`, `apply-update`, `rollback`) | runs them through `factory.js knowledge` |
-| Serving knowledge (MCP server) | engine code from the bundle | registered in `.mcp.json` |
-| Using knowledge in deliverables | no | AI workflows per PRODUCT-DOCS.md |
+| **Product Experience Builder**, with a pinned retrieval runtime | `knowledge/runtime/` (a Knowledge Engine wheel, `pyproject.toml`, `uv.lock`) | with the repository; `factory.js setup` installs its environment and the embedding model |
+| **Knowledge packages** `<id>-v<N>.kb.zip`, one per Knowledge Base | `knowledge/bases/<id>/` (never in Git) | prepared by the independent Product Experience Knowledge project, shared as files, dropped into `workspace/inbox/knowledge/` |
+| Reference bundles | not implemented | later |
 
-| Package | Shipped when | Size | What the Factory does |
-|---|---|---|---|
-| **Runtime bundle** `informatica-kb.tar.gz` | first install; engine code, embedding model or index schema changed | about 37 MB (67 MB unpacked) | installs into `knowledge/bases/informatica-kb/`, keeps the previous runtime in the workspace `archive/`, then `uv sync --frozen` and `rag verify` |
-| **Index update** `index-update-g<N>-<ts>[.tar.gz]` | documents added, updated or removed (the normal case) | about 33 MB | `rag apply-update`, then `rag verify` |
+```
+ PRODUCT EXPERIENCE KNOWLEDGE (separate project)      PRODUCT EXPERIENCE BUILDER
+ sources ─► sync ─► quality test ─► export            workspace/inbox/knowledge/<id>-v<N>.kb.zip
+                                  <id>-v<N>.kb.zip ─►    │ factory.js knowledge   (verify, install beside, switch, archive the package)
+                                                         ▼
+                                                      knowledge/bases/<id>/   versions on disk (the last three), current one
+                                                         │ retrieval runtime, offline
+                          ┌──────────────────────────────┴───────────────────────────────┐
+     factory.js knowledge search --for <item>                       MCP server "product-knowledge"
+     authors, reviewers, the main session on an item                the main session, questions about no item
+     only the Knowledge Bases of the item's products                a hook requires installed Knowledge Bases by id
+```
 
-- **Safety:** the engine refuses a package whose checksum or size does not match its manifest, whose index schema or embedding
-  model does not match, whose database fails integrity checks, or which is older than the installed index. The new index
-  replaces the old one atomically and the previous one is kept for `rag rollback`. Running sessions pick up the new index on
-  their next query. A rejected package stays in `inbox/knowledge/` and changes nothing. Existing deliverables never change
-  because the knowledge changed.
-- **Setup:** `uv`; internet **once** for the first `uv sync` (Python 3.12 and four packages: onnxruntime, tokenizers, numpy,
-  pypdfium2); approving the MCP server once per user in Claude Code; about 210 MB in `knowledge/bases/informatica-kb/`. After that
-  everything runs offline. Tested on macOS arm64 and Windows x64; on Windows, quit Claude Code before installing a runtime
-  bundle (its MCP server keeps the engine's files open).
-- **Installed now:** engine 0.2.0, index generation 2, 57 guides, 7,824 pages, 9,474 passages: MDM (Customer, Product, Supplier
-  and Reference 360, Multidomain), Data Governance and Catalog (11 guides), Data Marketplace (8), Data Integration and Ingestion
-  (22), Common Services (11, including the IDMC glossary). Retrieval hit@5 0.92 at export; a search takes about 1 s and costs
-  about 1.5 to 2.5k tokens; the tool definitions cost about 0.5k tokens per session.
+- **Which Knowledge Base:** the one whose id is the product's (`informatica`, `mulesoft`), or those its registry entry names in `knowledge_bases` (several for one
+  platform, each optionally for some services). A product without one has none; no code changes for a new one (section 3.10).
+- **Isolation, in four places:** (1) the brief or pack gives the author the search line of its item, and the command searches only the Knowledge Bases of that item's
+  products, whatever the words say; authoring subagents have no other knowledge tool. (2) The hook `factory/knowledge/guard.js` refuses an MCP search without exact ids of installed Knowledge Bases (the server would
+  otherwise guess from words: "Customer 360" is a product of two vendors). (3) A concept whose source passage belongs to another product is an error. (4) `doctor` reports
+  a `product-docs.md` with a passage of another product. The main session can still name a wrong, installed Knowledge Base in an MCP search; (3) and (4) catch what would be kept from it.
+- **Safety:** the runtime refuses a damaged or incomplete package and one older than the installed version; it installs beside the current version and switches last, so a failed or
+  interrupted import changes nothing. A refused package stays in the inbox. `knowledge rollback <id>` goes back; a running session uses the new version at its next search.
+  Deliverables never change because knowledge changed.
+- **Passages** have lasting references (`informatica:1e4acb8eb4-17ccdcef9e39`). The passage numbers kept with earlier concepts stay readable as `informatica:<number>`.
+- **Setup:** `uv`, and internet once (Python 3.12, the packages, a 34 MB model): about 170 MB, then offline. Optional: every workflow works without it.
+- **Privacy and rights:** a package holds the full text of the vendor's documents. Share it only with people who may have them; nothing of it is in Git.
+- **Platforms:** tested on Windows x64. macOS on Apple silicon (macOS 14 or newer) is supported by the runtime but **not yet validated**; Intel Macs are not supported by it (section 7).
+
+- **Installed now:** Informatica version 3 (57 guides: MDM, Data Governance and Catalog, Data Marketplace, Data Integration and Ingestion, Common Services) and MuleSoft version 2
+  (4,140 pages). A search takes under 1 s from the command line and about 30 ms in a running server, and costs about 1.3k tokens.
 
 #### 2.1.9 Operations and platform
 - **Workspace commands** `init`, `doctor`, `workspace migrate`; recorded `approve`; archive and restore of recordings and
@@ -409,7 +387,7 @@ only the documented commands and the standards.
 | Guides | `guides/tasks.js`, `guide.js`, `build-guide.js`, `compose.js`, `build-composed.js`, `context.js`, `outputs.js`, `guide-refine.js`, `auto.js` | Task discovery, Guide References, composition, business context, output lifecycle |
 | Library | `library/library.js`, `catalog.js`, `manifest.js` | The Reference Library and item manifests |
 | Runtime | `runtime/player/` (core, assemble; demo-runtime, demo-stops, demo-parts, anchor; guide-runtime), `runtime/themes/` (presenter for demos, coach for guides), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
-| Knowledge | `factory/knowledge/concepts.js`, `platform/ecosystems.js`, `knowledge/bases/informatica-kb/` (installed Knowledge Engine; its development project is independent) | Product concepts, the ecosystem registry, the optional Knowledge Engine |
+| Knowledge | `factory/knowledge/concepts.js`, `factory/knowledge/guard.js`, `platform/ecosystems.js`, `platform/knowledge.js`, `cli/knowledge.js`, `knowledge/runtime/` (the pinned retrieval runtime) | Product concepts, the ecosystem registry, the optional Knowledge Bases |
 | AI instructions | `factory/standards/{shared,guides,demos}/` | The standards the AI follows, with stable rule ids |
 | Validation | `runtime/check.js`, rules inside generate, customize and the guide build | Technical checks of stories, navigation, personalization and built deliverables |
 
@@ -458,9 +436,10 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
   .claude/                          skills and the authoring agent
   factory/                          Factory Engine (code, standards, runtime, tests)
   knowledge/                        product knowledge of the installation
-    ecosystems.json                 ecosystem registry (products, official sources, Knowledge Engine)
+    ecosystems.json                 ecosystem registry (products, official sources, Knowledge Bases)
     products/<product>/concepts.json   product concepts (e.g. cdgc, customer-360)
-    bases/informatica-kb/           the installed Knowledge Engine (runtime + Informatica index, from knowledge packages)
+    runtime/                        the retrieval runtime, pinned (its .venv/ and model/ come from factory.js setup, not in Git)
+    bases/<id>/                     the installed Knowledge Bases (from knowledge packages, not in Git)
   docs/                             documentation, by audience (docs/README.md)
   tools/migration/                  the old data-bundle manifest utility (supporting infrastructure)
   factory.local.json                machine-local workspace pointer (not versioned)
@@ -481,8 +460,8 @@ Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experien
     .cache/  .metrics/  _migration/ derived data (safe to delete), run telemetry, a migration's journal
 ```
 A **context** needs no customer. A guide with a customer lives in the customer's context, a guide without one names its own context
-(`guide compose check` enforces it); Presales Demos follow the same rule (`customer pack` enforces it). The Knowledge Engine installs into
-`knowledge/bases/informatica-kb/`; only its runtime and generated packages live here, never its development project.
+(`guide compose check` enforces it); Presales Demos follow the same rule (`customer pack` enforces it). Knowledge Bases install into
+`knowledge/bases/<id>/`; the project that prepares them is never part of this one.
 Layout 3 (as above) is the default for new workspaces; `factory.js init [<folder>] [--use]` creates one. The live
 workspace was migrated to it on 2026-12-11 (`workspace migrate`: verified backup, only folders move, reversible with `--undo`). Layout 2, the same without
 product folders, is still read. An installation from before
@@ -558,7 +537,7 @@ else is plain Node.js.
 | Screen evidence | code, once per recording (fingerprinted) | reference authoring, task discovery, refinement, packs |
 | Reference knowledge (products, scenario, capabilities, value) and library metadata | AI, at reference generation | library and selection, packs, briefs |
 | Supporting context (document text, notes) | code and AI | reference authoring and refinement |
-| Product knowledge (Knowledge Engine through MCP, web research, reasoning) | the independent Knowledge Base project, web sources and the AI; retained per product as concepts and per reference as `product-docs.md` | authoring, refinement, customer deliverables, composition plans, presales questions |
+| Product knowledge (Knowledge Bases, web research, reasoning) | the independent knowledge project, web sources and the AI; retained per product as concepts and per reference as `product-docs.md` | authoring, refinement, customer deliverables, composition plans, presales questions |
 | Business worlds and customer worlds | AI with deterministic checks | every guide of a recording or customer |
 | Customer research (facts and assumptions) | AI, per customer (refresh after about 90 days) | every deliverable for that customer |
 | Customer story, content map, guide context | AI, per deliverable | that deliverable's builds, Studio and refinement |
@@ -566,14 +545,14 @@ else is plain Node.js.
 
 ### 3.10 Ecosystems
 A registry, `knowledge/ecosystems.json` (read by `factory/platform/ecosystems.js`), lists each ecosystem (a product or platform): its services, the words in
-recorded product names that do not identify a product (vendor, deployment), its official sources, and its optional Knowledge Engine
-(folder and MCP server). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
+recorded product names that do not identify a product (vendor, deployment), its official sources, and its Knowledge Bases
+(the one with its id, unless it names others). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
 Informatica is the ecosystem with services and knowledge today; MuleSoft, Salesforce and Tableau are registered with their web addresses and brand. Private
 applications are registered in the workspace (`library/ecosystems.json`).
 
 **Products of a recording.** On import the engine detects the products and services from the recorded web addresses and page titles (`capture/classify.js`), the user confirms
 them, and they are kept once, with the recording (`classification.json`). Folders, library search, manifests and the product knowledge an item may use are derived from it
-(`library/products.js`): a recording sees only the concepts and the Knowledge Engine of its own products. An unknown application needs no registration, concepts or logo. An
+(`library/products.js`): a recording sees only the concepts and the Knowledge Bases of its own products. An unknown application needs no registration, concepts or logo. An
 item of several products exists once, in `cross-product/`, and is found under each of them.
 
 **Branding** has no engine of its own: an ecosystem's entry also holds its web domains and its `brand` (accent, local logo in `knowledge/brands/`). Every demo, guide
@@ -614,7 +593,7 @@ and lifecycle; the checks.
 
 | Product-specific content | Where it lives |
 |---|---|
-| Which products belong to which ecosystem; vendor words in product names; official sources; the Knowledge Engine | `knowledge/ecosystems.json` |
+| Which products belong to which ecosystem; vendor words in product names; official sources; its Knowledge Bases | `knowledge/ecosystems.json` |
 | Product concepts (ids, native labels, asset types, definitions with sources) | `knowledge/products/<product>/concepts.json` |
 | What a recording's business values are | `library/<product>/worlds/<recording>/world.json` |
 | What a reference teaches or shows | the reference's knowledge, library metadata and `product-docs.md` |
@@ -623,32 +602,24 @@ and lifecycle; the checks.
 ### 5.2 Onboarding another product (validated with synthetic recordings only)
 A recording of an unknown application is imported, organized and used without any preparation (section 3.10). To enrich it:
 1. Register the product in `knowledge/ecosystems.json` (or keep its private registration).
-2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the ecosystem.
+2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Base (a package whose id is the product's).
 3. Capture journeys with a supported capture provider (today Product Experience Capture, `.pxcap`), import, create references, validate.
 
 No engine change is expected for these steps. A new capture provider is an adapter that writes the recording contract. Two couplings
-were resolved so this holds: the Knowledge Engine folder was hardcoded in four files and is now read from the registry, and vendor words
+were resolved so this holds: the knowledge installation was hardcoded in four files and is now found by product, and vendor words
 in product-name comparison now come from the registry; guide continuity link-claim nouns come from a base list plus the guide plan's own
 asset types.
 
 ### 5.3 Remaining product-specific dependencies (documented, not blocking)
 - The `.pxcap` importer (a provider adapter; another recorder needs another adapter).
-- One Knowledge Engine (Informatica) and its MCP server name, reached through the registry.
 - Informatica examples in the standards (clearly labelled examples; the product-knowledge rules themselves point to the registry).
 - A few generic English heuristics tuned on the first product's screens: placeholder categories in business-content lint and a
   "catalog/glossary" phrase check in the composed-guide check.
 
-### 5.4 Future Knowledge Engine requirements (multi-product; not implemented)
-Before a second engine can be installed: `factory.js knowledge` installs every bundle into the first registered engine's folder; the registry allows one engine per ecosystem; and
-the authoring agent's tool list (`.claude/agents/factory-author.md`) names only the first engine's MCP tools. Reference bundles are not implemented either.
-
-To be assessed in the Knowledge Engine project, which stays independent: product- and ecosystem-scoped indexes or a product filter on
-search; product and version metadata per document; per-product concepts and terminology export compatible with `concepts.json`;
-cross-product grounding (for example MuleSoft and Salesforce integration topics) with provenance; multiple engines or one engine with
-several ecosystems behind one MCP contract; a package manifest that declares its ecosystem. Cross-product validation, with Salesforce and
-MuleSoft as explicit candidates, belongs to the Multi-product & Production Readiness phase.
-
----
+### 5.4 Knowledge for further products
+A Knowledge Base for another product is a package whose id is the product's: install it, and the product's items use it. Not implemented: reference bundles, product and version
+metadata per passage, an export of concepts from a Knowledge Base. Cross-product validation with real recordings, with Salesforce and MuleSoft as candidates, belongs to the
+Multi-product & Production Readiness phase.
 
 ## 6. Quality, validation and efficiency
 
@@ -662,7 +633,7 @@ MuleSoft as explicit candidates, belongs to the Multi-product & Production Readi
 | Customer authoring | `customer build --check` (about 3 s) | story, navigation, composition and content-map rules; orphan and repetition warnings; `check.md`: what the screens will show (replacements, source terms, entered values, replaced names that remain, hidden text included) |
 | Customer build | `report.md` | names not found, reference names that remain, industry terms kept, images, entered values, product controls touched |
 | Refinement apply | scope enforcement | changes outside the requested steps |
-| Knowledge update | `factory.js knowledge` (`rag verify` / `apply-update`) | checksums, schema and model compatibility, database integrity |
+| Knowledge import | `factory.js knowledge` | a damaged or incomplete package, one older than the installed version, another embedding model |
 | Guide build | `guide build <id> --check` (incremental, no browser when the render cache is current) | coverage, targets, groups, content choices, learner text, examples, titles, native-label and business-content rules; data-level semantic rules |
 | Composed guide | `guide compose build <dir> --check [--fast]` | the plan and approval, every reference re-validated, the business context on the personalized screens, derived text |
 | Workspace | `doctor` | layout, stored references, recording contract, manifests, concepts |
@@ -706,7 +677,7 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
   page alone, so a busy machine causes no false failures.
 - **One reusable authoring agent** (`.claude/agents/factory-author.md`, Opus). Skills start every authoring subagent with a short task message
   naming the standard, the brief, the files to write and the check to iterate; the common method lives in the agent, the intelligence in
-  the standards. Its tools are listed (files, shell, web research, the Knowledge Engine), so it starts with about 16k tokens instead of 43k.
+  the standards. Its tools are listed (files, shell, web research; product documentation through `factory.js knowledge search`), so it starts with about 16k tokens instead of 43k.
 - **Smaller briefs, same standards:** selective evidence (`evidence --visits`), targeted refinement briefs (`guide refine --steps`), a fast
   context tier, and per-screen cache keys so a one-value change revalidates only the screens it can reach.
 
@@ -720,11 +691,9 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 
 ## 7. Limitations (implemented system)
 - **Recording sources:** `.pxcap` packages only. Content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
-- **Knowledge Engine:** coverage is limited to the installed guides (for example no dedicated Cloud Data Quality or business glossary guide; the AI
-  then uses web sources and the screens); the index is English only; index updates are about 33 MB each and archived packages accumulate in
-  `archive/`; each Claude Code session starts its own server process; a fully air-gapped first install needs a pre-filled uv cache; the
-  index-update path is implemented but no update package has been applied yet; existing references and demos are enriched only on request.
-  One engine (Informatica) exists; multi-product requirements are in section 5.4.
+- **Knowledge Bases:** coverage is what the installed packages hold (for example no dedicated Cloud Data Quality guide; none for Salesforce and Tableau; the AI then uses web sources and the
+  screens). English only. Not validated on a Mac yet, and not available on Intel Macs. Packages are passed on by hand and accumulate in `archive/`. The main session can search a wrong Knowledge Base
+  when it names one explicitly (2.1.8). Existing references and demos are enriched only on request.
 - **Missing files:** files the recorder could not capture are reported at import and show as blank icons or pictures.
 - **Studio** (Presales Demos): it does not edit captured product text, values or images; direct file saving works in Chrome and Edge, while Safari and Firefox use
   Export; edits kept only in a browser are invisible to the Factory.
@@ -762,11 +731,8 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 ## 8. Deferred (not implemented; each needs the user's approval)
 Status and order: [../project/ROADMAP.md](../project/ROADMAP.md).
 - **Phase 3, Presales Demo Validation & Calibration** continues with fresh recordings.
-- **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; the Knowledge
-  Engine multi-product assessment (section 5.4); independently managed knowledge bases (below); a second physical machine.
-- **Independently managed knowledge bases (Deferred, Phase 5):** several knowledge bases under `knowledge/bases/` (for example informatica-kb, mulesoft-kb,
-  salesforce-data360-kb, salesforce-sales-cloud-kb), ideally one reusable Knowledge Engine with separate indexes and update lifecycles, to be assessed with the
-  independent Knowledge Engine project later. Today `knowledge/bases/informatica-kb/` holds the engine runtime and the Informatica index together.
+- **Phase 5, Multi-product & Production Readiness:** a second product, with Salesforce and MuleSoft as explicit validation candidates; validation on a Mac
+  (installation, knowledge packages, offline search); a second physical machine.
 - **Phase 6, Production Library** across products.
 - **Backlog:** Learning Paths, Knowledge Assessment, a browsable product guide library, compact standalone outputs, branding, reference packages
   (distributable bundles), shared libraries, an MCP server for the builder, a web application, additional capture providers (readiness only).

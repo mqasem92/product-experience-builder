@@ -1,8 +1,12 @@
 {
   "mcpServers": {
-    "informatica-docs": {
+    "product-knowledge": {
       "command": "uv",
-      "args": ["run", "--quiet", "--frozen", "--directory", "${CLAUDE_PROJECT_DIR:-.}/knowledge/bases/informatica-kb", "rag-mcp"]
+      "args": ["run", "--quiet", "--no-sync", "--project", "${CLAUDE_PROJECT_DIR:-.}/knowledge/runtime", "python", "-P", "-m", "knowledge_engine.interfaces.mcp"],
+      "env": {
+        "KB_HOME": "${CLAUDE_PROJECT_DIR:-.}/knowledge/bases",
+        "KB_MODEL": "${CLAUDE_PROJECT_DIR:-.}/knowledge/runtime/model"
+      }
     }
   }
 }

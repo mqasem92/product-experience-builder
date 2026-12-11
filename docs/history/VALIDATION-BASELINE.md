@@ -503,3 +503,14 @@ Same machine, same content, previous engine against the new one; seconds.
 | Library search, 300 test references | 1.8 | 1.2 |
 
 "Cold" reused screens rendered earlier on the copy. Migration of 14 folders: 0.3. No AI was used: the migration rebuilds nothing.
+
+## Knowledge Bases (D-P26, 2026-12-11)
+One run each, on a copy of the workspace; Opus; the author and reviewer ran as their own sessions, not as subagents of one, so totals are not strictly comparable with the first PXC reference above. All measured.
+
+| | Before | Now |
+|---|---|---|
+| Reference authoring, `marketplace-trusted-analytics-sharing` | 543 s, 4,758,252 tokens | 470 s, 2,394,225 tokens |
+| of which documentation | 7 searches, 19 s | 7 searches, 12.6 s, about 8,500 tokens |
+| Independent review | 120 s, 959,019 tokens | 167 s, 793,327 tokens, with 18 documentation lookups (28 s, about 23,000 tokens) the review was asked to make |
+| One search, running server / command line | 6–15 ms / 0.8 s | about 30 ms / 0.5 to 1.1 s |
+| Clean setup with both packages, nothing cached | | 14.6 s; 300 MB on disk |

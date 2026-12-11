@@ -40,8 +40,9 @@
  *                                  sequence, transitions and screen items only (factory/evidence/excerpt.js; demos and guides)
  *   metrics [--since YYYY-MM-DD] [--last N] | metrics note --agent <label> --tokens N --seconds S [--purpose "…"]
  *                                  run telemetry (.metrics/runs.jsonl): time per command, repeated checks, AI usage
- *   knowledge                      optional product documentation (a Knowledge Engine; knowledge/ecosystems.json):
- *                                  install or update from the workspace's inbox/knowledge/ (verified, then archived); else status
+ *   knowledge                      Knowledge Bases (official product documentation, optional): installs the packages in the workspace's
+ *                                  inbox/knowledge/ (verified, then archived) and shows what is installed
+ *   knowledge rollback <id> [--to N] | search "<words>" --for <item> | read <reference> --for <item>   (factory/cli/knowledge.js)
  *   tidy [--apply] [--clear-cache] list (or archive) development and review leftovers; show the .cache/ size;
  *   guide brief <id> [--update-source]   G2 authoring brief of a Guide Reference (source.json: recording + steps):
  *                                  pins the evidence, writes _internal/authoring/brief.md + signals.json (GUIDING.md)
@@ -52,6 +53,7 @@
  *   guide output show [--json]|history <dir> · rollback <dir> --to rNNN · refine <dir> --request "…" [--task n]… [--steps a..b]
  *                                  | refine <dir> --apply [--check] | --discard   (factory/guides/outputs.js)
  *   guide output archive <dir> | restore <archived dir>   set a whole output aside in archive/<date>/<its workspace path>, or back
+ *   setup                          after cloning or updating: installs what this installation needs, then waiting knowledge packages
  *   init [<folder>] [--use]        a new empty workspace (layout 3: inbox, library/<product>, experiences; default workspace/) and an environment check;
  *                                  --use records it in factory.local.json (docs/contracts/workspace.md)
  *   doctor [--json]                check the workspace: layout, stored references resolve, recordings, concepts
@@ -69,8 +71,8 @@ if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record 
 
 const GROUP = { status: 'workspace', inbox: 'workspace', tidy: 'workspace', cache: 'workspace', recording: 'workspace', library: 'workspace', check: 'workspace', evidence: 'workspace', metrics: 'workspace',
   import: 'demos', reference: 'demos', context: 'demos', refine: 'demos', customer: 'demos', look: 'demos', rebuild: 'demos', studio: 'demos', demo: 'demos',
-  guide: 'guides', knowledge: 'knowledge', approve: 'approve', init: 'setup', doctor: 'setup', workspace: 'setup' };
-if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [--product <id>] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> --products \"<product>:<service>,…\" [--id x] [--demo|--guide] | recording list|classify|archive|restore|verify|organization | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge | tidy [--apply] [--clear-cache] | approve <folder> --statement "<the user\'s words>" | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply|--undo] [--json]');
+  guide: 'guides', knowledge: 'knowledge', approve: 'approve', setup: 'setup', init: 'setup', doctor: 'setup', workspace: 'setup' };
+if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [--product <id>] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> --products \"<product>:<service>,…\" [--id x] [--demo|--guide] | recording list|classify|archive|restore|verify|organization | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build [<folder>] [--check] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge [rollback <id> | search "<words>" --for <item> | read <ref> --for <item>] | tidy [--apply] [--clear-cache] | approve <folder> --statement "<the user\'s words>" | setup | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply|--undo] [--json]');
 if (cmd !== 'cache') { try { require('./platform/cache.js').begin(); } catch (e) { /* cache protection is best effort */ } }   // active operation: never evicted under it
 require('./cli/' + GROUP[cmd] + '.js').commands[cmd]();
 // shared cache manager: keep every cache type within its budget after any command (least recently used first)

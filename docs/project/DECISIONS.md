@@ -234,6 +234,16 @@ bundles as part of this.
 **Status:** accepted; both migrated outputs visually approved by the user on 2026-12-11. Refines D-P8 (layout 2). End-to-end validation with a real recording of another product, and
 with a real cross-product recording, is left to the upcoming QA phase.
 
+### D-P26: Knowledge Bases: an embedded runtime, separate packages, one scope per item (2026-12-11)
+**Decision:** three independent parts: the application, with a pinned copy of the retrieval runtime in the repository; knowledge packages, one per product, prepared by the independent
+Product Experience Knowledge project and delivered as files through `workspace/inbox/knowledge/`; reference bundles later. A Knowledge Base belongs to the product whose id it has. Authors
+and reviewers search through the command that takes the item and opens only its products' Knowledge Bases.
+**Why:** a colleague clones one repository and drops files into one folder; the vendor documentation never enters Git; with several products installed, letting the server choose by
+words, or an author choose by name, mixes products ("Customer 360" belongs to two vendors).
+**Rules out:** an external engine folder, knowledge downloaded or published through GitHub, a lock file for packages, knowledge search tools in the authoring agent, editing packages here.
+**Status:** accepted on 2026-12-11, after the user's own test in a fresh session (both Knowledge Bases, product-specific sources); the first engine is removed. Validated on Windows; a
+Mac and real recordings of other products are pending (ROADMAP item 18).
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

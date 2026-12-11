@@ -28,7 +28,7 @@
  * An id that does not exist yet resolves next to its recording, else to library/_unplaced/ (doctor reports anything there);
  * home(product, …) is where a new item is created.
  * Product knowledge belongs to the installation (both layouts): knowledge/ecosystems.json, knowledge/products/<product>/
- * concepts.json and the installed Knowledge Engine (registered in ecosystems.json), outside the engine fingerprint. Private
+ * concepts.json and the installed Knowledge Bases, outside the engine fingerprint. Private
  * applications are registered in the workspace (library/ecosystems.json, their concepts in library/<product>/concepts/).
  *
  * Logical ids name items independently of layout, folder and machine: recording:<kind>/<id>, demo-reference:<id>,

@@ -17,7 +17,9 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 - **Product & Ecosystem Organization milestone closed (2026-12-11, D-P25);** the user visually approved the stc demo and the User Access guide after the move. The library and the experiences are organized by product (workspace layout 3);
   the live workspace is migrated (14 moves; backup `C:\dev\peb-backup-2026-12-11`, reversible with `workspace migrate --undo`). Products are confirmed on import.
 - **Next:** nothing is started. The upcoming QA phase includes the end-to-end validation with a real non-Informatica recording and a real cross-product recording (only synthetic ones were
-  tested). Knowledge Engine integration and reference bundles wait for the user's go-ahead.
+  tested). Reference bundles wait for the user's go-ahead.
+- **Knowledge Bases milestone closed (2026-12-11, D-P26).** The retrieval runtime is part of the repository, Informatica version 3 and MuleSoft version 2 are installed, an item
+  searches only its own products. The first engine is removed. Limitations and pending validation are in the QA backlog (ROADMAP item 18).
 
 ## What the workspace holds (local, not in Git; development test assets, D-S1)
 All of it is under `informatica`: `library/informatica/…`, `experiences/<context>/informatica/…`.
@@ -67,7 +69,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 | Guide outputs | `guide compose list` → plan → `guide compose check <dir>` → `approve <dir> --statement "…"` → `guide compose pack <dir>` → AI → `guide compose build <dir>` · `guide outputs` · `guide output show\|history\|refine\|rollback\|archive\|restore <dir>` |
 | Library, evidence | `library ["<words>"] [--guides\|--demos] [--product <id>]` · `library meta [--check]` · `evidence <id> [--visits a-b]` |
 | Checks, telemetry | `check <name\|id\|folder> [--force]` · `metrics` · `npm test` (engine tests and doc lint) |
-| Knowledge | `knowledge` (installs packages from `workspace/inbox/knowledge/`) |
+| Knowledge | `setup` · `knowledge` (installs packages from `workspace/inbox/knowledge/`) · `knowledge rollback <id>` · `knowledge search "<words>" --for <item>` · `knowledge read <ref> --for <item>` |
 | Housekeeping | `tidy [--apply]` · `cache [--evict\|--clear]` |
 
 ## Rules that matter every time

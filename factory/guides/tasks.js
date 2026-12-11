@@ -194,7 +194,8 @@ function outline(id, ev, P, A) {
     '- Header product labels (service switcher / app title, on most screens): ' + (H.header.join(', ') || 'none'),
     '- Page-title first segment: ' + (H.first.join(', ') || 'none') + '; repeated last segment: ' + (H.last.join(', ') || 'none'),
     '- URL path segments (product areas of the captured pages; ' + H.hosts + ' host(s), tenant host not shown): ' + (H.paths.join(', ') || 'none'),
-    '- Product concepts already retained (references/knowledge/<product>/): ' + (H.known.join(', ') || 'none'));
+    '- Product concepts already retained (references/knowledge/<product>/): ' + (H.known.join(', ') || 'none'),
+    '- ' + require('../platform/knowledge.js').scope(recDirOf(id), require('../library/products.js').of(recDirOf(id))));
   return L.join('\n');
 }
 function detail(ev, P, A, a, b) {

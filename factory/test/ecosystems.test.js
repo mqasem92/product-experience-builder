@@ -1,6 +1,6 @@
 'use strict';
 // Product ecosystems as data (knowledge/ecosystems.json, platform/ecosystems.js): the engine names no vendor; products,
-// product-name words, official sources and the optional Knowledge Engine come from the registry.
+// product-name words, official sources and the Knowledge Bases come from the registry.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const ECO = require('../platform/ecosystems.js');
 
@@ -9,11 +9,11 @@ test('ecosystems: Informatica is the first registered ecosystem; products resolv
   assert.strictEqual(ECO.ofProduct('cdgc').id, 'informatica');
   assert.strictEqual(ECO.ofProduct('salesforce-sales-cloud'), null, 'a product of a future ecosystem is unknown until it is registered');
   assert.ok(ECO.nameWords().includes('informatica'));
-  const ke = ECO.engineOf('cdgc'); assert.strictEqual(ke.rel, 'knowledge/bases/informatica-kb'); assert.strictEqual(ke.mcp_server, 'informatica-docs');
+  assert.deepStrictEqual(ECO.knowledgeBases([{ id: 'informatica', services: ['cdgc'] }]), ['informatica'], 'a Knowledge Base belongs to the product with its id');
 });
 
-test('ecosystems: engine code names no product, vendor or Knowledge Engine outside the registry', () => {
-  const words = ECO.list().filter(e => !e.local).flatMap(e => [e.id, e.title, ...(e.knowledge_engine ? [path.basename(e.knowledge_engine.dir), e.knowledge_engine.mcp_server] : [])]).filter(Boolean);
+test('ecosystems: engine code names no product, vendor or Knowledge Base outside the registry', () => {
+  const words = ECO.list().filter(e => !e.local).flatMap(e => [e.id, e.title]).filter(Boolean);
   const vendor = new RegExp('\\b(' + [...new Set(words)].map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i');
   const F = path.resolve(__dirname, '..'), hits = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
