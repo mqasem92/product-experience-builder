@@ -117,7 +117,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 
 15. **Composition Intelligence, remaining limitations** (D-P21, accepted 2026-12-11; none is scheduled):
    - a kept asset cannot be planned without at least one value, so `binds` alone is refused;
-   - the leftover check passes over a baseline value that is also a context value in another task (found by reading the code; the final screens of r002 were verified separately);
+   - the leftover check passes over a baseline value that is also a context value in another task (found by reading the code; not seen in a guide);
    - the context pack does not list every shown field of an early appearance (a phone number was missing);
    - a renamed item keeps its recorded date, count, row position, memberships and blank fields;
    - dependent tasks are recognized less well for a product without asset identities or product concepts;

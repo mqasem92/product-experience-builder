@@ -197,14 +197,14 @@ function checkComposition(c, seq) {
   const flowSteps = [], chapters = [], groups = [], steps = [], tasks = [], captures = {}, viewports = {}, ids = new Set();
   segs.forEach((s, t) => {
     const off = flowSteps.length, gOff = groups.length, ch0 = chapters.length, T0 = s.guide.task || {};
+    const screen = COMPOSE.mergeScreens(captures, viewports, s, t);
     for (const st of s.inp.flow.steps) {
-      const c = { ...st, order: flowSteps.length };
+      const c = { ...st, order: flowSteps.length, node_key: screen(st.node_key) };
       if (ids.has(c.id)) c.id = c.id + '-t' + (t + 1);
       ids.add(c.id); flowSteps.push(c);
     }
     s.inp.chapters.forEach((c, j) => chapters.push({ title: comp.tasks[t].chapters[j], start: c.start + off }));
     s.GD.groups.forEach(g => groups.push(g));
-    for (const k of s.ctx.nodes) if (s.inp.captureData[k]) { captures[k] = s.inp.captureData[k]; viewports[k] = s.inp.captureViewports[k]; }
     const own = s.GD.steps, intro = own.find(x => x.kind === 'intro'), done = own.filter(x => x.kind === 'done').pop();
     if (!intro || !done) die(s.ref + ': its learner steps need an opening and a completion step');
     const introStory = s.v.learner.find(x => x.role === 'intro');
@@ -239,12 +239,13 @@ function checkComposition(c, seq) {
   const packed = PACK.pack(require('../content/clean.js').deliverable(captures));
   const parts = guideParts('// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + json(GD) + ';\n');
   const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', built, tasks: tasks.length, chapters: chapters.length, nLearn });
 })().catch(e => die(e.stack || e.message));
 
 // ---- shared by a composed guide and a collection: the page's parts, and what a validated build writes ----
+function brandOf(segs) { return require('../platform/ecosystems.js').brandOf(segs.flatMap(s => s.ctx.recMan.captures.filter(c => s.ctx.nodes.includes(c.node_key)))); }
 function json(x) { return JSON.stringify(x).replace(/</g, '\\u003c'); }
 function guideParts(data, before = '') {
   return { css: B.CSS, controlsCss: '', playerJs: before + B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs: data +
@@ -277,10 +278,9 @@ function deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks
 function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OUT }) {
   const flowSteps = [], set = [], captures = {}, viewports = {};
   segs.forEach((s, t) => {
-    // one screen that two guides personalize differently is two screens
-    const key = {}; for (const k of s.ctx.nodes) if (s.inp.captureData[k]) { const n = captures[k] && captures[k] !== s.inp.captureData[k] ? k + '-g' + (t + 1) : k; key[k] = n; captures[n] = s.inp.captureData[k]; viewports[n] = s.inp.captureViewports[k]; }
+    const screen = COMPOSE.mergeScreens(captures, viewports, s, t);
     const from = flowSteps.length;
-    for (const st of s.inp.flow.steps) flowSteps.push({ ...st, node_key: key[st.node_key] || st.node_key });
+    for (const st of s.inp.flow.steps) flowSteps.push({ ...st, node_key: screen(st.node_key) });
     set.push({ id: s.ref.split(/[/:]/).pop(), title: s.story.title, flow: s.inp.flow.id, from, to: flowSteps.length, chapters: s.inp.chapters, guide: s.GD });
   });
   const nLearn = set.reduce((n, g) => n + g.guide.steps.filter(x => !/intro|done|task/.test(x.kind)).length, 0), nCh = set.reduce((n, g) => n + g.chapters.length, 0);
@@ -301,7 +301,7 @@ function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OU
   };
   const parts = guideParts('// ---- interactive guides (a collection; learner layers only) ----\nconst GUIDE = GUIDE_NOW.guide;\nDemoPlayer.title = GUIDE_NOW.title;\n(' + choose.toString() + ')();\n', before);
   const built = assembleDemo(parts, { title, flow: { ...segs[0].inp.flow, id: 'collection-' + v.at.slug, title, steps: flowSteps }, chapters: set[0].chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks: set.length, chapters: nCh, nLearn });
 }

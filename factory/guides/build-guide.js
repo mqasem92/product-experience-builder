@@ -145,7 +145,7 @@ async function main(args) {
     '// visibility and reveal model shared with the player and the evidence extractor (factory/capture/reach.js)\nconst GUIDE_REACH = (' + REACH.reachKit.toString() + ')();\n' + fs.readFileSync(path.join(__dirname, '..', 'runtime', 'player', 'guide-runtime.js'), 'utf8');
   const parts = { css: B.CSS, controlsCss: '', playerJs: B.PLAYER_JS, controlsJs: '', stage: B.STAGE_HTML, extraJs };
   const built = assembleDemo(parts, { title: story.title, flow: inp.flow, chapters: inp.chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports: inp.captureViewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, source: { demoId: path.basename(dir) } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: require('../platform/ecosystems.js').brandOf(ctx.recMan.captures.filter(c => ctx.nodes.includes(c.node_key))), source: { demoId: path.basename(dir) } });
   const file = path.join(dir, 'guide.html');
   fs.writeFileSync(file, built.html);
   M.phase('assemble and write', Date.now() - tw);

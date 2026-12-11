@@ -42,9 +42,9 @@ function demoParts({ flow, captureData, guides = [] }) {
 }
 
 // inputs: { flow, captureData, captureViewports, chapters } (runtime/inputs.js, edits applied); packed: platform/pack.js
-function buildDemo(title, { flow, captureData, captureViewports, chapters }, packed, { appearance = {}, source = {}, guides = [], embed = '' } = {}) {
+function buildDemo(title, { flow, captureData, captureViewports, chapters }, packed, { appearance = {}, source = {}, guides = [], embed = '', brand = null } = {}) {
   return assembleDemo(demoParts({ flow, captureData, guides }), { title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses,
-    viewports: captureViewports, themes: themes(), defaultTheme: THEME, appearance, source, embed });
+    viewports: captureViewports, themes: themes(), defaultTheme: THEME, appearance, source, embed, brand });
 }
 
 module.exports = { THEME, themes, demoParts, buildDemo, typedInputs };

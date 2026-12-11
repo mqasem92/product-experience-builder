@@ -21,7 +21,7 @@
 const fs   = require('fs');
 const path = require('path');
 const PACK = require('../platform/pack.js'), CLEAN = require('../content/clean.js');
-const GUIDES = require('./guides.js');
+const GUIDES = require('./guides.js'), PATHS = require('../platform/paths.js');
 const { buildDemo } = require('../runtime/player/demo-parts.js');
 const { loadInputs, editsFileOf } = require('../runtime/inputs.js');
 
@@ -106,12 +106,14 @@ async function main() {
   const used = new Set(flow.steps.map(s => s.node_key));
   const t0 = Date.now(), packed = PACK.pack(CLEAN.deliverable(Object.fromEntries(Object.entries(captureData).filter(([k]) => used.has(k)))));
   log(`Shared assets: ${Object.keys(packed.parts).length} parts for ${packed.stats.screens} screens (${packed.stats.cached} cached) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  const brand = require('../platform/ecosystems.js').brandOf(JSON.parse(fs.readFileSync(PATHS.internal(refDir, 'captures-manifest.json'), 'utf8')).captures.filter(c => used.has(c.node_key)));
+  log(`Brand: ${brand ? brand.title : 'none (the recorded web address belongs to no registered ecosystem: knowledge/ecosystems.json)'}`);
   let built;
   try {
     const G = GUIDES.load(refDir, flow);   // the interactive guides this demo offers, if any
     if (G) { G.warnings.forEach(w => warn(w)); log(`Interactive guides: ${G.guides.map(g => g.title + ' (' + g.steps.length + ' steps)').join(', ') || 'none'}`); }
     built = buildDemo(title, { flow, captureData, captureViewports, chapters }, packed,
-      { appearance: { accent: appearance?.accent || null, mode: appearance?.mode || null }, source: { demoId: flow.id, editsRevision: revision }, ...(G ? { guides: G.guides, embed: GUIDES.embed(G.files) } : {}) });
+      { appearance: { accent: appearance?.accent || null, mode: appearance?.mode || null }, source: { demoId: flow.id, editsRevision: revision }, brand, ...(G ? { guides: G.guides, embed: GUIDES.embed(G.files) } : {}) });
   } catch (e) { die(e.message); }
 
   fs.writeFileSync(outPath, built.html, 'utf8');

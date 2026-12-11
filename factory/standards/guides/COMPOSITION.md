@@ -280,7 +280,7 @@ recorded interactions and the approved educational content stay as they are. Cod
 
 ### Cross-task identities and scenario continuity (decision 2)
 - Tasks from one recording may already show each other's assets (the term a policy selects can be the term created
-  in another task). Tasks from separate recordings can be joined by binding: one context asset gives the same name to
+  in another task). Verify the order of time on the finished guide, in guide order: a task that is right alone can still be wrong in the guide. Tasks from separate recordings can be joined by binding: one context asset gives the same name to
   assets **of the same type and role** in several tasks. Example: the domain created in one task is the domain shown
   in another task's lists, the parent a subdomain chooses, or the domain a selected term sits in.
 - **COMPOSITION-53** **Entity plan first.** Name the scenario's entities as assets and link them with `parent` and `relates` (domain →

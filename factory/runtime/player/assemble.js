@@ -7,6 +7,7 @@
 
   // parts: { css, controlsCss, playerJs, controlsJs, stage, extraJs? }   extraJs: the guide's or the demo's data and runtime
   // demo:  { title, flow, chapters, captures, parts?, uses?, viewports, themes, defaultTheme, appearance: { accent, mode }, source: { demoId, editsRevision } }
+  //        brand: the ecosystem's logo and accent (platform/ecosystems.js brandOf), or nothing
   //        embed: HTML after the page's scripts (a demo's interactive guides, factory/demos/guides.js)
   //        parts/uses: shared assets of packed screens (factory/platform/pack.js); only those of embedded screens are kept
   function assembleDemo(parts, demo) {
@@ -54,6 +55,7 @@ const DEMO_TITLE = ${safe(title)};
 const THEMES        = ${safe(demo.themes)};
 const DEFAULT_THEME = ${safe(demo.defaultTheme)};
 const DEFAULT_APPEARANCE = ${safe(demo.appearance || {})};
+const BRAND         = ${safe(demo.brand || null)};
 const STAGE_HTML    = ${safe(parts.stage)};
 // -----------------------
 

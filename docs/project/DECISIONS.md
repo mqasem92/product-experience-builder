@@ -202,6 +202,13 @@ request does not say it. A custom role or group may take a planned entity's name
 **Status:** accepted; r002 of the Administrator guide visually accepted by the user on 2026-12-11. Replaces decision (1) of D-G5 where tasks build on each other. Four earlier guides that the new checks
 would stop are not repaired: the user will remove all Navattic and HAR based assets in the legacy cleanup.
 
+### D-P22: Product branding from the ecosystem registry (2026-12-11)
+**Decision:** every new demo and guide build carries its ecosystem's official logo (opening and completion pages) and starts with its accent. The ecosystem is found from the recorded web addresses. Guides show
+progress without green and check marks.
+**Why:** the user approved eight previews (Informatica, MuleSoft, Salesforce, Tableau; demo and guide) and asked for them by default.
+**Rules out:** a separate branding engine; vendor names in engine code; recoloring logos; loading them from the web; rebuilding existing outputs only for the brand.
+**Status:** accepted (design); V5 and Coach otherwise unchanged.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

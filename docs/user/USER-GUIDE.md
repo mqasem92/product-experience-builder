@@ -656,7 +656,7 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 | Highlight a different element | "Step 12 should highlight the lineage graph instead." |
 | Add, remove or reorder steps of a demo | "Add a closing summary to <demo>." · "Remove the chat steps." · "Start with lineage." |
 | Rename or regroup chapters | "Improve the chapter titles of <demo>." |
-| Change accent or light/dark mode | In the demo's menu, Display; or open it with `?mode=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
+| Change accent or light/dark mode | The product's logo and brand color are applied automatically at the next build. To change the color: in the demo's menu, Display; or open it with `?mode=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
 | Change personalized data (a name or value) | "In the Al Rajhi C360 demo, rename the customer 'X' to 'Y' everywhere." The assistant refines the demo's content and rebuilds it. |
 | Remove a picture that doesn't fit | "Use the empty image state for the product photos in <demo>." |
 | Undo the last change | "Go back to the previous version of <demo>." (`demo output rollback`) |
@@ -761,7 +761,7 @@ values. It is made from a **guide recording** (`library/recordings/guides/<id>/`
 
 **The guide player.**
 - Appearance: `?mode=dark` (or `light`, `system`) and `?accent=violet` (or `blue`, `teal`, `rose`, `amber`, or a hex
-  colour such as `7c3aed`). Your mode and accent choice is remembered in the browser; the URL wins when given.
+  colour such as `7c3aed`). The product's logo and brand color are applied automatically; the registered brand colors are among the accents. Your mode and accent choice is remembered in the browser; the URL wins when given.
 - Keys: → / Enter next, ← back, C contents, Z focus zoom, H hide or show the learning panel, F fullscreen, R restart,
   ? all shortcuts. The appearance button (palette) changes mode and accent. `guide.html#step=<step id>` opens at a step.
 - Layout (one Coach for every guide): a full-page opening (what you'll do, time, tasks and steps, Start learning,

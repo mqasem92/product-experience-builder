@@ -351,7 +351,17 @@ function packText(v) {
   return o.join('\n') + '\n';
 }
 
-module.exports = { where, validate, report, planChanges };   // used by the composed guide build (build-composed.js)
+// Screens of task t (segment s) joined to those of the tasks before it. One recorded screen that two tasks personalize differently is two
+// screens: a later task never changes what an earlier one shows. Returns the key of a screen in the joined guide.
+function mergeScreens(captures, viewports, s, t) {
+  const key = {};
+  for (const k of s.ctx.nodes) if (s.inp.captureData[k]) {
+    const n = captures[k] && captures[k] !== s.inp.captureData[k] ? k + '-g' + (t + 1) : k;
+    key[k] = n; captures[n] = s.inp.captureData[k]; viewports[n] = s.inp.captureViewports[k];
+  }
+  return k => key[k] || k;
+}
+module.exports = { mergeScreens, where, validate, report, planChanges };   // used by the composed guide build (build-composed.js)
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === 'list') list();

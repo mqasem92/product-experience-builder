@@ -93,15 +93,15 @@ async function journey(t) {
   ok('appearance: dark mode and accent applied', (await st()).mode === 'dark' && await accent() === '#0f9f8f');
   await press('Escape', 'appearance menu closing', 300);
   await t.load(''); ok('appearance remembered after reload', (await st()).mode === 'dark');
-  await ev(() => localStorage.removeItem('coach-guide'));
+  await ev(() => { for (const x of Object.keys(localStorage)) if (x.startsWith('coach-guide')) localStorage.removeItem(x); });
   await t.load('?mode=dark&accent=rose'); ok('URL ?mode=dark&accent=rose applied', (await st()).mode === 'dark' && await accent() === '#e5484d');
-  await ev(() => localStorage.removeItem('coach-guide')); await t.load('');
+  await ev(() => { for (const x of Object.keys(localStorage)) if (x.startsWith('coach-guide')) localStorage.removeItem(x); }); await t.load('');
   // task transition (composed guides) and completion
   const tk = await ev(() => GuideRuntime.active.L.findIndex(x => x.kind === 'task'));
   if (tk >= 0) { await ev(k => { GuideRuntime.active.go(k); }, tk); await settle('task page', 1800); ok('task transition page: badge, chapters, live preview', await ev(() => !!document.querySelector('.hero .badge') && !!document.querySelector('.hero .chips') && getComputedStyle(document.getElementById('stage')).transform !== 'none')); }
   await ev(() => { GuideRuntime.active.go(GuideRuntime.active.L.length - 1); }); await settle('completion page', 1800);
-  const dn = await ev(() => ({ medal: !!document.querySelector('.medal'), wins: document.querySelectorAll('.win,.tile').length, stage: getComputedStyle(document.getElementById('stage')).opacity, pnum: document.getElementById('pnum').textContent }));
-  ok('completion page: medal, achievements, product hidden, "Complete"', dn.medal && dn.wins > 0 && dn.stage === '0' && dn.pnum === 'Complete', JSON.stringify(dn));
+  const dn = await ev(() => ({ logo: typeof BRAND !== 'object' || !BRAND || !BRAND.logo || !!document.querySelector('.hero .brand.end img')?.naturalWidth, wins: document.querySelectorAll('.win,.tile').length, stage: getComputedStyle(document.getElementById('stage')).opacity, pnum: document.getElementById('pnum').textContent }));
+  ok('completion page: logo of a registered brand, achievements, product hidden, "Complete"', dn.logo && dn.wins > 0 && dn.stage === '0' && dn.pnum === 'Complete', JSON.stringify(dn));
   await press('r', 'restart', 1500); ok('R restarts on the introduction', (await st()).k === 0);
   // narrow widths
   for (const [w, h] of [[1024, 768], [420, 860]]) {

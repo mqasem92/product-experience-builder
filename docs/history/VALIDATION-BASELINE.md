@@ -404,3 +404,17 @@ The main session used 3.60M tokens in 11 requests for the engine and standards w
 2. The new checks are cheap (M): 49 to 76 ms for each phase that uses them.
 3. The browser check is still mostly waiting (80%; PERF-10).
 No new recommendation. Nothing was optimized.
+
+### r002 rebuilt: branding and the shared-screen fix (2026-12-11)
+
+| Stage | Before | Now | |
+|---|---|---|---|
+| Authoring | 236 s | none (no content changed) | M |
+| `guide compose build`, engine part (3 tasks validated again after the engine change) | 16.7 s (whole command) | 8.3 s | M, not comparable |
+| Browser check, 50 steps, journey 27/27 | 95.8 s | 93.6 s | M |
+| of which waiting for screens to settle | 76.4 s | 75.3 s | M |
+| Screens / `guide.html` | 45 / 3,594,234 bytes | 47 / 3,708,357 bytes | M |
+
+A demo built to a temporary folder (`cdq-customer-profiling`, 24 steps): browser check 35.7 s, journey 17/17 (M). Another session was generating a demo at the same time, so the times may be higher than usual.
+
+**Findings:** the two extra screens and the logo add 114 KB (3%). The browser check is still mostly waiting (80%; PERF-10). No new recommendation.

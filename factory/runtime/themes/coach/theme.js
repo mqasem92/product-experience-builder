@@ -45,9 +45,12 @@
   };
 
   // ---- appearance: guide default < learner's last choice < URL (?mode=, ?accent=); accent contrast is computed ----
-  const params = new URLSearchParams(location.search), STORE = 'coach-guide';
+  const params = new URLSearchParams(location.search), BR = typeof BRAND === 'object' ? BRAND : null, STORE = 'coach-guide' + (BR ? ':' + BR.id : '');   // choices are kept per brand
   const ACC = { orange: '#e8590c', violet: '#6d5dfc', blue: '#2f6fed', teal: '#0f9f8f', rose: '#e5484d', amber: '#f5a524' };
-  const A = { mode: 'light', accent: 'orange', panel: true, ...(G.appearance || {}) };
+  // the ecosystem's brand: its accent leads (a guide's own `orange` is the template's default, not a choice), the registered brand colors join the accents
+  for (const a of BR ? BR.accents : []) ACC[a.id] = a.accent;
+  const logo = end => BR && BR.logo ? '<div class="brand ' + BR.ground + (end ? ' end' : '') + '"><img style="height:' + Math.round(BR.height * 1.1) + 'px" alt="' + esc(BR.title) + '" src="' + BR.logo + '"></div>' : '';
+  const A = { mode: 'light', accent: 'orange', panel: true, ...(G.appearance || {}) }; if (BR && A.accent === 'orange') A.accent = BR.id;
   try { const s = JSON.parse(localStorage.getItem(STORE) || '{}'); for (const k of ['mode', 'accent', 'panel']) if (s[k] != null) A[k] = s[k]; } catch {}
   if (/^(light|dark|system)$/.test(params.get('mode') || '')) A.mode = params.get('mode');
   const qa = params.get('accent') || ''; if (ACC[qa]) A.accent = qa; else if (/^[0-9a-f]{6}$/i.test(qa)) A.accent = '#' + qa;
@@ -62,7 +65,8 @@
   // reaches 4.6:1 on the card and on the 12% tint it sits on; indicators (progress, ring) reach 3:1
   function appearance() {
     const mode = A.mode === 'system' ? (darkQ.matches ? 'dark' : 'light') : A.mode; root.dataset.mode = mode;
-    const a = rgb(ACC[A.accent] || (/^#[0-9a-f]{6}$/i.test(A.accent) ? A.accent : ACC.orange)), card = mode === 'dark' ? rgb('#15181d') : [1, 1, 1], W = [1, 1, 1], K = rgb('#16181d'), white = contrast(a, W) >= 3;
+    let a = rgb(ACC[A.accent] || (/^#[0-9a-f]{6}$/i.test(A.accent) ? A.accent : ACC.orange)), card = mode === 'dark' ? rgb('#15181d') : [1, 1, 1], W = [1, 1, 1], K = rgb('#16181d'), white = contrast(a, W) >= 3;
+    if (mode === 'dark') for (let a0 = a, s = .04; contrast(a, card) < 3.1 && s <= 1; s += .04) a = mix(a0, W, s);   // too dark for the dark theme
     let fill = a; if (white) for (let s = .04; contrast(fill, W) < 4.5 && s <= 1; s += .04) fill = mix(a, [0, 0, 0], s);
     const tint = mix(card, a, .12), toward = mode === 'dark' ? W : K, ok = (c, n) => contrast(c, card) >= n && contrast(c, tint) >= n;
     let t = a; for (let s = .03; !ok(t, 4.6) && s <= 1; s += .03) t = mix(a, toward, s);
@@ -128,7 +132,7 @@
   }
   // markdown for completion outcomes (paragraphs and lists)
   const md = s => String(s || '').trim().split(/\n\s*\n/).filter(Boolean).map(b => { const l = b.split('\n').map(x => x.trim()).filter(Boolean);
-    return l.every(x => x.startsWith('- ')) ? '<ul class="checks">' + l.map(x => '<li><span class="ic ok">' + I.check + '</span><span>' + inline(x.slice(2)) + '</span></li>').join('') + '</ul>' : '<p>' + inline(l.join(' ')) + '</p>'; }).join('');
+    return l.every(x => x.startsWith('- ')) ? '<ul class="checks">' + l.map(x => '<li><span class="ic ok"></span><span>' + inline(x.slice(2)) + '</span></li>').join('') + '</ul>' : '<p>' + inline(l.join(' ')) + '</p>'; }).join('');
 
   // ---- top layer (over the live stage) ----
   const top = document.createElement('div'); top.id = 'co-top';
@@ -180,7 +184,7 @@
     if (isHero(s)) hc.innerHTML = '';
     else { const c0 = chOf(k), chs = chaptersOf(taskOf(k));
       hc.innerHTML = '<div class="chn" id="chn">' + chs.map((c, n) => { const st = c.i < c0 ? 'done' : c.i === c0 ? 'cur' : '';
-        return (n ? '<i class="cl ' + (c.i <= c0 ? 'done' : '') + '"></i>' : '') + '<button class="cp ' + st + '" data-go="' + R.firstOfChapter(c.i) + '"' + (st === 'cur' ? ' aria-current="step"' : ' data-tip="' + esc(c.title) + '"') + '><span class="cn">' + (st === 'done' ? I.check : n + 1) + '</span><span class="ct">' + esc(c.title) + '</span></button>'; }).join('') + '</div>';
+        return (n ? '<i class="cl ' + (c.i <= c0 ? 'done' : '') + '"></i>' : '') + '<button class="cp ' + st + '" data-go="' + R.firstOfChapter(c.i) + '"' + (st === 'cur' ? ' aria-current="step"' : ' data-tip="' + esc(c.title) + '"') + '><span class="cn">' + (n + 1) + '</span><span class="ct">' + esc(c.title) + '</span></button>'; }).join('') + '</div>';
       fitChapters(); }
     $('#b-zoom').innerHTML = R.S.zoom ? I.zout : I.zin; $('#b-zoom').classList.toggle('on', R.S.zoom);
     $('#b-panel').classList.toggle('on', !A.panel); $('#b-panel').dataset.tip = A.panel ? 'Hide learning panel (H)' : 'Show learning panel (H)';
@@ -196,7 +200,7 @@
     const t = g && titleOf(k) !== g.title ? '<div class="lr-t">' + esc(titleOf(k)) + '</div>' : '';
     const kb = '<span class="lr-kb" data-tip="' + (act && s.click ? 'Click the highlighted control on the screen, or press Next' : 'Press Next when you are ready') + '">or <kbd>→</kbd></span>';
     h += '<div class="lr-card' + (act ? '' : ' see') + '"><div class="lr-top"><div class="lr-k">' + (act ? I.tap + 'Do this now' : I.eye + 'Check on the screen') + '</div>' + kb + '</div>' + t + '<div class="ins">' + instr(narr(s.i), s.ui) + '</div>' + example(s.ui, 'lr-ex') + '</div>';
-    if (g) h += '<div class="lr-also"><div class="lr-al">Also in this step</div><ul>' + g.ks.map((j, i) => i === g.sub ? '' : '<li class="' + (i < g.sub ? 'done' : 'next') + '"><span class="lr-m">' + (i < g.sub ? I.check : i + 1) + '</span>' + esc(titleOf(j)) + '</li>').join('') + '</ul></div>';
+    if (g) h += '<div class="lr-also"><div class="lr-al">Also in this step</div><ul>' + g.ks.map((j, i) => i === g.sub ? '' : '<li class="' + (i < g.sub ? 'done' : 'next') + '"><span class="lr-m">' + (i + 1) + '</span>' + esc(titleOf(j)) + '</li>').join('') + '</ul></div>';
     const ins = insights([g && g.learn, ownLearn(k)].filter(Boolean).join('\n\n')), same = ins && ins === lastLearn; lastLearn = ins;
     if (ins) h += '<div class="lr-ins' + (same ? '' : ' fade') + '"><div class="lr-ih">' + I.bulb + 'Learning Insights</div><div class="lr-ib">' + ins + '</div></div>';
     return h + '</div>';
@@ -218,14 +222,14 @@
       rows.push('<li class="' + (R.num[j] <= d ? 'done' : R.num[j] === R.num[k] ? 'now' : '') + '"><button data-go="' + j + '">' + esc(gg ? gg.title : titleOf(j)) + '</button></li>'); }); return '<ul class="sts">' + rows.join('') + '</ul>'; };
     const chapterRows = t => chaptersOf(t).map(c => {
       const st = s.kind === 'done' || (c.i < c0 && s.kind !== 'intro') ? 'done' : c.i === c0 && !isHero(s) ? 'cur' : '';
-      return '<div class="ch ' + st + '"><button class="chh" data-go="' + R.firstOfChapter(c.i) + '"><span class="cd">' + (st === 'done' ? I.check : '') + '</span><span class="tt">' + hl(c.title) + '</span></button>' + (st === 'cur' ? stepRows(c.i) : '') + '</div>'; }).join('');
+      return '<div class="ch ' + st + '"><button class="chh" data-go="' + R.firstOfChapter(c.i) + '"><span class="cd"></span><span class="tt">' + hl(c.title) + '</span></button>' + (st === 'cur' ? stepRows(c.i) : '') + '</div>'; }).join('');
     let tree;
     if (!multi) tree = '<div class="toc solo">' + chapterRows(0) + '</div>';
     else {
       const match = t => !f || TK[t].title.toLowerCase().includes(f) || chaptersOf(t).some(c => c.title.toLowerCase().includes(f));
       tree = '<div class="toc">' + (TK.map((t, i) => { if (!match(i)) return '';
         const n = stepsOf(x => (x.task | 0) === i), dn = s.kind === 'done' ? n : doneIn(x => (x.task | 0) === i), st = n && dn >= n ? 'done' : i === t0 && s.kind !== 'intro' ? 'cur' : '', isOpen = open.has(i) || !!f;
-        return '<div class="tk ' + st + (isOpen ? ' open' : '') + '"><button class="tkh" data-tk="' + i + '" aria-expanded="' + isOpen + '"><span class="node">' + (st === 'done' ? I.check : i + 1) + '</span><span class="tkt"><b>' + hl(t.title) + '</b><span>' +
+        return '<div class="tk ' + st + (isOpen ? ' open' : '') + '"><button class="tkh" data-tk="' + i + '" aria-expanded="' + isOpen + '"><span class="node">' + (i + 1) + '</span><span class="tkt"><b>' + hl(t.title) + '</b><span>' +
           pl(chaptersOf(i).length, 'chapter') + (t.minutes ? ' · ' + t.minutes + ' min' : '') + '</span>' + (dn && st !== 'done' ? '<div class="mini"><i style="width:' + (dn / n * 100) + '%"></i></div>' : '') + '</span><span class="chev">' + I.chev + '</span></button>' +
           '<div class="chs"><div>' + chapterRows(i) + '</div></div></div>'; }).join('') || '<div class="empty">No task or chapter matches “' + esc(filter) + '”.</div>') + '</div>';
     }
@@ -260,7 +264,7 @@
   const vp = () => P.viewport || { width: 1920, height: 945 };
   // the live first screen sits over this placeholder (tilted); the cursor glides to its first target
   const showcase = extra => '<div class="show"><div class="pvw"><div class="pvw-f" id="pvw-f" style="--ar:' + (vp().width / vp().height).toFixed(4) + '"></div></div>' + (extra || '') + '</div>';
-  const miniPath = (items, now, cap, footer) => '<ol class="mp">' + items.slice(0, cap).map((x, i) => '<li class="' + (i < now ? 'done' : i === now ? 'now' : '') + '"><span class="node">' + (i < now ? I.check : i + 1) + '</span><b>' + esc(x.title) + '</b><small>' + x.meta + '</small></li>').join('') + '</ol>' + footer;
+  const miniPath = (items, now, cap, footer) => '<ol class="mp">' + items.slice(0, cap).map((x, i) => '<li class="' + (i < now ? 'done' : i === now ? 'now' : '') + '"><span class="node">' + (i + 1) + '</span><b>' + esc(x.title) + '</b><small>' + x.meta + '</small></li>').join('') + '</ol>' + footer;
   function heroIntro() {
     const items = multi ? TK.map(t => ({ title: t.title, meta: t.minutes ? t.minutes + ' min' : '' })) : P.chapters.map((c, i) => ({ title: c.title, meta: pl(stepsOf((x, j) => chOf(j) === i), 'step') }));
     const cap = items.length <= 5 ? 5 : 4, more = items.length - cap, m = totalMin();
@@ -270,14 +274,14 @@
     return '<div class="stage"><div class="copy rise">' +
       '<div class="kicker">Interactive guide' + (T.product ? ' · ' + esc(T.product) : '') + '</div><h1>' + esc(P.title) + '</h1><p class="lead">' + lead + '</p>' +
       '<div class="meta">' + (m ? '<span>' + I.clock + 'About ' + fmtMin(m) + '</span>' : '') + '<span>' + I.layers + pl(TK.length, 'task') + '</span><span>' + I.steps + pl(R.TOTAL, 'step') + '</span></div>' +
-      '<div class="cta"><button class="btn primary big" data-a="next">Start learning' + I.right + '</button>' + (PRE.length ? '<button class="prereq" data-a="prereq" aria-haspopup="dialog"><span class="ic pre">' + I.check + '</span><span>Before you start</span><span class="cnt">' + PRE.length + '</span></button>' : '<span class="hint">or press <kbd>Enter</kbd></span>') + '</div>' +
+      '<div class="cta"><button class="btn primary big" data-a="next">Start learning' + I.right + '</button>' + (PRE.length ? '<button class="prereq" data-a="prereq" aria-haspopup="dialog"><span class="ic pre">' + I.check + '</span><span>Before you start</span><span class="cnt">' + PRE.length + '</span></button>' : '<span class="hint">or press <kbd>Enter</kbd></span>') + '</div>' + logo() +
       '</div>' + showcase(peek) + '</div>';
   }
   function heroTask() {
     const t = taskOf(R.S.k), x = TK[t], p = TK[t - 1] || {}, got = p.achieved || [], chs = chaptersOf(t);
-    const peek = got.length ? '<section class="peek"><h3>You just completed<small>' + esc(p.title) + '</small></h3><ul class="checks">' + got.slice(0, 3).map(a => '<li><span class="ic ok">' + I.check + '</span><span>' + inline(a) + '</span></li>').join('') + '</ul>' + (got.length > 3 ? '<div class="peek-f"><span>+ ' + pl(got.length - 3, 'more achievement') + '</span></div>' : '') + '</section>' : '';
+    const peek = got.length ? '<section class="peek"><h3>You just completed<small>' + esc(p.title) + '</small></h3><ul class="checks">' + got.slice(0, 3).map(a => '<li><span class="ic ok"></span><span>' + inline(a) + '</span></li>').join('') + '</ul>' + (got.length > 3 ? '<div class="peek-f"><span>+ ' + pl(got.length - 3, 'more achievement') + '</span></div>' : '') + '</section>' : '';
     return '<div class="stage"><div class="copy rise">' + track(t, TK.length) +
-      (t ? '<div class="badge"><span class="ic ok">' + I.check + '</span><span>Task ' + t + ' complete · ' + esc(p.title) + '</span></div>' : '') +
+      (t ? '<div class="badge"><span class="ic ok"></span><span>Task ' + t + ' complete · ' + esc(p.title) + '</span></div>' : '') +
       '<div class="kicker">Up next · Task ' + (t + 1) + ' of ' + TK.length + '</div><h1>' + esc(x.title) + '</h1>' +
       '<p class="lead">' + inline(x.transition || x.lead || '') + '</p>' +
       '<div class="chips">' + chs.map((c, i) => '<span><em>' + (i + 1) + '</em>' + esc(c.title) + '</span>').join('') + '</div>' +
@@ -287,13 +291,12 @@
   function heroDone() {
     const N = TK.length, i = R.cur().i, m = totalMin();
     const title = multi ? G.done.title : P.steps[i].title, lead = multi ? inline(G.done.lead) : text(i);
-    const sparks = Array.from({ length: 12 }, (_, j) => '<i class="spark" style="--a:' + (j * 30) + 'deg;--c:' + (j % 3 ? 'var(--accent)' : 'var(--ok)') + '"></i>').join('');
-    const list = a => '<ul class="checks">' + a.map(x => '<li><span class="ic ok">' + I.check + '</span><span>' + inline(x) + '</span></li>').join('') + '</ul>';
+    const list = a => '<ul class="checks">' + a.map(x => '<li><span class="ic ok"></span><span>' + inline(x) + '</span></li>').join('') + '</ul>';
     let wins = '';
     if (!multi) { const a = TK[0].achieved || []; wins = a.length || TK[0].outcome ? '<div class="sect"><h3>What you achieved</h3><div class="wins"><div class="win">' + (a.length ? list(a) : md(TK[0].outcome)) + '</div></div></div>' : ''; }
-    else if (N <= 4) wins = '<div class="sect"><h3>What you achieved<small>' + pl(N, 'task') + '</small></h3><div class="wins">' + TK.map((t, j) => '<div class="win" style="animation-delay:' + (.5 + j * .08) + 's"><h4><span class="ic ok">' + I.check + '</span>' + esc(t.title) + '</h4>' + ((t.achieved || []).length ? list(t.achieved) : md(t.outcome)) + '</div>').join('') + '</div></div>';
-    else wins = '<div class="sect"><h3>' + pl(N, 'task') + ' completed<small><button class="btn link" data-a="drawer">Review the full path</button></small></h3><div class="tiles">' + TK.map((t, j) => '<div class="tile" style="animation-delay:' + Math.min(1.2, .4 + j * .03) + 's" data-tip="' + esc(t.title) + '"><span class="ic ok">' + I.check + '</span><span>' + esc(t.title) + '</span></div>').join('') + '</div></div>';
-    return '<div class="stage solo"><div class="copy rise"><div class="medal">' + sparks + '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke="var(--ok)" stroke-width="2.5" pathLength="1"/><path d="M15.5 27 22.6 33.8 36.8 19" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></div>' +
+    else if (N <= 4) wins = '<div class="sect"><h3>What you achieved<small>' + pl(N, 'task') + '</small></h3><div class="wins">' + TK.map((t, j) => '<div class="win" style="animation-delay:' + (.5 + j * .08) + 's"><h4>' + esc(t.title) + '</h4>' + ((t.achieved || []).length ? list(t.achieved) : md(t.outcome)) + '</div>').join('') + '</div></div>';
+    else wins = '<div class="sect"><h3>' + pl(N, 'task') + ' completed<small><button class="btn link" data-a="drawer">Review the full path</button></small></h3><div class="tiles">' + TK.map((t, j) => '<div class="tile" style="animation-delay:' + Math.min(1.2, .4 + j * .03) + 's" data-tip="' + esc(t.title) + '"><span class="ic ok"></span><span>' + esc(t.title) + '</span></div>').join('') + '</div></div>';
+    return '<div class="stage solo"><div class="copy rise">' + logo(true) +
       '<div class="kicker">Guide complete</div><h1>' + esc(title) + '</h1><p class="lead">' + lead + '</p>' +
       '<div class="meta">' + (multi ? '<span>' + I.layers + pl(N, 'task') + '</span>' : '') + '<span>' + I.steps + pl(R.TOTAL, 'step') + '</span>' + (m ? '<span>' + I.clock + 'About ' + fmtMin(m) + '</span>' : '') + '</div>' +
       '<div class="cta"><button class="btn primary big" data-a="restart">' + I.restart + 'Restart the guide</button><button class="btn ghost big" data-a="drawer">' + I.list + 'Contents</button></div></div>' +

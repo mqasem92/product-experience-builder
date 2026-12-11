@@ -19,6 +19,7 @@ function step(i) {
   const shown = e => e.classList.contains('in'), meets = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   if (st.kind) {
     const g = $('dx-page'); if (!shown(g) || g.className.indexOf(st.kind) < 0) out.push(st.kind === 'open' ? 'opening not shown' : 'completion not shown');
+    if (typeof BRAND === 'object' && BRAND && BRAND.logo && !g.querySelector('.brand img')?.naturalWidth) out.push('brand logo not shown');
     const q = rect(g); if (q.top < -1 || q.left < -1 || q.bottom > innerHeight + 1 || q.right > innerWidth + 1) out.push('page outside the window');
     return { issues: out, card: 0 };
   }

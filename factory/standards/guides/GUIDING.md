@@ -209,6 +209,7 @@ How to write it:
 ## Output (in `_internal/`; UTF-8 JSON, no comments)
 - **GUIDING-55** `story.json`: the reference-story format (AUTHORING.md "Output" and "Story rules" 1–4 apply: every visit in
   order with at least one step; TOOLTIP needs `explain`; MODAL no `explain`; `navigate` rules). Chapters 3–4.
+- **Appearance:** write it as below. The build replaces the default accent with the ecosystem's brand color and adds its logo (`knowledge/ecosystems.json`): never put a logo or a brand color in a guide.
 - `guide.json`:
 ```json
 { "schema_name": "guide", "schema_version": "2", "evidence_fingerprint": "<copy from the brief>",

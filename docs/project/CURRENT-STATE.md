@@ -60,7 +60,9 @@ map's `keep` list (L-99). Performance: ROADMAP item 13, PERF-9 to PERF-13.
 **Guide Discovery and Composition Intelligence (2026-12-11, accepted; D-P21, L-103, L-104):** the first composed guide from PXC references, `user-access-setup/set-up-user-access` **r002** (generic; role, group,
 user), is visually approved. Tasks that build on each other share their entities in every composed guide, generic or customer, whatever the recording order or product; discovery asks generic or
 customer-specific when the request does not say it. Remaining limitations: ROADMAP item 15. Four earlier guides would be stopped at their next build; they are **not** repaired, because the legacy cleanup
-removes all Navattic and HAR based assets.
+removes all Navattic and HAR based assets. Its early screens still showed later names until L-105 (fixed; the same revision was rebuilt).
+**Product branding (2026-12-11; D-P22):** each build adds the ecosystem's logo and accent, found from the recorded web addresses (`knowledge/ecosystems.json`, `knowledge/brands/`). The design is approved. Only
+`user-access-setup/set-up-user-access` was rebuilt; other outputs adopt it at their next build. Committed on `pxc-integration`, not merged or pushed.
 Every Demo and Guide QA cycle now ends with a performance report (D-P20).
 
 ## Standing notes

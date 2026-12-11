@@ -572,3 +572,8 @@ checked that an asset is not shown before its task creates it, nor that a planne
 **Cause:** engine error: the context's map carried no e-mail setting, so the text engine replaced every address with the default one, also where the reference had set its own; the affected task could not be validated with any context.
 **Resolution:** the overlay leaves addresses alone, because the reference's maps have already replaced them; the screen cache key tells the two settings apart.
 **Absorbed in:** `factory/guides/context.js`, `factory/guides/guide.js`, `factory/test/continuity.test.js`
+
+### L-105: A later task changed what an earlier task showed (2026-12-11)
+**Cause:** engine error: a composed guide stored one copy of a screen that two tasks share, so the later task's personalized version replaced the earlier one. It was missed because each task was verified alone, not the finished guide.
+**Resolution:** a shared screen that two tasks personalize differently is stored twice (composed guides and collections now share that code); verification reads the finished guide in order.
+**Absorbed in:** `factory/guides/compose.js` (`mergeScreens`), `factory/guides/build-composed.js`, COMPOSITION-53 to 56, `factory/test/continuity.test.js`

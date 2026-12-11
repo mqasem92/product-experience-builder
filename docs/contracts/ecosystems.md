@@ -19,9 +19,15 @@ engine code.
 - `product_name_words`: words in recorded product names that do not identify a product (vendor, deployment,
   platform). Used to decide whether two recorded product names are the same product.
 - `official_sources`: the ecosystem's authoritative sources, in order of preference (PRODUCT-DOCS standard).
+- `hosts` (optional): the web domains of the ecosystem's products. A recorded screen belongs to the ecosystem whose domain (or a subdomain of it) is in its address.
+- `brand` (optional): the look of the ecosystem's demos and guides: `accent` (`#rrggbb`), `logo` (an official SVG, WebP or PNG in `knowledge/brands/`, never
+  recolored), `logo_height` (pixels on a demo's opening page; the other places follow) and `ground`: where the logo stands on white, `none`, `dark` (dark
+  theme) or `tinted` (also on a demo's tinted opening and completion pages). `brandOf(captures)` picks the ecosystem most of the used screens come from. No match: no logo,
+  the template's own accent.
+- An ecosystem registered for its brand only has an empty `products` list.
 - `knowledge_engine`: an optional, independent Knowledge Engine: its installation folder and MCP server name.
 
-Read through `factory/platform/ecosystems.js` (`list`, `ofProduct`, `nameWords`, `engines`, `engineOf`). An unknown
+Read through `factory/platform/ecosystems.js` (`list`, `ofProduct`, `nameWords`, `engines`, `engineOf`, `brandOf`). An unknown
 major schema version is refused. A test (`factory/test/ecosystems.test.js`) keeps vendor names out of engine code.
 
 ## Product knowledge (per product)
@@ -31,6 +37,7 @@ optional `concepts`, `creates`, `requires` and `roles` fields (an explicit list,
 
 ## Onboarding another product (intended; not yet validated)
 1. Register the product (and its ecosystem, if new) in `knowledge/ecosystems.json`.
+   Add its `hosts`, `brand` and logo file: every later build of its demos and guides is then branded.
 2. Add product knowledge: `knowledge/products/<product>/concepts.json`, and optionally a Knowledge Engine for the
    ecosystem.
 3. Capture journeys with a supported capture provider (today: Navattic HAR, `factory/capture/navattic/`), import,

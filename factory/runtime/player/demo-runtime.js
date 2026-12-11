@@ -22,15 +22,26 @@ window.DemoRuntime = function (P, D) {
 
   // ---- settings ----
   const ACCENT = { orange: ['Orange', '#e2570b'], blue: ['Blue', '#2b62d4'], teal: ['Teal', '#0b8276'], gold: ['Gold', '#b07a12'], slate: ['Slate', '#47566b'] };
+  // the ecosystem's brand (its logo and accent; the registered brand colors join the accents), when the page has one
+  const BR = typeof BRAND === 'object' ? BRAND : null; for (const a of BR ? BR.accents : []) ACCENT[a.id] = [a.title, a.accent];
+  const logo = end => BR && BR.logo ? '<span class="brand ' + BR.ground + (end ? ' end' : '') + '"><img style="height:' + Math.round(BR.height * (end ? .64 : 1)) + 'px" alt="' + esc(BR.title) + '" src="' + BR.logo + '"></span>' : '';
   // what the demo opens with (its appearance, or ?mode= and ?accent=), then what this viewer last chose in this demo
   const ask = new URLSearchParams(location.search), mode = [ask.get('mode'), (DEFAULT_APPEARANCE || {}).mode].find(m => m === 'light' || m === 'dark');
   const KEY = 'demo-view:' + FLOW.id; let mine = {};
   try { mine = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
   if (ask.has('mode')) delete mine.mode;
   if (ask.has('accent')) delete mine.accent;
-  const S = { words: 'on', zoom: 'off', mode: mode || 'light', accent: P.accent || 'orange', fit: 'fill', ...mine };
+  const S = { words: 'on', zoom: 'off', mode: mode || 'light', accent: P.accent || (BR ? BR.id : 'orange'), fit: 'fill', ...mine };
   P.setAccent(null);   // the template derives its accent for light and dark from --base
-  function paint() { R.dataset.mode = S.mode; R.style.setProperty('--base', ACCENT[S.accent] ? ACCENT[S.accent][1] : /^#[0-9a-f]{6}$/i.test(S.accent) ? S.accent : ACCENT.orange[1]); }
+  function paint() { R.dataset.mode = S.mode; R.style.setProperty('--base', ACCENT[S.accent] ? ACCENT[S.accent][1] : /^#[0-9a-f]{6}$/i.test(S.accent) ? S.accent : ACCENT.orange[1]); brandTone(); }
+  // a brand color may be too dark for the dark theme: lightened until it reads on the panels (4.5:1), with dark text on it
+  function brandTone() {
+    const b = S.mode === 'dark' && BR && BR.accents.find(a => a.id === S.accent); for (const v of ['--accent', '--onaccent']) R.style.removeProperty(v);
+    if (!b) return;
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = c => { const [r, g, l] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * l; };
+    const face = lum(rgb('#1f2630')), c = rgb(b.accent); let p = .75, t; do t = c.map(v => Math.round(v * p + 255 * (1 - p))); while ((lum(t) + .05) / (face + .05) < 4.5 && (p -= .01) > .2);
+    R.style.setProperty('--accent', 'rgb(' + t.join(',') + ')'); R.style.setProperty('--onaccent', '#1b2430');
+  }
   function set(o, v) { S[o] = mine[o] = v; paint(); try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch {} }
   paint();
 
@@ -318,8 +329,8 @@ window.DemoRuntime = function (P, D) {
   function showPage() {
     const st = stop(), head = esc(P.steps[point().i].title || P.title), say = '<div class="say">' + P.narrationHtml(point().i) + '</div>'; page.className = st.kind;
     page.innerHTML = st.kind === 'open'
-      ? '<div class="em">' + ring(68, 4, CH.map(() => 1)) + '<svg width="30" height="32" viewBox="0 0 32 34"><path d="M5.4 3.4c-.8-.4-1.6.3-1.4 1.2l5 21.6c.2 1 1.5 1.2 2.1.4l4.7-6.6c.3-.4.7-.6 1.2-.7l8-.8c1-.1 1.3-1.3.5-1.9z" fill="currentColor"/></svg></div><h1>' + head + '</h1>' + say + '<div class="row"><button class="bt main" data-do="next">Begin</button><button class="bt" data-do="chapters">Chapters</button></div>'
-      : '<div class="hd"><div class="ok">' + ring(58, 4, CH.map(() => 1)) + I.ok + '</div><h1>' + head + '</h1></div>' + say + '<ul>' + CH.map((c, i) => '<li><button data-ch="' + i + '">' + I.ok + esc(c.t) + '</button></li>').join('') + '</ul><div class="row"><button class="bt main" data-do="restart">Start again</button></div>';
+      ? logo() + '<div class="em">' + ring(68, 4, CH.map(() => 1)) + '<svg width="30" height="32" viewBox="0 0 32 34"><path d="M5.4 3.4c-.8-.4-1.6.3-1.4 1.2l5 21.6c.2 1 1.5 1.2 2.1.4l4.7-6.6c.3-.4.7-.6 1.2-.7l8-.8c1-.1 1.3-1.3.5-1.9z" fill="currentColor"/></svg></div><h1>' + head + '</h1>' + say + '<div class="row"><button class="bt main" data-do="next">Begin</button><button class="bt" data-do="chapters">Chapters</button></div>'
+      : '<div class="hd"><div class="ok">' + ring(58, 4, CH.map(() => 1)) + I.ok + '</div><h1>' + head + '</h1></div>' + say + '<ul>' + CH.map((c, i) => '<li><button data-ch="' + i + '">' + I.ok + esc(c.t) + '</button></li>').join('') + '</ul><div class="row"><button class="bt main" data-do="restart">Start again</button>' + logo(true) + '</div>';
     void page.offsetWidth; page.classList.add('in'); veil.classList.add('in');
   }
   function hidePage() { page.classList.remove('in'); veil.classList.remove('in'); }

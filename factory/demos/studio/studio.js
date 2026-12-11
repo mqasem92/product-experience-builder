@@ -246,7 +246,7 @@
         out = DemoAssemble.assembleDemo({ css: P_.css, controlsCss: '', playerJs: P_.js, controlsJs: '', stage: P_.stage, extraJs: P_.extraJs }, {
           title: D.title, flow: eff.flow, chapters: eff.chapters, captures: D.captures, parts: D.parts, uses: D.uses, viewports: D.viewports, themes: D.themes,
           defaultTheme: D.defaultTheme, appearance: { accent: a.accent || null, mode: a.mode || null },
-          source: { demoId: D.flow.id, editsRevision: edits.revision || 0 },
+          brand: D.brand, source: { demoId: D.flow.id, editsRevision: edits.revision || 0 },
         });
       } catch (e) { toast('Cannot build: ' + e.message, 'error'); return; }
       const blob = new Blob([out.html], { type: 'text/html' });
@@ -289,7 +289,7 @@
       '</head><body><script>' +
       'const D_ = parent.STUDIO.payload(' + JSON.stringify(kind) + ');' +
       'const FLOW = D_.flow, CAPTURES = D_.captures, CAPTURE_PARTS = D_.parts, VIEWPORTS = D_.viewports, CHAPTERS = D_.chapters, DEMO_TITLE = D_.title;' +
-      'const THEMES = D_.themes, DEFAULT_THEME = D_.theme, DEFAULT_APPEARANCE = D_.appearance, STAGE_HTML = D_.stage, START_STEP = D_.start;' +
+      'const THEMES = D_.themes, DEFAULT_THEME = D_.theme, DEFAULT_APPEARANCE = D_.appearance, BRAND = D_.brand || null, STAGE_HTML = D_.stage, START_STEP = D_.start;' +
       (kind === 'edit' ? 'const STUDIO_EDIT = true;' : '') + '\n' + P_.js + '\n' + extra + '\n<\/script></body></html>';
   }
   function payload(kind) {
@@ -299,7 +299,7 @@
       : D.themes;
     return {
       flow: DemoEdits.clone(eff.flow), chapters: DemoEdits.clone(eff.chapters), captures: D.captures, parts: D.parts || {}, viewports: D.viewports,
-      title: D.title, themes, theme: D.defaultTheme, appearance: { accent: a.accent, mode: a.mode }, stage: P_.stage, start: cur,
+      title: D.title, themes, theme: D.defaultTheme, appearance: { accent: a.accent, mode: a.mode }, brand: D.brand, stage: P_.stage, start: cur,
     };
   }
   const cv = () => $('sd-edit').contentWindow;

@@ -132,3 +132,9 @@ test('e-mail: a guide context never resets the addresses the reference already r
   assert.match(T.personalize(html, T.compile(map, 'n'), 'n').html, /sam.doe@example.com/);
   if (G.finalScreenKey) assert.notStrictEqual(G.finalScreenKey([{ file: 'x', map: { ...map, email: false } }], 'n', 's'), G.finalScreenKey([{ file: 'x', map: { entities: map.entities } }], 'n', 's'));
 });
+test('joined screens: a later task never changes what an earlier task shows on a screen both recorded', () => {
+  const { mergeScreens } = require('../guides/compose.js'), seg2 = data => ({ ctx: { nodes: Object.keys(data) }, inp: { captureData: data, captureViewports: {} } });
+  const cap = {}, vp = {}, a = mergeScreens(cap, vp, seg2({ list: 'early', same: 'x' }), 0), b = mergeScreens(cap, vp, seg2({ list: 'late', same: 'x' }), 1);
+  assert.deepStrictEqual([cap[a('list')], cap[b('list')]], ['early', 'late']);
+  assert.strictEqual(a('same'), b('same'), 'an identical screen is stored once');
+});

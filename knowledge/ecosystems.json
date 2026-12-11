@@ -1,15 +1,38 @@
 {
  "schema_name": "ecosystems",
  "schema_version": "1",
- "note": "Product ecosystems the Product Experience Builder supports (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code.",
+ "note": "Product ecosystems (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code. An entry with no products is registered for its brand only.",
  "ecosystems": [
   {
    "id": "informatica",
    "title": "Informatica",
    "products": ["administrator", "cdgc", "customer-360", "data-marketplace", "product-360"],
    "product_name_words": ["informatica", "cloud", "idmc", "saas"],
+   "hosts": ["informaticacloud.com", "informatica.com"],
+   "brand": { "accent": "#d83a00", "logo": "knowledge/brands/informatica.svg", "logo_height": 42, "ground": "dark" },
    "official_sources": ["the local Knowledge Engine (official Informatica documentation)", "docs.informatica.com", "the Informatica Knowledge Base"],
    "knowledge_engine": { "dir": "knowledge/bases/informatica-kb", "mcp_server": "informatica-docs", "optional": true }
+  },
+  {
+   "id": "mulesoft",
+   "title": "MuleSoft",
+   "products": [],
+   "hosts": ["mulesoft.com"],
+   "brand": { "accent": "#0176d3", "logo": "knowledge/brands/mulesoft.webp", "logo_height": 44, "ground": "tinted" }
+  },
+  {
+   "id": "salesforce",
+   "title": "Salesforce",
+   "products": [],
+   "hosts": ["salesforce.com", "force.com"],
+   "brand": { "accent": "#022ac0", "logo": "knowledge/brands/salesforce.svg", "logo_height": 56, "ground": "none" }
+  },
+  {
+   "id": "tableau",
+   "title": "Tableau",
+   "products": [],
+   "hosts": ["tableau.com"],
+   "brand": { "accent": "#032d60", "logo": "knowledge/brands/tableau.svg", "logo_height": 44, "ground": "dark" }
   }
  ]
 }

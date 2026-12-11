@@ -223,6 +223,8 @@ not even an obvious typing error; that happens in the demos generated from it. T
 e-mail address, the organization and internal hostnames are already replaced in what you see (the recording's `private-map.json`). Report any other value that
 looks like a real person's data in `data_findings` (`private`, `proposed`); do not decide or mask it yourself.
 
+**Branding is automatic:** the build adds the ecosystem's logo and accent (`knowledge/ecosystems.json`). Never write logos or brand colors into a demo.
+
 **AUTHORING-38** **Contradictory sample data:** look for values that disagree between screens or with their own definition (a term defined as a count
 but shown as money, a person with two roles, a status that contradicts the story). List each in `data_findings` with a concrete, consistent
 proposal that a generated demo can apply (exact text from and to, every screen it touches, why it is safe) and status `proposed`, or

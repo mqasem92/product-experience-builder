@@ -115,6 +115,13 @@ html[data-mode="dark"] #dx-veil { background: linear-gradient(to left, rgba(14, 
 #dx-page.close .hd { display: flex; align-items: center; gap: 16px; } #dx-page .hd .ok { position: relative; color: var(--ink); } #dx-page .hd .ok > svg + svg { position: absolute; inset: 0; margin: auto; color: var(--accent); }
 #dx-page ul { list-style: none; margin: 16px -10px 0; padding: 0; } #dx-layer #dx-page li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 14px; text-align: start; } #dx-layer #dx-page li button:hover { background: var(--hover); } #dx-page li svg { color: var(--accent); }
 
+/* the ecosystem's logo, in its own colors: beside the ring on the opening page, small beside the button on the completion page. `dark` and
+   `tinted` logos stand on a neutral white ground where they would not read (the dark theme; `tinted`: also on the tinted opening page) */
+#dx-page .brand { position: absolute; right: 30px; top: 30px; height: 68px; display: flex; align-items: center; } #dx-page .brand img { display: block; width: auto; max-width: 170px; }
+html[data-mode="dark"] #dx-page .brand:not(.none) img, #dx-page .brand.tinted img { background: #fff; padding: 9px 12px; border-radius: 10px; box-sizing: content-box; }
+#dx-page .brand.end { position: static; height: auto; margin-left: auto; } #dx-page.close .row { align-items: center; }
+html[data-mode="dark"] #dx-page .brand.end:not(.none) img, #dx-page .brand.end.tinted img { padding: 6px 9px; border-radius: 8px; }
+
 /* ---------- chapter transition: a tide of colour rises from the bottom edge and ebbs away; the product stays clear above it ---------- */
 #dx-ribbon { position: absolute; left: 0; right: 0; bottom: 0; height: 172px; pointer-events: none; opacity: 0; transform: translateY(60px); transition: opacity .6s var(--ease), transform .6s cubic-bezier(.5, 0, .75, .4); }
 #dx-ribbon.in { opacity: 1; transform: none; transition: opacity .7s var(--ease), transform .9s var(--ease); }
@@ -137,8 +144,8 @@ html.still #dx-ctl { opacity: .6; } #dx-ctl:hover, #dx-ctl:focus-within, html.op
 #dx-ctl .num { font: 500 16px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 #dx-ctl .main { width: 54px; height: 54px; border-radius: 50%; }
 #dx-ctl .ring { display: block; position: absolute; inset: 0; margin: auto; }
-#dx #dx-book { position: absolute; left: -9px; top: -9px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--accent); box-shadow: 0 0 0 2px var(--face); } #dx-book svg { width: 14px; height: 14px; }
-#dx #dx-go { position: fixed; z-index: 29; height: 38px; padding: 0 12px 0 18px; border-radius: 19px; display: flex; align-items: center; gap: 4px; font-size: 14px; color: #fff; background: var(--accent); box-shadow: var(--lift); }
+#dx #dx-book { position: absolute; left: -9px; top: -9px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--onaccent, #fff); background: var(--accent); box-shadow: 0 0 0 2px var(--face); } #dx-book svg { width: 14px; height: 14px; }
+#dx #dx-go { position: fixed; z-index: 29; height: 38px; padding: 0 12px 0 18px; border-radius: 19px; display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--onaccent, #fff); background: var(--accent); box-shadow: var(--lift); }
 
 /* ---------- menu and guides ---------- */
 .dx-panel { position: fixed; z-index: 31; width: 288px; max-height: calc(100vh - 96px); overflow: hidden auto; padding: 8px; border-radius: 16px; background: var(--face); box-shadow: var(--lift); font-size: 14px; animation: panel .22s var(--ease); }
@@ -155,7 +162,7 @@ html.still #dx-ctl { opacity: .6; } #dx-ctl:hover, #dx-ctl:focus-within, html.op
 .dx-panel .opt { padding: 7px 12px 9px; } .dx-panel .opt > span { display: block; margin-bottom: 6px; color: var(--soft); font-size: 13px; }
 .dx-panel .seg { display: flex; padding: 3px; border-radius: 9px; background: var(--hover); font-size: 13px; } #dx .dx-panel .seg button { flex: 1; padding: 5px 4px; border-radius: 7px; color: var(--soft); white-space: nowrap; } #dx .dx-panel .seg button[aria-pressed="true"] { background: var(--face); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .16); }
 html[data-mode="dark"] #dx .dx-panel .seg button[aria-pressed="true"] { background: #3a4452; }
-.dx-panel .sws { display: flex; gap: 10px; } #dx .dx-panel .sws button { width: 28px; height: 28px; border-radius: 50%; background: var(--c); } #dx .dx-panel .sws button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--face), 0 0 0 4px var(--c); }
+.dx-panel .sws { display: flex; flex-wrap: wrap; gap: 10px; } html[data-mode="dark"] #dx .dx-panel .sws button { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); } #dx .dx-panel .sws button { width: 28px; height: 28px; border-radius: 50%; background: var(--c); } #dx .dx-panel .sws button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--face), 0 0 0 4px var(--c); } html[data-mode="dark"] #dx .dx-panel .sws button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--face), 0 0 0 4px var(--ink); }
 .dx-panel small { display: block; padding: 4px 12px 6px; color: var(--soft); font-size: 12.5px; line-height: 1.45; }
 #dx-guides { width: 316px; background: radial-gradient(130% 60% at 100% 0, var(--wash), transparent 75%), var(--face); } #dx-guides h3 { margin: 0; padding: 10px 12px 6px; font: 500 16px/1.25 var(--display); } #dx-guides .li { align-items: flex-start; } #dx-guides .li svg { color: var(--accent); margin-top: 1px; } #dx-guides .li small { padding: 2px 0 0; }
 #dx .dx-panel h4 { margin: 0; padding: 10px 12px 3px; font: 400 13px var(--text); color: var(--soft); } #dx .dx-panel .gd { padding: 6px 12px; line-height: 19px; } #dx .dx-panel .li:disabled { opacity: .4; cursor: default; background: none; } .dx-panel .li > em + svg { margin-left: -6px; }

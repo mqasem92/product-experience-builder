@@ -47,6 +47,9 @@ shows the first step of each.
 - `chapters.json`: `{ id, title, from_step, product?, concepts? }`. `product` is the name under the chapter's title; optional.
 - Appearance: `{ accent, mode }` (a `#rrggbb` color; `light` or `dark`), saved with the demo's edits or given as `?accent=` (without `#`), `?mode=`. What a
   viewer chooses in the menu is remembered in that browser, for that demo.
+- `BRAND`: the ecosystem's logo and accent, found at build time from the recorded web addresses ([ecosystems.md](ecosystems.md)). Its accent is the default when the
+  demo saves none; the registered brand colors join the menu's accents. The logo is embedded in its own colors: beside the ring on the opening page, small
+  beside "Start again" on the completion page. In the dark theme it stands on white where it would not read, and the accent is lightened to 4.5:1.
 - `DEMO_DATA.guides`: the Interactive Guides of the demo, `[{ id, title, steps: [index], file, open }]`, written by `factory/demos/guides.js` from
   `_internal/customer/guides.json`. Without any, the menu entry is disabled and no guide button appears.
 

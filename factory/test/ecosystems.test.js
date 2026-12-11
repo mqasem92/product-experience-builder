@@ -21,3 +21,15 @@ test('ecosystems: engine code names no Knowledge Engine folder or vendor word ou
   walk(F);
   assert.deepStrictEqual(hits, [], 'vendor names belong in knowledge/ecosystems.json (comments may mention them)');
 });
+
+test('brand: the ecosystem most recorded screens come from supplies a local logo and accent; an unknown address none', () => {
+  const shot = (...urls) => urls.map(u => ({ original_url: u }));
+  const b = ECO.brandOf(shot('https://x.example.com/', 'https://usw1.dm-us.informaticacloud.com/a', 'https://usw1.informaticacloud.com/b', 'https://org.my.salesforce.com/'));
+  assert.strictEqual(b.id, 'informatica'); assert.match(b.logo, /^data:image\/svg\+xml;base64,/);
+  assert.strictEqual(ECO.brandOf(shot('https://notsalesforce.com/', 'about:blank', undefined)), null, 'a look-alike domain is not the ecosystem');
+  assert.strictEqual(ECO.brandOf([]), null);
+  for (const e of ECO.list().filter(x => x.brand)) {
+    const x = ECO.brandOf(shot('https://a.' + e.hosts[0] + '/'));
+    assert.strictEqual(x.id, e.id); assert.match(x.accent, /^#[0-9a-f]{6}$/i); assert.ok(x.logo, e.id + ': logo file'); assert.ok(['none', 'dark', 'tinted'].includes(x.ground));
+  }
+});

@@ -200,7 +200,8 @@ elements the presenter clicked.
     step", one Learning Insights flow with options and tips); full-page moments (opening with "Before you start", a transition
     card before every later task of a composed guide, the completion with achievements and next steps); a Contents drawer scalable
     to 20 or more tasks; Light, Dark or System appearance with six preset accents or a custom colour and computed contrast, in the
-    order guide default, the learner's last choice, then the URL (`?mode=`, `?accent=`).
+    order brand or guide default, the learner's last choice (kept per brand), then the URL (`?mode=`, `?accent=`). Finished tasks and
+    chapters keep their numbers in neutral colors (no green, no check marks).
   - *Rendering from data:* instructions are rendered from structured data built from the evidence, so the control to click is the
     one highlighted, typed sample values are neutral chips, and a step's example is shown under the instruction and in the
     floating bar.
@@ -568,7 +569,12 @@ else is plain Node.js.
 A registry, `knowledge/ecosystems.json` (read by `factory/platform/ecosystems.js`), lists each ecosystem: its products, the words in
 recorded product names that do not identify a product (vendor, deployment), its official sources, and its optional Knowledge Engine
 (folder and MCP server). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
-Informatica is the registered ecosystem today.
+Informatica is the ecosystem with products today; MuleSoft, Salesforce and Tableau are registered for their brand only.
+
+**Branding** has no engine of its own: an ecosystem's entry also holds its web domains and its `brand` (accent, local logo in `knowledge/brands/`). Every demo, guide
+and Studio build asks `brandOf` which ecosystem most of its recorded screens come from, and embeds the answer as one page constant (`BRAND`); the two templates
+show the logo on their opening and completion pages and start with the accent. A saved, chosen or URL accent still wins.
+A new product needs data only.
 
 ---
 

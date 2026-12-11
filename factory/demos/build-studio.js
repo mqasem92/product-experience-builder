@@ -122,7 +122,7 @@ const html = `<!DOCTYPE html>
 <script>
 const STUDIO_DATA = ${safe({ parts: packed.parts, uses: packed.uses,
   title, kind, slug, flow, chapters, names: captureNames, capIds: captureIds, viewports: captureViewports, themes,
-  defaultTheme: DP.THEME, player, captures: packed.captures,
+  defaultTheme: DP.THEME, brand: require('../platform/ecosystems.js').brandOf(JSON.parse(fs.readFileSync(require('../platform/paths.js').internal(dir, 'captures-manifest.json'), 'utf8')).captures.filter(c => flow.steps.some(s => s.node_key === c.node_key))), player, captures: packed.captures,
   saved, editsFile: path.basename(editsPath), dir: (r => (!r || r.startsWith('..') ? dir : r))(path.relative(require('../platform/paths.js').ROOT, dir)),
 })};
 </script>
