@@ -69,6 +69,7 @@ You get one report:
 | 4 | Send the file to the maintainer | Any way you share files. You do not need access to change the Hub |
 
 - **Names:** lowercase words joined by hyphens, what it is about: `cdgc-glossary`, `marketplace-analytics`. The version number is added for you.
+- **Title and description:** a short title that says what it offers ("Business Glossary Essentials"), and one sentence on its value. They become its name on the Hub.
 - **What belongs in one bundle:** what one person would use together. References that need each other (guides of one recording) are best in one bundle.
 - **Automatic checks are not enough.** They replace the values that were recognized as private. Real people's names can be missed, so step 3 is yours.
 
@@ -95,7 +96,10 @@ Two contributors used the same name or version with other content? It is refused
 
 **Publish it on the Hub:**
 
-4. Say **"Publish the glossary bundle on the Hub."** The assistant shows one plan: the files, the text of the release, and the change in the catalog.
+Every release follows the same [publishing standards](https://github.com/mqasem92/product-experience-hub/blob/main/RELEASING.md): its name, description, place in the catalog and download
+link. For a bundle, be ready to say who it is for and what people can create with it.
+
+4. Say **"Publish the glossary bundle on the Hub."** The assistant shows one plan: the file, the title and description of the release, and the change in the catalog.
 5. Approve. The assistant uploads the file, checks that the uploaded file is identical, publishes the release and updates the catalog.
 
 Publishing needs GitHub's command line signed in to an account that may write to the Hub (`gh auth login`, once). A Knowledge Package is published in the same way

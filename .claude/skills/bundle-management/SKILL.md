@@ -27,7 +27,7 @@ The Hub is the private repository linked in docs/user/INSTALL.md section 3. Need
 but files of `workspace/bundles/<product>/` (bundles) and Knowledge Packages the user names.
 
 1. `bundle inspect <bundle>` must pass. `gh release view <tag> --repo <hub>` must not exist (tag: `<id>-v<N>`; a Knowledge Package: `<id>-kb-v<N>`). A published version is never replaced.
-2. Read the Hub's `RELEASING.md` and catalog. Prepare the release text and the catalog line. Show one plan: files, sizes, sha256, release text, catalog change. Ask.
-3. `gh release create <tag> "<file>" --repo <hub> --draft --title "…" --notes-file <text>`; download it again (`gh release download <tag>` into the scratchpad) and compare sha256. Different: delete the draft, stop.
-4. `gh release edit <tag> --repo <hub> --draft=false`, then commit the catalog change in the Hub repository (clone it into the scratchpad; never into this project).
-5. Report the links. Retire on the Hub: remove the catalog line, title "(retired)". Delete on the Hub: remove the line and `gh release delete <tag> --cleanup-tag`. Both only with approval.
+2. Clone the Hub into the scratchpad (never into this project) and follow its `RELEASING.md`: the one standard for titles (`<Product> — Knowledge Base — v<N>`, `<Product> — Reference Bundle — <Name> — v<N>`), release descriptions, product pages and download links. Write the description from what the package really contains (`bundle inspect`; for a Knowledge Package its document list). Show one plan: file, size, sha256, title, full description, catalog change. Ask.
+3. `gh release create <tag> "<file>" --repo <hub> --draft --latest=false --title "…" --notes-file <text>`; download it again (`gh release download <tag>` into the scratchpad) and compare sha256. Different: delete the draft, stop.
+4. `gh release edit <tag> --repo <hub> --draft=false --latest=false`, then commit the catalog change in the Hub repository: the product page links the new version, and only a new product changes the homepage.
+5. Run the check at the end of `RELEASING.md` and report the links. Retire on the Hub: remove the catalog entry, title "(retired)". Delete on the Hub: remove the entry and `gh release delete <tag> --cleanup-tag`. Both only with approval.

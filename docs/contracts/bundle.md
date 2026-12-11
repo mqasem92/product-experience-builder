@@ -65,4 +65,4 @@ words>"` acts only if the plan is still the same. Approved actions are appended 
 
 ## Distribution
 The Product Experience Hub is a private GitHub repository: a catalog (`README.md`, one page per product) and one release per package version (`cdgc-glossary-v1`, `informatica-kb-v3`) with the file
-attached. The engine does not know it; the skill `bundle-management` publishes with `gh`.
+attached. The engine does not know it; the skill `bundle-management` publishes with `gh`, following the Hub's `RELEASING.md`, the one standard for names, descriptions and pages.
