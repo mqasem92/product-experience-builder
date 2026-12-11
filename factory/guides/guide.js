@@ -356,7 +356,7 @@ function brief(ctx, ev, sig, srcDir) {
     } else L.push('- No recorded interaction.');
     if (x.interaction && x.interaction.type && x.interaction.type !== 'click') L.push('- Done with: ' + x.interaction.type + (x.interaction.key ? ' ' + x.interaction.key : ''));
     if (x.interaction && x.interaction.arrived === 'tab') L.push('- This screen is in another browser tab than the visit before.');
-    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + CM.markText(m, hide) + ' (GUIDING-62)');
+    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + CM.markLine(m, m.id && (scr0(ev, x.node).items || []).find(i => i.id === String(m.id)), hide) + ' (GUIDING-62)');
     if (x.hint !== 'action') L.push('- Hint: ' + x.hint + (x.why ? ' (' + x.why + ')' : ''));
     for (const e of x.entered) L.push('- Entered (seen on the next screen): ' + e.field + ' = "' + e.value + '"' + (e.typing ? ' (the next screen still shows it being typed: "' + e.typing + '")' : ''));
     if (x.newText.length) L.push('- New text on the next screen: ' + x.newText.map(t => '"' + t.slice(0, 90) + '"').join(', '));

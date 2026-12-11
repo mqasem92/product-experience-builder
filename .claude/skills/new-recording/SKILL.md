@@ -56,7 +56,7 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    (`<intel>/context/context.md`). The recorder's own titles and narration are left out (`--with-source` adds them, only when asked). Use `--blind` only when asked (no brief, no supporting context).
 4. **AI authoring in a fresh context.** Start one `factory-author` subagent (Opus) (CLAUDE.md, model selection) with this prompt: "Follow
    factory/standards/demos/AUTHORING.md and factory/standards/demos/NARRATION.md exactly. Start with <intel>/brief.md and look at every screen picture it lists. Plan
-   before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." The author's marks, when the recording has any, are in the brief (AUTHORING-43): mention in the final report which were left out. When step 3 reported supporting context, add: "Also use the
+   before writing. Write knowledge.json, story.json and library.json; iterate `node factory/factory.js reference <id> --check` until it passes." The author's marks, when the recording has any, are in the brief (AUTHORING-43): report how each was used (highlighted, through its own area, in the words only, replaced, left out), from the end of the review's steps.md. When step 3 reported supporting context, add: "Also use the
    supporting context in <intel>/context/ as AUTHORING.md describes and write <intel>/context-notes.md." Always
    add: "For product knowledge, follow factory/standards/shared/PRODUCT-DOCS.md (official documentation: `factory.js knowledge search`, the line in the brief), and record what you used in <intel>/product-docs.md." `<intel>` is the
    folder printed in step 3. This keeps the reference independent of other demos. Subagents search the official documentation with that command, which keeps to the item's own products.
@@ -66,7 +66,7 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
 5b. **One independent review, with the browser check beside it:** `node factory/factory.js reference <id> --review` (pictures of every step), then at the same time one fresh
    `factory-author` subagent (Opus): "Follow factory/standards/demos/REVIEW.md for <id>; write no files." and, in the background, `factory.js check <id>`. Give the review's
    findings and the check's issues once, all together, in **one** correction round: "Fix every **must** and every check issue. Apply a **should** only when it is simple,
-   safe and cannot cause another correction; leave the rest and say so."
+   safe and cannot cause another correction; leave the rest and say so. Keep what the author marked on the screens you change (AUTHORING-43)."
    - **Local fixes** (wording, a highlight, a click, a few single steps; order, chapters, skipped visits and the story's arc stay): one fresh `factory-author` subagent
      (Opus), the correction author: "Follow factory/standards/demos/AUTHORING.md and NARRATION.md for steps <ids> of <id> only. Read the chapters they belong to in
      <intel>/story.json first, so the narration before and after them still reads on. Their visits: `factory.js evidence <id> --visits a-b`; their pictures: the review's

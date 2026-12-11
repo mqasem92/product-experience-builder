@@ -77,6 +77,11 @@ data never passes through the model.
 - **Source:** `.pxcap` packages of the Product Experience Capture extension ([../contracts/pxcap.md](../contracts/pxcap.md)). It is the only recording source; no vendor player code is used.
 - **Observed facts and author intent (`.pxcap`).** The recorded action, typed values, scroll position and the author's marks and notes stay with each step of the recording. They replace
   guesses in the evidence and reach the authoring briefs; a Reference Demo keeps the marks with its decision (`author_intent`), which Customer Demos inherit. Marks only ever cause warnings.
+- **Recorder intent (Focus Markers).** A mark is strong guidance, with or without a note (AUTHORING-43, GUIDING-62): a reachable mark is highlighted itself or through its own
+  area, and it is replaced or left out only for a reason the evidence supports; being off screen is not one. Each brief says where a mark is (visible, partly visible,
+  reachable by scrolling, not reachable) and, for a mark partly or wholly off screen, its own words and values. One shared classification (`evidence/lookup.js` `markUse`:
+  highlighted, through its own area (also on a later capture of the same page), its click shown, or not highlighted) drives the build check's warning for every
+  reachable mark no step highlights and the per-mark list at the end of the review's `steps.md`, where the reviewer judges contextual use, substitution or omission (REVIEW-11).
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons, embedded in one self-contained page; shadow DOM
   and complex SVG are kept; links, forms and scripts are neutralised and a content-security policy blocks every network
   request. Encoding damage, missing sprite icons and mis-nesting are repaired deterministically; files that could not be
@@ -95,6 +100,8 @@ elements the presenter clicked.
 - Controls that are off-screen in the captured state but reachable by scrolling a panel or the page are listed as
   `(scroll area)`, up to 60 per screen. `hidden` means genuinely not reachable: not rendered, clipped by a container without
   scrolling, outside every scroll range, or in a panel covered by a dialog.
+- Recorded targets and marked elements are always measured: visible, `(partly visible)` (a large region that starts on screen; the player scrolls the rest in),
+  `(scroll area)` or `hidden`. A marked element partly or wholly off screen also carries its own text and values (`detail`), taken in the same page load.
 - Evidence is fingerprinted and reused; existing references keep the evidence they were authored from, and new evidence is
   produced only when a reference is extracted again.
 - `factory.js evidence <guide|reference> [--visits a-b] [--find "words"]` prints only the requested part (the outline without

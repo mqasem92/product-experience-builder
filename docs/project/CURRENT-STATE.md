@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-11. Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-12. Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
@@ -19,6 +19,7 @@ One page, overwritten at each step. Updated 2026-12-11. Product: **Product Exper
 - Feature freeze: no new features; changes only for quality, reliability, performance, installation and usability.
 - Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 18. Every Demo and Guide QA cycle ends with a performance report (D-P20).
 - **Generation performance (closed 2026-12-12):** the performance plan (PERF-8, A1–A10) is implemented; the deterministic Recording-to-Reference benchmark went from 26.3 to 10.8 min with identical output (VALIDATION-BASELINE). The AI Governance benchmark recording and reference were removed; the library is empty again. Next: the owner's re-recording as the first production run, with its performance report (token effects of A9/A10). Deferred: ROADMAP item 13.
+- **Recorder intent (2026-12-12, committed locally, not pushed): technical validation passed (222 tests, regression on the AI Governance recording, overhead within noise); independent end-to-end visual acceptance pending.** Focus Markers are strong guidance (AUTHORING-43, GUIDING-62, REVIEW-11); the evidence tells partly visible regions apart and gives off-screen marks their content; a shared classification drives a build-check warning and the review's per-mark list (L-120). The AI Governance recording used as its regression case was removed; the library is empty again. Next: the owner's fresh end-to-end generation in a new session.
 - What a workspace holds, and its open decisions, are in its own `workspace/NOTES.md` (local, never in Git).
 
 ## Open lessons

@@ -16,7 +16,10 @@ Read `steps.md` from start to end, then look through the pictures. Form your own
 - **REVIEW-3** **What is missing or weak?** Something essential that the screens show and the story leaves out, rushes or gives to a side topic; an arrival
   (the opening screen, a product, a new kind of record) where the audience is not told what it is and why it matters;
   a silent screen (`steps.md` marks them) that leaves you asking what it is or why we are there; a move to another product that nobody explains. Do you agree with the plan's roles?
-  Something the recording's author marked (end of `steps.md`) that the story passes over without a good reason.
+- **REVIEW-11** **What the author marked** (end of `steps.md`: each mark, where it is, and whether the steps highlight it, highlight its own area, show its click
+  or do not highlight it). Decide for each one that is not highlighted: **contextual** (the words carry it), **substitution** (another element stands for it) or
+  **omission**. A substitution or omission needs a reason the evidence supports (AUTHORING-43); being off screen, a scroll or a more convenient neighbour is not one.
+  Without such a reason it is a **must**, and its fix uses the mark. A fix you propose for a step on a marked screen keeps the mark.
 - **REVIEW-6** **What is too much?** A step that only announces or describes what everyone sees, or explains a mechanical click; the same thing said twice without a new side to it.
 - **REVIEW-8** **Does it hold together?** A sensible order, a thread from one step to the next, steps of the same kind looking at the same part of the screen.
 
@@ -33,12 +36,13 @@ At most 20 findings, most important first, one line each: step number, problem, 
 is lost, which includes an unexplained product switch or meaningful screen) or **should** (clearly better). Every must is fixed. A should is applied only when it is simple, safe and needs no new judgement, so propose nothing that
 reworks a good step. For a wording fix, give the exact sentence; for a highlight, name the ids to use, from `steps.md` (an area that is not there cannot be assumed to exist).
 A fix keeps or improves the point: never solve a repetition or a highlight by replacing an important point with a lesser
-one. Wording variants are taste and not findings. If a step is good, say nothing. End with one sentence: would you present this demo as it is?
+one. Wording variants are taste and not findings. If a step is good, say nothing. When the recording has marks, add one line per mark that is not highlighted:
+contextual, substitution or omission, and whether its reason holds (REVIEW-11). End with one sentence: would you present this demo as it is?
 
 ## Recheck
 **REVIEW-9** After the correction round a reviewer looks once at the changed steps only (`--review` lists them; a fresh reviewer is given only those steps, their
 pictures and the findings to recheck): is the finding solved, is the point still as
-strong, does the highlight fit? One line per remaining problem, with its exact fix. Only a **must** is fixed again. A remaining wording fix closes the review: the
+strong, does the highlight fit, and does a changed step on a marked screen still use the mark (REVIEW-11)? One line per remaining problem, with its exact fix. Only a **must** is fixed again. A remaining wording fix closes the review: the
 reviewer's sentence is used as given, `--check` passes, and it is not looked at again. A changed highlight, click, step or order, or a wording the reviewer did not
 give, is looked at once more before the demo is delivered.
 

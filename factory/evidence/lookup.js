@@ -27,6 +27,31 @@ const selectorFor = (screen, item, also = []) => { const vp = screen.viewport ||
 
 // What the recording's author marked (docs/contracts/recording.md, `marks`), in one line; clean: what replaces private names
 const markText = (m, clean = x => x) => (m.id ? '#' + m.id + ' "' + clean(m.label || '').replace(/\s+/g, ' ').slice(0, 60) + '"' : 'the whole screen') + (m.note ? ': ' + clean(m.note).replace(/\s+/g, ' ').trim() : '');
+// Where a marked element is on its screen, from its evidence item (factory/evidence/extract.js): 'visible', 'partial' (starts
+// on screen; the player scrolls the rest in), 'scroll' (off screen, reachable: the player scrolls to it) or 'hidden' (not
+// reachable there); null for a whole-screen mark or an id the evidence does not have
+const markReach = it => !it ? null : /^(missing|hidden)$/.test(it.kind) ? 'hidden' : it.reach === 'scroll' ? 'scroll' : it.reach === 'partial' ? 'partial' : 'visible';
+const MARK_PLACE = { partial: 'partly visible: highlight it here, the player scrolls the rest into view', scroll: 'below the visible area and reachable: the player scrolls to it, so being off screen is no reason to replace it', hidden: 'not reachable on this screen: it cannot be highlighted here' };
+// A mark as the authoring briefs list it: where it is and, when part of it is off screen, its own words and values
+const markLine = (m, it, clean = x => x) => { const r = markReach(it);
+  return markText(m, clean) + (MARK_PLACE[r] ? ' (' + MARK_PLACE[r] + ')' : '') + (/^(partial|scroll)$/.test(r) && it.detail ? '; its content: "' + clean(it.detail).replace(/\s+/g, ' ').slice(0, 240) + '"' : ''); };
+// How the steps of a screen use a mark (REVIEW-11): 'direct' (they highlight it), 'region' (its own area: a highlight that
+// holds it or that it holds, of a comparable size, or a compact one it lies in), 'click' (its click is shown), 'screen' (a
+// whole-screen mark on a shown screen) or null (not highlighted: contextual use, substitution or omission, which the plan's
+// intent explains). screen: the marked screen's evidence; ids, clicks: the highlighted and clicked ids of its steps; later:
+// [{ screen, ids }] of the next captures of the same page (positions compared as captured)
+function markUse(m, ids, clicks, screen, later = []) {
+  const own = targets(ids);
+  if (!m.id) return own.length || targets(clicks).length ? 'screen' : null;
+  const id = String(m.id); if (own.includes(id)) return 'direct';
+  const ok = i => i.rect && i.rect.w > 0 && i.rect.h > 0 && !/^(missing|hidden)$/.test(i.kind), mk = ((screen && screen.items) || []).find(i => i.id === id && ok(i));
+  const size = r => r.w * r.h, inside = (r, o) => r.x >= o.x - 4 && r.y >= o.y - 4 && r.x + r.w <= o.x + o.w + 4 && r.y + r.h <= o.y + o.h + 4;
+  const near = (sc, list) => { const vp = (sc && sc.viewport) || { width: 1728, height: 929 };
+    return targets(list).some(t => { const q = ((sc && sc.items) || []).find(i => i.id === t && ok(i)); if (!q) return false; const a = mk.rect, b = q.rect;
+      return (inside(a, b) || inside(b, a)) && Math.min(size(a), size(b)) >= 0.25 * Math.max(size(a), size(b)) || inside(a, b) && size(b) <= 0.15 * vp.width * vp.height; }); };
+  if (mk && [[screen, own], ...later.map(l => [l.screen, l.ids])].some(([sc, list]) => near(sc, list))) return 'region';
+  return targets(clicks).includes(id) || mk && near(screen, clicks) ? 'click' : null;
+}
 
 // Beacon on the target's edge where it covers the least visible text
 const BEACON_PREF = ['right', 'top', 'left', 'bottom', 'center'];
@@ -78,4 +103,4 @@ function personaNotes(steps, personaName) {
 const STEP_SECONDS = { TOOLTIP: 25, MODAL: 40, INVISIBLE: 8 };
 const stepSeconds = (type, beacons) => (STEP_SECONDS[type] ?? 25) + 2 * (beacons || 0);
 
-module.exports = { markText, bare, targets, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };
+module.exports = { markText, markReach, markLine, markUse, bare, targets, itemOn, twinOn, tiptapDoc, docText, stepParas, selectorFor, beaconPosition, BEACON_PREF, EMAIL, wordCount, narrationNotes, personaNotes, stepSeconds };

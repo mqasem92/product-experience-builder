@@ -43,8 +43,8 @@ Work in this order. Writing steps before the plan is the main cause of weak demo
 - The screen pictures: two visits per file; outlined areas carry the ids the story uses.
 - `evidence.md` / `evidence.json`: every visible component with its stable capture id (`#id`). It is long: read it selectively with
   `node factory/factory.js evidence <recording id> --visits a-b [--find "words"]`. Do not read or condense the whole file.
-  Items marked `(scroll area)` are off-screen but reachable by scrolling; for `explain`, prefer what shows without scrolling.
-  Items of kind `hidden` are not reachable.
+  Items marked `(scroll area)` are off-screen but reachable by scrolling; items marked `(partly visible)` start on screen. The player scrolls to both.
+  For `explain`, prefer what shows without scrolling, except what the author marked (AUTHORING-43). Items of kind `hidden` are not reachable.
 - **AUTHORING-1** Use only the evidence pack, this document, `factory/standards/demos/NARRATION.md` and the standards named here.
   Do not read other project files, earlier generated outputs or source flows. The recorder's own titles, narration and messages are
   editorial content: they are not in the pack and never decide the story (what the author marked is in the brief: AUTHORING-43). A click marked "source anchor only" comes from such
@@ -157,13 +157,18 @@ scenario, the products or the capabilities writes this file again, without those
    - Retired: **AUTHORING-11** (spotlight), **AUTHORING-35**, **AUTHORING-39** and **AUTHORING-41** (now in AUTHORING-22).
 
 ## What the recording's author marked
-**AUTHORING-43** A recording may carry marks: elements or screens its author pointed at, some with a note (the brief lists them). They are the author's
-preference. Give what is marked real priority when you choose capabilities, explanations and highlights; it is not a list of steps to write.
-- Use a mark, join several into one point, or leave one out when it repeats, is explained elsewhere, is out of scope or does not serve the story. The marked element need not be
-  the highlight (AUTHORING-22). An unmarked screen can still be the more important one.
-- Read a note as a colleague's remark: context, emphasis, business meaning, a wish for how it is shown. Check what it claims against the screen and the product knowledge,
-  use your own words, and never name a person it mentions.
-- In the visit plan, `intent` says in a sentence what the marks mean for the story and how they are used, or why not. Customer demos inherit it.
+**AUTHORING-43** A recording may carry marks: elements or screens its author pointed at, some with a note. The brief lists each one, where it is and,
+when part of it is off screen, its content. A mark is the author's explicit intent, with or without a note: strong guidance that comes before your own choice of what
+to explain and highlight and before layout convenience. It is not a list of steps to write, and it never comes before the facts.
+- Highlight a reachable mark (on screen, partly visible or in a scroll area: the player scrolls to it) itself or through its own area: an area of about its
+  size that holds it, or the compact section a marked line sits in. Join several marks into one point where they make one. An unmarked screen can still be the more important one.
+- Replace a mark with another element, or leave it out, only for a reason the evidence supports: it is not reachable on that screen (`hidden`), another step already
+  explains it, it is outside the story's scope, or showing it would mislead. Being off screen, needing a scroll, a richer or more convenient neighbour or a cleaner
+  layout is not a reason. A captured value that `data_findings` avoids is not a reason either: highlight the element for what it is and do not cite the value (AUTHORING-21).
+- A note adds emphasis, business meaning and scope ("explain only this part"): follow it within the facts. Read it as a colleague's remark: check what it claims
+  against the screen and the product knowledge, use your own words, and never name a person it mentions.
+- In the visit plan, `intent` says in a sentence how each mark is used (highlighted, through its own area, in the words only, replaced, left out) and, for anything
+  but a highlight, the reason from the evidence. The build check warns about every reachable mark that no step highlights; the review checks the reasons. Customer demos inherit it.
 Without marks, work as always.
 
 ## Writing: follow `factory/standards/demos/NARRATION.md`

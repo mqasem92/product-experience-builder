@@ -30,7 +30,7 @@ const crypto = require('crypto');
 const RENDER = require('../capture/render.js');
 const REACH = require('../capture/reach.js');
 
-const EXTRACTOR_VERSION = '2';   // 2: elements reachable by scrolling are inventoried (reach: scroll), not hidden
+const EXTRACTOR_VERSION = '3';   // 2: elements reachable by scrolling are inventoried (reach: scroll), not hidden; 3: partly visible (reach: partial), the content of marked elements
 const main = require.main === module;
 const args = {};
 if (main) for (let i = 2; i < process.argv.length; i++) {
@@ -62,9 +62,13 @@ function recordedIds(flow, node) {
   for (const st of flow.steps) if (st.node_key === node) { (st.beacons || []).forEach(b => b.selector?.nv_id && rec.add(String(b.selector.nv_id))); if (st.selector?.nv_id) rec.add(String(st.selector.nv_id)); (st.marks || []).forEach(m => m.id && rec.add(String(m.id))); }
   return [...rec];
 }
+// the scan's argument: those ids, and the ones the author marked (their content is kept too: AUTHORING-43, GUIDING-62)
+const scanArg = (flow, node) => ({ ids: recordedIds(flow, node), marks: [...new Set(flow.steps.filter(st => st.node_key === node).flatMap(st => (st.marks || []).map(m => m.id && String(m.id)).filter(Boolean)))] });
 
 // ---- runs inside each rendered capture: visible semantic inventory ----
-function inventory(recordedIds) {
+// arg: the ids always measured (an array), or { ids, marks }
+function inventory(arg) {
+  const recordedIds = Array.isArray(arg) ? arg : (arg && arg.ids) || [], marked = new Set((arg && arg.marks) || []);
   const VW = innerWidth, VH = innerHeight;
   const K = __REACH_KIT__;   // factory/capture/reach.js, inlined below (the page has no module access)
   const all = [];
@@ -211,13 +215,27 @@ function inventory(recordedIds) {
   texts.sort((a, b) => { const ra = a[0].getBoundingClientRect(), rb = b[0].getBoundingClientRect(); return Math.round(ra.top / 8) - Math.round(rb.top / 8) || ra.left - rb.left; });
   for (const [el, kind, t] of texts.slice(0, 160)) push(el, kind, { label: cut(t, 90), textRect: textRectOf(el) });
 
-  // recorded click targets are always measured, even when they are plain inner elements
+  // recorded click targets and marked elements are always measured, even when they are plain inner elements. Where each is:
+  // shown; partly in view (reach 'partial': a large region that starts on screen, or one a panel clips; the player scrolls
+  // it in); reachable by scrolling (reach 'scroll'); or 'hidden' (not rendered, covered, outside every scroll range).
+  const partly = el => { try {
+    const v = K.visibility(el).visible; if (!v || v.r - v.l < 8 || v.b - v.t < 8) return false;
+    const t = topAt(Math.min(VW - 1, Math.max(0, (v.l + v.r) / 2)), Math.min(VH - 1, Math.max(0, (v.t + v.b) / 2)));
+    return !!t && (contains(el, t) || contains(t, el));
+  } catch { return false; } };
   for (const id of recordedIds || []) {
-    if (items.some(i => i.id === id)) continue;
-    const el = all.find(e => e.getAttribute('data-capture-id') === id);
-    if (!el) { items.push({ id, kind: 'missing', label: '', rect: { x: 0, y: 0, w: 0, h: 0 }, region: '' }); continue; }
-    const vis = shown(el), scr = !vis && scrollReach(el);
-    push(el, vis || scr ? (isInteractive(el) ? 'button' : 'element') : 'hidden', { label: cut(label(el), 70), textRect: textRectOf(el), reach: scr ? 'scroll' : undefined });
+    let el = null;
+    if (!items.some(i => i.id === id)) {
+      el = all.find(e => e.getAttribute('data-capture-id') === id);
+      if (!el) { items.push({ id, kind: 'missing', label: '', rect: { x: 0, y: 0, w: 0, h: 0 }, region: '' }); continue; }
+      const vis = shown(el), reach = vis ? undefined : scrollReach(el) ? 'scroll' : partly(el) ? 'partial' : undefined;
+      push(el, vis || reach ? (isInteractive(el) ? 'button' : 'element') : 'hidden', { label: cut(label(el), 70), textRect: textRectOf(el), reach });
+    }
+    // a marked element partly or wholly off screen: its own words and values (the visible-text scan above skips them)
+    if (!marked.has(id)) continue;
+    const it = items.find(i => i.id === id && i.reach);
+    el = el || (it && all.find(e => e.getAttribute('data-capture-id') === id));
+    if (it && el && !it.detail) { const t = clean(el.innerText || el.textContent || ''); if (t && t !== it.label.replace(/…$/, '')) it.detail = cut(t, 300); }
   }
 
   const dialog = all.find(e => (e.tagName === 'DIALOG' || /^(dialog|alertdialog)$/.test(role(e))) && shown(e));
@@ -241,7 +259,7 @@ async function sample(recDir, n = 6) {
   const res = await RENDER.render(pick.map(k => ({ html: () => ST.skeletonOf(path.join(I, 'previews', k + '.html')).html, viewport: vp.get(k), scans: { inventory: [inventoryScan, recordedIds(flow, k)] } })));
   return { screens: pick.map((k, i) => ({ node_key: k, viewport: vp.get(k), items: res[i].inventory.items })) };
 }
-module.exports = { inventory: inventoryScan, recordedIds, canonicalPreview, sample };
+module.exports = { inventory: inventoryScan, recordedIds, scanArg, canonicalPreview, sample };
 
 if (main && args.sample) require('../platform/metrics.js').time('privacy sample render', () => sample(path.resolve(args.sample)))
   .then(ev => fs.writeFileSync(path.resolve(args.out), JSON.stringify(ev)), e => die(e.stack || e.message));
@@ -314,7 +332,7 @@ else if (main) (async () => {
   const stats = {};
   const res = await require('../platform/metrics.js').time('evidence render', () => RENDER.render(screens.map(node => ({
     id: 'screen-stored:' + pageH[screens.indexOf(node)], html: () => screenOf(node),
-    viewport: caps.get(node)?.viewport, scans: { inventory: [inventoryScan, recordedIds(flow, node)] },
+    viewport: caps.get(node)?.viewport, scans: { inventory: [inventoryScan, scanArg(flow, node)] },
   })), { progress: true, stats }));
   const inv = {};
   screens.forEach((node, i) => { inv[node] = res[i].inventory; });
@@ -388,7 +406,7 @@ else if (main) (async () => {
   const R = r => r.x + ',' + r.y + ' ' + r.w + 'x' + r.h;
   const md = [];
   md.push('# Evidence — ' + evidence.reference, '', 'Mode: ' + evidence.mode + ' · evidence_fingerprint: `' + fingerprint + '` · ' + screens.length + ' screens · ' + runs.length + ' recorded screen visits', '');
-  md.push('Items: `#id kind "label" @x,y wxh [region] (state) → link` — ids are capture ids; only these may be used as targets. Positions are in screen pixels (viewport shown per screen).', 'Items marked `(scroll area)` are off-screen in the captured state but reachable by scrolling their panel or the page; the player scrolls them into view when a step targets them. Items of kind `hidden` are not reachable on that screen.', '');
+  md.push('Items: `#id kind "label" @x,y wxh [region] (state) → link` — ids are capture ids; only these may be used as targets. Positions are in screen pixels (viewport shown per screen).', 'Items marked `(scroll area)` are off-screen in the captured state but reachable by scrolling their panel or the page; the player scrolls them into view when a step targets them. Items marked `(partly visible)` start on screen and the player scrolls the rest in. Items of kind `hidden` are not reachable on that screen.', '');
   md.push('## Recorded sequence (screen visits in order)', '');
   recorded.forEach(r => md.push('- visit ' + r.run + ': ' + r.node_key + ' — ' + screenInfo[r.node_key].name + (r.recorded_steps > 1 ? ' (recording spent ' + r.recorded_steps + ' steps here)' : '')));
   md.push('', '## Transitions (screen visit → next visit) and navigation-target candidates', '');
@@ -399,7 +417,7 @@ else if (main) (async () => {
     if (s.selected.length) md.push('- Selected: ' + s.selected.join(' · '));
     if (s.breadcrumb.length) md.push('- Breadcrumb: ' + s.breadcrumb.join(' › '));
     md.push('');
-    for (const i of s.items) md.push('#' + i.id + ' ' + i.kind + ' "' + i.label + '" @' + R(i.rect) + ' [' + i.region + ']' + (i.state ? ' (' + i.state + ')' : '') + (i.reach === 'scroll' ? ' (scroll area)' : '') + (i.href ? ' → ' + ((() => { try { return urlKey(new URL(i.href, 'http://x/').href); } catch { return ''; } })() || '') : '') + (i.detail ? ' — ' + i.detail : ''));
+    for (const i of s.items) md.push('#' + i.id + ' ' + i.kind + ' "' + i.label + '" @' + R(i.rect) + ' [' + i.region + ']' + (i.state ? ' (' + i.state + ')' : '') + (i.reach === 'scroll' ? ' (scroll area)' : i.reach === 'partial' ? ' (partly visible)' : '') + (i.href ? ' → ' + ((() => { try { return urlKey(new URL(i.href, 'http://x/').href); } catch { return ''; } })() || '') : '') + (i.detail ? ' — ' + i.detail : ''));
   }
   if (sourceContext) {
     md.push('', '## Source context (optional; may be incomplete or absent)', '');

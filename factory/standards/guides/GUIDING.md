@@ -237,9 +237,12 @@ How to write it:
   and new product concepts in the shared concepts file (PRODUCT-DOCS.md 5).
 
 ## What the recording's author marked
-**GUIDING-62** The brief may list marks: elements or screens the author pointed at, some with a note. They are the author's preference: give them real
-priority when you choose learning points, options to explain, highlights and reviews. They are not learner actions and not mandatory. Use a mark, join several, or leave one out
-when it repeats, is out of this task's scope or teaches nothing, and say so in your reply. Read a note as a colleague's remark: check what it claims against the
+**GUIDING-62** The brief may list marks: elements or screens the author pointed at, some with a note, with where each is and, when part of it is off screen,
+its content. A mark is the author's explicit intent, with or without a note: strong guidance that comes before your own choice of learning points, options to explain,
+highlights and reviews and before layout convenience. It is not a learner action and never comes before the facts. A reachable mark (partly visible or in a scroll area:
+the player scrolls to it) is used itself or through its own area. Join several where they make one point. Leave one out or replace it only for a reason the evidence
+supports: it repeats, is out of this task's scope, teaches nothing for it, is not reachable on that screen, or would mislead. Being off screen or a more convenient
+neighbour is not a reason. Say in your reply how each mark is used and why. Read a note as a colleague's remark: check what it claims against the
 screen and the product knowledge, use your own words, and never name a person it mentions. Without marks, work as always.
 
 ## Check before you finish

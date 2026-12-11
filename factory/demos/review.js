@@ -28,6 +28,23 @@ function areas(sc, max = 9) {
   return [...big.slice(0, max - Math.min(3, rows.length)), ...rows.slice(0, 3)];
 }
 
+// What the author marked, mark by mark: where it is on its screen and how the steps use it (REVIEW-11; the same
+// classification as the build check, evidence/lookup.js markUse). Contextual use, substitution or omission is the reviewer's call.
+const USE = { direct: 'highlighted', region: 'highlighted through its own area', click: 'its click is shown', screen: 'the screen is shown' };
+const PLACE = { partial: 'partly visible', scroll: 'reachable by scrolling', hidden: 'not reachable here' };
+function markReport(intent, steps, ev) {
+  const scr = n => ev && ev.screens.find(x => x.node_key === n), lit = n => steps.filter(s => s.node_key === n && s.appearance === 'TOOLTIP' && s.selector).flatMap(s => [s.selector.nv_id, ...(s.selector.with || [])]);
+  const order = [...new Set(steps.map(s => s.node_key))];
+  return (intent || []).map(a => {
+    const on = steps.map((s, k) => (s.node_key === a.node_key ? k : -1)).filter(k => k >= 0), sc = scr(a.node_key), items = (sc && sc.items) || [];
+    const clicks = on.flatMap(k => (steps[k].beacons || []).map(b => b.selector && b.selector.nv_id)), later = [];
+    for (let w = order.indexOf(a.node_key) + 1; w > 0 && order[w] && scr(order[w])?.url_path === sc?.url_path; w++) later.push({ screen: scr(order[w]), ids: lit(order[w]) });
+    const lines = (a.marks || []).map(m => { const r = C.markReach(m.id && items.find(i => i.id === String(m.id))), u = on.length ? C.markUse(m, lit(a.node_key), clicks, sc, later) : null;
+      return '  - ' + C.markText(m) + (PLACE[r] ? ' [' + PLACE[r] + ']' : '') + ': ' + (u ? USE[u] : !on.length ? 'NOT SHOWN (the screen is left out)' : r === 'hidden' ? 'not highlighted (not reachable on this screen)' : 'NOT HIGHLIGHTED: contextual use, substitution or omission?'); });
+    return '- ' + (on.length ? 'Step ' + on.map(k => k + 1).join(', ') : 'Not shown') + (a.intent ? ' → ' + a.intent : '') + '\n' + lines.join('\n');
+  }).join('\n');
+}
+
 // What the review of a Presales Demo looks at: per step { change: unchanged | personalized | adapted, why }, or null for a Reference Demo.
 // A step whose saved edits differ from the build (flow.json) is adapted, whatever the build said.
 function scope(steps, changes, flow) {
@@ -86,8 +103,8 @@ async function main() {
   const usable = [...shown].map(([n, l]) => [l, areas(ev && ev.screens.find(x => x.node_key === n))]).filter(([, a]) => a.length);
   fs.writeFileSync(path.join(out, 'steps.md'), (sc ? 'Only what differs from the approved reference is reviewed: **adapted** steps in full, **personalized** ones for whether the words and the highlight still fit the new data. Unchanged steps are listed for the story only.\n' : '') + steps.map((s, k) => (starts.has(k) ? '\n## ' + starts.get(k) + '\n\n' : '') + '- **' + (k + 1) + '. ' + s.title + '** (' + s.appearance + ')' + (sc ? ' [' + sc[k].change + (sc[k].why.length ? ': ' + sc[k].why.join(', ') : '') + ']' : '') + ': ' + C.stepParas(s).join(' / ') + '\n  explains ' + lab(s, s.selector) + ' · ' + marks[k] + (unseen[k].length ? ' · NOT IN VIEW: ' + unseen[k].map(id => '#' + id).join(', ') + ' (explained, but not in view at ' + VIEW.width + 'x' + VIEW.height + ')' : '') + ' · click ' + lab(s, ((s.beacons || [])[0] || {}).selector) + (typed.has(s.node_key) ? ' · played live: types "' + typed.get(s.node_key) + '" first (the picture shows the empty field)' : '')).join('\n') + '\n'
     + (usable.length ? '\n## Areas a highlight can use\n\nBy the steps that show the screen; the share is of the recorded screen. Any other element of the evidence works too.\n\n' + usable.map(([l, a]) => '- ' + (l.length > 1 ? 'Steps ' : 'Step ') + l.join(', ') + ': ' + a.map(x => '#' + x.id + ' ' + x.kind + (x.label ? ' "' + x.label + '"' : '') + ' ' + x.pct + '%').join(' · ')).join('\n') + '\n' : ''));
-  const know = readJSON(PATHS.internal(dir, 'intelligence', own ? 'customer-knowledge.json' : 'reference-knowledge.json')), at = n => steps.map((s, k) => s.node_key === n ? k + 1 : 0).filter(Boolean).join(', ');
-  if (know && (know.author_intent || []).length) fs.appendFileSync(path.join(out, 'steps.md'), '\n## What the recording\'s author marked\n\n' + know.author_intent.map(a => '- ' + (at(a.node_key) ? 'Step ' + at(a.node_key) : 'Not shown') + ': ' + a.marks.map(m => C.markText(m)).join('; ') + (a.intent ? ' → ' + a.intent : '')).join('\n') + '\n');
+  const know = readJSON(PATHS.internal(dir, 'intelligence', own ? 'customer-knowledge.json' : 'reference-knowledge.json'));
+  if (know && (know.author_intent || []).length) fs.appendFileSync(path.join(out, 'steps.md'), '\n## What the recording\'s author marked\n\nEach mark: where it is and how the steps use it. Judge every one that is not highlighted (REVIEW-11).\n\n' + markReport(know.author_intent, steps, ev) + '\n');
   // the sheets are made again only when a picture or a title changed (or a sheet is missing)
   const list = steps.map((s, k) => ({ k, s })).filter(x => look(x.k)).map(({ s, k }) => ({ k, title: 'STEP ' + (k + 1) + ' · ' + s.title + (s.appearance === 'INVISIBLE' ? ' (silent)' : '') })), sheetKey = MEMO.sha(JSON.stringify(list.map(x => [x.title, keys[x.k]]))), stamp = path.join(out, 'steps.sheets');
   const have = Array.from({ length: Math.ceil(list.length / 2) }, (_, n) => path.join(out, 'steps-' + String(n + 1).padStart(2, '0') + '.jpg')), same = fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === sheetKey && have.every(f => fs.existsSync(f)) && fs.readdirSync(out).filter(f => /^steps-d+.jpg$/.test(f)).length === have.length;
@@ -99,5 +116,5 @@ async function main() {
   if (sc) console.log('To review: ' + sc.filter(x => x.change === 'adapted').length + ' adapted and ' + sc.filter(x => x.change === 'personalized').length + ' personalized steps; ' + sc.filter(x => x.change === 'unchanged').length + ' unchanged (approved with the reference).');
   console.log(!todo.length ? 'Every step is unchanged since it was last pictured.' : todo.length === steps.filter((_, k) => look(k)).length ? 'All ' + todo.length + ' steps pictured.' : 'Pictured again (changed): step' + (todo.length > 1 ? 's ' : ' ') + todo.map(k => k + 1).join(', ') + '; the other ' + (steps.length - todo.length) + ' are unchanged.');
 }
-module.exports = { readBuilt, stepKeys, areas, scope };
+module.exports = { readBuilt, stepKeys, areas, scope, markReport };
 if (require.main === module) main().catch(e => { console.error('ERROR: ' + (e && e.message || e)); process.exit(1); });

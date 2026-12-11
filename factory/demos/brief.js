@@ -102,7 +102,7 @@ function render(ev, sig, products, pics, { full = false, shots = [] } = {}) {
     for (let v = 0, done = new Set(); v < REL.length; v++) { if (done.has(v)) continue; const g = [v, ...REL.map((r, w) => r.alike.includes(v) ? w : -1).filter(w => w > v)]; if (g.length > 1) { g.forEach(w => done.add(w)); L.push('- Visits ' + g.join(', ') + ' show the same layout.'); } }
   }
   const marked = V.filter(x => x.marks);
-  if (marked.length) L.push('', '## What the recording\'s author marked', '', 'What the author wants noticed: give it real priority, with your own judgement (AUTHORING-43).', '', ...marked.map(x => '- Visit ' + x.visit + ': ' + x.marks.map(m => L_.markText(m)).join('; ')));
+  if (marked.length) L.push('', '## What the recording\'s author marked', '', 'What the author wants noticed: highlight each reachable mark itself or its own area, unless the evidence gives a reason not to; being off screen is not one (AUTHORING-43).', '', ...marked.map(x => '- Visit ' + x.visit + ': ' + x.marks.map(m => L_.markText(m)).join('; ')));
   L.push('', '## Product concepts', '');
   if (!products.length) L.push('- none retained for what these screens show: ground the capabilities in the official documentation (PRODUCT-DOCS.md) and retain what is reusable');
   for (const p of products) L.push('### ' + p.title + ' (cite as `' + p.product + '/<id>` in `concepts` of chapters and capabilities)', '', ...CN.brief(p.product, p.ids), '');
@@ -119,8 +119,7 @@ function render(ev, sig, products, pics, { full = false, shots = [] } = {}) {
     else if (x.visit < last) L.push('- No recorded click (the evidence lists the navigation candidates, if any).');
     if (x.interaction && x.interaction.type && x.interaction.type !== 'click') L.push('- Done with: ' + x.interaction.type + (x.interaction.key ? ' ' + x.interaction.key : ''));
     if (x.interaction && x.interaction.arrived === 'tab') L.push('- This screen is in another browser tab than the visit before.');
-    for (const m of x.marks || []) { const it = m.id && screenOf(ev, x.visit).items.find(i => i.id === String(m.id)), where = !it ? '' : /^(missing|hidden)$/.test(it.kind) ? ' (not visible on this screen: it cannot be highlighted here)' : it.reach === 'scroll' ? ' (below the visible area: the demo scrolls to it)' : '';
-      L.push('- MARKED BY THE AUTHOR: ' + L_.markText(m) + where); }
+    for (const m of x.marks || []) L.push('- MARKED BY THE AUTHOR: ' + L_.markLine(m, m.id && screenOf(ev, x.visit).items.find(i => i.id === String(m.id))));
     const main = screenOf(ev, x.visit).items.filter(i => /^(chart|table)$/.test(i.kind) && i.rect && i.rect.w * i.rect.h > 60000 && i.rect.y >= 0 && i.rect.y < 900);
     const ow = pics && screenOf(ev, x.visit).items.find(i => i.source === 'overview'), rows = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach !== 'scroll') : [], lower = pics ? screenOf(ev, x.visit).items.filter(i => i.source === 'row' && i.reach === 'scroll') : [];
     if (ow && full) L.push('- Content of the page as a whole: #' + ow.id + ' ' + box(ow.rect));

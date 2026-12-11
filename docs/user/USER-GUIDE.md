@@ -182,9 +182,11 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 5. Reports contradictory sample data (for example a term defined as a count but shown as money). A Reference Demo keeps its data as captured;
    corrections and personalization happen in the demos made from it.
 
-**Focus Markers and notes** (optional): what you marked while recording gets real priority in the story, and a note is read as guidance, checked against the screen. They are not
-mandatory steps: the AI may combine or leave out a mark and says why in its plan. A Customer Demo made from the reference inherits them. In a guide recording they inform the tasks and learning points.
-Without marks, everything works as before.
+**Focus Markers and notes** (optional): what you marked while recording is strong guidance for the story, with or without a note. A marked element is highlighted,
+itself or through its own area, also when it lies below the visible part of the screen (the demo scrolls to it). A note adds emphasis and scope and is checked against
+the screen. Marks are not mandatory steps and never outweigh the facts: the AI may combine marks, or replace or leave one out for a reason the evidence supports (being
+off screen is not one), and says so in its plan. The build check warns about every reachable mark that no step highlights, and the independent review lists every mark
+with how it was used. A Customer Demo made from the reference inherits them. In a guide recording they inform the tasks and learning points. Without marks, everything works as before.
 
 **Faster:** start a new conversation for each new Reference Demo. A long one is sent again with every message, which costs time and tokens; nothing is lost, because the
 assistant reads the state from the project.

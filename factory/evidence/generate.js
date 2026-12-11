@@ -149,6 +149,17 @@ if (steps[steps.length - 1]?.type !== 'MODAL') warn('last step is not a MODAL su
 let at = 0;
 const marked = args.guide ? [] : visits.map(v => { const n = v.recorded_steps || 1, marks = flow0.steps.slice(at, at + n).flatMap(s => s.marks || []); at += n; return { v, marks }; }).filter(x => x.marks.length);
 for (const { v, marks } of marked) if (plan && !String((plan.get(v.run) || {}).intent || '').trim()) warn('visit ' + v.run + ': the author marked ' + marks.map(m => C.markText(m).slice(0, 120)).join('; ') + ': its plan entry does not say how that is used, or why not ("intent", AUTHORING-43)');
+// a reachable mark (on screen, partly or by scrolling) that no step highlights, itself or through its own area: the plan gives
+// the evidence for that; being off screen is not a reason (AUTHORING-43, the same classification as the review: REVIEW-11)
+const lit = run => steps.filter(s => s.visit === run).flatMap(s => [...C.targets(s.explain), ...C.targets(s.also)]);
+for (const { v, marks } of marked) {
+  const sc = screens.get(v.node_key), items = (sc && sc.items) || [], clicks = steps.filter(s => s.visit === v.run).map(s => s.navigate).filter(Boolean);
+  const later = []; for (let w = v.run + 1; visits[w] && screens.get(visits[w].node_key)?.url_path === sc?.url_path; w++) later.push({ screen: screens.get(visits[w].node_key), ids: lit(w) });
+  for (const m of marks) {
+    const r = m.id ? C.markReach(items.find(i => i.id === String(m.id))) : null;
+    if (r && r !== 'hidden' && !C.markUse(m, lit(v.run), clicks, sc, later)) warn('visit ' + v.run + ': the author marked ' + C.markText(m).slice(0, 90) + (r === 'scroll' ? ' (reachable by scrolling)' : r === 'partial' ? ' (partly visible)' : '') + ' and no step highlights it or its own area: highlight it, or give in "intent" the evidence for using it otherwise; being off screen is not a reason (AUTHORING-43)');
+  }
+}
 // Reference Demos: the plan, the required artifacts and the story's shape (AUTHORING.md)
 if (!args.guide) {
   if (!plan) err('knowledge.json has no visit plan ("visits"): plan before writing (AUTHORING.md "Plan")');
@@ -185,6 +196,7 @@ if (!args.guide) {
     const boxes = [s.explain, ...(s.also || [])].map(id => itemOf(node, id)).filter(Boolean).map(x => x.rect);
     // in view in the player (its test, runtime/player/demo-runtime.js visible(): more than half of the element, not clipped by its panel, is in the window)
     for (const [n, id] of [s.explain, ...(s.also || [])].entries()) { const x = itemOf(node, id); if (!x || !x.rect) continue;
+      if (x.reach === 'partial') continue;   // starts on screen; the player scrolls the rest in
       if (x.reach === 'scroll') { if (n && it.reach !== 'scroll' && x.rect.y + Math.min(x.rect.h, 60) > vp.height) warn(where + ': #' + id + ' is below the visible part of the screen (' + Math.round(x.rect.y) + ' of ' + vp.height + '): the player scrolls to it only while #' + s.explain + ' stays in view'); continue; }
       const share = visibleShare(node, x);
       if (share <= .5) warn(where + ': #' + id + ' would not be in view in the player (its table shows ' + Math.round(100 * share) + '% of this row): explain the table or a part of the row that is shown');
