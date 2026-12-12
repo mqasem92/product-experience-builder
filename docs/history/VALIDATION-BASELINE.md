@@ -705,3 +705,21 @@ Benchmark workspace (C:/dev/peb-benchmark-v1), approved reference `cdgc-ai-gover
 | Tests | 245 pass (new: flagged-only gate, frame terms only with adapt, identifiers, derived forms, configured exact, record pages, name and frame-label propagation, name lint) | M |
 
 **Projection (not a result):** five part authors and the story author side by side, about 6 min, then one review round; V1 took 50 min. To be measured by the owner's acceptance run.
+
+## Benchmark QA cycle: end-to-end lifecycle on a second recording (2026-12-12/13)
+Benchmark workspace (C:/dev/peb-benchmark-v1, deleted after this record at the owner's request; the source recordings are kept outside the workspaces). Engine at 272e9e7 (L-124) and unchanged during generation. Times are wall-clock from the engine telemetry and revision history; tokens are subagent totals from the SubagentStop hook (Opus, about 95% cache reads). Owner's visual approval on 2026-12-13 for every deliverable below except the MoT run.
+
+| Deliverable | Size | Wall-clock | Subagents (tokens) | Technical validation | Kind |
+|---|---|---|---|---|---|
+| Reference `cdmp-cdgc-marketplace-governance` (Data Marketplace + CDGC) and its business world | 70 steps, 7 chapters, 63 screens | 22 min, import to validated reference and world (then the L-124 player fix) | story 4.21M (9.6 min), review 1.18M, correction 0.24M, world parts 1.10M + 1.02M (side by side), recheck 0.85M: **8.59M** | browser check passed after L-124 | M |
+| MoT Executive Overview, L-123 acceptance run (`cdgc-ai-governance-regulation`) | 31 steps | **26 min 27 s** after approval | story 2.43M, five part authors 5.08M, review 4.46M, targeted recheck 0.90M: **12.86M** (main session 7.91M) | browser check passed; not visually reviewed, removed with the workspace | M |
+| Zain KSA customer research (public sources) | `profile/customer.json` | 2.5 min | 1.07M | – | M |
+| Zain KSA Executive Overview | persona-led | 14 min, pack to r002 | parts 1.17M + 1.73M, story 2.84M, review 3.70M: **9.45M** | passed | M |
+| Zain KSA Full Product Journey | persona-led, the whole reference | 11 min, pack to r002 (the context's mapping reused, CUSTOMER-DEMO-74) | part 1.04M + 1.20M, story 1.84M, review 3.01M: **7.09M** | passed | M |
+| Zain KSA Technical Deep Dive | use-case-led, 57 steps, 6 chapters, ≈18 min | **17.6 min**, pack to r002 (≈19 min with the browser check) | story 2.12M (5.0 min), part 0.87M (5.9 min, side by side; no entries needed), review 3.50M (2.9 min): **6.49M** | 57 steps, 19/19 journeys; one unattributed settle timeout (L-131) | M |
+| Guide recording `cdgc-guide-part-1`: four Guide References (Sign In, Glossary Domain, Glossary Subdomain, Business Term) | 4 tasks | import 2 min, private check 1 min; 16 min from the approved task plan to four built references | world 0.48M, four authors in parallel 0.92M + 3.39M + 3.94M + 2.96M (12 min the longest, with resumes), library metadata 0.31M: **12.0M** | guide builds pass | M |
+| Ministry of Health composed guide (four references, one collection) | 101 learner steps | 9.6 min, approval to build | context author 4.17M (8.9 min) | browser check 134 s: 101 steps, 26/26 journeys, no issues (2026-12-13) | M |
+
+**Customer generation against the targets of L-122 (15 to 20 min after approval):** met on the second recording (11 to 17.6 min); the MoT run (26.5 min, against 41 for L-121 and 50 for V1) stayed above it, with review and correction as its longest stage. A demo of a context whose mapping exists needs no new part entries (Technical Deep Dive: 171 entities carried over, part author added none).
+
+**Engine telemetry of the whole cycle (benchmark workspace, incl. trials):** 958 commands, 92 min of engine time; browser checks 20.1 min (17 runs, 7 with issues) plus 9.8 min forced; `customer build --check` 122 runs, average 5.3 s; full builds average 56 s; render cache 53% reused; 11 settle timeouts. 53 subagent runs, 113.9M tokens in total (trials included).

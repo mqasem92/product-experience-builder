@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-12 (L-124). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-13 (benchmark QA cycle closed). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
@@ -11,18 +11,20 @@ One page, overwritten at each step. Updated 2026-12-12 (L-124). Product: **Produ
   Experience Capture as the only recording source (D-P23), Performance Optimization (D-P24), organization by product (D-P25), Knowledge Bases (D-P26).
 - **Reference Bundles, the Product Experience Hub and the onboarding: completed on 2026-12-11 (D-P27).** The Hub is a private GitHub repository; it distributes two
   Knowledge Packages and no bundle yet.
-- **Clean production workspace (2026-12-11, D-P28):** all development test content was removed; the library is empty and ready for production recordings. The Knowledge Bases stay installed.
-- **Current phase: Feature Freeze.** Real-world QA is next and not started. It includes the end-to-end validation with a real non-Informatica recording and a real cross-product recording (only synthetic ones
-  were tested), a Mac, and colleagues installing for real.
+- **Clean production workspace (D-P28; cleaned again on 2026-12-13):** after the benchmark QA cycle all test recordings, references, demos, guides, customer profiles, business worlds,
+  archives of test content and caches were removed, and the benchmark workspace was deleted at the owner's request. The library is empty; the Knowledge Bases (informatica v3, mulesoft v2) and their
+  package archives stay installed; `.metrics` keeps the performance history. The source recordings stay outside the workspaces (the owner's downloads and the 2026-12-11 backup).
+- **Current phase: Feature Freeze, real-world QA.** First benchmark QA cycle **closed on 2026-12-13**: a real cross-product recording (Data Marketplace + Data Governance and Catalog) taken through
+  reference, three customer demos (Executive, Full Product Journey, Technical Deep Dive) and a guide recording into four Guide References and a composed guide, all visually approved by the owner
+  (results and measurements in VALIDATION-BASELINE; outstanding issues in ROADMAP item 21). Still to come: a real non-Informatica recording, a Mac, and colleagues installing for real.
 
 ## Standing notes
 - Feature freeze: no new features; changes only for quality, reliability, performance, installation and usability.
-- Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 18. Every Demo and Guide QA cycle ends with a performance report (D-P20).
+- Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 21. Every Demo and Guide QA cycle ends with a performance report (D-P20).
 - **Generation performance (closed 2026-12-12):** the performance plan (PERF-8, A1–A10) is implemented; the deterministic Recording-to-Reference benchmark went from 26.3 to 10.8 min with identical output (VALIDATION-BASELINE). The benchmark recording and reference were removed; the owner's re-recording became the first production run, with its performance report (VALIDATION-BASELINE, 2026-12-12). Deferred: ROADMAP item 13.
 - **Recorder intent (accepted 2026-12-12, L-120 closed):** Focus Markers are strong guidance (AUTHORING-43, GUIDING-62, REVIEW-11); the evidence tells partly visible regions apart and gives off-screen marks their content; a shared classification drives a build-check warning and the review's per-mark list. Independent end-to-end validation: the owner's re-recording generated fresh in a new session, all 18 marks highlighted, no review **must**, browser check passed; visually approved by the owner (measurements in VALIDATION-BASELINE; minor findings in ROADMAP item 19).
-- **Customer Personalization Intelligence & Performance (implemented 2026-12-12, committed locally 5edac7c, not pushed):** four personalization classes and the configured-model rule (PERSONALIZATION-4, 15 to 20), the regulatory and business frame in the brief (CUSTOMER-DEMO-83), the split pack, `customer find`, multi-text replacement, source-world and configuration lists in `check.md`, per-screen check memos, per-round telemetry. **End-to-end result (2026-12-12):** the owner's fresh regeneration of the MoT executive demo (r002) was accepted for quality and personalization depth (L-121 closed; the approved r002 is the quality benchmark), but took 40 min 58 s after approval and 22.9M subagent tokens (VALIDATION-BASELINE). **Next:** customer generation wall-clock (L-122, ROADMAP 20): **implemented 2026-12-12, not committed** (demo recording business worlds, world-backed customer pack and map, completeness gate, bundles); the world of the approved reference cdgc-ai-governance-regulation is prepared (1,176 entities, 953 kept texts; additive). Focused validation V0 passed; committed 7d34786 (not pushed). V1 (owner's MoT run) regressed: 50 min, EU evidence section kept. **Simplification (L-123, implemented 2026-12-12, focused validation accepted, committed locally, not pushed):** record-owned world parts (`pack/parts/U<k>.md`, configuration in part 1), brief `names` (core names and an adapted frame's key labels) applied by the engine, flagged-only gate (`terms`, optional world `frame_terms` when the frame adapts, identifiers and derived forms), `--check --part <k>`; world designer, prose split, keep-with-reason for neutral content, completeness round and fresh-corrector default removed; the approved reference's world gained `frame_terms` (additive). Focused validation on a scratch copy (VALIDATION-BASELINE, L-123). Pending: a clean MoT Executive Overview generation in the benchmark workspace against r002, then a different recording.
-- **Second production reference (2026-12-12, visually accepted):** `cdmp-cdgc-marketplace-governance` (Data Marketplace + CDGC; 70 screens, 70 steps, 7 chapters; business world prepared) in the benchmark workspace. The owner's review found a player defect in recorded typing: fixed and closed (L-124, a new journey check carries it); step 52's highlight narrowed to the two certified rows. End-to-end lifecycle testing continues in the benchmark workspace; no development or generation until the owner asks.
-- **First production reference (2026-12-12, approved):** `cdgc-ai-governance-regulation` (Informatica CDGC; 43 screens, 53 steps, 8 chapters) and its recording are in the workspace library. Keep both; do not regenerate the reference.
+- **Customer Personalization Intelligence & Performance (accepted):** four personalization classes and the configured-model rule (PERSONALIZATION-4, 15 to 20), the regulatory and business frame in the brief (CUSTOMER-DEMO-83), the split pack, `customer find`, `check.md` lists, per-round telemetry (L-121). Customer generation wall-clock (L-122) and its simplification (L-123: record-owned world parts, brief `names`, flagged-only gate, `--check --part <k>`) were **accepted end to end on 2026-12-13**: three Zain KSA demos of the second recording in 11 to 17.6 min from pack to the final revision (target 15 to 20 min); the MoT acceptance run took 26.5 min (L-121: 41 min). Review and correction is now the longest stage (ROADMAP items 20, 21).
+- **Player typing (L-124, closed 2026-12-12):** a recorded entry is typed in the view of its click; a presenter journey check carries it.
 - What a workspace holds, and its open decisions, are in its own `workspace/NOTES.md` (local, never in Git).
 
 ## Open lessons
@@ -38,8 +40,13 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-106: A hover label open during the recording stays on the screen
 - L-107: A cleared picture leaves its heading and an empty box
 - L-108: Corrections after a first build disagree with the customer's world
-- L-122: Customer generation is bound by sequential AI output, not by the engine
-- L-123: The world-backed customer workflow hid the configuration and added layers instead of removing them
+- L-125: The Task Discovery Review approval was asked as plain text
+- L-126: The private-data check missed a display name whose user name it had replaced, and one initials entry stood for two people
+- L-127: Small inconsistencies found while authoring the cdgc-guide-part-1 guides
+- L-128: A customer demo skipped the interactive guides question because a filtered library listing showed no Guide References
+- L-129: The chapter menu showed product ids instead of readable product names
+- L-130: The first Technical Deep Dive showed where technical-mode intelligence needs refinement
+- L-131: The browser check reports a settle timeout without naming the step
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |

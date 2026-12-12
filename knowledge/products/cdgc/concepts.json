@@ -2627,6 +2627,22 @@
           "chunk": "2670"
         }
       ]
+    },
+    {
+      "id": "feature:access-privilege",
+      "name": "Access Data Governance and Catalog application",
+      "kind": "feature",
+      "definition": "A Data Governance and Catalog feature privilege of a user role: when enabled it grants access to the service; when disabled the user cannot open Data Governance and Catalog to perform any governance task. Feature privileges are enabled when a custom role is created.",
+      "native": [
+        "Access Data Governance and Catalog application"
+      ],
+      "sources": [
+        {
+          "doc": "IICS_October2026_UserAdministration_en.pdf",
+          "page": 73,
+          "ref": "informatica:7464cacffb-bbc7eab2285d"
+        }
+      ]
     }
   ]
 }

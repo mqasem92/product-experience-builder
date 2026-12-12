@@ -168,7 +168,13 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
    - **Narration precision (corrected in the reference):** four wording points (a widget count named as plans instead of templates, search results described more narrowly than shown, a followed use case left out of an association list, a generic description of a specific overdue obligation); the author's first draft could compare such claims with the visible values.
 
 
-20. **Customer generation wall-clock (L-122, 2026-12-12; Phases 1 to 3 implemented, focused validation V0 passed; end-to-end acceptance V1 to V4 pending):** the MoT regeneration took 41 min after approval for a 12-minute executive demo (VALIDATION-BASELINE). Direction: reusable world intelligence in the Demo Reference lifecycle (the recording business world), translation by identity into the customer world, prose in parallel by asset, and a content map derived by the engine with a completeness check. Targets and validation are in the plan.
+20. **Customer generation wall-clock (L-122, L-123; accepted 2026-12-13):** the simplified world-backed workflow produced three visually approved Zain KSA demos of a second recording in 11 to 17.6 min from pack to the final revision (target 15 to 20 min); the MoT acceptance run took 26.5 min (L-121: 41 min). Measurements in VALIDATION-BASELINE (benchmark QA cycle). Remaining: review and correction is now the longest stage.
+21. **Benchmark QA cycle, outstanding issues** (closed 2026-12-13; none is approved or scheduled):
+   - **Chapter menu product names (L-129):** chapter `product` values are passed through as written, so ids (`cdgc`, `data-marketplace`) can reach the chapter menu; resolve ids to the human-readable product or service names of the ecosystem registry and warn on unknown values;
+   - **Technical Deep Dive intelligence refinement (L-130):** narration quality judgments checked against overlay and chart values (not in the pack today); configuration that contradicts an adapted frame (cloud regions, data residency) named in the brief's limits; a predictable per-cue time; typed search queries settled in the brief's names; the name-restatement warning on definition fragments;
+   - **Guide availability in customer discovery (L-128):** a filtered `library` listing reports only the filtered counts; the skill checks guides before skipping the guides question;
+   - **Browser check settle timeouts (L-131):** name the step, screen and action, and keep the result;
+   - **Guide authoring (L-125 to L-127):** task plan approval with `AskUserQuestion`; display names and initials in the private-data check; six small check and standard inconsistencies.
 
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
