@@ -32,12 +32,16 @@ function lint(map) {
   const nameOf = asset => (ents.find(e => e.asset === asset && e.field === 'name') || {}).to;
   const one = (label, e, role) => {
     if (e.derived) return;   // a technical form or composite text derived from the world: no authored prose
-    const r = BC.lint(e.to, { role, type: e.type ? typeOf(e.type) : e.asset ? String(e.asset).split(':')[0] : '', name: e.asset && e.field !== 'name' ? nameOf(e.asset) : undefined });
-    for (const m of r.errors) (e.asset && !e.world ? errors : warnings).push(label + ': ' + m);   // an identity inherited from the business world counts as before (warning)
+    const o = { role, type: e.type ? typeOf(e.type) : e.asset ? String(e.asset).split(':')[0] : '', name: e.asset && e.field !== 'name' ? nameOf(e.asset) : undefined };
+    // a translation keeps the form of what it translates: only what the recorded text did not already have is reported (a short fragment of a
+    // rich description, a policy name used as its description, a recorded "Terms related to …" stay what they were)
+    const kind = m => m.replace(/\s*\(.*?\)/g, '').slice(0, 40), was = e.from ? new Set(Object.values(BC.lint(e.from, o)).flat().map(kind)) : new Set();
+    const r = BC.lint(e.to, o), fresh = m => !was.has(kind(m));
+    for (const m of r.errors.filter(fresh)) (e.asset && !e.world ? errors : warnings).push(label + ': ' + m);   // an identity inherited from the business world counts as before (warning)
     // without a declared asset the kind of text is a guess (a long company name is not a thin description)
-    for (const m of r.warnings) if (e.asset || e.field || !/^thin /.test(m)) warnings.push(label + ': ' + m);
+    for (const m of r.warnings.filter(fresh)) if (e.asset || e.field || !/^thin /.test(m)) warnings.push(label + ': ' + m);
   };
-  for (const e of ents) if (e && e.from && e.to && !/^(person|initials|metric|value|system)$/.test(e.kind || '')) one('"' + String(e.to).slice(0, 60) + '"', e, BC.role(e.from, e.field));
+  for (const e of ents) if (e && e.from && e.to && !/^(person|initials|metric|value|system)$/.test(e.kind || '')) one('"' + String(e.to).slice(0, 60) + '"', e, /^(name|alias|id|label)$/.test(e.field || '') ? 'name' : BC.role(e.from, e.field));
   for (const e of map.elements || []) if (e) for (const to of e.texts !== undefined ? (Array.isArray(e.texts) ? e.texts : []) : e.to ? [e.to] : []) if (to) one('element #' + e.id, { ...e, to }, BC.role(to, e.field));
   return { errors, warnings };
 }
@@ -203,7 +207,9 @@ function conceptOf(type, products) {
   return null;
 }
 const basisOf = c => c && c.configurable && c.configurable.value ? c.configurable.note + ' (' + (c.configurable.sources || []).map(s => s.doc + (s.page ? ' p.' + s.page : '') + (s.ref ? ' ' + s.ref : '')).join('; ') + ')' : null;
-function expand(map, worlds) {
+// opts.pages: Map asset → the node keys of its own pages (an authored { asset, from } entry applies there only: a configured value of one record)
+// opts.adapt: the approved frame adapts the reference's frame (request frame.approach "adapt"): its frame terms count as source terms
+function expand(map, worlds, opts = {}) {
   const W = (worlds || []).filter(x => x && x.world).flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec, products: WD.products(x.world) })));
   if (!W.length) return { map, worldBacked: false, notes: [], world: [] };
   const byId = new Map(), byRef = new Map(), notes = [];
@@ -215,7 +221,13 @@ function expand(map, worlds) {
   const starts = new Set(); { const all = [...new Set([...W.map(w => w.from), ...(map.entities || []).filter(e => e && e.from).map(e => e.from)])].sort(); for (let i = 0; i < all.length - 1; i++) if (all[i + 1].startsWith(all[i])) starts.add(all[i]); }
   for (const e of map.entities || []) {
     if (!e || e.to === undefined) continue;
-    if (e.from) { have.add(key(e)); out.push(e); continue; }   // authored entries stay exactly as written (and win)
+    if (e.from) {   // authored entries stay as written (and win); a configured label or value replaces whole texts unless told otherwise
+      let x = e.class === 'configured' && !e.match ? { ...e, match: 'exact' } : e;
+      if (x.asset && !x.field && !x.ref && !x.screens && opts.pages) {   // one record's own value: on that record's pages only
+        const p = opts.pages.get(x.asset); if (p && p.length) x = { ...x, screens: p }; else notes.push('content map: "' + String(x.from).slice(0, 60) + '" names ' + x.asset + ', which has no page of its own here: it applies on every screen');
+      }
+      have.add(key(x)); out.push(x); continue;
+    }
     worldBacked = true;
     const targets = e.ref ? [byRef.get(String(e.ref).replace(/^@/, ''))].filter(Boolean) : byId.get(e.asset + '|' + e.field) || [];
     if (!e.ref && e.field !== 'name' && new Set(targets.map(w => w.from)).size > 1) { notes.push('content map: ' + e.asset + ' · ' + e.field + ' has ' + new Set(targets.map(w => w.from)).size + ' different texts (e.g. the pieces of a rich description): translate each by its ref'); continue; }
@@ -235,14 +247,25 @@ function expand(map, worlds) {
   for (const w of W) if (!done.has(w.from) && w.technical && w.of && named.has(w.of)) { const n = named.get(w.of), base = applyText(cmOut, w.from), to = derive(base, n.from, n.to) || (base !== w.from ? base : null); if (to && to !== w.from) { push({ from: w.from, to, match: 'exact', asset: w.asset, field: w.field, ...(w.type ? { type: w.type } : {}), derived: 'technical', world: w.rec }); done.add(w.from); } }
   const parts = out.filter(e => e.from.length >= 4).sort((a, b) => b.from.length - a.from.length);
   for (const w of W) if (!done.has(w.from) && w.parts) { let t = w.from; for (const e of parts) if (t.includes(e.from)) t = t.split(e.from).join(e.to); if (t !== w.from) { push({ from: w.from, to: t, match: 'exact', ...(w.asset ? { asset: w.asset, field: w.field } : {}), derived: 'parts', world: w.rec }); done.add(w.from); } }
-  const terms = [...new Set([...(map.source_terms || []), ...(worlds || []).flatMap(x => (x.world && x.world.terms) || [])].filter(Boolean))];
+  // a translated text that still names another asset by its recorded name gets that asset's new name: authors working side by side leave the
+  // names of assets they do not own as recorded, and every text agrees with the one owner of a name (a name that contains its own new name is skipped)
+  const vocab = (map.entities || []).filter(e => e && e.brief && e.from && e.to && !e.asset).map(e => ({ from: e.from, to: e.to }));   // the brief's frame labels
+  const renames = [...named.values(), ...vocab].filter(n => n.from !== n.to && n.from.length >= 4 && /\p{L}{2}/u.test(n.from) && !n.to.includes(n.from));
+  if (renames.length) {
+    const re = new RegExp(renames.sort((a, b) => b.from.length - a.from.length).map(n => T.bounded(n.from)).join('|'), 'gu'), to = new Map(renames.map(n => [n.from, n.to]));
+    for (const e of out) if (!e.derived && !e.brief && e.field !== 'name' && !to.has(e.from) && e.to && re.test(e.to)) { re.lastIndex = 0; e.to = e.to.replace(re, m => to.get(m) || m); }
+  }
+  const frameTerms = opts.adapt ? (worlds || []).flatMap(x => (x.world && x.world.frame_terms) || []) : [];
+  const terms = [...new Set([...(map.source_terms || []), ...(worlds || []).flatMap(x => (x.world && x.world.terms) || []), ...frameTerms].filter(Boolean))];
   return { map: { ...map, entities: out, source_terms: terms }, worldBacked, notes, world: W };
 }
 // World texts on the screens the story shows that the content map leaves exactly as captured (hidden and scrolled content included), and not kept
 // on purpose: [{ node, text, ref, asset, field }]. screens: [{ node, all: [texts], nodes?: nodesOf() }]; a text inside an element the map rewrites
 // ("elements", by capture id) and a screen-scoped entity count as translated.
 const applyText = (cm, s) => { let t = cm.exact.get(String(s).trim()) ? cm.exact.get(String(s).trim()).to : String(s); return cm.re ? t.replace(cm.re, m0 => (cm.byFrom.get(m0) ? cm.byFrom.get(m0).to : m0)) : t; };
-function gate(map, W, screens) {
+// opts.flag(text) → the source-world or source-frame terms the text carries ([] or null: none): set on each item as "flagged". The build refuses
+// flagged items only; a world text without such a term that stays as captured is listed for review (context-neutral content may stay).
+function gate(map, W, screens, opts = {}) {
   if (!W || !W.length) return [];
   const kept = new Set(), keepIds = new Set(), keepTypes = new Set(); for (const k of map.keep || []) { if (k && k.ref) kept.add(String(k.ref).replace(/^@/, '')); if (k && k.asset) keepIds.add(k.asset + (k.field ? '|' + k.field : '')); if (k && k.type) keepTypes.add(k.type); }
   const base = (map.entities || []).filter(e => !e.screens), cmAll = T.compile({ entities: base }, null), out = [], seen = new Set();
@@ -253,11 +276,31 @@ function gate(map, W, screens) {
     for (const w of W) {
       if (!all.has(w.from) || seen.has(w.from) || inEl.has(w.from)) continue;
       const r = refOf(w.from); if (kept.has(r) || keepIds.has(w.asset) || keepIds.has(w.asset + '|' + w.field) || keepTypes.has(w.type) || keepTypes.has(String(w.asset || '').split(':')[0])) continue;
-      if (applyText(cm, w.from) !== w.from) continue;
-      seen.add(w.from); out.push({ node: s.node, text: w.from, ref: r, asset: w.asset || null, field: w.field || null });
+      const after = applyText(cm, w.from);
+      if (after !== w.from) {   // translated; a form the engine derived (technical name, composite) may still carry the source world ("…_EU-ANNEXIV.pdf")
+        const g = opts.flag && ((w.technical && w.of) || w.parts) ? opts.flag(after) : null;
+        if (g && g.length) { seen.add(w.from); out.push({ node: s.node, text: w.from, after, ref: r, asset: w.asset || null, field: w.field || null, flagged: g }); }
+        continue;
+      }
+      const f = opts.flag ? opts.flag(w.from) : null;
+      seen.add(w.from); out.push({ node: s.node, text: w.from, ref: r, asset: w.asset || null, field: w.field || null, ...(f && f.length ? { flagged: f } : {}) });
     } }
   return out;
 }
+// What carries the source world in a text: its tell-tale terms (organization, industry; any case) and, when the approved frame adapts, the
+// reference's frame terms (its regulation, standard or business model, as written: "EU", "Annex III"). → text => [terms found]
+function flagger(worlds, adapt) {
+  const ws = (worlds || []).filter(x => x && x.world), esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "_" and "-" separate words here: an identifier carries the source world too ("EU_AI_Act_Risk", "retail_sales"; PERSONALIZATION-18)
+  const b = (l, f, plural) => [...new Set(l.filter(Boolean).map(String))].map(w => [w, new RegExp('(?<![\\p{L}\\p{N}])' + esc(w) + (plural && /\p{Ll}$/u.test(w) ? '(?:e?s)?' : '') + '(?![\\p{L}\\p{N}])', f)]);
+  // frame terms as written, except a word of six letters or more ("Prohibited" finds "prohibited"); acronyms and short words stay exact ("EU", "DoC", "Art")
+  const fts = ws.flatMap(x => x.world.frame_terms || []), word = w => (w.match(/\p{L}/gu) || []).length >= 6 && w !== w.toUpperCase();
+  const tell = b(ws.flatMap(x => x.world.terms || []), 'iu', true), frame = adapt ? [...b(fts.filter(w => !word(w)), 'u', false), ...b(fts.filter(word), 'iu', false)] : [];   // "store" finds "stores"; frame terms as written
+  return t => [...tell, ...frame].filter(([, re]) => re.test(t)).map(([w]) => w);
+}
+// The configuration the reference shows (world "keep" texts of class configuration: labels, groups, option values the organization defined),
+// as gate items: what carries the source world must follow the customer's; the rest may stay.
+const configTexts = worlds => (worlds || []).filter(x => x && x.world).flatMap(x => (x.world.keep || []).filter(k => k.class === 'configuration').map(k => ({ from: k.text, field: 'configuration', type: 'configuration', rec: x.rec })));
 // Lists sorted by name on a shown screen (4 or more names of one asset type, in document order) that renaming puts out of order: [{ node, type, names }]
 function sortOrder(map, W, screens) {
   if (!W || !W.length) return [];
@@ -270,4 +313,4 @@ function sortOrder(map, W, screens) {
   }
   return out;
 }
-module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured, expand, gate, sortOrder, derive, basisOf, conceptOf };
+module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured, expand, gate, flagger, configTexts, sortOrder, derive, basisOf, conceptOf };

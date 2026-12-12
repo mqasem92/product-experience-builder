@@ -9,7 +9,7 @@ the product lets a customer configure it (PERSONALIZATION-4, PERSONALIZATION-16)
 ## 1. Discover everything the viewer can reach
 - **PERSONALIZATION-2** The pack lists visible content, **content below the fold or in scrollable areas**, entered values and
   data images. All of it is part of the demo. Personalize reachable content like visible content. When the reference's business world
-  is prepared (CUSTOMER-DEMO-86), it lists all of it, hidden texts included, and the build checks that none is left behind (CUSTOMER-DEMO-87).
+  is prepared (CUSTOMER-DEMO-86), its parts list all of it by record, hidden texts included, and the build refuses what still carries the source world (CUSTOMER-DEMO-87).
 - **PERSONALIZATION-3** Keep **one coherent world across all screens**. A recurring name, record or value gets one replacement
   everywhere: headers, tables, side panels, graphs, descriptions, tooltips and alt texts. Use screen-scoped
   entities only when a string really means something different on other screens.
@@ -87,8 +87,9 @@ the product lets a customer configure it (PERSONALIZATION-4, PERSONALIZATION-16)
   (e.g. "TV", "4K", "Store", the name of a regulation the context does not use). The build reports every reachable text that still contains one, so the
   summary can name what remains.
 - **PERSONALIZATION-20** **Texts still in the source world.** `check.md` lists, per shown screen, the texts that still carry a source term
-  ("On shown screens: texts still in the source world (N)"), and the build gives one summary warning. It is a review aid: adapt what belongs to the
-  customer's world, keep what legitimately stays (an international framework that applies, product terms). Not every source term must go.
+  ("On shown screens: texts still in the source world (N)"), and the build gives one summary warning. With a world-backed map, a world or configuration
+  text that carries one is refused unless kept with a reason (CUSTOMER-DEMO-87); the rest is a review aid: adapt what belongs to the customer's world,
+  keep what legitimately stays (an international framework that applies, product terms). Not every source term must go.
 - **PERSONALIZATION-13** The generation summary states what was personalized, the configuration adapted (with its basis), the content and images kept
   as captured (with the reason), and any remaining inconsistency.
 

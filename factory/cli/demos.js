@@ -251,9 +251,9 @@ function customer() {
   const sub = pos[0];
   if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : []), ...(opt.product ? ['--product', opt.product] : [])]);
   if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
-  if (!['pack', 'build', 'adopt', 'find'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2])) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> [--without-world] | customer build <' + PATHS.outputHint('demos') + '> [--check] | customer find <demo> "<words>" [--shown]');
+  if (!['pack', 'build', 'adopt', 'find'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2])) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> [--without-world] | customer build <' + PATHS.outputHint('demos') + '> [--check [--part <k>]] | customer find <demo> "<words>" [--shown]');
   if (sub === 'find') return node('demos/customize.js', ['find', '--output', path.resolve(ROOT, pos[1]), '--words', pos.slice(2).join(' '), ...(opt.shown ? ['--shown'] : [])]);
-  node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : []), ...(sub === 'pack' && process.argv.includes('--without-world') ? ['--without-world'] : [])]);
+  node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : []), ...(sub === 'build' && opt.part ? ['--part', String(opt.part)] : []), ...(sub === 'pack' && process.argv.includes('--without-world') ? ['--without-world'] : [])]);
 }
 
 module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand, studio, demo }, installEdits, editsCopies, downloads };

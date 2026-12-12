@@ -121,6 +121,18 @@ function loadMap(cdir) {
     for (const k of ['entities', 'elements', 'images', 'keep', 'source_terms']) if (Array.isArray(m[k])) map[k] = [...(map[k] || []), ...m[k]]; }
   return map;
 }
+// the pages of each asset of the business world: the screens whose title ("Product | <name> | <tab>") or a heading names it. An authored
+// { asset, from } entry (one record's configured value) applies there only (content.js expand).
+function pagesOf(R, worlds) {
+  const names = new Map(); for (const x of worlds) for (const e of x.world.entities) if (e.field === 'name' && e.asset && e.from.length >= 3) names.set(e.from.trim(), e.asset);
+  const pages = new Map();
+  for (const [n, sc] of R.screens) for (const s of new Set([...String(sc?.name || '').split(' | '), ...(sc?.headings || [])].map(x => String(x).trim()))) { const a = names.get(s); if (a) (pages.get(a) || pages.set(a, []).get(a)).push(n); }
+  return pages;
+}
+const adapts = request => !!(request && request.frame && request.frame.approach === 'adapt');
+const expandOpts = (R, request, worlds) => ({ pages: pagesOf(R, worlds), adapt: adapts(request) });
+// the part of the pack that owns each world text (pack/parts/index.json: ref → part number), so a part author sees its own refusals
+const partIndex = cdir => { const f = path.join(cdir, 'pack', 'parts', 'index.json'); return fs.existsSync(f) ? readJSON(f) : null; };
 const mapFiles = cdir => [path.join(cdir, 'content-map.json'), ...(fs.existsSync(path.join(cdir, 'content-map.d')) ? fs.readdirSync(path.join(cdir, 'content-map.d')).filter(n => n.endsWith('.json')).map(n => path.join(cdir, 'content-map.d', n)) : [])].filter(f => fs.existsSync(f));
 
 // ---------------------------------------------------------------------------------------------------
@@ -277,6 +289,7 @@ const worldLines = (items, no) => {
     .sort((p, q) => p.first - q.first).map(x => x.line);
 };
 const worldWarning = (n, file) => n + ' texts on shown screens still use source-world terms (see ' + file + '): review, adapt what belongs to the customer\'s world';
+const gateLine = (bw, u) => bw.no(u.node) + ' ' + u.ref + (u.asset ? ' (' + u.asset + ' · ' + u.field + ')' : u.field ? ' (' + u.field + ')' : '') + (bw.ownerOf && bw.ownerOf(u) ? ' · part ' + bw.ownerOf(u) : '') + ' "' + u.text.replace(/\s+/g, ' ').slice(0, 140) + '"' + (u.after ? ' (derived: "' + u.after.replace(/\s+/g, ' ').slice(0, 140) + '")' : '');
 const configLines = map => BCX.configured(map).adapted.map(e => '"' + e.from + '" → "' + e.to + '" · basis: ' + e.basis);
 function writeCheck(file, look, map, order, world = { items: [], no: () => 'S?' }, bw = null) {
   const L = BCX.leftovers(map, look.screens), S = n => (order.includes(n) ? 'S' + (order.indexOf(n) + 1) : 'outside'), at = nodes => { const l = [...new Set(nodes.map(S))]; return l.length > 6 ? l.length + ' screens' : l.join(', '); };
@@ -285,7 +298,8 @@ function writeCheck(file, look, map, order, world = { items: [], no: () => 'S?' 
   fs.writeFileSync(file, ['# What the screens will show', '', 'Written by `customer build --check`: the content map applied to every captured screen, hidden text included. S numbers: the first two sections use the pack\'s (pack/screens/S<n>.md); every other section numbers the screens in the demo\'s own order ("outside" = no step shows it).',
     ...['', '## On shown screens: texts still in the source world (' + worldTexts(world.items).length + ')', '', 'Texts of the screens the story shows (silent steps included) that still hold a `source_terms` term or a raw HTML entity ("&amp;"), by element (#capture id). S numbers as in pack.md. A review aid: adapt what belongs to the customer\'s world, keep what is product or genuinely shared.', '',
       ...(world.items.length ? worldLines(world.items, world.no).map(x => '- ' + x) : ['- none' + ((map.source_terms || []).length ? '' : ' (no `source_terms` in the content map: only raw HTML entities are looked for)')])],
-    ...(bw ? sec('Business world: texts on shown screens left as captured', bw.untouched.map(u => bw.no(u.node) + ' ' + u.ref + (u.asset ? ' (' + u.asset + ' · ' + u.field + ')' : '') + ' "' + u.text.replace(/\s+/g, ' ').slice(0, 140) + '"'), 'none') : []),
+    ...(bw ? sec('Must follow the customer\'s world: texts that carry the source world, left as captured', bw.untouched.filter(u => u.flagged).map(u => gateLine(bw, u) + ' [' + u.flagged.join(', ') + ']'), 'none') : []),
+    ...(bw ? (l => sec('For review: world texts left as captured without a source term (context-neutral content may stay)', l.length > 200 ? [...l.slice(0, 200), '… ' + (l.length - 200) + ' more'] : l, 'none'))(bw.untouched.filter(u => !u.flagged).map(u => gateLine(bw, u))) : []),
     ...(bw ? sec('Lists out of name order after renaming', bw.lists.map(l => bw.no(l.node) + ' ' + l.type + ': ' + l.names.map(x => '"' + x + '"').join(', ')), 'none') : []),
     ...sec('Configuration adapted', configLines(map), 'none'),
     ...sec('Names that are still there', L.names.map(x => '"' + x.text + '" · ' + at(x.nodes)), 'none'),
@@ -300,40 +314,82 @@ const authoringFrom = () => fs.readFileSync(PATHS.engine('factory', 'standards',
 const picturesOf = P => PATHS.cache('review', path.basename(P.dir));
 const pictures = R => Promise.all(R.parts.filter(P => fs.existsSync(path.join(P.dir, 'demo.html')) && !fs.existsSync(path.join(picturesOf(P), 'steps.md'))).map(P => new Promise(done =>
   execFile(process.execPath, [path.join(__dirname, 'review.js'), '--input', P.dir], e => { if (e) console.warn('No pictures of ' + path.basename(P.dir) + ': ' + String(e.message).slice(0, 200)); done(); }))));
-// The business world in the pack: pack/world.md (every asset with its names and short values, the long texts by ref) for the names and the
-// frame, and pack/prose/P<k>.md (the long texts in full, by asset, in parts of about the same size) for prose authors working side by side.
-const PROSE_MIN = 61, PROSE_PART = 30000;
-function writeWorldPack(R, scr, pdir, worlds) {
-  const W = worlds.flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec, products: WORLD.products(x.world) })));
-  const at = new Map(); for (const s of shownTexts(R)) { const set = new Set(s.all); for (const w of W) if (set.has(w.from)) (at.get(w.from) || at.set(w.from, []).get(w.from)).push(s.node); }
-  const S = n => (scr.includes(n) ? scr.indexOf(n) + 1 : null), where = t => { const l = at.get(t) || []; const n = l.map(S).filter(Boolean); return (n.length ? spans(n) : '') + (l.some(x => !S(x)) ? (n.length ? ' + ' : '') + 'outside the storyline' : ''); };
-  const prose = w => w.from.length >= PROSE_MIN && !w.technical && !w.parts;
-  const byAsset = new Map(); for (const w of W) { const k = w.asset || '(no asset)'; (byAsset.get(k) || byAsset.set(k, []).get(k)).push(w); }
-  const byType = new Map(); for (const [a, l] of byAsset) { const t = l[0].type || a.split(':')[0]; (byType.get(t) || byType.set(t, []).get(t)).push([a, l]); }
-  const md = ['# Business world of the reference (recorded; translate it into the customer\'s world)', ''];
-  for (const x of worlds) md.push('- `' + x.rec + '` · organization "' + x.world.organization + '" · industry ' + x.world.industry + ' · tell-tale terms: ' + (x.world.terms || []).join(', '));
-  md.push('', 'Each asset with its fields. Short values in full; a long text by its ref and length (its full text is in prose/P<k>.md). S: the screens that show it (hidden and scrolled text included). "derived": the engine writes it from the asset\'s new name (technical forms) or from its translated parts.', '');
-  for (const [t, l] of byType) {
-    const c = BCX.conceptOf(t, l[0][1][0].products), b = BCX.basisOf(c);
-    md.push('## ' + t + ' (' + l.length + ')' + (b ? ' · configurable: ' + c.configurable.note : c && c.configurable && c.configurable.value === false ? ' · product-defined: ' + c.configurable.note : ''), '');
-    for (const [a, ws] of l) { md.push('- `' + a + '`'); for (const w of ws) md.push('  - ' + (w.field || '?') + ' `' + WORLD.refOf(w.from) + '` ' + (w.technical && w.of ? 'derived (technical, of ' + w.of + ') ' : w.parts ? 'derived (parts) ' : '') + (prose(w) ? '(' + w.from.length + ' chars) "' + w.from.replace(/\s+/g, ' ').slice(0, 90) + '…"' : '"' + w.from + '"') + ' · ' + (where(w.from) || 'not on a screen')); }
-  }
+// The business world in the pack, owned by records: pack/parts/U<k>.md gives each part author whole records (every text of a record that a
+// screen shows, short and long, hidden and scrolled included), the shown texts that glue a record's name to more words, and, in one part, the
+// configuration that carries the source world with the labels and values beside it. pack/world.md is the index (names, parts) for the story
+// author; pack/parts/index.json says which part owns each text (the build names it). Derived forms (technical names, composite texts) are the engine's.
+const PART_BYTES = 30000, PART_MAX = 5;
+function writeWorldPack(R, scr, pdir, worlds, request) {
+  const W = worlds.flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec })));
+  const flag = BCX.flagger(worlds, adapts(request)), derived = w => (w.technical && w.of) || w.parts;
+  const shownAll = shownTexts(R), at = new Map(), worldText = new Set(W.map(w => w.from));
+  for (const s of shownAll) for (const t of s.all) if (worldText.has(t)) (at.get(t) || at.set(t, []).get(t)).push(s.node);
+  const S = n => (scr.includes(n) ? scr.indexOf(n) + 1 : null), where = t => { const l = [...new Set(at.get(t) || [])], n = l.map(S).filter(Boolean); return (n.length ? spans(n) : '') + (l.some(x => !S(x)) ? (n.length ? ' + ' : '') + 'outside the storyline' : ''); };
+  const records = new Map();   // asset → { asset, type, name, texts: [world entries a screen shows], glued: [shown texts], bytes }
+  for (const w of W) { if (!at.has(w.from) || (w.technical && w.of) || (w.parts && !flag(w.from).length)) continue; const a = w.asset || '(no asset)';   // a composite only when it carries the source world
+    const r = records.get(a) || records.set(a, { asset: a, type: w.type || a.split(':')[0], name: null, texts: [], glued: [], bytes: 0 }).get(a);
+    r.texts.push(w); r.bytes += w.from.length; if (w.field === 'name' && !r.name) r.name = w.from; }
+  // a shown text that is not in the world but starts with a record's name glued to more words (a heading run together with a summary): exact, whole
+  const nameOf = [...records.values()].filter(r => r.name && r.name.length >= 4).sort((a, b) => b.name.length - a.name.length), glued = new Map();
+  for (const s of shownAll) for (const t of s.all) { if (worldText.has(t) || glued.has(t) || t.length > 4000) continue;
+    const r = nameOf.find(x => t.startsWith(x.name) && /^\p{Lu}|^\p{N}/u.test(t.slice(x.name.length))); if (r) { glued.set(t, r.asset); (at.get(t) || at.set(t, []).get(t)).push(s.node); } }
+  for (const [t, a] of glued) { const r = records.get(a); r.glued.push(t); r.bytes += t.length; }
+  // the configuration that carries the source world, with the labels and values on the same screens (a group is adapted together)
+  const cfg = BCX.configTexts(worlds), cfgAt = new Map(); for (const s of shownAll) { const all = new Set(s.all); for (const c of cfg) if (all.has(c.from)) (cfgAt.get(c.from) || cfgAt.set(c.from, new Set()).get(c.from)).add(s.node); }
+  const must = cfg.filter(c => cfgAt.has(c.from) && flag(c.from).length), mustScreens = new Set(must.flatMap(c => [...cfgAt.get(c.from)]));
+  const beside = cfg.filter(c => cfgAt.has(c.from) && !flag(c.from).length && [...cfgAt.get(c.from)].some(n => mustScreens.has(n)));
+  for (const c of [...must, ...beside]) at.set(c.from, [...cfgAt.get(c.from)]);
+  // related records stay with one author: a record whose name builds on another record's name (its model, its registry, its data set)
+  const root = new Map(), find = a => { while (root.has(a) && root.get(a) !== a) a = root.get(a); return a; };
+  const base = nameOf.filter(r => r.name.length >= 8 && /\s/.test(r.name.trim()));
+  for (const r of nameOf) { const b = base.find(x => x !== r && x.name.length < r.name.length && r.name.startsWith(x.name + ' ')); if (b) root.set(find(r.asset), find(b.asset)); }
+  const clusters = new Map(); for (const r of records.values()) { const c = find(r.asset); (clusters.get(c) || clusters.set(c, []).get(c)).push(r); }
+  // balanced parts: the configuration first, then the groups of records, heaviest first, onto the lightest part
+  const groups = [...clusters.values()].map(l => ({ l: l.sort((a, b) => b.bytes - a.bytes), bytes: l.reduce((n, r) => n + r.bytes, 0) })).sort((a, b) => b.bytes - a.bytes);
+  const recs = groups.flatMap(g => g.l), cfgBytes = [...must, ...beside].reduce((n, c) => n + c.from.length, 0);
+  const total = recs.reduce((n, r) => n + r.bytes, 0) + cfgBytes, k = Math.max(1, Math.min(PART_MAX, Math.ceil(total / PART_BYTES)));
+  const parts = Array.from({ length: k }, (_, i) => ({ no: i + 1, recs: [], cfg: i === 0 && cfgBytes > 0, bytes: i === 0 ? cfgBytes : 0 }));
+  for (const g of groups) { const p = parts.reduce((a, c) => c.bytes < a.bytes ? c : a); for (const r of g.l) { p.recs.push(r); r.part = p.no; } p.bytes += g.bytes; }
+  const index = {}; for (const r of recs) { for (const w of r.texts) index[WORLD.refOf(w.from)] = r.part; for (const t of r.glued) index[WORLD.refOf(t)] = r.part; }
+  for (const w of W) if (derived(w) && !index[WORLD.refOf(w.from)]) { const r = records.get(w.of || w.asset); if (r) index[WORLD.refOf(w.from)] = r.part; }   // a derived form follows its record
+  for (const c of [...must, ...beside]) index[WORLD.refOf(c.from)] = 1;
+  const pd = path.join(pdir, 'parts'); fs.rmSync(path.join(pdir, 'prose'), { recursive: true, force: true }); fs.rmSync(pd, { recursive: true, force: true }); fs.mkdirSync(pd, { recursive: true });
+  fs.writeFileSync(path.join(pd, 'index.json'), JSON.stringify(index) + '\n');
+  const fixed = Array.isArray(request && request.names) ? request.names.filter(n => n && n.from && n.to) : [];
+  const q = t => JSON.stringify(t.replace(/\s+/g, ' ')), qx = t => JSON.stringify(t),   // qx: as recorded (a from entry copies it exactly, line breaks included)
+    fl = t => { const f = flag(t); return f.length ? ' **[source: ' + f.join(', ') + ']**' : ''; };
+  const head = worlds.map(x => '`' + x.rec + '`: organization "' + x.world.organization + '", industry ' + x.world.industry + '; tell-tale terms ' + (x.world.terms || []).join(', ') + (adapts(request) && (x.world.frame_terms || []).length ? '; frame terms (the approved frame adapts them) ' + x.world.frame_terms.join(', ') : ''));
+  for (const p of parts) fs.writeFileSync(path.join(pd, 'U' + p.no + '.md'), ['# Business world · part ' + p.no + ' of ' + k + ': ' + p.recs.length + ' records' + (p.cfg ? ' and the configuration' : '') + ' (' + Math.round(p.bytes / 1024) + ' KB)', '',
+    'Recorded world: ' + head.join(' · ') + '. S: the screens that show a text (hidden and scrolled ones included). **[source: …]** marks the terms that carry the source world (the build refuses them left as captured).', '',
+    '## How to write (CUSTOMER-DEMO-87, PERSONALIZATION-15)', '',
+    '- Write `_internal/customer/content-map.d/U' + p.no + '.json`: `{ "entities": [ … ] }`, nothing else. Fixed in the brief (use them everywhere; the engine also applies them to every translated text): ' + (fixed.length ? fixed.map(n => q(n.from) + ' → ' + q(n.to)).join('; ') : 'none') + '. Leave the names of records outside your part as recorded (the engine gives every text the new name of each record).',
+    '- **Records whole.** For each record, the texts that belong to the source world get the customer\'s version, by ref: `{ "ref": "<ref>", "to": "…" }` (or `{ "asset", "field", "to" }` for every text of that field). One record reads as one coherent thing: its purpose, stage, risk, data, people, figures and evidence agree with each other and with the story.',
+    '- **Generic stays.** A text that already fits the customer as written (neutral statuses, generic control wording, public model descriptions) gets no entry and no reason.',
+    '- **Glued texts** (a record\'s name run together with more words): `{ "from": "<the exact text>", "to": "…" }`, consistent with the record\'s own texts.',
+    ...(p.cfg ? ['- **Configuration** (labels, groups and option values the organization defined): give each one marked [source] a customer-appropriate equivalent, `{ "from": "<exact text>", "to": "…", "class": "configured", "basis": "<what documents it: the product concept or the recorded setting>" }`; adapt a marked label\'s neighbours too when the group would no longer make sense, and re-read every value a relabelled field shows on the records (a value must not keep the old frame\'s wording or obligations, nor relabel them as the new frame\'s); one record\'s own configured value is `{ "asset", "from", "to", "class": "configured", "basis" }`. Product-defined values stay.'] : []),
+    '- Same kind and length as the recorded text; figures of the same scale; nothing real about the customer invented. Validate once at the end: `node factory/factory.js customer build <demo> --check --part ' + p.no + '` (it lists what of yours still carries the source world).', '',
+    ...p.recs.flatMap(r => ['## `' + r.asset + '`' + (r.name ? ' · ' + q(r.name) : ''), '',
+      ...r.texts.map(w => '- ' + (w.field || '?') + (w.parts ? ' (composite: the engine writes it from this record\'s translated texts; write it whole only if a source term stays)' : '') + ' `' + WORLD.refOf(w.from) + '` · ' + (where(w.from) || '-') + ' · ' + q(w.from) + fl(w.from)),
+      ...r.glued.map(t => '- glued (exact) · ' + where(t) + ' · ' + qx(t) + fl(t)), '']),
+    ...(p.cfg ? ['## Configuration that carries the source world (' + must.length + ')', '', ...must.map(c => '- ' + where(c.from) + ' · ' + qx(c.from) + fl(c.from)), '',
+      '## Other configuration on the same screens (' + beside.length + ')', '', 'Fits as written unless a marked label\'s group needs it (a value of a renamed label, a list that names the source frame): ' + beside.map(c => qx(c.from)).join(', '), ''] : [])].join('\n') + '\n');
+  // the index for the story author: every record by type, its name and its part
+  const md = ['# Business world of the reference: records and their parts', '', ...head.map(h => '- ' + h), '', 'Names fixed in the brief are in `content-map.json`. Each record is written whole by the author of its part (`pack/parts/U<k>.md`).', ''];
+  const byType = new Map(); for (const r of recs) (byType.get(r.type) || byType.set(r.type, []).get(r.type)).push(r);
+  for (const [t, l] of byType) md.push('## ' + t + ' (' + l.length + ')', '', ...l.map(r => '- `' + r.asset + '` ' + (r.name ? q(r.name) : '') + ' · part ' + r.part + ' · ' + (r.name ? where(r.name) || '-' : '')), '');
   fs.writeFileSync(path.join(pdir, 'world.md'), md.join('\n') + '\n');
-  // the long texts, by asset, cut into parts of about the same size
-  const long = [...byAsset].map(([a, ws]) => [a, ws.filter(prose)]).filter(([, ws]) => ws.length), total = long.reduce((n, [, ws]) => n + ws.reduce((m, w) => m + w.from.length, 0), 0);
-  const parts = Math.max(1, Math.min(5, Math.ceil(total / PROSE_PART))), groups = Array.from({ length: parts }, () => []); let acc = 0;
-  for (const g of long) { groups[Math.min(parts - 1, Math.floor(acc / (total / parts || 1)))].push(g); acc += g[1].reduce((m, w) => m + w.from.length, 0); }
-  fs.rmSync(path.join(pdir, 'prose'), { recursive: true, force: true }); fs.mkdirSync(path.join(pdir, 'prose'), { recursive: true });
-  groups.forEach((g, i) => fs.writeFileSync(path.join(pdir, 'prose', 'P' + (i + 1) + '.md'), ['# Long texts of the business world · part ' + (i + 1) + ' of ' + parts, '',
-    'Rewrite each text whole for the customer\'s world (PERSONALIZATION.md: records adapted whole, same facts and structure, length rules), using the names of `content-map.json`. Write `_internal/customer/content-map.d/P' + (i + 1) + '.json`: { "entities": [{ "ref": "<ref>", "to": "…" }] }. A text that stays as captured: "keep": [{ "ref": "<ref>", "reason": "…" }].', '',
-    ...g.flatMap(([a, ws]) => ['## `' + a + '`', ...ws.flatMap(w => ['- ' + (w.field || '?') + ' `' + WORLD.refOf(w.from) + '` · ' + (where(w.from) || 'not on a screen') + ' · ' + w.from.length + ' chars', '', '  > ' + w.from.replace(/\s+/g, ' '), ''])])].join('\n') + '\n'));
-  const names = W.filter(w => !prose(w) && !(w.technical && w.of) && !w.parts).length;
-  return { names, prose: long.reduce((n, [, ws]) => n + ws.length, 0), parts, howTo: ['## Business world (prepared with the reference): how this demo is written', '',
-    '- The reference\'s recorded world is inventoried once: `pack/world.md` lists ' + byAsset.size + ' assets, ' + names + ' names and short values and ' + long.reduce((n, [, ws]) => n + ws.length, 0) + ' long texts. Translate it; you do not search the screens for texts.',
-    '- **Names, values and the frame** (`content-map.json`, one writer): by identity, `{ "asset": "<type>:<id>", "field": "name", "to": "…" }` (every text of that asset and field), or one text by ref `{ "ref": "<ref>", "to": "…" }`. A configured type adapted for the frame takes `"class": "configured"`: the basis is cited from the product concept. Technical forms marked derived follow the new names.',
-    '- **Long texts** (`pack/prose/P1.md` … `P' + parts + '.md`, one author per part, side by side, after the names exist): each writes `content-map.d/P<k>.json` with `{ "ref", "to" }` entries.',
-    '- **Keep on purpose**: `"keep": [{ "asset", "ref" or "type", "reason" }]` (type: every asset of a concept or asset type that fits as written). Every other world text on a shown screen must be translated: the build refuses a world-backed demo that leaves one as captured (hidden and scrolled text included); `--check` lists them in check.md.',
+  const texts = recs.reduce((n, r) => n + r.texts.length + r.glued.length, 0);
+  return { records: recs.length, texts, configuration: must.length + beside.length, parts: k, howTo: ['## Business world (prepared with the reference): how this demo is written', '',
+    '- The recorded world is inventoried once: ' + recs.length + ' records with ' + texts + ' shown texts and ' + (must.length + beside.length) + ' configuration texts, in ' + k + ' part(s) of about the same size (`pack/parts/U1.md` … `U' + k + '.md`); `pack/world.md` is the index. You do not search the screens for texts.',
+    '- **Names** fixed in the brief (request `names`) are already in `content-map.json`; the story author and every part author use them. The engine carries each record\'s new name into every translated text and derives technical forms.',
+    '- **Parts** (one author each, side by side, while the story is written): `content-map.d/U<k>.json`.',
+    '- **What must change**: a text that carries the source world (its tell-tale terms; the frame terms when the approved frame adapts) is translated or kept on purpose (`"keep": [{ "ref", "reason" }]`); the build refuses one left as captured. Other texts that fit the customer as written stay without a reason; `--check` lists them for review in check.md.',
     '- Entries with `from` still work and win over the world (a text the world does not list, an element, an image).'] };
+}
+// the names fixed in the brief (request "names": [{ "from": "<recorded name>", "to": "…" }]), by identity when the world names that text
+function briefNames(request, worlds) {
+  const l = Array.isArray(request && request.names) ? request.names.filter(n => n && n.from && n.to) : [];
+  return l.map(n => { const w = worlds.flatMap(x => x.world.entities).find(e => e.field === 'name' && e.asset && e.from === n.from); return w ? { asset: w.asset, field: 'name', to: n.to, brief: true } : { from: n.from, to: n.to, brief: true }; });
 }
 async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
@@ -511,7 +567,7 @@ async function pack() {
   fs.rmSync(path.join(pdir, 'screens'), { recursive: true, force: true }); fs.mkdirSync(path.join(pdir, 'screens'), { recursive: true });   // the folder itself stays (it may be somebody's working folder)
   for (const s of sdata) fs.writeFileSync(path.join(pdir, 'screens', 'S' + s.no + '.md'), PF.screenMd(s, lay.rest.get(s.no), s.entries.length - lay.rest.get(s.no).length));
   fs.writeFileSync(path.join(pdir, 'shared.md'), PF.sharedMd(lay.shared, scr.length, CN.native([...byProduct.keys()])));
-  const WP = worlds.length ? writeWorldPack(R, scr, pdir, worlds) : null;
+  const WP = worlds.length ? writeWorldPack(R, scr, pdir, worlds, request) : null;
   const kb = f => Math.round(fs.statSync(f).size / 1024);
   md.push('', '## Screen texts (in files, not here)', '', 'What each screen shows, by element: `_internal/customer/pack/screens/S<n>.md` (S as in the Screens list above); the ' + lay.shared.length + ' texts that recur on ' + PF.SHARED_MIN + ' or more screens are listed once in `_internal/customer/pack/shared.md` (' + kb(path.join(pdir, 'shared.md')) + ' KB). Reading plan: decide first which steps and screens the story keeps (silent paths too), then read shared.md and only those screens\' files (Standard keeps every screen: read all).', '',
     ...sdata.map(s => '- S' + s.no + ' (' + lay.rest.get(s.no).length + ' texts here, ' + (s.entries.length - lay.rest.get(s.no).length) + ' in shared.md): `screens/S' + s.no + '.md`'));
@@ -529,7 +585,11 @@ async function pack() {
   fs.writeFileSync(path.join(cdir, 'pack.md'), md.join('\n') + '\n');
   await shots;
   shownTexts(R);   // ready for the author's quick checks
-  if (fresh) fs.writeFileSync(mapFile, JSON.stringify({ schema_name: 'content-map', schema_version: '1', ...start }, null, 1) + '\n');
+  { // the content map starts from the context's own mapping and the names fixed in the brief; an existing map is extended, never rewritten
+    const seed = briefNames(request, worlds), m = fs.existsSync(mapFile) ? readJSON(mapFile) : fresh || seed.length ? { schema_name: 'content-map', schema_version: '1', ...start } : null;
+    if (m) { m.entities = m.entities || []; const has = e => m.entities.some(x => e.asset ? x.asset === e.asset && x.field === e.field && !x.ref && !x.from : x.from === e.from);
+      const add = seed.filter(e => !has(e)); if (fresh || add.length || !fs.existsSync(mapFile)) { m.entities.push(...add); fs.writeFileSync(mapFile, JSON.stringify(m, null, 1) + '\n'); }
+      if (add.length) console.log('Names from the brief: ' + add.length + ' added to content-map.json'); } }
   fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
   console.log('Pack: ' + rel(path.join(cdir, 'pack.md')) + ' (' + Math.round(Buffer.byteLength(md.join('\n')) / 1024) + ' KB) · ' + pins.map(p => 'reference ' + p.reference + ' pinned at edits revision ' + p.edits_revision).join(' · '));
   console.log('Next: write customer-story.json and content-map.json there (factory/standards/demos/CUSTOMER-DEMO.md), then: node factory/factory.js customer build ' + PATHS.store(out) + ' --check');
@@ -549,7 +609,7 @@ function find() {
   const { out, cdir, request, refDirs } = demoPaths(), words = String(args.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) die('usage: factory.js customer find <demo> "<words>" [--shown]');
   const R = combine(refDirs.map(d => loadReference(d, null))), scr = [...new Set(R.eff.flow.steps.map(s => s.node_key))];
-  const mapFile = path.join(cdir, 'content-map.json'), map = BCX.expand(loadMap(cdir), worldsOf(R)).map, shown = shownNodes(R, request, cdir);
+  const mapFile = path.join(cdir, 'content-map.json'), map = (() => { const ws = worldsOf(R); return BCX.expand(loadMap(cdir), ws, expandOpts(R, request, ws)).map; })(), shown = shownNodes(R, request, cdir);
   if (args.shown && !shown) die('--shown needs customer-story.json (the story decides which screens are shown)');
   const rows = [], enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   for (const x of screenRefs(R)) {
@@ -584,7 +644,7 @@ async function build() {
   written.style = written.style || request.style; if (written.style === 'persona' && !written.persona && request.persona) written.persona = request.persona;   // what the brief settled
   const complete = G.expand(written, mode, R), story = complete.story;   // Standard: the whole reference journey
   if (!mapFiles(cdir).length) die('content-map.json is missing (' + rel(path.join(cdir, 'content-map.json')) + ')');
-  const XW = BCX.expand(loadMap(cdir), worldsOf(R)), map = XW.map;   // a world-backed map names identities and refs; expanded here into ordinary entities
+  const worlds = worldsOf(R), XW = BCX.expand(loadMap(cdir), worlds, expandOpts(R, request, worlds)), map = XW.map;   // a world-backed map names identities and refs; expanded here into ordinary entities
   for (const e of map.entities || []) e.except = (e.except || []).map(x => String(x).replace(/^#/, ''));
   const ref = R.eff.flow.steps, refIdx = new Map(ref.map((s, i) => [s.id, i]));
   const errors = [], warnings = [], err = m => errors.push(m), warn = m => warnings.push(m);
@@ -735,13 +795,17 @@ async function build() {
   if (!/illustrative|sample|synthetic|fictional/i.test((flat[0].narration || []).join(' '))) warn('the first step does not say that the data is illustrative');
   const minutes = Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60), moves = G.moves(steps), runs = G.silentRuns(steps);
   if (mode && request.duration_minutes && Math.abs(minutes - request.duration_minutes) > Math.max(2, request.duration_minutes * 0.25)) warn('about ' + minutes + ' min, but ' + request.duration_minutes + ' min were requested' + (mode === 'standard' ? ' (Standard keeps the complete journey: tell the user)' : ''));
-  // ---- the business world: every world text on a shown screen is translated or kept on purpose (hidden and scrolled content included) ----
+  // ---- the business world: what carries the source world on a shown screen (hidden and scrolled content included) follows the customer's world ----
+  // A world text or a configured text with a tell-tale term (or, when the approved frame adapts, a frame term) is translated or kept on purpose; other
+  // world texts left as captured are listed for review: context-neutral content may stay without a reason (CUSTOMER-DEMO-87).
   for (const m of XW.notes) (args.check ? warn : err)(m);
   const nodesAt = n => fs.existsSync(previewOf(R, n)) ? BCX.nodesOf(previewOf(R, n), T.baselineMap(R.parts[R.nodePart.get(n) ?? 0].dir)) : [];
-  const shownSt = XW.world.length ? shownTexts(R).filter(x => shown.has(x.node)).map(x => ({ ...x, nodes: nodesAt(x.node) })) : [], untouched = BCX.gate(map, XW.world, shownSt);
+  const gateW = XW.world.length ? [...XW.world, ...BCX.configTexts(worlds)] : [], flag = BCX.flagger(worlds, adapts(request));
+  const shownSt = gateW.length ? shownTexts(R).filter(x => shown.has(x.node)).map(x => ({ ...x, nodes: nodesAt(x.node) })) : [], untouched = BCX.gate(map, gateW, shownSt, { flag });
+  const must = untouched.filter(u => u.flagged), owners = partIndex(cdir), ownerOf = u => owners ? owners[u.ref] || null : null;
   const lists = BCX.sortOrder(map, XW.world, shownSt);
   const Sno = n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside');
-  if (untouched.length) (XW.worldBacked && !args.check ? err : warn)('content: ' + untouched.length + ' text(s) of the business world on shown screens are left as captured (hidden and scrolled ones count): translate them (asset, field or ref) or keep them on purpose ("keep" with a reason); e.g. ' + untouched.slice(0, 5).map(u => Sno(u.node) + ' ' + u.ref + ' "' + u.text.slice(0, 50) + '"').join(', ') + (args.check ? ' (all in check.md)' : ''));
+  if (must.length) (XW.worldBacked && !args.check ? err : warn)('content: ' + must.length + ' text(s) on shown screens still carry the source world and are left as captured (hidden and scrolled ones count): translate them, or keep one on purpose ("keep" with a reason); e.g. ' + must.slice(0, 5).map(u => Sno(u.node) + ' ' + u.ref + ' "' + u.text.slice(0, 50) + '" [' + u.flagged.join(', ') + ']' + (ownerOf(u) ? ' (part ' + ownerOf(u) + ')' : '')).join(', ') + ' (all in check.md)');
   for (const l of lists) warn('content: ' + Sno(l.node) + ' lists ' + l.type + ' names in name order; renamed, ' + l.names.slice(0, 3).map(x => '"' + x + '"').join(', ') + ' break the order: choose names that keep it');
   if (errors.length) return reject(errors, warnings);
   lap('story');
@@ -755,7 +819,8 @@ async function build() {
     look.problems.forEach(p => warn('content: ' + p)); enteredEcho(look.entered, ents).forEach(warn);
     const world = { items: BCX.sourceWorld(map, look.screens.filter(x => shown.has(x.node))), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
     if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'check.md'));
-    const seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat), world, { untouched, lists, no: Sno });
+    const seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat), world, { untouched, lists, no: Sno, ownerOf });
+    if (args.part) { const mine = must.filter(u => String(ownerOf(u)) === String(args.part)); console.log('Part ' + args.part + ': ' + mine.length + ' text(s) of yours still carry the source world' + (mine.length ? ':\n' + mine.map(u => '  - ' + u.ref + ' "' + u.text.replace(/\s+/g, ' ').slice(0, 120) + '"' + (u.after ? ' (derived: "' + u.after.replace(/\s+/g, ' ').slice(0, 120) + '"; write it with { "ref", "to" })' : '') + ' [' + u.flagged.join(', ') + ']').join('\n') : '')); }
     lap('leftovers');
     for (const x of seen.names) warn('content: "' + x.text.slice(0, 80) + '" still names someone the content map replaces (hidden text counts; ' + x.nodes.length + ' screen(s))');
     console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' + ' · ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click' +

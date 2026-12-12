@@ -90,8 +90,12 @@ The same file and format for a Reference Demo's recording, prepared **once** in 
 the review) so that every customer demo translates it instead of rediscovering the recorded world.
 - **SAMPLE-CONTENT-21** A demo world is an **inventory of the recorded world**, not a general world: `"kind": "demo"`, every value maps to itself
   (`to` may be left out), and `organization`, `industry` and `terms` describe the world as recorded (its organization, industry, regulation and
-  domain words). The reference keeps its captured data (AUTHORING-21, D-P13); nothing is applied to it. Demo worlds take no part in the
-  agreement between guide worlds of the same tenant.
+  domain words). A customer demo must translate every text that carries a `terms` word, so `terms` holds only what betrays the recorded
+  organization and industry, never product concepts or frameworks that may remain. When the recording shows a regulatory or business frame that a
+  customer may adapt (a regulation, a standard, a business model), optional `frame_terms` lists its vocabulary as written (e.g. "EU AI Act",
+  "Annex III", its tier labels): a customer demo whose approved frame adapts translates the texts that carry them (CUSTOMER-DEMO-87). Adding
+  `frame_terms` later changes no reference. The reference keeps its captured data (AUTHORING-21,
+  D-P13); nothing is applied to it. Demo worlds take no part in the agreement between guide worlds of the same tenant.
 - **SAMPLE-CONTENT-22** **Every business text of every screen of the reference**, hidden and scrolled content included, long texts whole (up to
   4,000 characters): names, descriptions, record fields, people, related records, report and widget texts, questionnaire answers. Each has its
   `asset` (one identity for a thing's name, description and fields), `field` and, where a concept exists, its `type`. Product chrome and native

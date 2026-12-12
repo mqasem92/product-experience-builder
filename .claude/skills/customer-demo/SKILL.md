@@ -17,7 +17,7 @@ separate deliverables when the capabilities do not form one story (INTENT-16). `
 4. *How would you like to present the story?* Persona-led · Product-led · Use Case-led. After "Persona-led": their persona and scenario, or proposed in the brief.
 
 Then, unless already answered: *Would you like to include related interactive guides in your demo?* Yes · No (CUSTOMER-DEMO-76), and one demo brief for approval, which names the guides you chose
-and proposes the regulatory and business frame with its sources (keep, add or adapt; CUSTOMER-DEMO-83), never as an extra question. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
+and proposes the regulatory and business frame with its sources (keep, add or adapt; CUSTOMER-DEMO-83) and the few core names the story centres on (the organization, its key records, the persona's colleagues) and, when the frame adapts, its key labels (risk tiers; they all go in request `names`), never as an extra question. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
 **A customer is never required (CUSTOMER-DEMO-51, 52):** for an industry, a use case or a product, set `experience` in `request.json`, put the
 demo in `experiences/<context>/<product>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
 
@@ -31,24 +31,23 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
   CUSTOMER-DEMO-85) and `product-docs.md` when it exists. Texts are found with `node factory/factory.js customer find <demo> "<words>" [--shown]`.
   If `pack` stops because the reference's business world is not prepared, prepare it first (new-recording skill, step 5c; it serves every later
   demo of the reference) unless the user prefers to continue without it (`--without-world`, the old way, slower).
-- **Authoring with the world (CUSTOMER-DEMO-86), side by side**: start the **world designer** and the **story author** at the same time (two `factory-author`
-  subagents, Opus). World designer: "Follow CUSTOMER-DEMO-86 and PERSONALIZATION.md: write content-map.json for <demo> from pack/world.md, request.json and
-  the brief: names, short values and the frame, by identity; iterate `customer build <demo> --check`." Story author: "Follow CUSTOMER-DEMO.md: write
-  customer-story.json from pack.md and the screen files; use the names of content-map.json when it exists; do not write content-map.json." As soon as
-  content-map.json has its names, start one **prose author** per `pack/prose/P<k>.md` (Opus): "Follow CUSTOMER-DEMO-86 and PERSONALIZATION-15: rewrite every
-  long text of pack/prose/P<k>.md for <demo> with the names of content-map.json into content-map.d/P<k>.json; write nothing else." When all are done,
-  `--check` (the completeness gate lists what is left: give it to the world designer once), then the full build.
+- **Authoring with the world (CUSTOMER-DEMO-86, 87), side by side:** put the core names settled in the brief in `request.json` `names`
+  (`[{ "from": "<recorded name>", "to": "…" }]`) before `pack`; `pack` writes them into content-map.json and divides the world into
+  `pack/parts/U<k>.md` (one for a small world). Then start at the same time, all `factory-author` subagents (Opus): the **story author** ("Follow
+  CUSTOMER-DEMO.md: write customer-story.json from pack.md and the screen files with the names of content-map.json; write no content map") and one
+  **part author** per part ("Follow pack/parts/U<k>.md, CUSTOMER-DEMO-86 and 87 and PERSONALIZATION.md for <demo> and the approved brief: write
+  content-map.d/U<k>.json; validate once with `customer build <demo> --check --part <k>`; write nothing else"). When all are done, `--check`
+  (what still must change is listed by part: fix a few in place, or give a long list back to its part author once), then the full build.
 - Build: `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>`
   (after writing customer-story.json and content-map.json). While fixing the story, use
   `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, the texts still in the source world,
   the configuration adapted). Then **one** full build per authoring or correction round.
   When the context already has a demo of this recording, `pack` has started content-map.json: extend it, do not rewrite it (CUSTOMER-DEMO-74).
 - Review once: `node factory/factory.js demo output review experiences/<context>/<product>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
-  CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`; at the same time `node factory/factory.js check experiences/<context>/<product>/demos/<demo>`
-  (technical only, read-only), so its issues join the review's findings in **one** correction round. The reviewer also reads `check.md`'s "On shown screens: texts still in the source world"
-  and "Configuration adapted" (contextual coherence). Local and content-map findings go to one fresh targeted corrector (`factory-author`, Opus) given only the findings, the affected
-  `pack/screens/` files, `content-map.json`, `customer-story.json` and `request.json`, using `customer find`; never resume the author for them. Structural ones go to the author. Then one recheck by a fresh
-  reviewer given only the changed steps, together with the review pictures of the corrected steps and `check` again (it walks only the changed steps; the final run is the acceptance check).
+  CUSTOMER-DEMO-70, the review's `steps.md` and pictures, `check.md` ("For review", "Configuration adapted") and `request.json`; at the same time
+  `node factory/factory.js check experiences/<context>/<product>/demos/<demo>` (technical only, read-only), so its issues join the review's findings in **one** correction round.
+  The reviewer, or the main session, fixes local and content-map findings in place (`customer find`, the entry in the file that owns it, `--check`); structural ones go to the
+  story author. A material change (a record rewritten, the frame changed, a step re-planned) gets one targeted recheck by a fresh reviewer of the changed steps only, with `check` again.
 - While an author or reviewer works, change no Factory code: every engine change discards the cached screens.
 
 **One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval with `AskUserQuestion`. Ask even when only one reference fits or the

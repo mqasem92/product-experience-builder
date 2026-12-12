@@ -679,3 +679,29 @@ Benchmark copy of the workspace (library and the MoT context; `FACTORY_WORKSPACE
 **Engine findings fixed during V0 (generic):** a demo world counts the native labels of every product the reference shows; every text counts, also the ones on most screens (packed screens hold hidden panes); authored map entries are never deduplicated; a name that begins a longer text also gets an exact twin; a technical form starts from the text as already translated; world-inherited identities keep the lint severity of undeclared entries; the gate honors element rewrites and screen-scoped entries; a multi-text field cannot be translated by identity (refs); a new world of an unchanged reference is installed from a bundle.
 
 **Projection for V1 (to be measured, not a result):** the author's former critical path (discovery and 538 exact strings in one sequence) becomes a world designer (about 400 identity and keep lines) and a story author side by side, then 4 prose authors side by side (about 9k output tokens each, about 1.5 to 2 min at 106 tokens/s), and one build. Expected after approval: about 15 to 20 min for the MoT executive demo, against 41 min.
+
+### Simplified world-backed customer generation: proof and focused validation (2026-12-12, L-123)
+Benchmark workspace (C:/dev/peb-benchmark-v1), approved reference `cdgc-ai-governance-regulation` unchanged; its world gained `frame_terms` only (additive). No full customer or reference generation. Baselines: L-121 r002 (approved quality) and L-122 V1 (50 min after approval; EU evidence section kept).
+
+**Proof (before implementation; scratch scripts, read-only on the demos).**
+
+| Check | Result | Kind |
+|---|---|---|
+| P1 source-frame gate on the shown screens | L-122 V1: 27 configuration texts with frame terms left as captured; r002: 1 ("GPAI"); 0.25 s warm | M |
+| P2 what V1 authored | 535 keeps (76 KB, 26% of the map), only 2 of them carry a source term; exact composites 84 KB (6 of 20 at least 90% world texts); a record-owned split gives 5 parts of about 29 KB | M |
+| P3 one record-owned part, two variants (Opus) | A (configuration listed with the records): 5.0 min, 33.4k output, 0.79M total tokens, 40/40 configuration, 12/12 evidence labels (r002 equivalent); B (configuration not listed): 5.5 min, 45.3k output, 38/40, 10/12, 1 residue. V1 for the same records: 42k to 100k output, 5.1 to 12.0M total tokens | M |
+| P3 semantic | trial A kept a contradiction in the rejected record ("Managed as a Tier 1 asset … decision-support"): the gate does not see it | M |
+
+**Focused validation of the implementation (scratch copy `val-mot`, brief names in request `names`).**
+
+| Check | Result | Kind |
+|---|---|---|
+| Pack | 27 to 30 s warm; 5 parts of 31 to 32 KB source (47 to 52 KB files, 58 to 64 records each), configuration in part 1 (40 texts that carry the frame + the others on one line); related records together (use case and its model; Claim Agent and its registry); every refused text has an owning part | M |
+| Gate with names only | 211 texts must change (70 / 40 / 32 / 35 / 34 by part); `--check` 3 to 11 s | M |
+| Two part authors in parallel (Opus, U1 with the configuration, U2 with Employee Emotion Recognition) | U1: 5.6 min, 38.6k output, 0.80M total; U2: 4.8 min, 30.2k output, 1.36M total; wall-clock about 5.6 min for both | M |
+| Result | both parts: 0 texts left that carry the source world after one local fix by the main session (10 derived file names, 1 label); EU evidence section 12/12 adapted (11 by the author, 1 caught by the gate after `frame_terms` gained "SME/SMC"), 45 configured entries, all with a basis | M |
+| Gaps found and fixed generically | glued texts shown with collapsed line breaks; a name field linted as a description; `--part` not forwarded; frame labels decided per part (now in the brief's `names`, applied by the engine); derived forms that still carry the frame passed the gate; identifiers ("EU_AI_Act_Risk") not flagged; incomplete `frame_terms` (tier labels, SME/SMC) | M |
+| Semantic (one fresh Opus reviewer on parts 1 and 2, read-only: 2.9 min) | 4 must-fix and 11 should-fix: an EU AI Act obligation relabelled as SDAIA's ("AI literacy (SDAIA)"), lower-case "prohibited practice" values under relabelled fields, a biotech record name left in a translated record, an EU "transparency" qualifier kept through the tier mapping; cross-part references (an agent renamed by another part), label and spelling variants between parts, inherited summary/rationale tier conflicts. It did not report the "…decision-support" tail on the rejected record that the main session saw. The lower-case frame values are now caught by the gate (frame words match in any case); the rest stays the reviewer's | M |
+| Tests | 245 pass (new: flagged-only gate, frame terms only with adapt, identifiers, derived forms, configured exact, record pages, name and frame-label propagation, name lint) | M |
+
+**Projection (not a result):** five part authors and the story author side by side, about 6 min, then one review round; V1 took 50 min. To be measured by the owner's acceptance run.

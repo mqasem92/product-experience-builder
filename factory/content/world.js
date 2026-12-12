@@ -7,6 +7,8 @@
  *       mapped to one coherent fictional (general) world, or kept with a class. Content-map format, extended:
  *       { schema_name: "business-world", schema_version: "1", recording, product, products?, industry, organization,
  *         terms: [tell-tale words of the general world, e.g. its industry and organization names],
+ *         frame_terms?: [a demo world's frame vocabulary, as written: its regulation, standard or business model ("EU", "Annex III"); a customer
+ *                        demo whose approved frame adapts translates configuration and texts that carry them; absent: the recording has no frame],
  *         entities: [{ from, to, match?, screens?, asset: "<type>:<id>", type: "<concept id>", field: "name|description|alias|…", technical? }],
  *         elements: [...], keep: [{ text, class: "native|technical|configuration|business", reason? }] }
  *   a Guide Reference's content-map.json         only its task values (typed values, element texts, scoped entries);
@@ -260,7 +262,7 @@ function mergeParts(rec) {
   const parts = fs.readdirSync(d).filter(f => /^world\.part[\w-]*\.json$/.test(f)).sort(); if (!parts.length) return 0;
   const w = readJSON(file(rec)) || { schema_name: 'business-world', schema_version: '1', recording: rec, entities: [], keep: [] };
   for (const p of parts) { const x = readJSON(path.join(d, p)) || {}; for (const k of ['product', 'products', 'industry', 'organization', 'kind']) if (x[k] && !w[k]) w[k] = x[k];
-    w.terms = [...new Set([...(w.terms || []), ...(x.terms || [])])]; w.entities = [...(w.entities || []), ...(x.entities || [])]; w.keep = [...(w.keep || []), ...(x.keep || [])]; w.elements = [...(w.elements || []), ...(x.elements || [])]; }
+    w.terms = [...new Set([...(w.terms || []), ...(x.terms || [])])]; if (x.frame_terms) w.frame_terms = [...new Set([...(w.frame_terms || []), ...x.frame_terms])]; w.entities = [...(w.entities || []), ...(x.entities || [])]; w.keep = [...(w.keep || []), ...(x.keep || [])]; w.elements = [...(w.elements || []), ...(x.elements || [])]; }
   fs.writeFileSync(file(rec), JSON.stringify(w, null, 1) + '\n'); for (const p of parts) fs.unlinkSync(path.join(d, p)); return parts.length;
 }
 
@@ -290,6 +292,7 @@ function check(rec, opts = {}) {
   if (w.kind !== undefined && !demo) E.push('world.json: kind is "demo" (the world of a demo recording) or absent (the general world of a guide recording)');
   if (!w.organization || !w.industry) E.push('world.json: organization and industry of the ' + (demo ? 'recorded' : 'general') + ' world are required');
   if (!w.terms.length) E.push('world.json: terms (tell-tale words of the ' + (demo ? 'recorded' : 'general') + ' world: its industry, organization, regulation and domain words) are required');
+  if (w.frame_terms !== undefined && (!Array.isArray(w.frame_terms) || w.frame_terms.some(t => typeof t !== 'string' || !t.trim()))) E.push('world.json: frame_terms is a list of words (the vocabulary of the recorded frame, as written)');
   { const raw = readJSON(file(rec)) || {}, left = [...(raw.entities || []), ...(raw.keep || [])].filter(e => e && (e.ref || Array.isArray(e.refs)) && !(e.from || e.text)).length; if (left) E.push('world: ' + left + ' entr' + (left === 1 ? 'y names' : 'ies name') + ' a text by "ref" that is not resolved (world.js --recording ' + rec + ' --check resolves them; an unknown ref is not on the screens)'); }
   const C = require('../knowledge/concepts.js'), nat = C.native(products(w)), known = products(w).map(p => C.load(p)).filter(Boolean), concepts = known.length ? { concepts: known.flatMap(k => k.concepts || []) } : null;
   const orgs = orgNames(w), from = new Map(), ids = new Map();

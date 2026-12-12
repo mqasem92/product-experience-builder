@@ -146,6 +146,7 @@ Demo folder: `experiences/<customer-slug>/<product>/demos/<demo-slug>/`. Write `
   "audience": "optional: executive | business | technical | mixed", "duration_minutes": null,
   "style": "capability | persona | use-case", "persona": null, "focus": [""], "objectives": [""], "context": "",
   "frame": { "approach": "keep | add | adapt", "frameworks": ["…"], "sources": ["URL"], "note": "" },
+  "names": [{ "from": "recorded name (optional: the core names settled in the brief; CUSTOMER-DEMO-86)", "to": "new name" }],
   "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"], "mode": "standard",
                  "revisions": { "demo-reference:<id>": 0 }, "note": "why, in the user's terms" } }
 ```
@@ -157,26 +158,33 @@ an adapted demo shows only the beats that serve it. `frame` is optional (CUSTOME
 Then:
 ```
 node factory/factory.js customer pack  experiences/<context>/<product>/demos/<demo>     # pins the reference, writes pack.md, pack/shared.md, pack/screens/S<n>.md
-# AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (+ content-map.d/P<k>.json)
+# AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.d/U<k>.json (CUSTOMER-DEMO-86)
 node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>     # validates, personalizes, builds
 ```
-**CUSTOMER-DEMO-86** **Translate the reference's business world** (SAMPLE-CONTENT-21 to -23, L-122). `pack` needs the world of each reference's
-recording, prepared once with the reference (it names the command when it is missing; `--without-world` continues the old way, slower). It writes
-`pack/world.md` (every asset with its fields and the screens that show them, configurable types marked from the concepts) and `pack/prose/P<k>.md`
-(the long texts in full, in parts of about the same size). The work is divided by what it needs, and the parts run side by side:
-- **World designer** (one author): the names, short values and the frame in `content-map.json`, by identity:
-  `{ "asset": "<type>:<id>", "field": "name", "to": "…" }` translates every text of that asset and field; `{ "ref": "<ref>", "to": "…" }` one text.
-  A configured type adapted for the frame takes `"class": "configured"`; the basis comes from its concept. Derived forms follow by themselves.
-- **Story author**, at the same time: `customer-story.json` from pack.md and the screen files, using the names of `content-map.json` once written.
-- **Prose authors** (one per `pack/prose/P<k>.md`, once the names exist): every long text rewritten whole (PERSONALIZATION-15) into
-  `content-map.d/P<k>.json` (`{ "ref", "to" }`).
-- Entries with `from`, `elements` and `images` work as before and win over the world. A world text left as captured on purpose is
-  `"keep": [{ "asset", "ref" or "type", "reason" }]` (`type`: every asset of that concept or asset type, e.g. product templates that fit any
-  customer as written).
+**CUSTOMER-DEMO-86** **Translate the reference's business world, record by record** (SAMPLE-CONTENT-21 to -23, L-122). `pack` needs the world of
+each reference's recording, prepared once with the reference (it names the command when it is missing; `--without-world` continues the old way,
+slower). The core names settled in the brief, and when the frame adapts its key labels (risk tiers, the frame's name), go in request `names`
+(`[{ "from": "<recorded text>", "to": "…" }]`); the engine applies them to every translated text, so all parts agree. `pack` puts them in
+`content-map.json` by identity, so every author starts from them. It writes `pack/parts/U<k>.md`, whole records divided by size (one part for a
+small world, at most five; related records, such as a use case and its model, in one part): every text of a record that a screen shows, hidden and
+scrolled ones included, with the terms that carry the source world marked; the shown texts that run a record's name into more words; and, in part 1,
+the configuration that carries the source world with the other configuration beside it. `pack/world.md` indexes the records, their names and parts.
+Side by side:
+- **Story author:** `customer-story.json` from pack.md and the screen files, with the names of `content-map.json`; it writes no content map.
+- **One part author per `U<k>.md`:** `content-map.d/U<k>.json`. Records whole (PERSONALIZATION-15): `{ "ref": "<ref>", "to": "…" }` for one
+  text, `{ "asset", "field", "to" }` for every text of that field. A text that fits the customer as written gets no entry. A glued text:
+  `{ "from": "<exact text>", "to": "…" }`. Configuration (PERSONALIZATION-16, PERSONALIZATION-19): `{ "from", "to", "class": "configured",
+  "basis" }`, a whole-text replacement; one record's own configured value adds its `asset` and applies on that record's pages only. Names of
+  records outside the part stay as recorded: the engine gives every translated text the new names, and derives technical forms and composite texts.
+- Entries with `from`, `elements` and `images` work as before and win over the world.
 
-**CUSTOMER-DEMO-87** **Complete by construction.** With a world-backed map, the build refuses any world text on a shown screen that the map leaves
-as captured and does not keep (hidden and scrolled text counts); `--check` lists them in check.md, by screen and ref. It also warns when renaming
-puts a name-sorted list out of order: choose names that keep the order.
+**CUSTOMER-DEMO-87** **What must change, and what may stay.** With a world-backed map, the build refuses a world text or a configuration text on a
+shown screen (hidden and scrolled text counts) that carries the source world and is left as captured: one of the world's tell-tale `terms`, or, when
+the approved frame adapts, one of its `frame_terms` (the recorded frame's vocabulary). A deliberate exception is `"keep": [{ "ref", "reason" }]`.
+Context-neutral content stays without a reason. `--check` lists both in check.md, the texts that must change and those left for review, with the
+part that owns each; `--check --part <k>` gives a part author its own. It also warns when renaming puts a name-sorted list out of order: choose names
+that keep the order. The gate finds what still carries the source world; whether a record agrees with itself, with other records and with the story
+is the reviewer's judgment (CUSTOMER-DEMO-70).
 
 **CUSTOMER-DEMO-19** While authoring, check the story and content map (no rendering) before the full
 build (a few seconds): `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check`. It reports the story,
@@ -370,15 +378,16 @@ A fresh reviewer who did not write the story looks at four things:
 - **Personalization:** one world on every screen, words that match what the screen shows, nothing of the reference's names left.
 - **Contextual coherence** (PERSONALIZATION-15 to PERSONALIZATION-20): records adapted whole, not only renamed; the frame consistent and sourced; each
   configuration adaptation based and coherent with counts, sort orders and other screens; technical metadata consistent across data elements, glossary and
-  lineage; silent screens included. The reviewer also reads `check.md`'s "On shown screens: texts still in the source world" and "Configuration adapted"
-  sections, and judges what legitimately stays.
+  lineage; silent screens included; no record that contradicts itself, another record or the story (a rejected initiative described as approved). The
+  reviewer also reads `check.md`'s "For review" and "Configuration adapted" sections, and judges what legitimately stays.
 - **Audience adaptation:** would an executive, a steward or a specialist hear their own point, and does the highlight show it?
 - **Continuity:** silent paths, jumps and bridges, read in order.
 
-One review, one correction round, one recheck of what was corrected. Must-fix findings are corrected; others only when simple and safe.
-**Correction routing:** local and content-map findings go to one fresh targeted corrector (`factory-author`, Opus) given only the findings, the affected
-`pack/screens/` files, `content-map.json`, `customer-story.json` (for world and storyline consistency) and `request.json`; it locates texts with
-`customer find`. Structural findings (selection, plan, order) go to the author. One full build per round; the recheck covers only the corrected steps.
+One review, one correction round. Must-fix findings are corrected; others only when simple and safe.
+**Correction routing:** the reviewer, or the main session, fixes local and content-map findings in place: it finds the text with `customer find`,
+corrects the entry in the file that owns it and runs `--check`. Structural findings (selection, plan, order) go to the story author. A material change
+(a record rewritten, the frame changed, a step re-planned) gets one targeted recheck by a fresh reviewer, given only the changed steps; a local wording
+fix needs none. One full build per round.
 
 ### `content-map.json`: personalize the product content (scoped, not a global search and replace)
 ```json
@@ -395,49 +404,25 @@ One review, one correction round, one recheck of what was corrected. Must-fix fi
 ```
 `images`, `source_terms`, `texts`, `class` and `basis` are optional (PERSONALIZATION.md 2 to 4). The same format carries a reference's
 baseline sample content and a recording world (`factory/standards/shared/SAMPLE-CONTENT.md`, with optional `keep` and `asset`).
-**CUSTOMER-DEMO-42** When a reference has a baseline map, personalization starts from its baseline content, not the raw recorded values.
-- **CUSTOMER-DEMO-43** **Choose by class** (PERSONALIZATION.md 2, PERSONALIZATION-4). Personalize all data values and illustrative technical metadata: datasets, data
-  products, business terms and their definitions, domains and subdomains, stakeholders and their initials,
-  record names and every text of a shown record (PERSONALIZATION-15), related records, report names, metrics, values, graph labels and scanned
-  table and column names (PERSONALIZATION-18). Keep the native UI (names, menus, tabs, buttons, column headers) and the product-defined model (system
-  attribute labels, predefined options, fixed sections, built-in types). Adapt the customer-configurable model (custom attributes and their options, custom
-  sections, dashboards and widgets, templates and questionnaire content, custom types) only under PERSONALIZATION-16, declared with `class` and `basis`;
-  otherwise keep it. Product controls touched are listed in the report.
-- **CUSTOMER-DEMO-44** **Cover all reachable content:** the content below the fold or in scrollable areas (in the screen files) is part of the
-  demo (PERSONALIZATION-2). Review it screen by screen like the visible inventory.
-- **CUSTOMER-DEMO-45** **One coherent world** (PERSONALIZATION-3, PERSONALIZATION-15):
-  - Every recurring name maps to one replacement on all screens.
-  - Related names stay related: a term "Sales Amount" in domain "Product Performance Data" and dataset
-    "Sales & Returns Analytics" map to a term, domain and dataset that belong together for this industry.
-  - Map longer names before relying on shorter ones. The build handles overlaps by trying the longest name first.
-- **CUSTOMER-DEMO-60** **Business things have an identity.** Give the names and descriptions that carry the story an `asset`
-  (`"business-term:approved-premium"`, the same id wherever the same thing appears), its `field` and, when a concept exists,
-  its `type`. One asset keeps one name on every screen and in every composed reference (checked).
-- **CUSTOMER-DEMO-61** **The context's world.** The pack lists the names this context already uses (its guides and demos). Reuse them for
-  the same screens. A successful build adds the new names that have an `asset`; it never changes an existing one.
+- **CUSTOMER-DEMO-43** **Choose by class** (PERSONALIZATION.md 2, PERSONALIZATION-4). Personalize data values and illustrative technical metadata:
+  record names and every text of a shown record (PERSONALIZATION-15), related records, people and their initials, report names, metrics, values, graph
+  labels, scanned table and column names (PERSONALIZATION-18). Keep the native UI and the product-defined model (system attribute labels, predefined
+  options, fixed sections, built-in types). Adapt the customer-configurable model only under PERSONALIZATION-16, declared with `class` and `basis`.
+  A reference's baseline map is the starting point, not the raw recorded values.
+- **CUSTOMER-DEMO-45** **One coherent world** (PERSONALIZATION-2, PERSONALIZATION-3, PERSONALIZATION-15). All reachable content counts: below the fold,
+  scrollable, hidden. One business thing keeps one name everywhere and in every composed reference (an `asset` identity, checked); related names stay
+  related; the names this context already uses (listed in the pack) are reused for the same screens, and a successful build adds the new ones without
+  changing an existing one. Synthetic but realistic: names, values and definitions fit the industry and region, magnitudes plausible, lengths similar
+  (the layout is fixed), people fictional with consistent initials, the capturing user's own name or organization replaced; never a claim that this is
+  the customer's data.
 - **CUSTOMER-DEMO-74** **Start from the context's own mapping.** When an earlier demo of this context used the same recording, `pack` starts `content-map.json` with every
   replacement it made, and lists only what that does not cover. Keep those entries, add what this story needs, and change one only when it is wrong. When the user prefers
   one demo's mapping, `factory.js customer adopt <demo>` makes it the context's own; built demos do not change.
-- **CUSTOMER-DEMO-62** **Quality of written content:** BUSINESS-CONTENT.md applies. Content of a declared asset that
-  breaks it stops the build; other content is a warning.
-- **CUSTOMER-DEMO-46** **`match`:**
-  - `words` (default) replaces whole-word occurrences inside any text (descriptions, breadcrumbs).
-  - `exact` replaces only a text that is exactly `from`. Use it for short or ambiguous strings,
-    e.g. initials "WW", "Insurance" used as a term name, numbers.
-  - Use `except` to protect a specific element.
-- **CUSTOMER-DEMO-47** **Entered and selected values** (pack section of that name): search queries, filter selections and
-  form fields must match the personalized results they produced. If results now show "Revenue …", a
-  query "sales" becomes e.g. "revenue". Map them with `exact` in the case typed. Leave product settings
-  (search type, zoom, page number) alone. E-mail addresses are replaced automatically by
-  `"email": "fictional@address"` (default `demo.user@example.com`).
-- **CUSTOMER-DEMO-48** **`elements`** rewrite one element's whole text, e.g. a description paragraph. An element of several text nodes (a description with
-  inline formatting, a section of labelled values) takes `texts`: its nodes replaced one-for-one in order, the count as the screen file lists them; the DOM,
-  styles and interaction targets stay. Prefer one element entry for a whole description or section to many small entities.
-- **CUSTOMER-DEMO-49** **Synthetic but realistic:**
-  - Names, values and definitions fit the industry and region.
-  - Plausible magnitudes, similar text length (layout is fixed), and no claims that this is the customer's data.
-  - Person names are fictional, with consistent initials.
-  - Replace the capturing user's own name or organisation where it appears (e.g. an org switcher).
-- **CUSTOMER-DEMO-50** Read the screen files (`pack/screens/S<n>.md`) and `pack/shared.md` for exact spellings, capture ids, long texts, content below the
-  fold and the counts showing where each string recurs (CUSTOMER-DEMO-85). After the build, check the report for names "not found",
-  reference names that "remain", remaining industry-specific content and the data images.
+- **CUSTOMER-DEMO-46** **Scope of an entry.** `words` (default up to 120 characters) replaces whole-word occurrences inside any text; `exact` only a text
+  that is exactly `from` (short or ambiguous strings, numbers, configured labels); `screens` and `except` narrow it. Entered and selected values (search
+  queries, filters, form fields; pack section of that name) match the personalized results they produced: `exact`, in the case typed; product settings
+  stay; e-mail addresses are replaced automatically (`"email"`, default `demo.user@example.com`). `elements` rewrite one element's whole text, or its text
+  nodes one-for-one (`texts`): the DOM, styles and interaction targets stay. The screen files (`pack/screens/S<n>.md`, `pack/shared.md`) give exact
+  spellings and capture ids; `customer find` locates a text.
+- **CUSTOMER-DEMO-62** **Quality of written content:** BUSINESS-CONTENT.md applies to what a translation adds; it keeps the form of the text it
+  translates (a recorded short value is not a thin description). A new defect in a declared asset stops the build; other content is a warning.

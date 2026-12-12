@@ -472,9 +472,13 @@ product's source world (a list to review, not an error). `customer find <demo> "
 
 **The reference's business world (faster customer demos).** Each Demo Reference has its recorded world prepared once, right after the reference is generated: every
 business name and text of its screens, hidden ones included (`node factory/content/world.js --recording <id>`, then `--check`; the new-recording skill does it). A customer
-demo then translates that world instead of searching the screens: one author sets the names and the frame, another writes the story at the same time, and several
-authors rewrite the long texts side by side. The build refuses a demo that leaves a world text of a shown screen in the recorded world without saying why. `customer pack`
-stops when the world is missing and names the command; `--without-world` continues the old, slower way. The world travels with the reference in bundles.
+demo then translates that world instead of searching the screens. The few core names the brief settles (the organization, the key records) are set before
+the pack; the world is divided by record into parts (one for a small world, at most five), and one author per part rewrites its records whole, side by side with
+the story author. Configuration that carries the recorded regulation or business model is adapted when the approved frame says "adapt". The build refuses a
+demo that leaves a text carrying the recorded world (its organization, industry or adapted frame) on a shown screen without saying why; texts that fit any
+customer may stay and are listed for review. `customer pack` stops when the world is missing and names the command; `--without-world` continues the old,
+slower way. The world travels with the reference in bundles; its optional `frame_terms` (the recorded frame's vocabulary) can be added later without
+changing the reference.
 
 > "Prepare the business world of the AI governance reference."
 
@@ -939,7 +943,7 @@ guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   saf
 customer library [--brief | --only a,b] [--product <id>]  references available for customer demos (shortlist / chosen entries)
 customer pack <experiences/c/p/demos/d> [--without-world]   pin the approved reference(s), prepare the AI pack (needs the recorded selection and the reference's business world)
 customer find <demo folder> "<words>" [--shown]   where a text appears: screen, capture id, captured and personalized text, shown or not
-customer build <experiences/c/p/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
+customer build <experiences/c/p/demos/d> [--check [--part k]]   validate, personalize, build (--check: rules and check.md, about 3 s; --part: one part author's refusals)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions
 demo output review <folder>              pictures of the steps that differ from the approved reference

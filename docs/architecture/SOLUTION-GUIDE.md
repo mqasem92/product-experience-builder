@@ -168,12 +168,18 @@ elements the presenter clicked.
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
   demos of the context share. The world also keeps every replacement a demo made on a recording's screens: `customer pack` starts the next content map from it, a guide's
   pack lists its people and data names, and `customer adopt <demo>` makes one demo's mapping the context's own. The same text in another recording is never assumed to be the same thing.
-- **World-backed customer demos** (L-122). `customer pack` requires the demo world of each reference's recording (`--without-world` continues without it)
-  and writes `pack/world.md` and `pack/prose/P<k>.md`. The content map names identities (`asset` + `field`) and text refs instead of copying texts, and may
-  come in parts (`content-map.d/*.json`, one per prose author working side by side). `demos/content.js` `expand` turns them into ordinary entities, derives
-  technical forms and composite texts, adds the world's terms to `source_terms` and cites a configured type's basis from its concept; `gate` refuses a
-  world text on a shown screen left as captured and not kept (hidden text included), and `sortOrder` warns when renaming breaks a name-sorted list.
-  A world-backed customer demo's manifest pins the world by hash.
+- **World-backed customer demos** (L-122, simplified by L-123). `customer pack` requires the demo world of each reference's recording (`--without-world`
+  continues without it). The core names settled in the brief (request `names`) are written into `content-map.json` by identity. The world is divided by
+  record into `pack/parts/U<k>.md` (balanced by size, one part for a small world, at most five; records whose name builds on another record's name stay
+  together): every shown text of a record, the shown texts that glue a record's name to more words, and in part 1 the configuration (world `keep` texts of
+  class configuration) that carries the source world, with the other configuration beside it on one line. `pack/world.md` indexes records and parts;
+  `pack/parts/index.json` maps each text to its part. One part author per part writes `content-map.d/U<k>.json` beside the story author.
+  `demos/content.js` `expand` turns identities and refs into ordinary entities, derives technical forms and composite texts, carries every renamed record's
+  new name into translated texts, makes a configured entry a whole-text replacement and scopes one record's `{ asset, from }` value to that record's pages,
+  adds the world's `terms` (and its `frame_terms` when the approved frame adapts) to `source_terms`, and cites a configured type's basis from its concept.
+  `gate` with `flagger` refuses a world or configuration text on a shown screen (hidden text included) that carries a tell-tale term (or an adapted frame
+  term) and is left as captured; other untouched world texts are listed for review only. `--check --part <k>` prints one part's refusals. `sortOrder`
+  warns when renaming breaks a name-sorted list. A world-backed customer demo's manifest pins the world by hash.
 - **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
   refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
 - **Demo brief and approval (mandatory).** The AI rates what the demo must answer (journey, glimpse or missing per reference) and compares eligible references (`customer library --brief`,
@@ -756,8 +762,9 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Per-round telemetry:** a resumed subagent's `ai` record carries the `round` delta, and `metrics` prints "Resumed subagents, per round".
 - **One correction round, targeted correctors** (new-recording and customer-demo skills): the browser check runs beside the independent review, so its issues and the
   review's findings are fixed in one round; local fixes go to a fresh correction author given only the steps concerned and their chapters, structural ones to the
-  author; the recheck gets only the changed steps. A customer demo's content-map and local findings go to a fresh corrector given only the findings, the affected screen files and
-  the story and map (using `customer find`), never to the resumed author; one full build per round, `--check` in between.
+  author; the recheck gets only the changed steps. A customer demo's content-map and local findings are fixed in place by the reviewer or the main session (using
+  `customer find`), never by the resumed author; only a material change (a record rewritten, the frame changed, a step re-planned) gets a targeted recheck (L-123);
+  one full build per round, `--check` in between.
 
 ### 6.4 Performance report of a QA cycle
 Every Demo and Guide QA cycle ends with one, as analysis only. Sources: `factory.js metrics`, `.metrics/runs.jsonl` and the subagents' recorded usage. Each value is marked measured, estimated or

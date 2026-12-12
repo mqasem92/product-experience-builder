@@ -27,6 +27,7 @@ function requestProblems(request, refs) {
     if (!n || !said(n.need)) { out.push('needs ' + (i + 1) + ': "need" missing'); continue; }
     for (const r of refs) if (!LEVELS.includes((n.coverage || {})[r])) out.push('need "' + n.need + '": coverage of ' + r + ' must be ' + LEVELS.join(', '));
   }
+  if (request.names !== undefined && (!Array.isArray(request.names) || request.names.some(n => !n || typeof n.from !== 'string' || typeof n.to !== 'string' || !n.from || !n.to))) out.push('"names" (the core names fixed in the brief) is a list of { "from": "<recorded name>", "to": "<new name>" }');
   return out;
 }
 
