@@ -89,6 +89,28 @@ async function journey({ p, ev, key, click, settle, ok, load }) {
     const v = await ev(id => { const f = r => { const x = r.querySelector('[data-capture-id="' + id + '"]'); if (x) return x; for (const n of r.querySelectorAll('*')) if (n.shadowRoot) { const y = f(n.shadowRoot); if (y) return y; } }; return (f(DemoPlayer.frameDoc) || {}).value; }, ST[ty].type.id);
     ok('the recorded entry is typed', (await at()).stop === ty && v === ST[ty].type.text, v);
   }
+  // every recorded entry is typed in the view where the viewer clicked its field: nothing scrolls and the field stays put until the text is complete
+  const moved = [];
+  for (const [k, s] of ST.entries()) {
+    if (!(s.type && k > 0)) continue;
+    await on(lastOf(k - 1));
+    const shown = await ev(id => {   // the field fully shown where it is clicked; then one sample per frame until the demo is still
+      const f = r => { const x = r.querySelector('[data-capture-id="' + id + '"]'); if (x) return x; for (const n of r.querySelectorAll('*')) if (n.shadowRoot) { const y = f(n.shadowRoot); if (y) return y; } };
+      const view = d => { const o = {}; for (const e of d.querySelectorAll('[data-capture-id]')) if (e.scrollTop || e.scrollLeft) o[e.dataset.captureId] = e.scrollTop + ',' + e.scrollLeft; return o; };
+      const here = DemoPlayer.frameDoc, c = here && f(here), was = here ? view(here) : {}, log = window.__typed = [];
+      const tick = () => {
+        const d = DemoPlayer.frameDoc, e = d && f(d);
+        if (e) { const now = view(d), off = Object.keys({ ...was, ...now }).some(i => (now[i] || '0,0') !== (was[i] || '0,0') && (i in now || d.querySelector('[data-capture-id="' + i + '"]'))); log.push([e.value.length, Math.round(e.getBoundingClientRect().top), off]); }
+        if (log.length < 3000 && !(DemoRuntime.active.settled && log.length > 10)) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return !!c && DEMO_REACH.visibility(c).ratio > .9;
+    }, s.type.id);
+    await key1('ArrowRight');
+    const t = await ev(n => { const l = window.__typed.filter(([v]) => v < n && window.__typed.some(([w]) => w > 0)); return { tops: [...new Set(l.filter(([v]) => v > 0).map(([, y]) => y))], off: l.some(([, , o]) => o) }; }, s.type.text.length);
+    if (t.tops.length > 1 || (shown && t.off)) moved.push('stop ' + k + ' (#' + s.type.id + '): ' + (t.off ? 'scrolled from the view where the field was clicked' : 'field moved ' + t.tops.slice(0, 4).join(' → ')));
+  }
+  if (ST.some((s, k) => s.type && k > 0)) ok('the screen stays still while an entry is typed', !moved.length, moved.join('; '));
   // several explanations on one screen
   const many = ST.findIndex(s => !s.kind && s.points.filter(q => q.words).length > 1);
   if (many >= 0) {

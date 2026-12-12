@@ -40,7 +40,9 @@ shows the first step of each.
 - **Intended view.** A step's view is its screen as it first opened plus the scrolling its explanation or its control needs.
   It does not depend on what the presenter scrolled, and no recorded scroll position is assumed.
 - **Typing.** When the next screen shows a new short value in the field just clicked, the demo types it there. It reads the demo's own
-  screens, so personalized values apply.
+  screens, so personalized values apply. That screen was captured after the typing, often already scrolled on to the next control:
+  the typing happens in the view where the field was clicked (when it shows the field fully), and only then does the demo move on to
+  the screen's intended view.
 - **Multi-line entries.** The text recorded in a multi-line field is shown; browsers would leave it empty.
 
 ## Inputs

@@ -47,7 +47,7 @@ window.DemoRuntime = function (P, D) {
 
   let s = 0, n = 0, seq = 0, moving = false, assisting = false, typing = false, fast = false, typed = 0, arriving = null, z = 1, cx = 0, cy = 0;
   let started = false, jobs = 0, moved = false, dragged = false, loadStep = null, beak = null, scrolling = false, view = 'main';
-  const opened = new WeakMap(), views = {};   // scroll positions: of each screen as it opened, and of each explanation as last shown
+  const opened = new WeakMap(), views = {}, typedFrom = new WeakMap();   // scroll positions: of each screen as it opened, of each explanation as last shown, and where typing into a screen starts
 
   // ---- viewport: the captured page takes the shape of the window, as the real application does ----
   const REC = {};
@@ -109,14 +109,14 @@ window.DemoRuntime = function (P, D) {
   // ---- intended view: how a screen is meant to look for an explanation or the next click, whatever the user scrolled ----
   // It starts from the screen as it opened and adds only the scrolling the explanation or the control needs, so it is always the same.
   const spots = doc => scrolls(doc).map(a => ({ a, x: a.scrollLeft, y: a.scrollTop }));
-  function scrollTo(list) {   // exactly these positions; what is not listed was not scrolled
-    const doc = P.frameDoc, put = list.map(p => ({ ...p, a: p.a && p.a.isConnected && p.a.ownerDocument === doc ? p.a : find(p.id, doc) })).filter(p => p.a), keep = new Set(put.map(p => p.a));
+  function scrollTo(list, doc = P.frameDoc) {   // exactly these positions; what is not listed was not scrolled
+    const put = list.map(p => ({ ...p, a: p.a && p.a.isConnected && p.a.ownerDocument === doc ? p.a : find(p.id, doc) })).filter(p => p.a), keep = new Set(put.map(p => p.a));
     for (const a of scrolls(doc)) if (!keep.has(a)) { a.scrollLeft = 0; a.scrollTop = 0; }
     for (const p of put) { p.a.scrollLeft = p.x; p.a.scrollTop = p.y; }
   }
   const share = id => { const v = seen(find(id)); return v && inStage(rectOf(find(id))) ? v.ratio : 0; };
   function intended(forClick) {   // the scroll positions of the intended view; nothing has moved when it returns
-    const doc = P.frameDoc, now = spots(doc), base = opened.get(doc) || [], x = said(), id = target();
+    const doc = P.frameDoc, now = spots(doc), base = (typingLeft() && typedFrom.get(doc)) || opened.get(doc) || [], x = said(), id = target();
     const bringIn = i => { const e = boxed(find(i)); if (e) DEMO_REACH.reveal(e, new Map(), 56, { comfort: true }); };
     scrollTo(base);
     const plain = id ? share(id) : 1;
@@ -349,7 +349,8 @@ window.DemoRuntime = function (P, D) {
     stopScroll();
     const my = ++seq, from = stop(), st = ST[to], at = Math.min(o.at || 0, st.points.length - 1), i = st.points[at].i, fresh = !started || P.steps[P.index].node_key !== st.v;
     ghostOff(); typing = false; moving = true; s = to; n = at;
-    typed = st.type && o.back ? st.type.text.length : 0; arriving = { st, to, o };
+    typed = st.type && o.back ? st.type.text.length : 0;
+    arriving = { st, to, o, carry: st.type && o.by && !o.back && P.frameDoc ? scrolls(P.frameDoc).map(e => ({ id: e.dataset.captureId, x: e.scrollLeft, y: e.scrollTop })).filter(p => p.id) : null };
     hideNote(); hidePage(); closeAll(); place(); update(); beacon.classList.remove('over', 'nudge');
     if (!st.kind && (!started || st.c !== from.c || from.kind === 'open')) announce(st.c, !started || from.kind === 'open' ? null : from.c); else dismiss();
     started = true;
@@ -372,6 +373,16 @@ window.DemoRuntime = function (P, D) {
     const { st, to, o } = arriving;
     if (st.type) { const f = find(st.type.id, doc); if (f) f.value = o.back ? st.type.text : ''; }
     for (const [id, y, x] of (o.back && views[to + '.' + n]) || []) { const e = find(id, doc); if (e) { e.scrollTop = y; e.scrollLeft = x; } }   // set before the screen appears
+    if (st.type && arriving.carry && !typedFrom.has(doc)) typedFrom.set(doc, typingView(doc, st.type.id, arriving.carry));
+  }
+  // The screen of a typed entry was captured after the typing, often scrolled on to the next control. The typing starts in the
+  // view the viewer had when they clicked the field (set before the screen appears), as long as the field is fully shown there;
+  // once the text is written the demo moves on to the screen's own view (autoType). Otherwise the screen opens as captured.
+  function typingView(doc, id, carry) {
+    const was = spots(doc); scrollTo(carry, doc);
+    const f = boxed(find(id, doc)), v = f && DEMO_REACH.visibility(f);
+    if (v && v.ratio > .9) return spots(doc);
+    scrollTo(was, doc); return null;
   }
   async function look(my, kept) {   // show the current explanation in its intended view
     if (P.index !== point().i) P.go(point().i);   // same screen: the player follows to this step
@@ -406,7 +417,9 @@ window.DemoRuntime = function (P, D) {
     await pause(220, my);
     while (live(my) && typed < t.text.length) { typed++; f.value = t.text.slice(0, typed); await pause(85 + (typed * 47) % 70, my); }
     if (!live(my)) return;
-    await pause(160, my); typing = false; fast = false; inked.t = 0; choose(); place(); update();
+    await pause(160, my); typing = false; fast = false;
+    if (typedFrom.get(f.ownerDocument) && !await show(my, true)) return;   // typing started in the viewer's view: now on to the screen's own view
+    inked.t = 0; choose(); place(); update();
   }
 
   // ---- click effect: the same for the user's click and the assisted one ----

@@ -211,6 +211,8 @@ elements the presenter clicked.
   the scrollable panels around the target move innermost first, each only as far as needed, and the page only when the panels
   cannot show the target; sticky and fixed bars are kept clear; a target already in view causes no movement and re-rendering the
   same step does not scroll again; the movement is smooth (instant with "reduce motion") and the tooltip appears once it settles.
+  A recorded entry is typed in the view where its field was clicked, and the demo scrolls on to the next control only once the text
+  is complete (the screen it is typed on was captured after the typing); the browser check's journey fails when the view moves while an entry is typed.
   Visibility follows the browser's real clipping rules; `overflow: hidden` containers are masks and are never scrolled; the
   captured HTML is never changed. A direction pill (up or down with the step number) appears only when a target cannot be revealed.
 - **Studio** (`studio.html`, internal editor, built only on explicit request with `factory.js studio <demo>`): steps and chapters, screen picker, targets, narration, step types, appearance; edits
