@@ -20,6 +20,7 @@ One page, overwritten at each step. Updated 2026-12-12. Product: **Product Exper
 - Outputs adopt the product branding at their next build. Known limitations: ROADMAP.md, items 9 to 18. Every Demo and Guide QA cycle ends with a performance report (D-P20).
 - **Generation performance (closed 2026-12-12):** the performance plan (PERF-8, A1–A10) is implemented; the deterministic Recording-to-Reference benchmark went from 26.3 to 10.8 min with identical output (VALIDATION-BASELINE). The benchmark recording and reference were removed; the owner's re-recording became the first production run, with its performance report (VALIDATION-BASELINE, 2026-12-12). Deferred: ROADMAP item 13.
 - **Recorder intent (accepted 2026-12-12, L-120 closed):** Focus Markers are strong guidance (AUTHORING-43, GUIDING-62, REVIEW-11); the evidence tells partly visible regions apart and gives off-screen marks their content; a shared classification drives a build-check warning and the review's per-mark list. Independent end-to-end validation: the owner's re-recording generated fresh in a new session, all 18 marks highlighted, no review **must**, browser check passed; visually approved by the owner (measurements in VALIDATION-BASELINE; minor findings in ROADMAP item 19).
+- **Customer Personalization Intelligence & Performance (implemented 2026-12-12; technical validation passed: 234 tests, identical build output on a benchmark copy, measured check and pack gains; end-to-end acceptance pending: the owner regenerates the demo in a fresh session):** four personalization classes and the configured-model rule (PERSONALIZATION-4, 15 to 20), the regulatory and business frame in the brief (CUSTOMER-DEMO-83), the split pack, `customer find`, multi-text replacement (`texts`), source-world and configuration lists in `check.md` and `report.md`, per-screen check memos, per-round telemetry. Targets for the regeneration: 15 min or less after approval, 5M subagent tokens or less, author peak context 140k or less, at most 2 full builds, `--check` warm 4 s or less, no hybrid text at the recheck. L-121 stays open until then; measurements in VALIDATION-BASELINE.
 - **First production reference (2026-12-12, approved):** `cdgc-ai-governance-regulation` (Informatica CDGC; 43 screens, 53 steps, 8 chapters) and its recording are in the workspace library. Keep both; do not regenerate the reference.
 - What a workspace holds, and its open decisions, are in its own `workspace/NOTES.md` (local, never in Git).
 
@@ -36,6 +37,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-106: A hover label open during the recording stays on the screen
 - L-107: A cleared picture leaves its heading and an empty box
 - L-108: Corrections after a first build disagree with the customer's world
+- L-121: A customer demo kept the source world's configured model and regulation (hybrid)
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |
@@ -43,7 +45,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 | Workspace (default `workspace/`) | `init [<folder>] [--use]` · `doctor [--fix] [--json]` · `workspace migrate [--apply\|--undo]` · `status [--json]` · `inbox` |
 | Recordings | `import <file> --id <id> --products "…" [--authorization "…"]` · `recording classify <id>` · `recording list\|archive\|restore\|verify <id>` · `recording organization [<scope> --recordings a,b --statement "…"]` |
 | Reference Demo | `reference <id>` → AI (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review` |
-| Presales Demo (customer, industry, use case, product) | `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` |
+| Presales Demo (customer, industry, use case, product) | `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` · `customer find <dir> "<words>" [--shown]` |
 | Demo outputs | `demo outputs` · `demo output show\|history\|refine\|review\|rollback\|archive\|restore <dir>` · `studio <demo>` (only on request) |
 | Refinement, rebuild | `refine <demo> …` → AI → `refine <demo> --apply` · `rebuild <name\|all>` · `look <file> <demo>` |
 | Guide References | `guide discover <recording>` → AI → `guide tasks` · `guide new --task "…"` · `guide brief <id>` → AI → `guide build <id> [--check]` |

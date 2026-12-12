@@ -108,6 +108,8 @@ function strings(html, max = 160) {
 // Element texts: { node_key, id, to } replace the single text of one captured element, or the value of a field
 // (<input value>, a <textarea> or a custom element with a value attribute and no text). A tooltip or value attribute
 // inside the element that shows the same original text is replaced with it (the same displayed value).
+// { node_key, id, texts: ["…", …] } instead of "to": replaces the element's non-blank text nodes in document order, one for one
+// (the count must equal the element's); only text values change, never structure, attributes or whitespace-only nodes.
 function compile(map, node) {
   const ents = (map.entities || []).filter(e => e.from && e.to !== undefined && (!e.screens || e.screens.includes(node))).sort((a, b) => b.from.length - a.from.length);
   const exact = new Map(ents.filter(e => e.match === 'exact').map(e => [e.from, e]));
@@ -122,28 +124,42 @@ function compile(map, node) {
 }
 
 // Apply a compiled map to one capture's HTML. Returns { html, hits: [{entity|element, id, where, before, after}] , problems }
-function personalize(html, cm, node) {
+// opts.collect: also return finals, the distinct [text, capture id] of every text and attribute value as the personalized screen shows them;
+// opts.scan: a RegExp looked for in the whole personalized HTML (attributes nobody sees included): match = its first match
+function personalize(html, cm, node, opts = {}) {
   const hits = [], problems = [];
   // element texts: the element must hold exactly one non-blank text
-  const elemTexts = new Map(), elemOrig = new Map(), elemValue = new Map();
+  const elemTexts = new Map(), elemOrig = new Map(), elemValue = new Map(), seenIn = new Map();
   if (cm.elements.size) walk(html, (t, c) => { for (const id of c.ids) if (cm.elements.has(id)) { elemTexts.set(id, (elemTexts.get(id) || 0) + 1); elemOrig.set(id, t.trim()); } },
     (n, v, c) => { if (n === 'value' && c.own && cm.elements.has(c.id) && v.trim()) elemValue.set(c.id, v.trim()); });
   for (const [id] of cm.elements) if (!elemTexts.get(id) && elemValue.has(id)) { elemTexts.set(id, 1); elemOrig.set(id, elemValue.get(id)); elemValue.set(id, 'field'); }
   for (const [id, e] of cm.elements) {
     const n = elemTexts.get(id) || 0;
+    if (e.texts !== undefined) {
+      if (e.to !== undefined) problems.push('element #' + id + ' on ' + node + ': use "to" (one text) or "texts" (several), not both');
+      else if (!Array.isArray(e.texts) || e.texts.some(x => typeof x !== 'string' || !x.trim())) problems.push('element #' + id + ' on ' + node + ': "texts" must be a list of non-empty texts');
+      else if (n !== e.texts.length) problems.push('element #' + id + ' on ' + node + ': "texts" has ' + e.texts.length + ' entr' + (e.texts.length === 1 ? 'y' : 'ies') + ' but the element holds ' + n + ' non-blank text node(s); list one text per text node, in document order (customer find, the screen file of the pack)');
+      continue;
+    }
     if (n !== 1) problems.push('element #' + id + ' on ' + node + (n ? ' holds ' + n + ' separate texts (structured content): use entities instead' : ' not found or has no text'));
   }
   const doneElem = new Set();
   const swap = (t, c, where) => {
     const lead = t.match(/^\s*/)[0], trail = t.match(/\s*$/)[0], core = t.trim();
+    const slot = new Map();   // position of this text among the non-blank texts of each several-text element around it
+    if (where === 'text') for (const id of c.ids) if (cm.elements.get(id)?.texts !== undefined) { slot.set(id, seenIn.get(id) || 0); seenIn.set(id, (seenIn.get(id) || 0) + 1); }
     if (where === 'text') for (const id of c.ids.slice().reverse()) {
       const e = cm.elements.get(id);
+      if (e && e.texts !== undefined) {
+        if (e.to === undefined && Array.isArray(e.texts) && elemTexts.get(id) === e.texts.length && typeof e.texts[slot.get(id)] === 'string' && e.texts[slot.get(id)].trim()) { const to = e.texts[slot.get(id)].trim(); hits.push({ element: id, id: c.id, where, before: core, after: to }); return lead + to + trail; }
+        continue;
+      }
       if (e && elemTexts.get(id) === 1 && elemValue.get(id) !== 'field' && !doneElem.has(id)) { doneElem.add(id); hits.push({ element: id, id, where, before: core, after: e.to }); return lead + e.to + trail; }
     }
     // the same displayed value in an attribute of the element: its field value, or a tooltip repeating its text
     if (where !== 'text' && core) for (const id of c.ids.slice().reverse()) {
       const e = cm.elements.get(id);
-      if (!e || elemTexts.get(id) !== 1 || core !== elemOrig.get(id)) continue;
+      if (!e || e.texts !== undefined || elemTexts.get(id) !== 1 || core !== elemOrig.get(id)) continue;
       if (elemValue.get(id) === 'field' ? where === 'value' && c.own && c.id === id && !doneElem.has(id) && doneElem.add(id) : /^(title|value|aria-valuetext)$/.test(where)) { hits.push({ element: id, id, where, before: core, after: e.to }); return lead + e.to + trail; }
     }
     const ex = cm.exact.get(core);
@@ -175,8 +191,10 @@ function personalize(html, cm, node) {
     if (!cm.email || !EMAIL.test(v)) return r;
     return v.replace(EMAILS, m0 => { hits.push({ email: true, id: c.id, where, before: '[e-mail address]', after: cm.email }); return cm.email; });
   };
-  const out = walk(html, (t, c) => mail(t, c, 'text'), (n, v, c) => mail(v, c, n));
-  return { html: out, hits, problems };
+  const fin = opts.collect ? new Map() : null, note = (v, id) => { if (!/\S/.test(v)) return; const k = (id || '') + '\u0000' + v; if (!fin.has(k)) fin.set(k, [v, id || null]); };
+  const out = walk(html, (t, c) => { const r = mail(t, c, 'text'); if (fin) note(r === undefined ? t : r, c.id); return r; }, (n, v, c) => { const r = mail(v, c, n); if (fin) note(r === undefined ? v : r, c.id); return r; });
+  const m = opts.scan && opts.scan.exec(out);
+  return { html: out, hits, problems, ...(fin ? { finals: [...fin.values()] } : {}), ...(opts.scan ? { match: m ? m[0] : null } : {}) };
 }
 
 // Plain-text replacement with the same rules (narration, knowledge, labels)
@@ -279,4 +297,4 @@ function readBaseline(file) {
   return map ? { page: c.page, html: baselineHtml(map, c.html, path.basename(file, '.html')) } : c;
 }
 
-module.exports = { bounded, truncOf, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };
+module.exports = { bounded, truncOf, truncCore, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };

@@ -446,12 +446,15 @@ Name one in the request ("a Standard demo for …") to skip the question. The du
    one reference or a composition, with the reason, the length and the limits; you approve. You can pick another or ask to combine. Generation uses exactly the approved references and
    revisions; if a reference changes before generation, it asks again.
    Before the brief it asks one question: whether to include related interactive guides. With Yes, the brief names the ones it chose.
+   The brief also proposes the regulatory and business frame (keep the recorded one, add a local or international one, or adapt to it) with its sources, and says which
+   facts are verified, which configuration is illustrative and which scenario is invented. There is no extra question: you change it in your approval.
 3. **Pack:** pins the reference revision and prepares the pack.
 4. **Authoring:** Standard: the AI writes the opening, closing and bridges, and adapts words or highlights where that helps the story. Other modes: it decides the point of every capability for the audience, then adapts
    highlights, words and coverage. Always a content map. The content map makes
    coherent, illustrative datasets, terms, people and values, consistent with the context's other demos and guides. A second demo on the same recording starts from
    the first one's names and values; say "use the names of <demo> for this customer" to choose whose (`customer adopt <demo>`).
-   Product UI stays unchanged.
+   Product UI stays unchanged; what a customer can configure in the product (for example custom attributes or roles) is adapted to the frame only when the product
+   documentation says it is configurable.
 5. **Build:** validates, personalizes the captured screens, checks the content, and builds.
 6. **Review:** one independent review of what differs from the approved reference, with one correction round.
 
@@ -464,7 +467,8 @@ the demo; **Back to demo** returns to exactly where you were. Everything works o
 
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
 `customer pack experiences/<context>/<product>/demos/<demo>` → AI → `customer build experiences/<context>/<product>/demos/<demo> [--check]`.
-A demo keeps its identifiers across rebuilds.
+`--check` takes a few seconds and writes `check.md`; the report (`report.md`) lists the configuration adapted (with its basis) and the texts on shown screens that still read in the
+product's source world (a list to review, not an error). `customer find <demo> "<words>" [--shown]` shows where a text appears (screen, captured and personalized text, shown or not). A demo keeps its identifiers across rebuilds.
 
 **Results** in `experiences/<context>/<product>/demos/<demo>/`:
 - `demo.html`;
@@ -926,6 +930,7 @@ guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-bo
 guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe Guide Reference refinement (history; a failed refinement changes nothing)
 customer library [--brief | --only a,b] [--product <id>]  references available for customer demos (shortlist / chosen entries)
 customer pack <experiences/c/p/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
+customer find <demo folder> "<words>" [--shown]   where a text appears: screen, capture id, captured and personalized text, shown or not
 customer build <experiences/c/p/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions

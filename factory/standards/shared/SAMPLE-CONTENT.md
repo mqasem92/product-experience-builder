@@ -26,9 +26,11 @@ search results, table rows, relationship and graph views, breadcrumbs and conten
 ## Four classes (decided in context, not by control type)
 1. **SAMPLE-CONTENT-7** **Native product labels** (UI, asset and relationship types, predefined options and statuses): never changed.
 2. **SAMPLE-CONTENT-8** **Technical identifiers** (scanned table and column names, source names, generated ids): kept by default. Change
-   one only when it is clearly junk, then consistently, preserving its format and technical meaning.
+   one only when it is clearly junk, then consistently, preserving its format and technical meaning. Experience demos may also adapt scanned
+   names that carry the source industry (PERSONALIZATION-18); guides keep this rule.
 3. **SAMPLE-CONTENT-9** **Configuration semantics** (custom roles, attributes, workflows, option values the organization defined): kept, and
-   taught as organization-defined (GUIDING.md 5a). Exception in a composed guide: COMPOSITION-52.
+   taught as organization-defined (GUIDING.md 5a). Exception in a composed guide: COMPOSITION-52. Experience demos follow their own rule for the
+   customer-configurable model (PERSONALIZATION-4, PERSONALIZATION-16).
 4. **SAMPLE-CONTENT-10** **Business sample values** (asset names, descriptions, definitions, people placeholders, business options such as a
    chosen parent): improved along the four dimensions.
 
@@ -46,7 +48,7 @@ rebound to this world. `--check` refuses both (the world's `organization` and th
 phrase and compact forms such as `TwinPines`, `twin_pines`).
 
 **SAMPLE-CONTENT-13** A selected option can belong to any class; judge what it is, not where it appears. When the class is uncertain, keep
-the text and record why.
+the text and record why. Experience demos first try to resolve the uncertainty with verified product knowledge (PERSONALIZATION-17).
 
 **SAMPLE-CONTENT-14** **Behaviour is preserved.** A replacement never implies a different field, dialog, validation or relationship than the
 screens show (the `behavior` rule of GUIDING.md 5, GUIDING-43). Keep similar lengths: the layout is fixed.

@@ -31,3 +31,9 @@ test('no command: prints the usage and exits non-zero', () => {
   assert.notStrictEqual(r.code, 0);
   assert.match(r.out, /usage: factory\.js status \| library/);
 });
+
+test('customer find: needs a demo and the words, and says so', () => {
+  const r = run('customer', 'find', 'no-such-demo');
+  assert.notStrictEqual(r.code, 0);
+  assert.match(r.out, /customer find <demo> "<words>" \[--shown\]/);
+});

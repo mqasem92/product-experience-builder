@@ -53,9 +53,16 @@ The local documentation is usually the first stop for official product facts, be
 - you need how it works, i.e. rules, configuration, options, relationships (technical audiences, or a request for depth);
 - an industry use case or regulation makes the value concrete for a customer;
 - a composition plan or bridge needs what each product really does;
-- a presales question asks whether the product supports something, or how recent a capability is.
+- a presales question asks whether the product supports something, or how recent a capability is;
+- a personalization needs to know whether a shown item is customer-configurable (PRODUCT-DOCS-21).
 
 Skip it when the evidence already makes the point clear, or for UI layout.
+
+**PRODUCT-DOCS-21** **Knowledge also decides configurability.** Whether an item shown on a screen is product-defined or configurable by the customer
+(a custom attribute and its options, a template's sections and questions, a dashboard, a custom role) is a product fact, not a guess from the screen.
+Reuse first: the product concepts (`configurable`), the reference's and the context's `product-docs.md`. Search the Knowledge Base only when an adaptation
+is wanted and nothing covers it, with one targeted `knowledge search --for <item>`. Cite the passage as the adaptation's `basis` (PERSONALIZATION-16) and record
+the finding (PRODUCT-DOCS-13). Without a basis the item stays as captured (PERSONALIZATION-17).
 
 ## 4. Efficient use
 - **PRODUCT-DOCS-8** **Reuse first.** Guides: the product concepts (section 5, shown in the brief). Demos: the demo's `product-docs.md`
@@ -77,10 +84,13 @@ business-world preparation, Guide Reference authoring, validation and guide comp
   "concepts": [ { "id": "asset-type:business-term", "name": "Business Term", "kind": "asset-type | feature | role | attribute | relationship | term",
                   "definition": "…", "native": ["Business Term", "Business Terms"], "fields": ["Name", "Description"],
                   "relations": [{ "to": "asset-type:domain", "label": "is part of" }],
+                  "configurable": { "value": true, "note": "what the customer can configure", "sources": [{ "doc": "…pdf", "page": 99, "ref": "…" }] },
                   "sources": [{ "doc": "CDGC_…pdf", "page": 12, "ref": "informatica:1e4acb8eb4-17ccdcef9e39" }, { "url": "https://docs.informatica.com/…", "retrieved": "2026-12-09" }] } ] }
 ```
 - **PRODUCT-DOCS-11** The product's Knowledge Base is the authority for official facts; web sources add what it lacks (with URL and date).
 - `native` lists the product's own labels for the concept: validators never treat them as business content.
+- `configurable` (optional): whether the customer configures this kind of item (its labels, options, sections or content), with a short note and its
+  sources. Set it only where the Knowledge Base states it (PRODUCT-DOCS-21); absent means unknown, not product-defined.
 - `knowledge`: the Knowledge Base and version the concepts were checked against (`factory.js knowledge`). A newer installed version is reported,
   and concepts are reviewed when the product changed. A `ref` from another product's Knowledge Base is an error. Earlier files carry `generation` and
   `chunk` numbers: they stay valid (`factory.js knowledge read informatica:7838 --for <item>` shows such a passage).

@@ -25,7 +25,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 2. Real discovery conversations for all four contexts (customer, industry, use case, product); one reference compared for several audiences.
 3. Refinement written by the AI from a real request (the pilot's change was scripted); a newly composed demo with the new authoring.
 4. World reuse between a demo and a guide, and between two demos, of one context; values of single screen elements do not reach the world yet.
-5. Authoring efficiency: evidence and pack repeat unchanged content (PERF-16); one text in two fields needs a manual workaround; the concept list in
+5. Authoring efficiency: the customer pack is split and read plan-first (2026-12-12, see item 17); evidence still repeats unchanged content; one text in two fields needs a manual workaround; the concept list in
    the brief could be narrower.
 6. (done, 2026-12-11: D-P24) Performance: personalization was slow on large demos.
 7. Grounding in the product documentation judged by an expert; real names in captured screens found and replaced.
@@ -110,7 +110,7 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 
     Also implemented with the plan: one page load per screen in `reference` (A2), a per-step browser check equivalent to the full walk (A7), the browser check beside the review in one correction round (A8), targeted correction authors (A9) and a smaller default brief (A10). Partly done: A2 (two page loads per screen instead of three to four: the evidence render stays separate, because the brief's click candidates need every screen's evidence first;
     one load needs the evidence and brief steps reordered), A5 (no playback page; direct packing at import deferred: it changes the shared pack entry point that deliverables and
-    bundles use; estimated 35 to 40 s per heavy import). Deferred: A11 (screens shared across screens in the output; changes the storage format, separate approval), PERF-7, PERF-9 to 13, PERF-16, PERF-17.
+    bundles use; estimated 35 to 40 s per heavy import). Deferred: A11 (screens shared across screens in the output; changes the storage format, separate approval), PERF-7, PERF-9 to 13, PERF-17 (PERF-16 superseded by the split pack, item 17).
 
 14. **QA cycles report performance** (D-P20): every Demo and Guide QA cycle ends with the report of SOLUTION-GUIDE section 6.4.
 
@@ -139,8 +139,15 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
 
     | Id | Recommendation | Cause | Estimated saving | Effort |
     |---|---|---|---|---|
-    | PERF-16 | Show the author only what can be personalized first, and product controls in a short list | The pack is 140 to 160 KB, the larger part of the author's context | 10 to 15% of author tokens | Medium; quality risk, validate on an approved demo |
+    | PERF-16 (superseded by the split pack, 2026-12-12) | Show the author only what can be personalized first, and product controls in a short list | The pack is 140 to 160 KB, the larger part of the author's context | 10 to 15% of author tokens | Medium; quality risk, validate on an approved demo |
     | PERF-17 | Measure PERF-9 (guide evidence) again before doing it | The cache of screen hashes never worked on Windows before this sprint (L-109) | unknown | Low |
+
+    **Customer Personalization Intelligence & Performance** (implemented 2026-12-12, awaiting the owner's fresh regeneration): the split pack supersedes PERF-16. Remaining limitations:
+   - the author's reading is still 316 KB for a 26-screen story (target 200 KB; only `pack.md` meets 120 KB): the shared texts and product wording could shrink further;
+   - `customer find` does not simulate the positions of a multi-text (`texts`) replacement;
+   - `check.md` mixes two numberings: its older sections use the demo's step order, the new ones the screen numbers S<n>;
+   - the memo budget (150 MB) is already exceeded in the workspace, so entries are evicted;
+   - the source-world list is a review aid: with broad regulatory terms it is long (527 texts on the benchmark), and a regulatory hybrid is only as detectable as the listed terms.
 
 18. **Knowledge Bases, remaining limitations and pending validation** (D-P26, accepted 2026-12-11; none is scheduled):
    - **pending:** validation on a Mac (setup, packages, offline search; Intel Macs have no retrieval runtime);

@@ -222,8 +222,9 @@ recording; their extracted text is in `context/` (index: `context/context.md`).
 ## Knowledge
 **AUTHORING-20** Describe the products, scenario, capabilities and value in reusable terms, list each screen's purpose
 and meaningful content, and record personalization opportunities: visible names (datasets, business
-terms, systems, metrics, owners, domains) a customer-specific version could adapt consistently. Record
-anything uncertain in `open_questions` instead of guessing.
+terms, systems, metrics, owners, domains) a customer-specific version could adapt consistently. In each `note`, separate the real
+dependencies (links, counts, typed values that must match) from the assumptions of this reference's world (its industry, its regulation):
+a customer brief may change the latter (CUSTOMER-DEMO-84). Record anything uncertain in `open_questions` instead of guessing.
 
 **AUTHORING-21** **Original captured data:** a Reference Demo shows the business data as it was captured. Never correct, clean, enrich or personalize it,
 not even an obvious typing error; that happens in the demos generated from it. The one exception is privacy: the signed-in person, their

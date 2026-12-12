@@ -581,3 +581,58 @@ The correction round was four exact reviewer sentences and three `data_findings`
 Largest author context 187k tokens (M). **A9/A10 effect (indicative; another recording):** new content written to the author's context fell from 363k to 187k tokens (−49%), total subagent tokens per step stayed level (86k vs 84k), and no correction subagent was needed (first PXC reference: 1.83M correction tokens).
 
 **Marker coverage:** 18 of 18 marks highlighted with their own element (regression run on the earlier engine: 6 highlighted, 7 through their area, 5 not highlighted); build check: no unhighlighted mark; review REVIEW-11: none substituted or omitted. **Quality:** no review **must**, 7 **should** (4 wording, applied; 3 `data_findings`, recorded); final `check` no issues; owner's visual approval.
+
+## Customer demo personalization & performance (2026-12-12)
+
+Record of the first customer demo generated with the demo modes (an executive demo built from a regulation-driven reference, the "MoT hybrid"), the causes found and the measured effect of the fix (L-121).
+M = measured, E = estimated or a target, I = inferred. The "after" measurements are on a bench copy of the demo (same content map and story) on this machine; the engine fix is implemented and not yet validated by a fresh generation.
+
+### Generation report of the hybrid demo (before the fix)
+
+| Item | Value | |
+|---|---|---|
+| Generation after approval | 26 min 01 s | M |
+| Author, three rounds | 763 / 207 / 92 s | M |
+| Review / recheck | 117 s / 78 s | M |
+| Full builds (four) | 49.8 / 43.5 / 49.8 / 42.1 s | M |
+| Quick checks (seven) | about 9 s each, plus two failed on a path error | M |
+| Review pictures | 25.3 / 25.2 / 20.0 s | M |
+| Browser check | 39.3 / 38.4 / 38.8 s | M |
+| Pack | 16.9 s | M |
+| Author tokens (three rounds) | 6,564,666 / 2,898,125 / 1,537,996 | M |
+| Reviewer / recheck tokens | 543,060 / 493,274 | M |
+| Total tokens | 12,037,121 (fresh input 168, cache writes 388,360, cache reads 11,537,558, output 111,035) | M |
+| Author peak context | 258k | M |
+| Size | pack 356 KB, content map about 150 entries, `demo.html` 18.9 MB, 32 of 53 steps, 43 screens | M |
+
+### Root causes
+
+Standards (S): S1 a configured model kept by rule; S2 no whole-record coherence; S3 column names kept by default; S4 no decision on the regulatory and business frame; S5 the reference's opportunity notes read as binding; S6 product knowledge not used to decide what is configurable; S7 the review did not check coherence.
+Engine and workflow (E): E1 an unscoped flat pack; E2 no multi-text replacement; E3 leftovers reported only; E4 a slow check memo; E5 no text search; E6 resumed big-context corrections, a wrong brief path, double builds, stale skill citations and no per-round telemetry. (I: the cost split between S and E is not measured.)
+
+### Before and after (bench copy)
+
+| Measure | Before | After | |
+|---|---|---|---|
+| Pack | 347 KB in one file, about 15 s | `pack.md` 86 KB, `shared.md` 84 KB, 43 screen files 237 KB; 7.3 s warm (11.2 s first after a code change) | M |
+| Author reading, executive (26 kept screens) | 347 KB | 316 KB (-9%) | M |
+| Author reading, Standard | 347 KB | 407 KB | M |
+| `--check`, warm | 12.4 to 15.2 s | 1.1 to 1.3 s | M |
+| `--check` after one entity edit | 15.9 s | 3.0 to 3.3 s (cold after a code change about 8 s) | M |
+| Full build | 28.2 s | 17 s (21 s first after a code change) | M |
+| Unchanged rebuild | 24.7 s | 11 s | M |
+| Output | | `demo.html` and `replacements.json` byte-identical; `check.md` identical apart from the new sections and an intro line | M |
+
+Recall of the source-world list on the demo: the Emotion record overview ("Infers employees' emotions") is flagged and the items fixed in the last correction round no longer appear. With the source terms extended by EU, Annex, workplace and employees it flags 527 texts (363 with "EU"): regulatory hybrids are detectable, and the volume shows the list is a review aid (M).
+
+### Targets
+
+| Target | Value | |
+|---|---|---|
+| Reading size, executive | 200 KB or less (about 110 KB planned as default) | E; missed: 316 KB, because the kept screens' own content dominates; `pack.md` alone meets 120 KB (M) |
+| Generation after approval | 15 min or less | E, for the owner's fresh regeneration |
+| Subagent tokens | 5M or less | E |
+| Author peak context | 140k or less | E |
+| Full builds / correction rounds | at most 2 / 1 | E |
+| `--check` warm | 4 s or less | E; 1.1 to 1.3 s measured on the bench |
+| Hybrid texts at the recheck | 0 musts | E |

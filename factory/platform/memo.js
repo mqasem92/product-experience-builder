@@ -12,6 +12,7 @@
  *   key(...parts)            sha256 of the parts (strings, objects, file hashes) + engine()
  *   get(kind, key) / put(kind, key, value)   JSON results; get() returns undefined when absent or unreadable
  *   sha(s)                   sha256 of a string or buffer
+ *   has(kind, key)           whether a result is stored (without reading it)
  *   get/put with a raw id instead of key(): a pure result of that id alone (e.g. a file's bytes → the hash of its
  *                            decompressed screen), stored without the engine fingerprint (it cannot depend on the code)
  * Telemetry: memo.<kind>.hit / memo.<kind>.miss (factory/platform/metrics.js).
@@ -61,8 +62,9 @@ function get(kind, k) {
   try { const v = JSON.parse(fs.readFileSync(fileOf(kind, k), 'utf8')); M.count('memo.' + kind + '.hit'); return v; }
   catch { M.count('memo.' + kind + '.miss'); return undefined; }
 }
+const has = (kind, k) => fs.existsSync(fileOf(kind, k));   // without reading it
 function put(kind, k, value) {
   try { const f = fileOf(kind, k); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(value)); fs.renameSync(f + '.tmp', f); } catch {}
 }
 
-module.exports = { engine, fileHash, key, get, put, sha, DIR };
+module.exports = { engine, fileHash, key, get, put, has, sha, DIR };

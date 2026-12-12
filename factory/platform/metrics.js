@@ -97,11 +97,17 @@ function summary({ since, last } = {}) {
     o.push('', 'AI subagents: ' + ai.length + ' · ' + Math.round(t / 1000) + 'k tokens · ' + sec(s * 1000) + ' (sum; parallel runs overlap)');
     for (const r of ai.slice(-8)) o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ': ' + Math.round(r.tokens / 1000) + 'k tokens' + (r.context_tokens ? ' (' + r.requests + ' requests, last ' + Math.round(r.context_tokens / 1000) + 'k)' : '') + ', ' + sec(r.seconds * 1000) + (r.active_seconds != null && r.active_seconds < r.seconds ? ' (active ' + sec(r.active_seconds * 1000) + (r.cold_resumes ? ', ' + r.cold_resumes + ' cold resume(s)' : '') + ')' : ''));
   }
+  // the rounds of resumed subagents: what each resume added to the cumulative line
+  const rounds = all.filter(r => r.type === 'ai' && r.round);
+  if (rounds.length) {
+    o.push('', 'Resumed subagents, per round (n = 2 is the first resume):');
+    for (const r of rounds.slice(-12)) { const x = r.round, u = x.usage || {}; o.push('- ' + r.at.slice(0, 16).replace('T', ' ') + ' ' + r.agent + (r.purpose ? ' (' + r.purpose + ')' : '') + ' round ' + x.n + ': +' + Math.round(x.tokens / 1000) + 'k tokens (in ' + Math.round(u.input / 1000) + 'k, out ' + Math.round(u.output / 1000) + 'k, cache read ' + Math.round(u.cache_read / 1000) + 'k, cache write ' + Math.round(u.cache_write / 1000) + 'k), ' + x.requests + ' requests, ' + sec(x.seconds * 1000) + (x.active_seconds < x.seconds ? ' (active ' + sec(x.active_seconds * 1000) + ')' : '')); }
+  }
   o.push('', 'Not recorded: main-session tokens (see the session\'s own usage view).');
   return o.join('\n');
 }
 
-module.exports = { phase, time, count, start, note, summary, read, transcriptUsage, retarget, get FILE() { return FILE; } };
+module.exports = { phase, time, count, start, note, summary, read, transcriptUsage, withRound, record, retarget, get FILE() { return FILE; } };
 
 // Claude Code hook (W1 E4): .claude/settings.json runs `node factory/platform/metrics.js hook` when a subagent finishes
 // (SubagentStop; the event's JSON arrives on stdin with agent_transcript_path). The subagent's own transcript holds the
@@ -129,9 +135,19 @@ function transcriptUsage(file) {
     seconds: ts.length ? Math.round((ts[ts.length - 1] - ts[0]) / 1000) : 0, active_seconds: Math.round(gaps.filter(g => g <= 120000).reduce((s, g) => s + g, 0) / 1000),
     resumes: gaps.filter(g => g > 120000).length, cold_resumes: gaps.filter(g => g > 300000).length };
 }
+// A resumed subagent's line is cumulative; its `round` is what this resume added: the usage, request and time deltas against
+// the agent's previous line, and n (1 = the first run, 2 = the first resume, …). The first line of an agent has no round.
+function withRound(rec, before) {
+  const prev = before.filter(r => r.type === 'ai' && r.agent_id && r.agent_id === rec.agent_id);
+  if (!prev.length) return rec;
+  const p = prev[prev.length - 1], d = (a, b) => Math.max(0, (a || 0) - (b || 0)), u = rec.usage || {}, pu = p.usage || {};
+  return { ...rec, round: { n: prev.length + 1, usage: { input: d(u.input, pu.input), output: d(u.output, pu.output), cache_read: d(u.cache_read, pu.cache_read), cache_write: d(u.cache_write, pu.cache_write) },
+    tokens: d(rec.tokens, p.tokens), requests: d(rec.requests, p.requests), seconds: d(rec.seconds, p.seconds), active_seconds: d(rec.active_seconds, p.active_seconds) } };
+}
+function record(file) { append(withRound(transcriptUsage(file), read())); }
 if (require.main === module && process.argv[2] === 'hook') {
   let s = ''; process.stdin.on('data', d => { s += d; }).on('end', () => {
-    try { const h = JSON.parse(s); if (h.agent_transcript_path) append(transcriptUsage(h.agent_transcript_path)); } catch {}
+    try { const h = JSON.parse(s); if (h.agent_transcript_path) record(h.agent_transcript_path); } catch {}
     process.exit(0);
   });
 }

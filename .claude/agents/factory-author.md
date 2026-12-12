@@ -14,7 +14,9 @@ Working method (it keeps the context small; the content standards are unchanged)
    instead of searching for folders, and read what you need together, in one message (a long file in several parts at once):
    every further message re-sends your whole context. For an update of an existing output, read the sections of the new or changed
    tasks in full and the rest only as needed.
-2. Read evidence selectively. `node factory/factory.js evidence <guide id|reference> --visits a-b` gives the visits'
+2. Customer demos: read `pack.md` and write the plan first, then only the pack screen files (`pack/screens/S<n>.md`) you need, plus `pack/shared.md`.
+   Locate a text with `node factory/factory.js customer find <demo> "<words>" [--shown]` instead of searching files.
+   Read the recording evidence selectively. `node factory/factory.js evidence <guide id|reference> --visits a-b` gives the visits'
    sequence, transitions and screen items; add `--find "<words>"` to locate a control. Read a whole evidence.md only
    when the standard requires the full journey (a first authoring of a long task may).
 3. Product knowledge: follow factory/standards/shared/PRODUCT-DOCS.md (official documentation with
@@ -25,7 +27,7 @@ Working method (it keeps the context small; the content standards are unchanged)
    Write only the files the task names (shared files such as product concepts only when the task names them; report
    a needed change instead). Keep ids, order and targets stable unless the task requires a change.
 5. Iterate the named check (a build with `--check`: incremental, so repeated runs are fast; for a customer demo it also writes
-   `check.md`, what the screens will show) until it passes. Do not read engine code or write scripts that simulate it: the
+   `check.md`, what the screens will show) until it passes, then run one full build per round when the task asks for one. Do not read engine code or write scripts that simulate it: the
    standard, the pack and the check say what you need; report a question they leave open as a gap. Where the caller names a fast tier (`--check --fast`), iterate that first and finish with one
    full `--check`. Fix the causes of its errors and warnings in your files; never weaken or bypass a check.
 6. Do not run browser checks (`factory.js check`), regenerate other references or outputs, call live services, or

@@ -16,7 +16,8 @@ separate deliverables when the capabilities do not form one story (INTENT-16). `
 3. *What type of demo experience do you prefer?* Full Product Journey · Executive Overview · Business Demonstration · Technical Deep Dive
 4. *How would you like to present the story?* Persona-led · Product-led · Use Case-led. After "Persona-led": their persona and scenario, or proposed in the brief.
 
-Then, unless already answered: *Would you like to include related interactive guides in your demo?* Yes · No (CUSTOMER-DEMO-76), and one demo brief for approval, which names the guides you chose. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
+Then, unless already answered: *Would you like to include related interactive guides in your demo?* Yes · No (CUSTOMER-DEMO-76), and one demo brief for approval, which names the guides you chose
+and proposes the regulatory and business frame with its sources (keep, add or adapt; CUSTOMER-DEMO-83), never as an extra question. Never offer "AI recommended"; do not ask for the audience, the mode, the duration or the website.
 **A customer is never required (CUSTOMER-DEMO-51, 52):** for an industry, a use case or a product, set `experience` in `request.json`, put the
 demo in `experiences/<context>/<product>/demos/<demo>/`, and ask nothing about a customer, website or meeting.
 
@@ -25,15 +26,19 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
 
 - Library: `node factory/factory.js customer library --brief` (shortlist), then `--only <id>,<id>` (full entries of the candidates)
 - Pack: `node factory/factory.js customer pack experiences/<context>/<product>/demos/<demo>`
-  (after writing `_internal/customer/request.json`). Brief the author with the demo folder, the approved brief and the user's constraints; `pack.md` says what else to read (CUSTOMER-DEMO-22).
+  (after writing `_internal/customer/request.json`, with the approved `frame`). Brief the author with the demo folder, the approved brief, the user's constraints and the files in
+  `_internal/customer/`: `request.json`, `pack.md`, `pack/shared.md`, `pack/screens/S<n>.md` (plan first, then only the screens of kept steps, silent paths included; Standard reads all;
+  CUSTOMER-DEMO-85) and `product-docs.md` when it exists. Texts are found with `node factory/factory.js customer find <demo> "<words>" [--shown]`.
 - Build: `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>`
   (after writing customer-story.json and content-map.json). While fixing the story, use
-  `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, without a build).
+  `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, the texts still in the source world,
+  the configuration adapted). Then **one** full build per authoring or correction round.
   When the context already has a demo of this recording, `pack` has started content-map.json: extend it, do not rewrite it (CUSTOMER-DEMO-74).
 - Review once: `node factory/factory.js demo output review experiences/<context>/<product>/demos/<demo>`, then one fresh `factory-author` subagent (Opus) as reviewer with
   CUSTOMER-DEMO-70, the review's `steps.md` and pictures, and `request.json`; at the same time `node factory/factory.js check experiences/<context>/<product>/demos/<demo>`
-  (technical only, read-only), so its issues join the review's findings in **one** correction round. Local fixes (wording, a highlight, single steps) go to one fresh
-  `factory-author` (Opus) given only those steps, their chapters (continuity), `request.json` and the findings; structural ones to the author. Then one recheck by a fresh
+  (technical only, read-only), so its issues join the review's findings in **one** correction round. The reviewer also reads `check.md`'s "On shown screens: texts still in the source world"
+  and "Configuration adapted" (contextual coherence). Local and content-map findings go to one fresh targeted corrector (`factory-author`, Opus) given only the findings, the affected
+  `pack/screens/` files, `content-map.json`, `customer-story.json` and `request.json`, using `customer find`; never resume the author for them. Structural ones go to the author. Then one recheck by a fresh
   reviewer given only the changed steps, together with the review pictures of the corrected steps and `check` again (it walks only the changed steps; the final run is the acceptance check).
 - While an author or reviewer works, change no Factory code: every engine change discards the cached screens.
 
@@ -56,4 +61,4 @@ describes the story, e.g. `executive-trusted-data`. At the end, give the path of
 the summary required by CUSTOMER-DEMO.md. Later changes go through the refine-demo skill, not a new generation. Never build or offer the Studio
 unless the user asks to edit by hand (`factory.js studio <demo>`).
 
-Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 8a): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 8b).
+Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 6.2): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 6.3).

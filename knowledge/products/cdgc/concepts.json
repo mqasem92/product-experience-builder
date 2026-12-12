@@ -804,6 +804,148 @@
       ]
     },
     {
+      "id": "asset-type:questionnaire-template",
+      "name": "Questionnaire Template",
+      "kind": "asset-type",
+      "definition": "A business asset that defines the sections, questions and responses of a governance assessment (impact, risk or intake review); associating it with an asset such as an AI use case creates a questionnaire instance that the asset's stakeholders answer.",
+      "native": [
+        "Questionnaire Template",
+        "Questionnaire Templates",
+        "Questionnaire"
+      ],
+      "fields": [
+        "Description",
+        "Attributes",
+        "Reference ID",
+        "Type",
+        "Associations",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:ai-use-case",
+          "label": "is associated with"
+        }
+      ],
+      "configurable": {
+        "value": true,
+        "note": "Its stakeholders add, update or remove sections and questions and define the responses; the Type values come from a predefined list the administrator can customize.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetReference_en.pdf",
+            "page": 99,
+            "ref": "informatica:883eac6450-45443c363eb2"
+          },
+          {
+            "doc": "DGC_October2026_AssetReference_en.pdf",
+            "page": 99,
+            "ref": "informatica:883eac6450-5970d3b18e04"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 99,
+          "ref": "informatica:883eac6450-45443c363eb2"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 32,
+          "ref": "informatica:3f8e21a8a2-e9caaccf7eeb"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:risk-template",
+      "name": "Risk Template",
+      "kind": "asset-type",
+      "definition": "A business asset that documents a potential risk of an initiative; associating it with an asset such as an AI use case creates a risk instance, which mitigation plans address.",
+      "native": [
+        "Risk Template",
+        "Risk Templates",
+        "Risk Category",
+        "Risk Severity"
+      ],
+      "fields": [
+        "Description",
+        "Reference ID",
+        "Risk Category",
+        "Risk Severity",
+        "Stakeholders"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:ai-use-case",
+          "label": "is associated with"
+        }
+      ],
+      "configurable": {
+        "value": true,
+        "note": "The organization creates its risk templates; the administrator customizes the Risk Category values in Metadata Command Center. The Risk Severity values (Low, Medium, High, Unacceptable) are predefined.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetReference_en.pdf",
+            "page": 107,
+            "ref": "informatica:883eac6450-39ac31cd7788"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 107,
+          "ref": "informatica:883eac6450-39ac31cd7788"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 32,
+          "ref": "informatica:3f8e21a8a2-e9caaccf7eeb"
+        }
+      ]
+    },
+    {
+      "id": "asset-type:mitigation-plan-template",
+      "name": "Mitigation Plan Template",
+      "kind": "asset-type",
+      "definition": "A business asset that documents the plan of action for a risk and tracks its progress; it is associated with a risk identified for an AI use case.",
+      "native": [
+        "Mitigation Plan Template",
+        "Mitigation Plan Templates",
+        "Mitigation Plan",
+        "Mitigation Plans"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:risk-template",
+          "label": "addresses"
+        }
+      ],
+      "configurable": {
+        "value": true,
+        "note": "The organization defines its mitigation plans with these template assets.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 32,
+            "ref": "informatica:3f8e21a8a2-e9caaccf7eeb"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_FoundationsOf(AI)Governance_en.pdf",
+          "page": 10,
+          "ref": "informatica:a384783738-d22d615384ff"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 32,
+          "ref": "informatica:3f8e21a8a2-e9caaccf7eeb"
+        }
+      ]
+    },
+    {
       "id": "term:business-assets",
       "name": "Business assets",
       "kind": "term",
@@ -1500,6 +1642,94 @@
       ]
     },
     {
+      "id": "feature:dashboards",
+      "name": "Dashboards and widgets",
+      "kind": "feature",
+      "definition": "Home page dashboards made of widgets (snapshots of assets, jobs, saved searches, data quality); users create dashboards by theme, add and arrange widgets, and share them. My Dashboard is the organization-default dashboard.",
+      "native": [
+        "Dashboards",
+        "Widgets",
+        "My Dashboard",
+        "Create Widget"
+      ],
+      "configurable": {
+        "value": true,
+        "note": "Dashboards other than the default, their widgets, widget titles and saved-search criteria are created by users; widget types and visualization types are predefined.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+            "page": 61,
+            "ref": "informatica:51958fb38d-5cef0dc843af"
+          },
+          {
+            "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+            "page": 44,
+            "ref": "informatica:51958fb38d-42dc7aedab08"
+          },
+          {
+            "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+            "page": 10,
+            "ref": "informatica:9b30806f36-420634b766a8"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 61,
+          "ref": "informatica:51958fb38d-5cef0dc843af"
+        },
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 10,
+          "ref": "informatica:9b30806f36-420634b766a8"
+        }
+      ]
+    },
+    {
+      "id": "feature:layout-customization",
+      "name": "Layout customization",
+      "kind": "feature",
+      "definition": "Administrator-defined layouts of the New Asset page, the Overview tab, preview panes and grids: which panels and attributes appear, in what order and in which categories, assigned to user groups or roles.",
+      "native": [
+        "Layouts"
+      ],
+      "relations": [
+        {
+          "to": "feature:metadata-command-center",
+          "label": "is configured in"
+        }
+      ],
+      "configurable": {
+        "value": true,
+        "note": "The administrator organizes panels and attributes and arranges attributes in categories per asset type in Metadata Command Center.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 116,
+            "ref": "informatica:3f8e21a8a2-cc911e6e356c"
+          },
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 117,
+            "ref": "informatica:3f8e21a8a2-b86d4db69a94"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 116,
+          "ref": "informatica:3f8e21a8a2-cc911e6e356c"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 117,
+          "ref": "informatica:3f8e21a8a2-b86d4db69a94"
+        }
+      ]
+    },
+    {
       "id": "feature:technical-reference",
       "name": "Technical Reference",
       "kind": "feature",
@@ -2073,6 +2303,22 @@
         "Custom Attributes",
         "System Attributes"
       ],
+      "configurable": {
+        "value": true,
+        "note": "The administrator creates custom attributes, their values and their asset types in Metadata Command Center; system attributes are predefined and their values cannot be edited.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetReference_en.pdf",
+            "page": 33,
+            "ref": "informatica:883eac6450-44b833093aa8"
+          },
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 73,
+            "ref": "informatica:3f8e21a8a2-582988e0f204"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetReference_en.pdf",
@@ -2132,6 +2378,17 @@
           "label": "is also a"
         }
       ],
+      "configurable": {
+        "value": false,
+        "note": "A predefined role: it cannot be modified, renamed or deleted.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 15,
+            "ref": "informatica:3f8e21a8a2-f69be92a3715"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetManagement_en.pdf",
@@ -2164,6 +2421,17 @@
           "label": "is also a"
         }
       ],
+      "configurable": {
+        "value": false,
+        "note": "A predefined role: it cannot be modified, renamed or deleted.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 15,
+            "ref": "informatica:3f8e21a8a2-f69be92a3715"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetManagement_en.pdf",
@@ -2190,6 +2458,17 @@
       "native": [
         "Governance User"
       ],
+      "configurable": {
+        "value": false,
+        "note": "A predefined role: it cannot be modified, renamed or deleted.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 15,
+            "ref": "informatica:3f8e21a8a2-f69be92a3715"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetManagement_en.pdf",
@@ -2211,6 +2490,17 @@
       "native": [
         "Data Access Owner"
       ],
+      "configurable": {
+        "value": false,
+        "note": "A predefined role: it cannot be modified, renamed or deleted.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 15,
+            "ref": "informatica:3f8e21a8a2-f69be92a3715"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetManagement_en.pdf",
@@ -2304,6 +2594,22 @@
           "label": "is a"
         }
       ],
+      "configurable": {
+        "value": true,
+        "note": "The organization creates its own stakeholder roles in Metadata Command Center; only the predefined roles are fixed.",
+        "sources": [
+          {
+            "doc": "DGC_July2026_MetadataAccessControlHandbook_en.pdf",
+            "page": 26,
+            "ref": "informatica:8a32b2e88e-a9988ba88664"
+          },
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": 15,
+            "ref": "informatica:3f8e21a8a2-f69be92a3715"
+          }
+        ]
+      },
       "sources": [
         {
           "doc": "DGC_October2026_AssetManagement_en.pdf",

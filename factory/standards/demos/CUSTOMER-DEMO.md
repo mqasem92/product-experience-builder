@@ -46,6 +46,8 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
   | Technical Deep Dive | `technical` | How it works, as far as the recording shows it |
 
   Executive, business and technical are **adapted** modes. A technical demo cannot go deeper than the recording: when the request needs more, say so in the brief.
+  The mode decides coverage and the depth of explanation, never the quality of personalization: every shown screen, silent ones included, is personalized
+  to the same depth (PERSONALIZATION-3).
 
 - **CUSTOMER-DEMO-51** **A customer is optional.** Never insist on one, and never invent one.
 
@@ -98,7 +100,8 @@ the user already named one. `pack` refuses a request without a recorded approval
    References marked "Same recording as" are versions of one journey: compare them as versions (edits, length).
 3. **CUSTOMER-DEMO-10** **Recommend** the best reference, or a composition (3a), with the reason in one or two sentences.
 4. **CUSTOMER-DEMO-11** **Ask once, with one demo brief** that says everything in a page: context and needs, references and their coverage per need, experience type, storytelling style (with the
-   persona and scenario, or the use case), expected length (Standard: the reference's full length; say when it exceeds the requested time), facts and assumptions, and limits. It includes the proposed storyline in a few lines. What you chose yourself is marked as such. One question to the user: the recommendation first (marked Recommended), then the other suitable
+   persona and scenario, or the use case), expected length (Standard: the reference's full length; say when it exceeds the requested time), facts and assumptions, the
+   regulatory and business frame (CUSTOMER-DEMO-83), and limits. It includes the proposed storyline in a few lines. What you chose yourself is marked as such. One question to the user: the recommendation first (marked Recommended), then the other suitable
    references, then "Combine <a> + <b>" when that makes sense. The user may choose another reference or ask for a
    composition (then present the 3a plan and ask once more, only for that). With a single suitable reference, or when
    the user named one, still show the short summary (what it covers, depth, limitations) and ask for confirmation.
@@ -106,6 +109,11 @@ the user already named one. `pack` refuses a request without a recorded approval
    request names the `mode`, the `needs` and the chosen `reference` (or `references`). The engine writes `selection` (section 4) with the exact
    references and their current edits revisions; do not write it by hand. If a reference changes before `pack` (new
    edits revision) or the mode is another one, `pack` stops: show what changed and ask again.
+- **CUSTOMER-DEMO-83** **The frame, proposed in the brief** (no extra question; PERSONALIZATION-19). When the references carry a regulation, a sector or a
+  business model of their own world, the brief says which frame the demo uses: `keep` the captured one, `add` a relevant local or international one beside it,
+  or `adapt` to it, naming the frameworks and their reliable (preferably primary) sources. It separates three things, each marked *you told us*, *sourced* or
+  *assumed*: verified customer facts, the illustrative configuration (configurable items the demo adapts, PERSONALIZATION-16) and the synthetic business
+  scenario. The approved frame goes in the request (`frame`). A configured category is not kept merely because it was captured: the frame decides.
 - **CUSTOMER-DEMO-13** **No match:** say so plainly (e.g. "no captured journey covers MDM customer 360"), name the closest reference and
   what is missing, and suggest recording a new journey. Do not stitch unrelated journeys together.
 - **CUSTOMER-DEMO-14** Only references with reference knowledge are eligible; others need the M05.1 pipeline first.
@@ -137,17 +145,18 @@ Demo folder: `experiences/<customer-slug>/<product>/demos/<demo-slug>/`. Write `
   "needs": [{ "need": "what the demo must answer", "coverage": { "demo-reference:<id>": "journey | glimpse | missing" }, "note": "" }],
   "audience": "optional: executive | business | technical | mixed", "duration_minutes": null,
   "style": "capability | persona | use-case", "persona": null, "focus": [""], "objectives": [""], "context": "",
+  "frame": { "approach": "keep | add | adapt", "frameworks": ["…"], "sources": ["URL"], "note": "" },
   "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"], "mode": "standard",
                  "revisions": { "demo-reference:<id>": 0 }, "note": "why, in the user's terms" } }
 ```
 **CUSTOMER-DEMO-54** Without a customer, leave `customer` and `customer_name` out. Put the capabilities that matter in `focus`: the
-an adapted demo shows only the beats that serve it.
+an adapted demo shows only the beats that serve it. `frame` is optional (CUSTOMER-DEMO-83); without it the captured frame is kept.
 
 **CUSTOMER-DEMO-18** `selection` records the user's approval (section 3): `references` equals `reference` (or `references`, same order), `mode` equals the request's and
 `revisions` holds each one's approved edits revision. `pack` and `build` enforce it; never fill it without the user's answer (INTENT-18).
 Then:
 ```
-node factory/factory.js customer pack  experiences/<context>/<product>/demos/<demo>     # pins the reference, writes pack.md
+node factory/factory.js customer pack  experiences/<context>/<product>/demos/<demo>     # pins the reference, writes pack.md, pack/shared.md, pack/screens/S<n>.md
 # AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (same folder)
 node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>     # validates, personalizes, builds
 ```
@@ -155,15 +164,16 @@ node factory/factory.js customer build experiences/<context>/<product>/demos/<de
 build (a few seconds): `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check`. It reports the story,
 navigation, composition and content-map rules and warnings, and every name that no screen shows. It also applies the content map
 to every screen and writes `check.md` next to it: each replacement, the texts that keep a source term, the entered values, and the replaced names that are still
-anywhere, hidden text included. Only pictures and layout need the full build. Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild
-after a story fix takes seconds.
+anywhere, hidden text included; the texts on shown screens still in the source world (PERSONALIZATION-20); and the configuration adapted with its basis
+(PERSONALIZATION-16). Only pictures and layout need the full build. Iterate with `--check`, then run **one** full build per authoring or correction round.
+Unchanged screens are not rendered again (cache `.cache/render/`), so a rebuild after a story fix takes seconds.
 
 **CUSTOMER-DEMO-20** Read `_internal/customer/report.md`. Fix any rejection or warning that matters, then rebuild. Review it once (CUSTOMER-DEMO-70), then run
 `node factory/factory.js check experiences/<customer>/<product>/demos/<demo>` once, after the corrections, at the same time as the
 review pictures of the corrected steps (about a second per step, read-only): it reports
 screens that do not load, script errors, network requests and tooltips or highlights cut off or covered. Present
 `demo.html`, then summarise:
-- what was personalized;
+- what was personalized, the frame used and the configuration adapted (with its basis);
 - the reference steps that were omitted, and the jumps that remain;
 - the data findings and what was done about each;
 - the illustrative assumptions;
@@ -187,9 +197,15 @@ hand; the Studio is built only when the user explicitly asks for it (`factory.js
 - **CUSTOMER-DEMO-81** **Report** the guides, their steps and what each step shows that the guide teaches, and any step a viewer might ask about that no guide covers.
 
 ## Authoring (AI): `customer-story.json` and `content-map.json`
-**CUSTOMER-DEMO-22** Use only `pack.md` (its "How to work" section says how the content map is applied and where the reference's pictures are), this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`
+**CUSTOMER-DEMO-22** Use only the pack (its "How to work" section says how the content map is applied and where the reference's pictures are), this document, `factory/standards/demos/NARRATION.md` (the narration standard), `factory/standards/demos/PERSONALIZATION.md`
 (the personalization standard) and, if needed, the reference's `_internal/intelligence/`
 (evidence.md, and `product-docs.md` when it exists). Do not read other customer demos.
+
+**CUSTOMER-DEMO-85** **Read the pack plan-first.** The pack is split, all in `_internal/customer/`: `pack.md` (compact: storyline, screens, capabilities, findings), `pack/shared.md`
+(texts that recur across screens) and `pack/screens/S<n>.md` (one per screen: its texts grouped by element with capture ids, an element of several text nodes
+with its nodes in order, long texts in full). Adapted modes: read `pack.md`, write the plan, then read `pack/shared.md` and only the screen files of the kept
+steps, silent paths included. Standard reads all screen files. To locate a text, use `node factory/factory.js customer find <demo> "<words>" [--shown]`
+(captured and personalized texts, with screen number, capture id, before and after) instead of searching files by hand.
 
 **CUSTOMER-DEMO-23** **Product knowledge** (`factory/standards/shared/PRODUCT-DOCS.md`): follow it (sources PRODUCT-DOCS-1,
 authoritative first PRODUCT-DOCS-2). Typical uses:
@@ -197,7 +213,8 @@ authoritative first PRODUCT-DOCS-2). Typical uses:
 - a capability explained in correct, plain business terms;
 - how the capability is used in this customer's industry;
 - what each product does in a composition plan or bridge;
-- a presales "does it support…" question (answer, and say whether any recording shows it).
+- a presales "does it support…" question (answer, and say whether any recording shows it);
+- whether a shown item is customer-configurable (PERSONALIZATION-17), cited as the `basis` of the adaptation.
 
 **CUSTOMER-DEMO-24** Authoritative, version-appropriate sources and no unsupported claims (PRODUCT-DOCS-2, PRODUCT-DOCS-3,
 PRODUCT-DOCS-4). Reuse the reference's
@@ -230,7 +247,8 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-67** **Adapt, never just filter.** Look at the reference's pictures and the pack's points and areas first. Then decide, in this order: the question this
   audience brings, the point each capability makes for them, the highlight that shows that point, the words, and last what to leave out. The same screen may carry
   another point, highlight and narration. Record it in `plan`: the `need`, and for every capability a `treatment`: `lead`, `support` (both with their `point`),
-  `silent` or `leave out` (an essential one with `because`). A step without its own title or narration keeps the reference's words.
+  `silent` or `leave out` (an essential one with `because`). A step without its own title or narration keeps the reference's words. A silent step's
+  screen is still shown: it is personalized like every other (CUSTOMER-DEMO-63).
 
 ### Business value and selection
 - **CUSTOMER-DEMO-55** **Start from the need.** Write the context's business question first ("Can we trust the numbers we report?"). Keep the
@@ -245,6 +263,9 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-82** **What the recording's author marked** (pack, where the recording had marks): their emphasis and notes, and what the reference made of them. Weigh
   them with the capabilities' roles: keep, adapt to this customer's need and audience, or drop what does not serve it. A note is guidance, not a fact or a text to copy; this
   demo's context comes first. Nothing needs reporting.
+- **CUSTOMER-DEMO-84** **The reference's personalization notes describe the reference's world.** Its opportunity notes (pack, "Personalization opportunities") are
+  guidance: honour the real dependencies they name (links, counts, typed values that must match), but an assumption of the reference's world (its industry,
+  its regulation, "must stay a prohibited practice under <regulation>") is no constraint. The approved brief and its frame decide (CUSTOMER-DEMO-83).
 
 ### Audience and duration
 - **CUSTOMER-DEMO-28** **Executive:** business outcomes, trust, ownership, compliance and decisions. Fewer, richer steps; omit
@@ -329,10 +350,17 @@ An **adapted** step is checked in full; a **personalized** one for whether its w
 A fresh reviewer who did not write the story looks at four things:
 - **Relevance:** does the demo answer the needs of the brief, for this audience?
 - **Personalization:** one world on every screen, words that match what the screen shows, nothing of the reference's names left.
+- **Contextual coherence** (PERSONALIZATION-15 to PERSONALIZATION-20): records adapted whole, not only renamed; the frame consistent and sourced; each
+  configuration adaptation based and coherent with counts, sort orders and other screens; technical metadata consistent across data elements, glossary and
+  lineage; silent screens included. The reviewer also reads `check.md`'s "On shown screens: texts still in the source world" and "Configuration adapted"
+  sections, and judges what legitimately stays.
 - **Audience adaptation:** would an executive, a steward or a specialist hear their own point, and does the highlight show it?
 - **Continuity:** silent paths, jumps and bridges, read in order.
 
 One review, one correction round, one recheck of what was corrected. Must-fix findings are corrected; others only when simple and safe.
+**Correction routing:** local and content-map findings go to one fresh targeted corrector (`factory-author`, Opus) given only the findings, the affected
+`pack/screens/` files, `content-map.json`, `customer-story.json` (for world and storyline consistency) and `request.json`; it locates texts with
+`customer find`. Structural findings (selection, plan, order) go to the author. One full build per round; the recheck covers only the corrected steps.
 
 ### `content-map.json`: personalize the product content (scoped, not a global search and replace)
 ```json
@@ -340,23 +368,26 @@ One review, one correction round, one recheck of what was corrected. Must-fix fi
   "entities": [ { "kind": "person | initials | organization | system | metric | value | other, or the kind of item in this product (dataset, business term, report, employee, …)",
                   "from": "visible reference text", "to": "customer text",
                   "asset": "<type>:<id>, optional", "field": "name | description | alias | …", "type": "<product>/<concept id>, optional",
-                  "match": "words | exact", "screens": ["node_key (optional: limit scope)"], "except": ["capture id"] } ],
-  "elements": [ { "node_key": "", "id": "capture id", "to": "replacement text of that one element" } ],
+                  "match": "words | exact", "screens": ["node_key (optional: limit scope)"], "except": ["capture id"],
+                  "class": "configured (optional: a configured label or option)", "basis": "<knowledge citation, with class configured>" } ],
+  "elements": [ { "node_key": "", "id": "capture id", "to": "replacement text of that one element",
+                  "texts": ["or: the element's text nodes, one-for-one in order"] } ],
   "images": [ { "alt": "original alt text (or \"id\": capture id)", "state": "empty", "screens": ["optional node_key"] } ],
-  "source_terms": ["tell-tale words of the captured industry, reported where they remain"] }
+  "source_terms": ["tell-tale words of the source world (industry, organization, regulation), reported where they remain"] }
 ```
-`images` and `source_terms` are optional (PERSONALIZATION.md 3 and 4). The same format carries a reference's
+`images`, `source_terms`, `texts`, `class` and `basis` are optional (PERSONALIZATION.md 2 to 4). The same format carries a reference's
 baseline sample content and a recording world (`factory/standards/shared/SAMPLE-CONTENT.md`, with optional `keep` and `asset`).
 **CUSTOMER-DEMO-42** When a reference has a baseline map, personalization starts from its baseline content, not the raw recorded values.
-- **CUSTOMER-DEMO-43** **Choose data, not product UI or the configured model** (PERSONALIZATION.md 2, PERSONALIZATION-4). Choose datasets, data
+- **CUSTOMER-DEMO-43** **Choose by class** (PERSONALIZATION.md 2, PERSONALIZATION-4). Personalize all data values and illustrative technical metadata: datasets, data
   products, business terms and their definitions, domains and subdomains, stakeholders and their initials,
-  record names and descriptions, related records, report names, metrics, values and graph labels. Keep
-  the product's own names, menus, tabs, buttons, column headers, field labels, section names, relationship
-  and entity types, custom option values and source-system definitions unchanged (PERSONALIZATION-4). Product controls touched
-  are listed in the report.
-- **CUSTOMER-DEMO-44** **Cover all reachable content:** the pack's "Content below the fold or in scrollable areas" is part of the
+  record names and every text of a shown record (PERSONALIZATION-15), related records, report names, metrics, values, graph labels and scanned
+  table and column names (PERSONALIZATION-18). Keep the native UI (names, menus, tabs, buttons, column headers) and the product-defined model (system
+  attribute labels, predefined options, fixed sections, built-in types). Adapt the customer-configurable model (custom attributes and their options, custom
+  sections, dashboards and widgets, templates and questionnaire content, custom types) only under PERSONALIZATION-16, declared with `class` and `basis`;
+  otherwise keep it. Product controls touched are listed in the report.
+- **CUSTOMER-DEMO-44** **Cover all reachable content:** the content below the fold or in scrollable areas (in the screen files) is part of the
   demo (PERSONALIZATION-2). Review it screen by screen like the visible inventory.
-- **CUSTOMER-DEMO-45** **One coherent world** (PERSONALIZATION-3):
+- **CUSTOMER-DEMO-45** **One coherent world** (PERSONALIZATION-3, PERSONALIZATION-15):
   - Every recurring name maps to one replacement on all screens.
   - Related names stay related: a term "Sales Amount" in domain "Product Performance Data" and dataset
     "Sales & Returns Analytics" map to a term, domain and dataset that belong together for this industry.
@@ -381,13 +412,14 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
   query "sales" becomes e.g. "revenue". Map them with `exact` in the case typed. Leave product settings
   (search type, zoom, page number) alone. E-mail addresses are replaced automatically by
   `"email": "fictional@address"` (default `demo.user@example.com`).
-- **CUSTOMER-DEMO-48** **`elements`** rewrite one element's whole text, e.g. a description paragraph. The element must hold
-  a single text; otherwise use entities.
+- **CUSTOMER-DEMO-48** **`elements`** rewrite one element's whole text, e.g. a description paragraph. An element of several text nodes (a description with
+  inline formatting, a section of labelled values) takes `texts`: its nodes replaced one-for-one in order, the count as the screen file lists them; the DOM,
+  styles and interaction targets stay. Prefer one element entry for a whole description or section to many small entities.
 - **CUSTOMER-DEMO-49** **Synthetic but realistic:**
   - Names, values and definitions fit the industry and region.
   - Plausible magnitudes, similar text length (layout is fixed), and no claims that this is the customer's data.
   - Person names are fictional, with consistent initials.
   - Replace the capturing user's own name or organisation where it appears (e.g. an org switcher).
-- **CUSTOMER-DEMO-50** Read the pack's "Visible content inventory", "Long texts in full" and "Content below the fold" for exact spellings, and the
-  counts showing where each string recurs. After the build, check the report for names "not found",
+- **CUSTOMER-DEMO-50** Read the screen files (`pack/screens/S<n>.md`) and `pack/shared.md` for exact spellings, capture ids, long texts, content below the
+  fold and the counts showing where each string recurs (CUSTOMER-DEMO-85). After the build, check the report for names "not found",
   reference names that "remain", remaining industry-specific content and the data images.

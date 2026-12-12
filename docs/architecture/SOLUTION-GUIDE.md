@@ -149,12 +149,20 @@ elements the presenter clicked.
 - **Discovery and brief** (CUSTOMER-DEMO-1, 71). Four selectable questions in a fixed order (demo context, content selection, experience type, storytelling style), only those still open, and one brief is
   approved. The experience type is the mode and implies the audience; the style is `capability` (Product-led), `persona` or `use-case`.
 - **Tailored demo.** Research uses reliable public sources, facts
-  kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI one
-  pack (reference storyline, its question, conclusions, capability roles, points, highlight areas and data findings; every visible text and where it recurs, entered values, data images, hidden names).
-  The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
+  kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI a
+  split pack in `_internal/customer/`: `pack.md` (compact: reference storyline, its question, conclusions, capability roles, points, highlight areas, data findings),
+  `pack/shared.md` (texts on five or more screens, grouped by state or screen set, then the product wording: native labels and the chrome on nearly every screen) and
+  `pack/screens/S<n>.md` (one per screen: its texts by element, visible, below the fold or hidden, with capture ids; an element of several text nodes lists its nodes in
+  order; long texts in full). Adapted modes read `pack.md`, write the plan, then only the screens of the kept steps, silent paths included; Standard reads all.
+  `customer find <demo> "<words>" [--shown]` locates a text (screen, capture id, captured and personalized text, shown or not). The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
   e-mail addresses and optional data images, re-measures the screens, checks that every mapped name was found and no reference
-  name remains, and writes `demo.html` and `report.md`. Product UI (menus, field labels, configured model, product
-  names) stays; data changes. In an adapted mode the audience controls the point, highlights and depth, and duration is reached by
+  name remains, and writes `demo.html` and `report.md`. Product UI (menus, field labels, product names) and the product-defined model stay; data changes.
+  Four classes decide it (PERSONALIZATION-4): native UI; the product-defined model; a customer-configurable model (custom attributes, roles, templates, dashboards), adapted
+  only when the approved frame and the knowledge say it is configurable, with `"class":"configured"` and a `basis` in the content map; data values and illustrative technical
+  metadata, personalized in full. The brief proposes the regulatory and business frame (keep, add or adapt, with sources) with no extra question, and records it as `frame`.
+  A content-map entry may hold `texts`, a replacement for each text node of an element with several, one for one in document order (count validated, DOM untouched).
+  `--check` and the report list the configuration adapted, warn for a configured entity without a basis, and list the texts on shown screens that still read in the source world
+  (a review aid, not a failure); configured entities are left out of "Product controls touched". In an adapted mode the audience controls the point, highlights and depth, and duration is reached by
   choosing steps, never by shortening text.
 - **Business content and continuity** (`demos/content.js`). The content map may identify business things (asset, field, type). Their written
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
@@ -554,7 +562,7 @@ else is plain Node.js.
 - **Personalization rules** (`content/text.js`). Whole-word matching puts a boundary only where a value starts or ends with a letter or
   digit; an exact value also follows when the product shows it truncated or behind action labels; a technical name follows as a token of
   a technical string. Checks use the same rules.
-- **Compact AI inputs.** Briefs copy the full screen evidence only when needed; customer packs drop labels already listed through their
+- **Compact AI inputs.** Briefs copy the full screen evidence only when needed; customer packs are split (above) and drop labels already listed through their
   parts; the AI can still read the full evidence when it needs to.
 
 ### 3.9 Intelligence layers
@@ -731,9 +739,15 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Visibility before the review** (A6): `reference --check`/`--generate` warn when an explained table row would be mostly cut off by its own table (50% or less
   shown) or when a scroll item explained beside a primary lies below the screen; `reference --review` marks each pictured step whose explained element fails the
   player's `visible()` ("NOT IN VIEW" in `steps.md`) and skips rebuilding its sheets when no picture changed.
+- **Customer demo checks and builds** (`demos/customize.js`, `demos/look-worker.js`, `demos/packfiles.js`). `customer build --check` stores a per-screen memo (screen found,
+  look, strings, nodes) and processes only the changed screens, on worker threads when several changed, and prints timing laps. Measured on a bench copy of a 43-screen demo
+  (same map and story): the pack 15 s → 7.3 s warm; `--check` warm 12.4 to 15.2 s → 1.1 to 1.3 s, after one entity edit 15.9 s → 3.0 to 3.3 s (cold after a code change about 8 s);
+  full build 28.2 s → 17 s; the output `demo.html` and `replacements.json` are byte-identical. Details in VALIDATION-BASELINE.
+- **Per-round telemetry:** a resumed subagent's `ai` record carries the `round` delta, and `metrics` prints "Resumed subagents, per round".
 - **One correction round, targeted correctors** (new-recording and customer-demo skills): the browser check runs beside the independent review, so its issues and the
   review's findings are fixed in one round; local fixes go to a fresh correction author given only the steps concerned and their chapters, structural ones to the
-  author; the recheck gets only the changed steps.
+  author; the recheck gets only the changed steps. A customer demo's content-map and local findings go to a fresh corrector given only the findings, the affected screen files and
+  the story and map (using `customer find`), never to the resumed author; one full build per round, `--check` in between.
 
 ### 6.4 Performance report of a QA cycle
 Every Demo and Guide QA cycle ends with one, as analysis only. Sources: `factory.js metrics`, `.metrics/runs.jsonl` and the subagents' recorded usage. Each value is marked measured, estimated or
@@ -756,7 +770,9 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
   Export; edits kept only in a browser are invisible to the Factory.
 - **AI steps run in the Claude Code conversation:** guided by skills and gated by engine commands, but not one-click.
 - **Personalization:** charts and pictures that are images keep their captured content (unless a data image is switched to the product's empty
-  state); product UI, field labels and the configured model stay as recorded, by design; industry-specific leftovers are reported, not forced.
+  state); product UI, field labels and the product-defined model stay as recorded, by design; a customer-configurable model is adapted only on a stated basis;
+  industry-specific leftovers are reported, not forced. The source-world text list is a review aid: with broad regulatory terms it is long (527 texts on one
+  demo), and `customer find` does not simulate the positions of a multi-text replacement. The split pack's reading size is still large for a long story (316 KB for 26 kept screens).
 - **Composition:** demo composition is one sequential segment per reference (no interleaving) and needs approval every time. Guide composition
   joins tasks into one scenario only when it is safe, otherwise they stay independent with a stated reason. Dependent tasks are recognized from the
   recording world's asset identities, the content choices and the product concepts, so a product without them is recognized less well. Joining

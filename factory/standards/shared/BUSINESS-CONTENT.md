@@ -45,7 +45,7 @@ Then make it consistent with everything else the learner sees.
 | Domain, subdomain, business area | the business area in the organization's words | the scope: which business activities and concepts it covers, and for whom or which decisions (e.g. "Concepts used to receive, assess and approve building permit applications, from plot eligibility to final inspection.") |
 | Business term, glossary concept | the concept as people say it | a definition: what the concept is, with what distinguishes it (genus + differentia), and its unit or format where relevant. Not "the identifier field" or "data about X" |
 | Policy, standard, rule | subject + kind of rule (e.g. "Plot Record Completeness Standard") | **the requirement itself:** what must be true, for which data or activity, when or by when, and who is accountable or what happens otherwise (e.g. "Every plot record must carry a verified cadastral survey number and boundary coordinates before a permit application can be approved.") |
-| Regulation (external) | the law or regulation as officially named (only real ones that apply, or clearly generic) | what it requires of the organization, at the level the screens need |
+| Regulation (external) | the law or regulation as officially named (only real ones that apply, or clearly generic) | what it requires of the organization, at the level the screens need; every statement true of the regulation it names, never another framework's obligations or terms relabelled (PERSONALIZATION-19) |
 | System, application, data store | the system as the organization calls it | what it is (type and platform as shown), what it holds or does, and who relies on it |
 | Data set, table, report | what the data represents | its content and grain (one row per …), its main attributes and its use |
 | Process, project | verb-led activity or project name | goal, scope and outcome |
@@ -63,5 +63,6 @@ matters to the organization.
   about …", "This policy contains …").
 - **BUSINESS-CONTENT-11** Copy the shape of the baseline value when it is a placeholder or a generic phrase.
 - **BUSINESS-CONTENT-12** Change native product labels, predefined options, configuration values, technical identifiers, generated ids, counts
-  or dates (SAMPLE-CONTENT-7, SAMPLE-CONTENT-8, SAMPLE-CONTENT-9).
+  or dates (SAMPLE-CONTENT-7, SAMPLE-CONTENT-8, SAMPLE-CONTENT-9). Experience demos: the customer-configurable model and illustrative technical
+  metadata follow PERSONALIZATION-4.
 - **BUSINESS-CONTENT-13** Present illustrative content as the customer's real data, systems or decisions.
