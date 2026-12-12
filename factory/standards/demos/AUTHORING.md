@@ -229,7 +229,8 @@ a customer brief may change the latter (CUSTOMER-DEMO-84). Record anything uncer
 **AUTHORING-21** **Original captured data:** a Reference Demo shows the business data as it was captured. Never correct, clean, enrich or personalize it,
 not even an obvious typing error; that happens in the demos generated from it. The one exception is privacy: the signed-in person, their
 e-mail address, the organization and internal hostnames are already replaced in what you see (the recording's `private-map.json`). Report any other value that
-looks like a real person's data in `data_findings` (`private`, `proposed`); do not decide or mask it yourself.
+looks like a real person's data in `data_findings` (`private`, `proposed`); do not decide or mask it yourself. The recording's business world
+(SAMPLE-CONTENT-21) inventories this data for customer demos; it is written separately and changes nothing in the reference.
 
 **Branding is automatic:** the build adds the ecosystem's logo and accent (`knowledge/ecosystems.json`). Never write logos or brand colors into a demo.
 

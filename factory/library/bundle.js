@@ -38,6 +38,8 @@ const engineVersion = () => readJSON(PATHS.engine('package.json')).version;
 const older = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number), i = [0, 1, 2].find(k => (x[k] || 0) !== (y[k] || 0)); return i !== undefined && (x[i] || 0) < (y[i] || 0); };
 const recordingOf = dir => (readJSON(PATHS.internal(dir, 'source.json')) || {}).recording || null;   // a guide's recording: its world applies
 const guidesOf = rec => PATHS.ids('references', 'guides').filter(g => recordingOf(PATHS.references('guides', g)) === rec);
+// a Demo Reference's recording, when its business world is prepared (content/world.js, kind "demo"): the world travels with it
+const demoWorldOf = dir => { const g = (readJSON(PATHS.internal(dir, 'flow.json')) || {}).generated || {}, r = g.from_reference || g.source_flow_id; return r && (readJSON(PATHS.worlds(r, 'world.json')) || {}).kind === 'demo' ? r : null; };
 const scratch = name => PATHS.cache('bundle', name + '-' + process.pid);
 
 // ---- masking ----
@@ -152,7 +154,7 @@ function prepare(ids, stage) {
   if (E.length) throw new Error(E.join('\n- '));
   startStage(stage);
   for (const x of items) {
-    const dir = PATHS.resolveId(x.id), rec = x.kind === 'guides' ? recordingOf(dir) : null; x.dir = staged(stage, x.product, 'references', x.kind, x.name);
+    const dir = PATHS.resolveId(x.id), rec = x.kind === 'guides' ? recordingOf(dir) : demoWorldOf(dir); x.dir = staged(stage, x.product, 'references', x.kind, x.name);
     x.masked = maskedCopy(dir, x.kind, x.dir); x.identity = identity(x.dir, x.kind); x.world = null;
     put(PATHS.internal(x.dir, 'bundle.json'), json({ products: x.products }));   // in the stage only: the products as confirmed here
     const text = rec && worldText(rec); if (!text) continue;
@@ -259,6 +261,7 @@ function plan(b) {
   const items = m.items.map(i => {
     const dir = PATHS.resolveId(i.id), x = { id: i.id, title: i.title, rec: null, exists: fs.existsSync(dir) };
     if (kindOf(i.id) === 'guides') { x.rec = (JSON.parse(b.data('items/guides/' + nameOf(i.id) + '/_internal/source.json')) || {}).recording || null; if (x.rec) (groups.get(x.rec) || groups.set(x.rec, []).get(x.rec)).push(x); }
+    else if (i.world) { x.rec = i.world; (groups.get(x.rec) || groups.set(x.rec, []).get(x.rec)).push(x); }   // a Demo Reference with its recording's business world
     const missing = (i.concepts || []).map(c => c.slice(9)).filter(c => !fs.existsSync(PATHS.knowledge(c, 'concepts.json')) && !b.concepts.some(y => y.product === c));
     if (missing.length) x.why = 'it needs product concepts this installation does not have (' + missing.join(', ') + '): update Product Experience Builder';
     if (!x.exists) { x.status = 'new'; return x; }
@@ -308,8 +311,10 @@ function freeName(p) { let t = p, n = 1; while (fs.existsSync(path.join(PATHS.RO
 function install(b, P, approved = []) {
   const units = new Set(P.items.filter(x => approved.includes(x.id) && x.rec && P.worlds.get(x.rec) === 'replace').map(x => x.rec));
   const take = P.items.filter(x => x.status === 'new' || (x.status === 'replace' && (approved.includes(x.id) || units.has(x.rec))));
-  if (!take.length) return { installed: [], replaced: [] };
-  const stage = scratch('import'), recs = [...new Set(take.map(x => x.rec).filter(r => r && ['new', 'replace'].includes(P.worlds.get(r))))];
+  // a world new here for references that are already here unchanged (a Demo Reference whose world was prepared later): the world alone
+  const worldOnly = [...P.worlds].filter(([r, st]) => st === 'new' && !take.some(x => x.rec === r)).map(([r]) => r);
+  if (!take.length && !worldOnly.length) return { installed: [], replaced: [], worlds: [] };
+  const stage = scratch('import'), recs = [...new Set([...take.map(x => x.rec).filter(r => r && ['new', 'replace'].includes(P.worlds.get(r))), ...worldOnly])];
   try {
     b.unpack(stage);
     for (const s of stagedItems(stage)) if (!take.some(x => x.id === s.id)) rm(s.dir);
@@ -339,7 +344,7 @@ function install(b, P, approved = []) {
     joinScopes(b.manifest);
     fs.rmSync(journal()); PATHS.forget();
     for (const x of take) MF.write(PATHS.resolveId(x.id));
-    return { installed: take.filter(x => !x.exists).map(x => x.id), replaced: take.filter(x => x.exists).map(x => x.id) };
+    return { installed: take.filter(x => !x.exists).map(x => x.id), replaced: take.filter(x => x.exists).map(x => x.id), worlds: recs };
   } finally { if (!fs.existsSync(journal())) rm(stage); }
 }
 // organization scopes the bundle declares; one declared here never changes

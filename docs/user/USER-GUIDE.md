@@ -470,6 +470,14 @@ the demo; **Back to demo** returns to exactly where you were. Everything works o
 `--check` takes a few seconds and writes `check.md`; the report (`report.md`) lists the configuration adapted (with its basis) and the texts on shown screens that still read in the
 product's source world (a list to review, not an error). `customer find <demo> "<words>" [--shown]` shows where a text appears (screen, captured and personalized text, shown or not). A demo keeps its identifiers across rebuilds.
 
+**The reference's business world (faster customer demos).** Each Demo Reference has its recorded world prepared once, right after the reference is generated: every
+business name and text of its screens, hidden ones included (`node factory/content/world.js --recording <id>`, then `--check`; the new-recording skill does it). A customer
+demo then translates that world instead of searching the screens: one author sets the names and the frame, another writes the story at the same time, and several
+authors rewrite the long texts side by side. The build refuses a demo that leaves a world text of a shown screen in the recorded world without saying why. `customer pack`
+stops when the world is missing and names the command; `--without-world` continues the old, slower way. The world travels with the reference in bundles.
+
+> "Prepare the business world of the AI governance reference."
+
 **Results** in `experiences/<context>/<product>/demos/<demo>/`:
 - `demo.html`;
 - `_internal/customer/report.md`: what was personalized, changes against the reference, omitted steps, jumps, data findings, assumptions, content kept as captured and
@@ -929,7 +937,7 @@ library meta [--apply|--check] · library uses <id|path> · library --superseded
 guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-both|--replace <id>   automatic guides: status of each task · durable decisions
 guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe Guide Reference refinement (history; a failed refinement changes nothing)
 customer library [--brief | --only a,b] [--product <id>]  references available for customer demos (shortlist / chosen entries)
-customer pack <experiences/c/p/demos/d>      pin the approved reference(s), prepare the AI pack (needs the recorded selection)
+customer pack <experiences/c/p/demos/d> [--without-world]   pin the approved reference(s), prepare the AI pack (needs the recorded selection and the reference's business world)
 customer find <demo folder> "<words>" [--shown]   where a text appears: screen, capture id, captured and personalized text, shown or not
 customer build <experiences/c/p/demos/d> [--check]   validate, personalize, build (--check: rules and check.md, about 3 s)
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references

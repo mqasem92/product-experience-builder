@@ -8,7 +8,8 @@ the product lets a customer configure it (PERSONALIZATION-4, PERSONALIZATION-16)
 
 ## 1. Discover everything the viewer can reach
 - **PERSONALIZATION-2** The pack lists visible content, **content below the fold or in scrollable areas**, entered values and
-  data images. All of it is part of the demo. Personalize reachable content like visible content.
+  data images. All of it is part of the demo. Personalize reachable content like visible content. When the reference's business world
+  is prepared (CUSTOMER-DEMO-86), it lists all of it, hidden texts included, and the build checks that none is left behind (CUSTOMER-DEMO-87).
 - **PERSONALIZATION-3** Keep **one coherent world across all screens**. A recurring name, record or value gets one replacement
   everywhere: headers, tables, side panels, graphs, descriptions, tooltips and alt texts. Use screen-scoped
   entities only when a string really means something different on other screens.

@@ -81,6 +81,13 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    `factory.js check <id>` again on the final page: it is the acceptance check and must pass. Keep the pauses between these steps short. Comparing with an earlier
    version (REVIEW-10) only when the user asks.
    Report unresolved findings and name the `data_findings`. A Reference Demo keeps its captured data (AUTHORING-21): corrections belong to generated demos.
+5c. **Business world, once (for customer demos; L-122):** at the same time as 5b (it reads the reference's screens, which corrections to the
+   story do not change), unless `reference --generate` reports the world as prepared. `node factory/factory.js` is not needed: run
+   `node factory/content/world.js --recording <id>` to see the size; above about 500 texts, split it: `--part 1/2` and `--part 2/2`. Start one
+   `factory-author` subagent (Opus) per part: "Follow factory/standards/shared/SAMPLE-CONTENT.md, 'The business world of a demo recording', for <id>
+   (part k of n: `node factory/content/world.js --recording <id> --part k/n`; write world.json, or world.part<k>.json for a part). Use the
+   product concepts named there. Iterate `node factory/content/world.js --recording <id> --check` (a part: `--check --part k/n`)." When all parts
+   pass, run `node factory/content/world.js --recording <id> --check` yourself (it merges them); it must pass. It changes nothing in the reference. When the reference is regenerated later, run the check again; author only what it reports.
 5a. **Library metadata:** the author writes it with the story (AUTHORING.md, `library.json`) and step 5 stamps it. If step 5 still reports it missing or stale, ask the
    same authoring subagent to write it again; never start another one for it.
 6. Present `library/<product>/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the

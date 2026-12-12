@@ -99,7 +99,7 @@ function inProduct(stage, kind, id, p) {
 function worldDir(rec, p) {
   if (rec === undefined) throw new Error('worlds are kept by product: use worldIds()');
   const old = retained('world:' + rec); if (old) return path.join(old, ...p);
-  const at = productOf(LIB, 'worlds', rec) || KINDS.map(k => productOf(LIB, 'recordings', k, rec)).find(Boolean) || UNPLACED;
+  const at = productOf(LIB, 'worlds', rec) || KINDS.map(k => productOf(LIB, 'recordings', k, rec)).find(Boolean) || KINDS.map(k => productOf(LIB, 'references', k, rec)).find(Boolean) || UNPLACED;   // a reference of the recording (same id) places it when the recording is not here (a bundle)
   return path.join(LIB, at, 'worlds', rec, ...p);
 }
 // the ids of the library items of a kind, and of the recording worlds (every product)

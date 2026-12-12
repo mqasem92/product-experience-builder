@@ -59,6 +59,11 @@ function build(dir) {
     // the context's world (customer or other context): its content hash, as guides
     const k2 = PATHS.kindOf(dir), slug = q.customer ? PATHS.keyOf(q.customer).replace(/^customer:/, '') : q.experience && k2 ? k2.owner : null;
     if (slug) requires.push({ id: 'customer:' + slug, sha256: fileSha(PATHS.customers(slug, 'world.json')) });
+    // a content map written by identity translates the business world of the reference's recording: it needs that world
+    const cm = readJSON(I('customer/content-map.json')) || {};
+    if ((cm.entities || []).some(e => e && !e.from) || fs.existsSync(I('customer/content-map.d'))) for (const p of [].concat(pin || [])) {
+      const g = (readJSON(PATHS.internal(PATHS.resolveStored(String(p && p.reference || '').replace(/@[^#]*/, '')), 'flow.json')) || {}).generated || {}, rec = g.from_reference || g.source_flow_id;
+      if (rec && fs.existsSync(PATHS.worlds(rec, 'world.json')) && !requires.some(r => r.id === 'world:' + rec)) requires.push({ id: 'world:' + rec, sha256: fileSha(PATHS.worlds(rec, 'world.json')) }); }
     requires.push(...concepts(conceptProducts(dir)));
     ['flow.json', 'customer/request.json', 'customer/pin.json'].forEach(note);
   }

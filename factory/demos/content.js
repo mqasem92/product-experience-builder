@@ -31,8 +31,9 @@ function lint(map) {
   const errors = [], warnings = [], ents = map.entities || [];
   const nameOf = asset => (ents.find(e => e.asset === asset && e.field === 'name') || {}).to;
   const one = (label, e, role) => {
+    if (e.derived) return;   // a technical form or composite text derived from the world: no authored prose
     const r = BC.lint(e.to, { role, type: e.type ? typeOf(e.type) : e.asset ? String(e.asset).split(':')[0] : '', name: e.asset && e.field !== 'name' ? nameOf(e.asset) : undefined });
-    for (const m of r.errors) (e.asset ? errors : warnings).push(label + ': ' + m);
+    for (const m of r.errors) (e.asset && !e.world ? errors : warnings).push(label + ': ' + m);   // an identity inherited from the business world counts as before (warning)
     // without a declared asset the kind of text is a guess (a long company name is not a thin description)
     for (const m of r.warnings) if (e.asset || e.field || !/^thin /.test(m)) warnings.push(label + ': ' + m);
   };
@@ -118,7 +119,8 @@ const sig = (e, withTo) => [e.from, ...(withTo ? [e.to] : []), e.match || '', e.
 const enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const flat = t => String(t).normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
 function unmatched(map, screens) {
-  const ents = (map.entities || []).filter(e => e && e.from && e.to !== undefined), found = new Set();
+  // an entry expanded from the business world names a text of some screen of the reference, not necessarily of a shown one: not reported
+  const ents = (map.entities || []).filter(e => e && e.from && e.to !== undefined && !e.world), found = new Set();
   for (const s of screens) {   // a screen that carries its strings and key is remembered by the entities that can change it (not by their values: editing a "to" finds the same)
     const rel = s.all ? relevant(ents, s.node, s) : ents, k = s.key ? MEMO.key('screen-found', s.key, s.node, rel.map(e => sig(e))) : null, was = k ? MEMO.get('screen-found', k) : undefined;
     let hit = was; if (!hit) { hit = [...new Set(T.personalize(s.texts.map(t => '<p>' + enc(t) + '</p>').join(''), T.compile({ entities: rel, email: false }, s.node), s.node).hits.filter(h => h.entity).map(h => h.entity))]; if (k) MEMO.put('screen-found', k, hit); }
@@ -173,4 +175,99 @@ function configured(map) {
   const cs = (map.entities || []).filter(e => e && e.class === 'configured' && e.from && e.to !== undefined);
   return { adapted: cs.filter(e => e.basis), noBasis: cs.filter(e => !e.basis) };
 }
-module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured };
+// ---- the recording's business world (content/world.js, kind "demo"): the customer map is written by identity, the engine applies it ----
+// A world-backed content map may name what it translates instead of copying recorded texts:
+//   { "asset": "<type>:<id>", "field": "name", "to": "…" }   every text of the world with that identity
+//   { "ref": "<8 hex>", "to": "…" }                           one text of the world (pack/world.md and pack/prose list the refs)
+//   "keep": [{ "asset" | "ref" | "type", "reason" }]           world texts this demo leaves as captured, deliberately (type: every asset of a concept or asset type)
+// expand(map, worlds) turns them into ordinary entities (from = the recorded text, with the world's asset, field, type and match), derives
+// the technical forms (ids, file names: "technical", "of") and the composite texts ("parts") of what was translated, adds the worlds'
+// terms to source_terms and cites a configured type's basis from its product concept. worlds: [{ rec, world }] (WD.load, kind "demo").
+const wordsOf = s => String(s).match(/[\p{L}\p{N}]+/gu) || [];
+const CASES = [w => w, w => w.toLowerCase(), w => w.toUpperCase(), w => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w];
+// the technical form of a renamed asset: the old name as it is written inside the identifier (separator and case), replaced by the new one in the same form
+function derive(tech, oldName, newName) {
+  const ow = wordsOf(oldName), nw = wordsOf(newName); if (!ow.length || !nw.length) return null;
+  for (const sep of ['_', '-', ' ', '.', '']) for (const c of CASES) {
+    const form = ow.map(c).join(sep); if (form.length < 4 || !tech.includes(form)) continue;
+    return tech.split(form).join(nw.map(c).join(sep));
+  }
+  return null;
+}
+const refOf = t => WD.refOf(t);
+// a name or identifier is also replaced inside longer texts (a risk titled "… [AIUC-ID]", a breadcrumb); a long text is replaced whole
+const defaultMatch = (w, e = {}) => e.match || w.match || (String(w.from).length > 120 || !/\p{L}{2}/u.test(w.from) ? 'exact' : 'words');
+function conceptOf(type, products) {
+  if (!type) return null; const C = require('../knowledge/concepts.js'), p = productOf(type), id = String(type).replace(/^[^/]*\//, '');
+  for (const pr of p ? [p] : products) { const c = ((C.load(pr) || {}).concepts || []).find(x => x.id === id); if (c) return c; }
+  return null;
+}
+const basisOf = c => c && c.configurable && c.configurable.value ? c.configurable.note + ' (' + (c.configurable.sources || []).map(s => s.doc + (s.page ? ' p.' + s.page : '') + (s.ref ? ' ' + s.ref : '')).join('; ') + ')' : null;
+function expand(map, worlds) {
+  const W = (worlds || []).filter(x => x && x.world).flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec, products: WD.products(x.world) })));
+  if (!W.length) return { map, worldBacked: false, notes: [], world: [] };
+  const byId = new Map(), byRef = new Map(), notes = [];
+  for (const w of W) { byRef.set(refOf(w.from), w); if (w.asset && w.field) (byId.get(w.asset + '|' + w.field) || byId.set(w.asset + '|' + w.field, []).get(w.asset + '|' + w.field)).push(w); }
+  const out = [], have = new Set(), named = new Map(); let worldBacked = false;
+  const key = e => e.from + '\u0000' + (e.screens || []).join() + '\u0000' + (e.match === 'exact' ? 'x' : '');
+  const push = e => { const k = key(e); if (have.has(k)) return; have.add(k); out.push(e); };
+  // a text that begins a longer world text (a name glued to its description) is also replaced exactly, so it is never read as that text cut short
+  const starts = new Set(); { const all = [...new Set([...W.map(w => w.from), ...(map.entities || []).filter(e => e && e.from).map(e => e.from)])].sort(); for (let i = 0; i < all.length - 1; i++) if (all[i + 1].startsWith(all[i])) starts.add(all[i]); }
+  for (const e of map.entities || []) {
+    if (!e || e.to === undefined) continue;
+    if (e.from) { have.add(key(e)); out.push(e); continue; }   // authored entries stay exactly as written (and win)
+    worldBacked = true;
+    const targets = e.ref ? [byRef.get(String(e.ref).replace(/^@/, ''))].filter(Boolean) : byId.get(e.asset + '|' + e.field) || [];
+    if (!e.ref && e.field !== 'name' && new Set(targets.map(w => w.from)).size > 1) { notes.push('content map: ' + e.asset + ' · ' + e.field + ' has ' + new Set(targets.map(w => w.from)).size + ' different texts (e.g. the pieces of a rich description): translate each by its ref'); continue; }
+    if (!targets.length) { notes.push(e.ref ? 'content map: ref ' + e.ref + ' is not a text of the business world' : 'content map: ' + e.asset + ' · ' + e.field + ' is not in the business world (pack/world.md lists its assets and fields)'); continue; }
+    for (const w of targets) {
+      if (w.from === e.to) continue;
+      const c = e.class === 'configured' && !e.basis ? basisOf(conceptOf(w.type, w.products)) : null;
+      const x = { from: w.from, to: e.to, match: defaultMatch(w, e), ...(w.screens ? { screens: w.screens } : {}), ...(w.asset ? { asset: w.asset } : {}), ...(w.field ? { field: w.field } : {}), ...(w.type ? { type: w.type } : {}), ...(e.kind || w.kind ? { kind: e.kind || w.kind } : {}), ...(e.class ? { class: e.class } : {}), ...(e.basis || c ? { basis: e.basis || c } : {}), ...(e.keep_in_narration ? { keep_in_narration: true } : {}), world: w.rec };
+      push(x); if (starts.has(w.from) && x.match !== 'exact') push({ ...x, match: 'exact' });
+      if (w.field === 'name' && w.asset) named.set(w.asset, { from: w.from, to: e.to });
+    }
+  }
+  // what follows from a translation: technical forms of a renamed asset, and texts made of other texts (a name glued to its description)
+  const done = new Set(out.map(e => e.from));
+  // a technical form starts from what the map already makes of it (a schema or folder part translated by its own entry), then follows the new name
+  const cmOut = W.some(w => w.technical && w.of) ? T.compile({ entities: out.filter(e => !e.screens) }, null) : null;
+  for (const w of W) if (!done.has(w.from) && w.technical && w.of && named.has(w.of)) { const n = named.get(w.of), base = applyText(cmOut, w.from), to = derive(base, n.from, n.to) || (base !== w.from ? base : null); if (to && to !== w.from) { push({ from: w.from, to, match: 'exact', asset: w.asset, field: w.field, ...(w.type ? { type: w.type } : {}), derived: 'technical', world: w.rec }); done.add(w.from); } }
+  const parts = out.filter(e => e.from.length >= 4).sort((a, b) => b.from.length - a.from.length);
+  for (const w of W) if (!done.has(w.from) && w.parts) { let t = w.from; for (const e of parts) if (t.includes(e.from)) t = t.split(e.from).join(e.to); if (t !== w.from) { push({ from: w.from, to: t, match: 'exact', ...(w.asset ? { asset: w.asset, field: w.field } : {}), derived: 'parts', world: w.rec }); done.add(w.from); } }
+  const terms = [...new Set([...(map.source_terms || []), ...(worlds || []).flatMap(x => (x.world && x.world.terms) || [])].filter(Boolean))];
+  return { map: { ...map, entities: out, source_terms: terms }, worldBacked, notes, world: W };
+}
+// World texts on the screens the story shows that the content map leaves exactly as captured (hidden and scrolled content included), and not kept
+// on purpose: [{ node, text, ref, asset, field }]. screens: [{ node, all: [texts], nodes?: nodesOf() }]; a text inside an element the map rewrites
+// ("elements", by capture id) and a screen-scoped entity count as translated.
+const applyText = (cm, s) => { let t = cm.exact.get(String(s).trim()) ? cm.exact.get(String(s).trim()).to : String(s); return cm.re ? t.replace(cm.re, m0 => (cm.byFrom.get(m0) ? cm.byFrom.get(m0).to : m0)) : t; };
+function gate(map, W, screens) {
+  if (!W || !W.length) return [];
+  const kept = new Set(), keepIds = new Set(), keepTypes = new Set(); for (const k of map.keep || []) { if (k && k.ref) kept.add(String(k.ref).replace(/^@/, '')); if (k && k.asset) keepIds.add(k.asset + (k.field ? '|' + k.field : '')); if (k && k.type) keepTypes.add(k.type); }
+  const base = (map.entities || []).filter(e => !e.screens), cmAll = T.compile({ entities: base }, null), out = [], seen = new Set();
+  for (const s of screens) {
+    const all = new Set(s.all || s.texts || []), scoped = (map.entities || []).filter(e => e.screens && e.screens.includes(s.node)).map(e => ({ ...e, screens: undefined }));
+    const cm = scoped.length ? T.compile({ entities: [...base, ...scoped] }, null) : cmAll;
+    const els = new Set((map.elements || []).filter(e => e.node_key === s.node).map(e => String(e.id))), inEl = new Set((s.nodes || []).filter(([, id]) => id !== null && id !== undefined && els.has(String(id))).map(([t]) => t));
+    for (const w of W) {
+      if (!all.has(w.from) || seen.has(w.from) || inEl.has(w.from)) continue;
+      const r = refOf(w.from); if (kept.has(r) || keepIds.has(w.asset) || keepIds.has(w.asset + '|' + w.field) || keepTypes.has(w.type) || keepTypes.has(String(w.asset || '').split(':')[0])) continue;
+      if (applyText(cm, w.from) !== w.from) continue;
+      seen.add(w.from); out.push({ node: s.node, text: w.from, ref: r, asset: w.asset || null, field: w.field || null });
+    } }
+  return out;
+}
+// Lists sorted by name on a shown screen (4 or more names of one asset type, in document order) that renaming puts out of order: [{ node, type, names }]
+function sortOrder(map, W, screens) {
+  if (!W || !W.length) return [];
+  const names = new Map(W.filter(w => w.field === 'name').map(w => [w.from, w.type || String(w.asset || '').split(':')[0]])), out = [];
+  const sorted = l => l.every((x, i) => !i || l[i - 1].localeCompare(x, 'en', { sensitivity: 'base' }) <= 0);
+  for (const s of screens) {
+    const by = new Map(); for (const [t] of s.nodes || []) { const ty = names.get(t); if (ty) { const l = by.get(ty) || by.set(ty, []).get(ty); if (l[l.length - 1] !== t) l.push(t); } }
+    const cm = T.compile({ entities: (map.entities || []).filter(e => !e.screens) }, null);
+    for (const [ty, l] of by) { if (l.length < 4 || !sorted(l)) continue; const after = l.map(t => applyText(cm, t)); if (!sorted(after)) out.push({ node: s.node, type: ty, names: after.filter((x, i) => i && after[i - 1].localeCompare(x, 'en', { sensitivity: 'base' }) > 0) }); }
+  }
+  return out;
+}
+module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured, expand, gate, sortOrder, derive, basisOf, conceptOf };

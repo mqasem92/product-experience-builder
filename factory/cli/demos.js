@@ -134,6 +134,8 @@ function reference() {
   MT.time('build', () => rebuild({ dir: out, name: rel(out) }));
   try { MT.time('prepare customer screens', () => node('demos/discover.js', ['--input', out])); } catch { console.warn('Screens not prepared for customer demos (the first pack will do it).'); }
   require('../library/library.js').note(PATHS.store(out));
+  { const wrec = require('../content/world.js').refRecording(out), wf = wrec && PATHS.worlds(wrec, 'world.json');   // customer demos translate the recorded world (L-122)
+    if (wrec) console.log(fs.existsSync(wf) ? 'Business world: ' + rel(wf) + ' (texts of the regenerated screens: node factory/content/world.js --recording ' + wrec + ' --check)' : 'Next (AI, once; can run while the story is reviewed): the business world of the recording for customer demos (SAMPLE-CONTENT.md, demo recordings): node factory/content/world.js --recording ' + wrec + ' [--part k/n], then --check'); }
   if (fs.existsSync(path.join(intel, 'context', 'context.md')) && !fs.existsSync(path.join(intel, 'context-notes.md'))) console.log('Note: supporting context was available but ' + rel(path.join(intel, 'context-notes.md')) + ' is missing (AUTHORING.md, "Supporting context").');
 }
 
@@ -249,9 +251,9 @@ function customer() {
   const sub = pos[0];
   if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : []), ...(opt.product ? ['--product', opt.product] : [])]);
   if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
-  if (!['pack', 'build', 'adopt', 'find'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2])) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> | customer build <' + PATHS.outputHint('demos') + '> [--check] | customer find <demo> "<words>" [--shown]');
+  if (!['pack', 'build', 'adopt', 'find'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2])) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> [--without-world] | customer build <' + PATHS.outputHint('demos') + '> [--check] | customer find <demo> "<words>" [--shown]');
   if (sub === 'find') return node('demos/customize.js', ['find', '--output', path.resolve(ROOT, pos[1]), '--words', pos.slice(2).join(' '), ...(opt.shown ? ['--shown'] : [])]);
-  node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : [])]);
+  node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : []), ...(sub === 'pack' && process.argv.includes('--without-world') ? ['--without-world'] : [])]);
 }
 
 module.exports = { commands: { import: importRecording, reference, context, refine, customer, look, rebuild: rebuildCommand, studio, demo }, installEdits, editsCopies, downloads };

@@ -13,7 +13,7 @@ engine never uses the network for bundles.
 |---|---|
 | `bundle.json` | The manifest |
 | `items/{demos,guides}/<id>/…` | A masked copy of the reference: pages, screens, structure, metadata, private map with replacements only |
-| `worlds/<recording>/world.json` | The business world of a recording, when its guides are included |
+| `worlds/<recording>/world.json` | The business world of a recording, when its guides are included, or its Demo Reference with a prepared demo world (`kind: "demo"`) |
 | `concepts/<service>/concepts.json` | Product concepts of a private application only; those of known products belong to the installation |
 
 **`bundle.json`:** `schema_name: "reference-bundle"`, `schema_version: "1"`, `id`, `version`, `title`, `description`, `created`, `engine.minimum` (oldest Product Experience Builder version),
@@ -46,7 +46,8 @@ Each reference has one outcome:
 | unresolved | a required concept is missing, or its business world cannot be used without changing other guides or local work | not installed, with the reason |
 
 - **Worlds:** guides of one recording share its world. When the bundle's world differs, all guides of that recording change together (approved), and only if the bundle has every local one and
-  none was made or changed here; otherwise they are unresolved.
+  none was made or changed here; otherwise they are unresolved. A Demo Reference and its demo world change together the same way. A world
+  that is new here for a reference that is already here unchanged (prepared after it was shared) is added on its own.
 - **Validation** runs in a workspace of its own before anything is installed (`doctor`, `guide build --check`, the structure of demos), with the private applications and concepts that this
   workspace will really use. A reference never becomes visible before it passed.
 - **Installation** is a list of folder moves with a journal (`library/.installing.json`). An interrupted one is taken back by the next command.

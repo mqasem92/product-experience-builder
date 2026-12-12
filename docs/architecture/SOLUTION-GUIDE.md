@@ -168,6 +168,12 @@ elements the presenter clicked.
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
   demos of the context share. The world also keeps every replacement a demo made on a recording's screens: `customer pack` starts the next content map from it, a guide's
   pack lists its people and data names, and `customer adopt <demo>` makes one demo's mapping the context's own. The same text in another recording is never assumed to be the same thing.
+- **World-backed customer demos** (L-122). `customer pack` requires the demo world of each reference's recording (`--without-world` continues without it)
+  and writes `pack/world.md` and `pack/prose/P<k>.md`. The content map names identities (`asset` + `field`) and text refs instead of copying texts, and may
+  come in parts (`content-map.d/*.json`, one per prose author working side by side). `demos/content.js` `expand` turns them into ordinary entities, derives
+  technical forms and composite texts, adds the world's terms to `source_terms` and cites a configured type's basis from its concept; `gate` refuses a
+  world text on a shown screen left as captured and not kept (hidden text included), and `sortOrder` warns when renaming breaks a name-sorted list.
+  A world-backed customer demo's manifest pins the world by hash.
 - **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
   refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
 - **Demo brief and approval (mandatory).** The AI rates what the demo must answer (journey, glimpse or missing per reference) and compares eligible references (`customer library --brief`,
@@ -517,7 +523,11 @@ else is plain Node.js.
   of the library; `recording organization` lists). None is declared today, so every recording world is isolated.
 - **Business worlds.** A recording's world (`library/<product>/worlds/<recording>/world.json`) maps every business value of a recording to one
   general world or keeps it with a class; it is applied by every build of the recording's references and never copied. A customer
-  world (`experiences/<c>/profile/world.json`) carries that customer's translations across guides.
+  world (`experiences/<c>/profile/world.json`) carries that customer's translations across guides. A **demo recording's world** (`kind: "demo"`,
+  L-122) is an inventory of the recorded world of a Demo Reference (every business text of its screens, hidden and long ones included, by identity;
+  values map to themselves; read from the reference's own screens, so it needs no recording and travels in bundles). It is prepared once after
+  `reference --generate` (`content/world.js --recording <id> [--part k/n]`, `--check` merges parts and resolves text refs) and is what customer
+  demos translate.
 - **Customer-demo identity stability.** A customer demo keeps its flow id once it exists (`factory/demos/identity.js`), so step ids
   survive rebuilds, folder moves and the layout migration (regression test over all existing customer demos).
 

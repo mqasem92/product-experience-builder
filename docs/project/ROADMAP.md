@@ -168,6 +168,8 @@ records, the earlier workstreams W1 to W6 and earlier acceptance tests are kept 
    - **Narration precision (corrected in the reference):** four wording points (a widget count named as plans instead of templates, search results described more narrowly than shown, a followed use case left out of an association list, a generic description of a specific overdue obligation); the author's first draft could compare such claims with the visible values.
 
 
+20. **Customer generation wall-clock (L-122, 2026-12-12; Phases 1 to 3 implemented, focused validation V0 passed; end-to-end acceptance V1 to V4 pending):** the MoT regeneration took 41 min after approval for a 12-minute executive demo (VALIDATION-BASELINE). Direction: reusable world intelligence in the Demo Reference lifecycle (the recording business world), translation by identity into the customer world, prose in parallel by asset, and a content map derived by the engine with a completeness check. Targets and validation are in the plan.
+
 ## Backlog (approved requirements, not scheduled; each needs its own design and approval)
 
 | Item | Origin | Note |

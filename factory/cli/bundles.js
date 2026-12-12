@@ -162,7 +162,7 @@ function importOne(file) {
   const left = P.waiting.filter(x => !r.replaced.includes(x.id) && !r.installed.includes(x.id)), un = P.items.filter(x => x.status === 'unresolved'), same = P.items.filter(x => x.status === 'same');
   console.log(label(m) + ', "' + m.title + '"');
   const say = (what, l) => { if (l.length) console.log('  ' + what + ': ' + l.join(', ')); };
-  say('Imported', r.installed); say('Replaced', r.replaced); say('Skipped, already here and identical', same.map(x => x.id + (x.note ? ' (' + x.note + ')' : '')));
+  say('Imported', r.installed); say('Replaced', r.replaced); say('Skipped, already here and identical', same.map(x => x.id + (x.note ? ' (' + x.note + ')' : ''))); say('Business world added', (r.worlds || []).filter(w => !P.items.some(x => x.rec === w && x.status !== 'same')));
   if (left.length) { console.log('  Waiting for a decision (here in another version; yours is in use):'); for (const x of left) console.log('  - ' + x.id + (x.local ? ': yours was ' + x.local : x.note ? ': ' + x.note : '') + (x.used_by && x.used_by.length ? ' · used by ' + x.used_by.join(', ') : '')); }
   if (un.length) { console.log('  Unresolved (not installed; nothing here is incomplete):'); for (const x of un) console.log('  - ' + x.id + ': ' + x.why); }
   if (r.replaced.length) history('imported ' + label(m) + ', replacing ' + r.replaced.join(', '));

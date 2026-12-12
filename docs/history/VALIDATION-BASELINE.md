@@ -636,3 +636,46 @@ Recall of the source-world list on the demo: the Emotion record overview ("Infer
 | Full builds / correction rounds | at most 2 / 1 | E |
 | `--check` warm | 4 s or less | E; 1.1 to 1.3 s measured on the bench |
 | Hybrid texts at the recheck | 0 musts | E |
+
+### End-to-end regeneration after the fix (fresh session, 2026-12-12)
+
+The owner's regeneration of the MoT executive demo (`ministry-of-tourism/executive-ai-governance` r002; 37 of 53 steps, frame adapted to the SDAIA AI Ethics Principles). The owner accepted its quality and personalization depth ("excellent, significantly better") and rejected its generation time. Sources: `.metrics/runs.jsonl`, the subagent transcripts, `content/text.js`.
+
+| Item | Value | |
+|---|---|---|
+| Generation after approval | 40 min 58 s (before: 26 min 01 s) | M |
+| Author / reviewer / corrector / recheck | 20.3 / 2.3 / 11.1 / 2.5 min | M |
+| Engine in the orchestration (pack, two rounds of review pictures and browser check) | about 3.6 min (pack 7.2 s; pictures 59 / 48 s; check 45 / 49 s) | M |
+| Full builds / `--check` runs / correction rounds | 2 (53 s, 88 s) / 12 (7.7 s average) / 1 | M |
+| Subagent tokens | 22.89M (author 11.23M, corrector 9.16M, reviewer 1.26M, recheck 1.24M); 96% cache reads | M |
+| Output tokens | author 122.6k, corrector 44.1k | M |
+| Model time inside the agents | author 1,150 of 1,215 s; corrector 416 of 664 s | M |
+| Output rate | about 106 tokens/s in both agents: wall-clock ≈ output tokens ÷ 106 | M |
+| Author output that was reasoning | about 77% (99k characters written to files, about 28k tokens) | I |
+| Author peak context | about 354k, compacted at 01:39 (the telemetry's "77k" is the last request) | M |
+| Text searches | 266 `customer find` calls, mostly from the author's own scripts (`gen-map.js`, `collect.js`, `visible.js`); about 2 min of tool time | M |
+| Knowledge retrieval | 7 calls, 3.8 s | M |
+| Content map | 287 KB: 538 entries (370 exact; 313 of 40+ characters, 106 of 200+); 50 configurability citations, often repeated; 51 multi-text elements (corrector) | M |
+| Reference preparation available to the author | 9 personalization opportunities; no recording business world for the demo recording | M |
+| Review findings | 1 must, 5 should, 5 minor; mostly unmapped world leftovers (a reference person, retail and banking terms, glued row texts, list sort order); recheck: ready, 3 should open | M |
+
+**Analysis.** About 88% of the wall-clock was agent time and 95% of the author's time was the model. The engine's share was about 9%. The P1–P8 measures (split pack, `customer find`, multi-text replacement, check sections, per-screen check memos, one build per round, targeted correctors, per-round telemetry) worked as designed. They shortened tool time, which is about 10% of the wall-clock, while the L-121 quality rules multiplied the AI's output: 150 → 538 map entries. Customer-independent work was still done per customer: finding the world's texts and their visibility, configurability, surface forms (glued, truncated, technical) and leftover detection. Per customer it should be only translation and story (L-122).
+
+### Demo recording business world and world-backed customer generation: focused validation V0 (2026-12-12, L-122)
+Benchmark copy of the workspace (library and the MoT context; `FACTORY_WORKSPACE`), the engine after Phases 1 to 3. No AI generation of a demo.
+
+| Check | Result | Kind |
+|---|---|---|
+| V0.1 r002 rebuilt with the new engine, no world | identical except one text: a final full stop r002 had cut ("… L0 - Non-regulated" → "… Non-regulated."), the sentence-aware truncation fix | M |
+| One-time world preparation of cdgc-ai-governance-regulation (real library, additive) | 2,127 candidate texts in 3 balanced parts (652 to 757 texts, about 65 KB each); 3 Opus authors in parallel: 5 min 59 s wall-clock (4 min 29 s, 4 min 49 s, 5 min 34 s), 306k subagent tokens; merge, ref resolution and check about 2 s; 2 corrections by the main session (two use-case names shown only inside other texts; one id aligned across parts) | M |
+| World | 1,176 entities on 388 assets (380 names, 560 long texts, 131k characters; 90 technical and 105 composite forms), 953 kept texts; check passes | M |
+| V0.2 world check without the recording (the reference's own screens) | passes; 7.4 s cold, 1.5 s warm; a bundle round trip (sealed on one copy, imported where the reference already was) adds the world and it passes there | M |
+| V0.3 r002's map replayed by identity (368 identities, 64 refs, 106 entries kept as written) | 2,808 of 2,808 shown texts identical at map level; full build (keeps for the gate's list): 20 distinct texts differ from r002, none worse: 6 source-world leftovers translated (e.g. "product-compliance", "customer lifetime value"), the "PredictorP" glitch gone, 2 names made consistent with r002's own, the full stop above; 47 forms derived | M |
+| V0.4 the completeness gate on r002 as built | 620 world texts on shown screens (215 assets) left as captured: 67 carry a source-world word (hidden S20 rows, S30 to S33 lineage names), the rest is neutral content kept by type or asset in a world-backed run; review leftovers named before ("Alex Rivera", "Credit", "Vehicle") are not on r002's shown screens; "Assortment" and "Transaction" are found; the name-order check reports the S30 to S33 process lists | M |
+| Pack with the world (warm) | 36 s (16 s without): `pack/world.md` 161 KB (388 assets, 564 names and short values, 461 long texts), `pack/prose/P1` to `P4` 34 to 41 KB (88 to 153 texts each) | M |
+| Build | 81 to 103 s, as r002 (95 s) | M |
+| Tests | 240 pass (6 new: demo world, expansion, derived forms, gate, sort order, truncation) | M |
+
+**Engine findings fixed during V0 (generic):** a demo world counts the native labels of every product the reference shows; every text counts, also the ones on most screens (packed screens hold hidden panes); authored map entries are never deduplicated; a name that begins a longer text also gets an exact twin; a technical form starts from the text as already translated; world-inherited identities keep the lint severity of undeclared entries; the gate honors element rewrites and screen-scoped entries; a multi-text field cannot be translated by identity (refs); a new world of an unchanged reference is installed from a bundle.
+
+**Projection for V1 (to be measured, not a result):** the author's former critical path (discovery and 538 exact strings in one sequence) becomes a world designer (about 400 identity and keep lines) and a story author side by side, then 4 prose authors side by side (about 9k output tokens each, about 1.5 to 2 min at 106 tokens/s), and one build. Expected after approval: about 15 to 20 min for the MoT executive demo, against 41 min.

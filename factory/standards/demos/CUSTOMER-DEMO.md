@@ -157,9 +157,27 @@ an adapted demo shows only the beats that serve it. `frame` is optional (CUSTOME
 Then:
 ```
 node factory/factory.js customer pack  experiences/<context>/<product>/demos/<demo>     # pins the reference, writes pack.md, pack/shared.md, pack/screens/S<n>.md
-# AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (same folder)
+# AI: read pack.md and follow "Authoring" below → customer-story.json + content-map.json (+ content-map.d/P<k>.json)
 node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>     # validates, personalizes, builds
 ```
+**CUSTOMER-DEMO-86** **Translate the reference's business world** (SAMPLE-CONTENT-21 to -23, L-122). `pack` needs the world of each reference's
+recording, prepared once with the reference (it names the command when it is missing; `--without-world` continues the old way, slower). It writes
+`pack/world.md` (every asset with its fields and the screens that show them, configurable types marked from the concepts) and `pack/prose/P<k>.md`
+(the long texts in full, in parts of about the same size). The work is divided by what it needs, and the parts run side by side:
+- **World designer** (one author): the names, short values and the frame in `content-map.json`, by identity:
+  `{ "asset": "<type>:<id>", "field": "name", "to": "…" }` translates every text of that asset and field; `{ "ref": "<ref>", "to": "…" }` one text.
+  A configured type adapted for the frame takes `"class": "configured"`; the basis comes from its concept. Derived forms follow by themselves.
+- **Story author**, at the same time: `customer-story.json` from pack.md and the screen files, using the names of `content-map.json` once written.
+- **Prose authors** (one per `pack/prose/P<k>.md`, once the names exist): every long text rewritten whole (PERSONALIZATION-15) into
+  `content-map.d/P<k>.json` (`{ "ref", "to" }`).
+- Entries with `from`, `elements` and `images` work as before and win over the world. A world text left as captured on purpose is
+  `"keep": [{ "asset", "ref" or "type", "reason" }]` (`type`: every asset of that concept or asset type, e.g. product templates that fit any
+  customer as written).
+
+**CUSTOMER-DEMO-87** **Complete by construction.** With a world-backed map, the build refuses any world text on a shown screen that the map leaves
+as captured and does not keep (hidden and scrolled text counts); `--check` lists them in check.md, by screen and ref. It also warns when renaming
+puts a name-sorted list out of order: choose names that keep the order.
+
 **CUSTOMER-DEMO-19** While authoring, check the story and content map (no rendering) before the full
 build (a few seconds): `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check`. It reports the story,
 navigation, composition and content-map rules and warnings, and every name that no screen shows. It also applies the content map

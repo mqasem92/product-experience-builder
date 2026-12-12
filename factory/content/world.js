@@ -39,7 +39,8 @@ const related = (a, b) => products(a).some(p => products(b).includes(p));
 function load(rec) {
   if (!rec) return null;
   const w = readJSON(file(rec)); if (!w) return null;
-  return { ...w, file: file(rec), entities: (w.entities || []).filter(e => e && e.from && e.to !== undefined), elements: w.elements || [], keep: (w.keep || []).filter(k => k && k.text), terms: w.terms || [] };
+  const demo = w.kind === 'demo';   // a demo recording's world: an inventory of its own world (values map to themselves; the reference stays as captured)
+  return { ...w, file: file(rec), entities: (w.entities || []).filter(e => e && e.from && (e.to !== undefined || demo)).map(e => e.to === undefined ? { ...e, to: e.from } : e), elements: w.elements || [], keep: (w.keep || []).filter(k => k && k.text), terms: w.terms || [] };
 }
 function effective(world, own) {
   own = own || {};
@@ -150,29 +151,45 @@ const DATES = [
   /^(of|page|showing|\d+\s*(-|–|to)\s*\d+ of) \d[\d,]*( (items|results|rows|assets|records))?$/i,
   /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)/i ];
 const isDate = s => DATE.test(s) || DATES.some(r => r.test(s));
+// Where a world's screens are read. A guide recording: its own screens, its private map and its catalog evidence. A demo recording:
+// the screens of a Demo Reference made from it (privacy already applied, the reference's baseline content too): what every customer
+// demo starts from, and what a Reference Bundle carries, so the world is prepared and checked without the original recording.
+const refRecording = dir => { const g = (readJSON(PATHS.internal(dir, 'flow.json')) || {}).generated || {}; return g.from_reference || g.source_flow_id || null; };
+const demoReference = rec => PATHS.ids('references', 'demos').map(id => PATHS.references('demos', id)).find(d => fs.existsSync(PATHS.internal(d, 'previews')) && refRecording(d) === rec) || null;
+function source(rec) {
+  const g = PATHS.recordings('guides', rec);
+  if (fs.existsSync(PATHS.internal(g, 'previews'))) return { kind: 'guides', P: PATHS.internal(g, 'previews'), pm: readJSON(PATHS.internal(g, 'catalog', 'private-map.json')), ev: readJSON(PATHS.internal(g, 'catalog', 'evidence', 'evidence.json')), long: false };
+  const ref = demoReference(rec); if (!ref) return null;
+  return { kind: 'demos', ref, P: PATHS.internal(ref, 'previews'), pm: null, ev: readJSON(PATHS.internal(ref, 'intelligence', 'evidence.json')), long: true, products: PATHS.conceptProducts(ref) };
+}
+// a text's short, stable reference: a world entry may name it ("ref") instead of copying a long text (resolved to "from" by --check)
+const refOf = t => require('crypto').createHash('sha1').update(String(t)).digest('hex').slice(0, 8);
 // a keep entry is one value or a list of short values ("Actions, Sensitivity, Owner"); a sentence stays whole
 const keepTexts = k => { const t = String(k.text), parts = t.split(/\s*,\s*/); return parts.length > 1 && parts.every(p => p && p.split(/\s+/).length <= 4) ? [t, ...parts] : [t]; };
-function screenStrings(f) {
-  const k = MEMO.key('world-strings', MEMO.fileHash(f)), m = MEMO.get('world-strings', k);
+// a screen's business-text candidates in document order. long (demo worlds): every text up to 4000 characters, hidden and scrolled
+// content included, with the capture id of its element; guide worlds keep their short form (160 characters, the recording's screens).
+function screenStrings(f, long = false) {
+  const k = long ? MEMO.key('world-strings', MEMO.fileHash(f), 'long') : MEMO.key('world-strings', MEMO.fileHash(f)), m = MEMO.get('world-strings', k);
   if (m) return m;
-  const r = [...new Set(T.strings(T.readPacked(f, { baseline: false }).html).filter(e => [...e.kinds].some(x => /^(text|value|title|placeholder|alt)$/.test(x))).map(e => e.text))];
-  MEMO.put('world-strings', k, r); return r;
+  const r = T.strings(T.readPacked(f, { baseline: long }).html, long ? 4000 : 160).filter(e => [...e.kinds].some(x => /^(text|value|title|placeholder|alt)$/.test(x)) && !(long && /[{}<>]/.test(e.text)));
+  const out = long ? r.map(e => ({ text: e.text, id: [...e.ids][0] || null })) : [...new Set(r.map(e => e.text))];
+  MEMO.put('world-strings', k, out); return out;
 }
-const evidenceOf = rec => readJSON(PATHS.internal(PATHS.recordings('guides', rec), 'catalog', 'evidence', 'evidence.json'));
+const textOf = x => typeof x === 'string' ? x : x.text;
 // values a learner (or the recording) typed or selected on a screen: T.entered, memoized per screen file
-function screenEntered(f) {
-  const k = MEMO.key('world-entered', MEMO.fileHash(f)), m = MEMO.get('world-entered', k);
+function screenEntered(f, long = false) {
+  const k = long ? MEMO.key('world-entered', MEMO.fileHash(f), 'long') : MEMO.key('world-entered', MEMO.fileHash(f)), m = MEMO.get('world-entered', k);
   if (m) return m;
-  const r = T.entered(T.readPacked(f, { baseline: false }).html).map(e => ({ kind: e.kind, value: e.value, field: e.field || '' }));
+  const r = T.entered(T.readPacked(f, { baseline: long }).html).map(e => ({ kind: e.kind, value: e.value, field: e.field || '' }));
   MEMO.put('world-entered', k, r); return r;
 }
 // native product labels, the broad strength (content/native.js): what the recording world must leave alone
 const nativeOf = (ev, exclude) => require('./native.js').broad(ev, exclude);
 // entered values of a recording with their field label, steps, and the likelihood that they are functional dependencies
-function enteredOf(rec, ev, files, P, priv) {
+function enteredOf(rec, ev, files, P, priv, long = false) {
   const stepsOf = new Map(); ((ev && ev.recorded_sequence) || []).forEach((r, k) => { if (!stepsOf.has(r.node_key)) stepsOf.set(r.node_key, []); stepsOf.get(r.node_key).push(k + 1); });
   const out = new Map();   // value → { kind, fields: Set, steps: Set }
-  for (const f of files) for (const e of screenEntered(path.join(P, f))) {
+  for (const f of files) for (const e of screenEntered(path.join(P, f), long)) {
     const v = priv(e.value).replace(EMAILS, 'demo.user@example.com').trim(); if (v.length < 2) continue;
     const o = out.get(v) || { kind: e.kind, fields: new Set(), steps: new Set() }; if (e.field) o.fields.add(e.field);
     for (const st of stepsOf.get(f.slice(0, -5)) || []) o.steps.add(st); out.set(v, o);
@@ -190,32 +207,61 @@ function enteredOf(rec, ev, files, P, priv) {
 }
 const range = set => { const a = [...set].sort((x, y) => x - y); return a.length ? (a[0] === a[a.length - 1] ? '' + a[0] : a[0] + '–' + a[a.length - 1]) : ''; };
 function coverage(rec, opts = {}) {
-  const w = load(rec), P = PATHS.internal(PATHS.recordings('guides', rec), 'previews');
-  const pm = readJSON(PATHS.internal(PATHS.recordings('guides', rec), 'catalog', 'private-map.json')), priv = s => pm ? T.personalizeText(s, pm) : s;
-  if (!fs.existsSync(P)) return { unavailable: true, items: [] };
-  const C = require('../knowledge/concepts.js'), conceptNative = C.native(products(w)), ev = evidenceOf(rec);
-  const files = fs.readdirSync(P).filter(f => f.endsWith('.html')), freq = new Map(), at = new Map(), where = new Map();
+  const w = opts.world !== undefined ? opts.world : load(rec), src = source(rec);
+  if (!src) return { unavailable: true, items: [] };
+  const { P, ev, long } = src, priv = s => src.pm ? T.personalizeText(s, src.pm) : s;
+  const C = require('../knowledge/concepts.js'), conceptNative = C.native([...new Set([...products(w), ...(src.products || [])])]);   // a demo world: also every product the reference shows
+  const files = fs.readdirSync(P).filter(f => f.endsWith('.html')), freq = new Map(), at = new Map(), where = new Map(), idOf = new Map(), nodes = new Map();
   const stepsOf = new Map(); ((ev && ev.recorded_sequence) || []).forEach((r, k) => { if (!stepsOf.has(r.node_key)) stepsOf.set(r.node_key, []); stepsOf.get(r.node_key).push(k + 1); });
-  const entered = enteredOf(rec, ev, files, P, priv);
+  const entered = enteredOf(rec, ev, files, P, priv, long);
   const nat = new Set([...nativeOf(ev, new Set([...entered.keys()].map(norm))), ...conceptNative]);
-  for (const f of files) for (const t0 of screenStrings(path.join(P, f))) { const t = priv(t0).replace(EMAILS, 'demo.user@example.com'); freq.set(t, (freq.get(t) || 0) + 1); if (!at.has(t)) at.set(t, f.slice(0, -5)); if (!where.has(t)) where.set(t, new Set()); for (const st of stepsOf.get(f.slice(0, -5)) || []) where.get(t).add(st); }
+  for (const f of files) for (const x of screenStrings(path.join(P, f), long)) {
+    const t = priv(textOf(x)).replace(EMAILS, 'demo.user@example.com'), n = f.slice(0, -5);
+    freq.set(t, (freq.get(t) || 0) + 1); if (!at.has(t)) { at.set(t, n); if (x.id) idOf.set(t, x.id); }
+    if (!where.has(t)) where.set(t, new Set()); for (const st of stepsOf.get(n) || []) where.get(t).add(st);
+    (nodes.get(t) || nodes.set(t, new Set()).get(t)).add(n);
+  }
   for (const [v, o] of entered) if (!freq.has(v)) { freq.set(v, [...o.steps].length || 1); at.set(v, ''); where.set(v, new Set(o.steps)); }   // typed but not shown as text (an input value)
-  const mapped = (w ? w.entities : []).map(e => e.from).filter(s => s.length >= 2), keep = (w ? w.keep : []).flatMap(keepTexts).map(norm);
-  const res = mapped.map(m => wordRe(m)), keepPhrases = [...new Set((w ? w.keep : []).flatMap(x => keepTexts(x).map(norm).filter(t => x.class === 'technical' ? t.length >= 4 : t.split(/\s+/).length >= 3)))];
-  const items = [];
+  const mapped = (w ? w.entities : []).map(e => e.from).filter(s => s && s.length >= 2), keep = (w ? w.keep : []).flatMap(keepTexts).map(norm);
+  const exactly = new Set((w ? w.entities : []).filter(e => e.match === 'exact' || String(e.from || '').length > 60).map(e => e.from));
+  const res = mapped.filter(m => !exactly.has(m)).map(m => wordRe(m)), keepPhrases = [...new Set((w ? w.keep : []).flatMap(x => keepTexts(x).map(norm).filter(t => x.class === 'technical' ? t.length >= 4 : t.split(/\s+/).length >= 3)))];
+  const max = long ? 4000 : 400, items = [];
   for (const [t, n] of freq) {
     const k = norm(t), en = entered.get(t);
-    if (t.length < (en ? 2 : 3) || t.length > 400 || isDate(t) || (en ? conceptNative.has(k) : nat.has(k)) || t.replace(EMAILS, '').trim().length < 3) continue;
+    if (t.length < (en ? 2 : 3) || t.length > max || isDate(t) || (en ? conceptNative.has(k) : nat.has(k)) || t.replace(EMAILS, '').trim().length < 3) continue;
     // an entered value: a native option selected from the product's list or a technical identifier is not business content (kept as recorded)
     if (en && (en.kind === 'selected option' || TECH(t) || nat.has(k) && conceptNative.has(k))) continue;
     // a keep text covers a longer string only when it is a phrase (3+ words) or a technical fragment (an id prefix, a
     // path part); single labels match exactly (F1)
     if (keep.includes(k) || keepPhrases.some(x => k.includes(x))) continue;
-    if (mapped.includes(t) || res.some(r => r.test(t))) continue;
-    items.push({ text: t, screens: n, first: at.get(t), steps: range(where.get(t) || []), frequent: !en && files.length > 4 && n > files.length * (opts.chrome || 0.6),
+    // a demo world names every text it changes as a whole (a long text is its own entry, not covered by a name inside it)
+    if (mapped.includes(t) || (!long || t.length <= 60) && res.some(r => r.test(t))) continue;
+    items.push({ text: t, ref: refOf(t), id: idOf.get(t) || null, screens: n, nodes: [...(nodes.get(t) || [])], first: at.get(t), steps: range(where.get(t) || []), frequent: !en && files.length > 4 && n > files.length * (opts.chrome || 0.6),
       ...(en ? { entered: { field: [...en.fields].join(' / '), kind: en.kind, steps: range(en.steps), dep: en.dep } } : {}) });
   }
-  return { items: items.sort((a, b) => (!!b.entered - !!a.entered) || b.screens - a.screens), screens: files.length };
+  return { kind: src.kind, items: long ? items : items.sort((a, b) => (!!b.entered - !!a.entered) || b.screens - a.screens), screens: files.length, order: files.map(f => f.slice(0, -5)) };
+}
+// every candidate text of a world's screens by its ref (resolving "ref" entries; the coverage without any world)
+function texts(rec) { const cv = coverage(rec, { world: null }); return cv.unavailable ? null : new Map(cv.items.map(i => [i.ref, i])); }
+// "ref" entries (a text named by its ref instead of copied) get their "from"; written back to world.json. → { resolved, unknown: [ref] }
+function resolve(rec) {
+  const f = file(rec), raw = readJSON(f); if (!raw) return { resolved: 0, unknown: [] };
+  const lists = (raw.keep || []).filter(k => k && Array.isArray(k.refs));
+  const todo = [...(raw.entities || []), ...(raw.keep || [])].filter(e => e && e.ref && !(e.from || e.text)); if (!todo.length && !lists.length) return { resolved: 0, unknown: [] };
+  const tx = texts(rec), unknown = []; if (!tx) return { resolved: 0, unknown: [...todo.map(e => e.ref), ...lists.flatMap(k => k.refs)] };
+  // a keep list ({ refs: [...], class, reason? }): one keep entry per text
+  for (const k of lists) { const at = raw.keep.indexOf(k), add = []; for (const r of k.refs) { const t = tx.get(String(r).replace(/^@/, '')); if (t) add.push({ text: t.text, class: k.class, ...(k.reason ? { reason: k.reason } : {}) }); else unknown.push(r); } raw.keep.splice(at, 1, ...add); }
+  let n = lists.reduce((a, k) => a + k.refs.length, 0); for (const e of todo) { const t = tx.get(String(e.ref).replace(/^@/, '')); if (!t) { unknown.push(e.ref); continue; } if ((raw.entities || []).includes(e)) { e.from = t.text; if (e.to === undefined || e.to === null) e.to = t.text; } else e.text = t.text; delete e.ref; n++; }
+  fs.writeFileSync(f, JSON.stringify(raw, null, 1) + '\n'); return { resolved: n, unknown };
+}
+// world authoring in parallel: part files (world.part<k>.json, the same format, entities and keep only) merged into world.json → number merged
+function mergeParts(rec) {
+  const d = path.dirname(file(rec)); if (!fs.existsSync(d)) return 0;
+  const parts = fs.readdirSync(d).filter(f => /^world\.part[\w-]*\.json$/.test(f)).sort(); if (!parts.length) return 0;
+  const w = readJSON(file(rec)) || { schema_name: 'business-world', schema_version: '1', recording: rec, entities: [], keep: [] };
+  for (const p of parts) { const x = readJSON(path.join(d, p)) || {}; for (const k of ['product', 'products', 'industry', 'organization', 'kind']) if (x[k] && !w[k]) w[k] = x[k];
+    w.terms = [...new Set([...(w.terms || []), ...(x.terms || [])])]; w.entities = [...(w.entities || []), ...(x.entities || [])]; w.keep = [...(w.keep || []), ...(x.keep || [])]; w.elements = [...(w.elements || []), ...(x.elements || [])]; }
+  fs.writeFileSync(file(rec), JSON.stringify(w, null, 1) + '\n'); for (const p of parts) fs.unlinkSync(path.join(d, p)); return parts.length;
 }
 
 const EMAILS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;   // always replaced on learner screens (content/text.js)
@@ -240,8 +286,11 @@ function check(rec, opts = {}) {
   if (w.schema_name !== 'business-world') E.push('world.json: schema_name must be "business-world"');
   if (w.recording !== rec) E.push('world.json: recording must be "' + rec + '"');
   if (!w.product) E.push('world.json: product is required (the service or application it shows; "products" lists further ones; concepts are optional)');
-  if (!w.organization || !w.industry) E.push('world.json: organization and industry of the general world are required');
-  if (!w.terms.length) E.push('world.json: terms (tell-tale words of the general world: its industry and organization names) are required');
+  const demo = w.kind === 'demo';
+  if (w.kind !== undefined && !demo) E.push('world.json: kind is "demo" (the world of a demo recording) or absent (the general world of a guide recording)');
+  if (!w.organization || !w.industry) E.push('world.json: organization and industry of the ' + (demo ? 'recorded' : 'general') + ' world are required');
+  if (!w.terms.length) E.push('world.json: terms (tell-tale words of the ' + (demo ? 'recorded' : 'general') + ' world: its industry, organization, regulation and domain words) are required');
+  { const raw = readJSON(file(rec)) || {}, left = [...(raw.entities || []), ...(raw.keep || [])].filter(e => e && (e.ref || Array.isArray(e.refs)) && !(e.from || e.text)).length; if (left) E.push('world: ' + left + ' entr' + (left === 1 ? 'y names' : 'ies name') + ' a text by "ref" that is not resolved (world.js --recording ' + rec + ' --check resolves them; an unknown ref is not on the screens)'); }
   const C = require('../knowledge/concepts.js'), nat = C.native(products(w)), known = products(w).map(p => C.load(p)).filter(Boolean), concepts = known.length ? { concepts: known.flatMap(k => k.concepts || []) } : null;
   const orgs = orgNames(w), from = new Map(), ids = new Map();
   for (const e of w.entities) {
@@ -249,13 +298,15 @@ function check(rec, opts = {}) {
     if (!e.asset || !/^[a-z][a-z0-9-]*:[a-z0-9]+(-[a-z0-9]+)*$/.test(e.asset)) E.push('world: "' + String(e.from).slice(0, 50) + '": asset identity "<type>:<id>" is required');
     if (!e.field) W.push('world: "' + String(e.from).slice(0, 50) + '": field (name, description, alias, …) missing');
     if (e.type && concepts && !(concepts.concepts || []).some(c => c.id === e.type)) W.push('world: "' + String(e.from).slice(0, 50) + '": type ' + e.type + ' is not a product concept');
+    if (e.of !== undefined && !w.entities.some(o => o.asset === e.of && o.field === 'name')) E.push('world: "' + String(e.from).slice(0, 50) + '": "of" names ' + e.of + ', which has no name entry (a technical form is derived from the name of its asset; a name shown only inside other texts is still an entry: "from" the name as the record has it)');
+    if (e.of !== undefined && !e.technical) W.push('world: "' + String(e.from).slice(0, 50) + '": "of" is for technical forms (ids, file names): add "technical": true');
     if (nat.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E.push('world: "' + e.from + '" is a native product label (concepts): keep it');
     const sh = TECH(String(e.from)); if (sh && e.from !== e.to && TECH(String(e.to)) !== sh) E.push('world: technical name "' + e.from + '" → "' + e.to + '" changes its form (' + sh + '); keep the naming convention');
     if (e.field === 'name') { const k = e.asset + '|' + norm(e.to); if (ids.has(norm(e.to)) && ids.get(norm(e.to)) !== e.asset) E.push('world: "' + e.to + '" names two assets (' + ids.get(norm(e.to)) + ', ' + e.asset + ')'); ids.set(norm(e.to), e.asset); }
     if (/^(name|description|alias|examples?)$/.test(e.field || '') && e.from !== e.to) { const o = orgIn(String(e.to), orgs); if (o) E.push('world: typed value "' + String(e.to).slice(0, 50) + '" (' + (e.field) + ' of "' + String(e.from).slice(0, 40) + '") names the organization' + (o === w.organization ? '' : ' of another world') + ': typed sample values never name the organization (SAMPLE-CONTENT.md)'); }
   }
-  for (const other of PATHS.worldIds().filter(r => r !== rec)) {
-    const o = load(other); if (!o || !related(o, w)) continue;
+  for (const other of demo ? [] : PATHS.worldIds().filter(r => r !== rec)) {   // demo worlds keep their recorded values: nothing to agree on
+    const o = load(other); if (!o || o.kind === 'demo' || !related(o, w)) continue;
     const om = new Map(o.entities.map(e => [e.from, e]));
     for (const e of w.entities) { const x = om.get(e.from); if (x && x.to !== e.to) E.push('world: "' + String(e.from).slice(0, 50) + '" is "' + String(e.to).slice(0, 40) + '" here but "' + String(x.to).slice(0, 40) + '" in the world of ' + other + ' (one general world per tenant: use the same value)'); if (x && x.asset !== e.asset) W.push('world: "' + String(e.from).slice(0, 50) + '" has asset ' + e.asset + ' here, ' + x.asset + ' in ' + other); }
   }
@@ -264,20 +315,69 @@ function check(rec, opts = {}) {
   for (const k of w.keep) if (!/^(native|technical|configuration|business)$/.test(k.class || '')) E.push('world keep "' + String(k.text).slice(0, 50) + '": class native, technical, configuration or business');
   if (opts.coverage !== false) {
     const cv = coverage(rec);
-    if (cv.unavailable) W.push('coverage not checked: the recording is not available');
-    const fq = cv.items.filter(i => i.frequent); if (fq.length) W.push(fq.length + ' string(s) shown on most screens are neither mapped nor kept (interface or business? keep or map them), e.g. ' + fq.slice(0, 6).map(i => '"' + i.text.slice(0, 40) + '"').join(', '));
-    cv.items = cv.items.filter(i => !i.frequent);
+    if (cv.unavailable) W.push('coverage not checked: ' + (demo ? 'no Demo Reference of this recording is in the library' : 'the recording is not available'));
+    const fq = demo ? [] : cv.items.filter(i => i.frequent); if (fq.length) W.push(fq.length + ' string(s) shown on most screens are neither mapped nor kept (interface or business? keep or map them), e.g. ' + fq.slice(0, 6).map(i => '"' + i.text.slice(0, 40) + '"').join(', '));
+    if (!demo) cv.items = cv.items.filter(i => !i.frequent);   // a demo world names every text of its screens (a packed screen holds hidden panes too)
     if (cv.items.length) E.push(cv.items.length + ' business string(s) on the recording screens are neither mapped nor kept (node factory/content/world.js --recording ' + rec + '), e.g. ' + cv.items.slice(0, 6).map(i => '"' + i.text.slice(0, 40) + '"').join(', '));
   }
   return { E, W };
 }
 
-module.exports = { products, orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, check, TECH, wordRe, keepTexts };
+module.exports = { checkPart, products, orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, texts, resolve, mergeParts, source, refOf, refRecording, check, TECH, wordRe, keepTexts };
+
+// A demo world's authoring list: candidates by screen, in the reference's story order, each with its ref (a world entry may name the text
+// by it), its element (#capture id) and how many screens show it. part "k/n": the k-th of n parts (consecutive screens of about the same
+// amount of text), so several authors can write world.part<k>.json side by side; the texts on most screens (product chrome) come with part 1.
+function demoParts(rec, part) {
+  const cv = coverage(rec), src = source(rec), flow = readJSON(PATHS.internal(src.ref, 'flow.json')) || { steps: [] };
+  const order = [...new Set([...(flow.steps || []).map(st => st.node_key), ...cv.order])], pos = n => { const i = order.indexOf(n); return i < 0 ? 1e9 : i; };
+  // every text counts: a demo's packed screens hold the whole page state (hidden panes and trees too), so a text on most screens is often business content
+  const byScreen = new Map(order.map(n => [n, []]));
+  for (const i of cv.items) { const first = [...i.nodes].sort((a, b) => pos(a) - pos(b))[0] || i.first; (byScreen.get(first) || byScreen.set(first, []).get(first)).push(i); }
+  const screens = [...byScreen].filter(([, l]) => l.length), size = l => l.reduce((a, i) => a + 40 + Math.min(i.text.length, 200), 0);
+  let k = 1, n = 1; if (part) { const m = String(part).match(/^(\d+)\/(\d+)$/); if (!m || +m[1] < 1 || +m[1] > +m[2]) throw new Error('--part k/n, e.g. 1/2'); k = +m[1]; n = +m[2]; }
+  // parts of about the same amount of text, in story order (a screen with many texts may continue in the next part)
+  const total = screens.reduce((a, [, l]) => a + size(l), 0), groups = Array.from({ length: n }, () => []); let acc = 0;
+  for (const [nd, l] of screens) for (const i of l) { const g = groups[Math.min(n - 1, Math.floor(acc / (total / n)))], last = g[g.length - 1]; if (last && last[0] === nd) last[1].push(i); else g.push([nd, [i]]); acc += size([i]); }
+  return { cv, src, groups, pos, k, n };
+}
+function demoListing(rec, part) {
+  const { cv, src, groups, pos, k, n } = demoParts(rec, part), mine = groups[k - 1], S = nd => 'S' + (pos(nd) + 1), out = [];
+  out.push('# Business world of ' + rec + ' (demo recording)' + (n > 1 ? ' · part ' + k + ' of ' + n : ''), '',
+    'Reference read: ' + path.relative(PATHS.ROOT, src.ref) + ' (screens S<n> in its story order) · world: ' + path.relative(PATHS.ROOT, file(rec)) + (n > 1 ? ' · write this part to ' + path.relative(PATHS.ROOT, path.join(path.dirname(file(rec)), 'world.part' + k + '.json')) : '') + ' · products: ' + (src.products || []).join(', '),
+    'Texts not yet mapped or kept: ' + mine.reduce((a, [, l]) => a + l.length, 0) + ' here' + (n > 1 ? ' (' + cv.items.length + ' in all parts)' : '') + '. Name a text by its ref ("ref": "<ref>"); --check copies the text in. A text longer than 200 characters is shown cut (its length follows).',
+    'Asset ids: "<type>:<the recorded name in kebab-case>" (e.g. ai-model:credit-risk-model), so that every part names the same thing the same way.' + (n > 1 ? ' Check this part alone: --check --part ' + k + '/' + n + ' (never the whole world while other parts are being written).' : ''), '');
+  for (const [nd, l] of mine) { out.push('## ' + S(nd) + ' `' + nd + '`'); for (const i of l) out.push('- ' + i.ref + (i.id ? ' #' + i.id : '') + ' "' + i.text.replace(/\s+/g, ' ').slice(0, 200) + (i.text.length > 200 ? '…" (' + i.text.length + ' chars)' : '"') + (i.screens > 1 ? ' · ' + i.screens + ' screens' : '') + (i.entered ? ' · ENTERED' + (i.entered.field ? ' in "' + i.entered.field + '"' : '') + ' (' + i.entered.kind + ')' : '')); out.push(''); }
+  return out.join('\n');
+}
+
+// one part of a demo world, alone: its entries are valid and every text of its share of the listing is mapped or kept → { E, W }
+function checkPart(rec, part) {
+  const { cv, groups, k } = demoParts(rec, part), f = path.join(path.dirname(file(rec)), 'world.part' + k + '.json'), x = readJSON(f), E = [], W = [];
+  if (!x) return { E: ['no ' + path.relative(PATHS.ROOT, f)], W };
+  const byRef = new Map(cv.items.map(i => [i.ref, i.text])), done = new Set(), from = new Set();
+  const textOfEntry = e => e.ref ? byRef.get(String(e.ref).replace(/^@/, '')) : e.from || e.text;
+  for (const e of x.entities || []) { const t = textOfEntry(e); if (e.ref && !t) { E.push('unknown ref ' + e.ref); continue; } if (!t) { E.push('an entity without "ref" or "from"'); continue; }
+    if (from.has(t)) E.push('"' + t.slice(0, 50) + '" is mapped twice'); from.add(t); done.add(t);
+    if (!e.asset || !/^[a-z][a-z0-9-]*:[a-z0-9]+(-[a-z0-9]+)*$/.test(e.asset)) E.push('"' + t.slice(0, 50) + '": asset identity "<type>:<id>" is required'); if (!e.field) W.push('"' + t.slice(0, 50) + '": field missing'); }
+  for (const kp of x.keep || []) { if (!/^(native|technical|configuration|business)$/.test(kp.class || '')) E.push('keep "' + String(kp.text || kp.ref || (kp.refs || []).join(',')).slice(0, 40) + '": class native, technical, configuration or business');
+    for (const r of kp.refs || (kp.ref ? [kp.ref] : [])) { const t = byRef.get(String(r).replace(/^@/, '')); if (t) done.add(t); else E.push('unknown ref ' + r); } if (kp.text) done.add(kp.text); }
+  const left = groups[k - 1].flatMap(([, l]) => l).filter(i => !done.has(i.text));
+  if (left.length) E.push(left.length + ' text(s) of this part are neither mapped nor kept, e.g. ' + left.slice(0, 8).map(i => i.ref + ' "' + i.text.slice(0, 40) + '"').join(', '));
+  return { E, W };
+}
 
 if (require.main === module) {
   const a = process.argv.slice(2), rec = a[a.indexOf('--recording') + 1];
-  if (!rec || a.indexOf('--recording') < 0) { console.error('usage: world.js --recording <id> [--check]'); process.exit(1); }
-  if (a.includes('--check')) { const r = check(rec); r.W.forEach(x => console.log('WARN  ' + x)); r.E.forEach(x => console.log('ERROR ' + x)); console.log(r.E.length ? 'World check: ' + r.E.length + ' error(s)' : 'World check passed (' + rec + ')'); process.exit(r.E.length ? 1 : 0); }
+  if (!rec || a.indexOf('--recording') < 0) { console.error('usage: world.js --recording <id> [--check] [--part k/n]'); process.exit(1); }
+  if (a.includes('--check') && a.includes('--part')) { const r = checkPart(rec, a[a.indexOf('--part') + 1]); r.W.slice(0, 30).forEach(x => console.log('WARN  ' + x)); r.E.forEach(x => console.log('ERROR ' + x)); console.log(r.E.length ? 'Part check: ' + r.E.length + ' error(s)' : 'Part check passed'); process.exit(r.E.length ? 1 : 0); }
+  if (a.includes('--check')) {
+    const m = mergeParts(rec); if (m) console.log('Merged ' + m + ' part file(s) into ' + path.relative(PATHS.ROOT, file(rec)));
+    const rs = resolve(rec); if (rs.resolved) console.log('Resolved ' + rs.resolved + ' text ref(s)'); if (rs.unknown.length) console.log('ERROR unknown ref(s), not on the screens: ' + rs.unknown.slice(0, 20).join(', '));
+    const r = check(rec); r.W.forEach(x => console.log('WARN  ' + x)); r.E.forEach(x => console.log('ERROR ' + x)); console.log(r.E.length ? 'World check: ' + r.E.length + ' error(s)' : 'World check passed (' + rec + ')'); process.exit(r.E.length || rs.unknown.length ? 1 : 0);
+  }
+  const src0 = source(rec);
+  if (src0 && src0.kind === 'demos') { try { console.log(demoListing(rec, a.includes('--part') ? a[a.indexOf('--part') + 1] : null)); } catch (e) { console.error(e.message); process.exit(1); } process.exit(0); }
   { const ID = require('./identity.js'), mine = ID.sameScope(rec), own = load(rec);   // declared organization first; a shared host is no evidence
     const tpl = PATHS.worldIds().filter(r => r !== rec && load(r) && (mine.length ? mine.includes(r) : related(load(r), own)));
     console.log('Recording: ' + path.relative(PATHS.ROOT, PATHS.recordings('guides', rec)) + ' (world: ' + path.relative(PATHS.ROOT, file(rec)) + (load(rec) ? '' : ', not written yet') + ')');

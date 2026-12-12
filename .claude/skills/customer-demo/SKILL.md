@@ -29,6 +29,15 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
   (after writing `_internal/customer/request.json`, with the approved `frame`). Brief the author with the demo folder, the approved brief, the user's constraints and the files in
   `_internal/customer/`: `request.json`, `pack.md`, `pack/shared.md`, `pack/screens/S<n>.md` (plan first, then only the screens of kept steps, silent paths included; Standard reads all;
   CUSTOMER-DEMO-85) and `product-docs.md` when it exists. Texts are found with `node factory/factory.js customer find <demo> "<words>" [--shown]`.
+  If `pack` stops because the reference's business world is not prepared, prepare it first (new-recording skill, step 5c; it serves every later
+  demo of the reference) unless the user prefers to continue without it (`--without-world`, the old way, slower).
+- **Authoring with the world (CUSTOMER-DEMO-86), side by side**: start the **world designer** and the **story author** at the same time (two `factory-author`
+  subagents, Opus). World designer: "Follow CUSTOMER-DEMO-86 and PERSONALIZATION.md: write content-map.json for <demo> from pack/world.md, request.json and
+  the brief: names, short values and the frame, by identity; iterate `customer build <demo> --check`." Story author: "Follow CUSTOMER-DEMO.md: write
+  customer-story.json from pack.md and the screen files; use the names of content-map.json when it exists; do not write content-map.json." As soon as
+  content-map.json has its names, start one **prose author** per `pack/prose/P<k>.md` (Opus): "Follow CUSTOMER-DEMO-86 and PERSONALIZATION-15: rewrite every
+  long text of pack/prose/P<k>.md for <demo> with the names of content-map.json into content-map.d/P<k>.json; write nothing else." When all are done,
+  `--check` (the completeness gate lists what is left: give it to the world designer once), then the full build.
 - Build: `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo>`
   (after writing customer-story.json and content-map.json). While fixing the story, use
   `node factory/factory.js customer build experiences/<context>/<product>/demos/<demo> --check` first (a few seconds; it also writes `check.md`: what the screens will show, the texts still in the source world,

@@ -85,6 +85,29 @@ mapped to **one coherent fictional world** (the general world, used by generic g
 - Check: `node factory/content/world.js --recording <id> --check` (schema, identities, one name per asset, native labels,
   technical form, terms, and **coverage**: no business string left unmapped or unkept).
 
+## The business world of a demo recording (`kind: "demo"`, L-122)
+The same file and format for a Reference Demo's recording, prepared **once** in the reference lifecycle (after `reference --generate`, beside
+the review) so that every customer demo translates it instead of rediscovering the recorded world.
+- **SAMPLE-CONTENT-21** A demo world is an **inventory of the recorded world**, not a general world: `"kind": "demo"`, every value maps to itself
+  (`to` may be left out), and `organization`, `industry` and `terms` describe the world as recorded (its organization, industry, regulation and
+  domain words). The reference keeps its captured data (AUTHORING-21, D-P13); nothing is applied to it. Demo worlds take no part in the
+  agreement between guide worlds of the same tenant.
+- **SAMPLE-CONTENT-22** **Every business text of every screen of the reference**, hidden and scrolled content included, long texts whole (up to
+  4,000 characters): names, descriptions, record fields, people, related records, report and widget texts, questionnaire answers. Each has its
+  `asset` (one identity for a thing's name, description and fields), `field` and, where a concept exists, its `type`. Product chrome and native
+  labels are kept or left to the concepts. Input: `node factory/content/world.js --recording <id>` (the texts by screen in story order, each with
+  its ref and capture id; `--part k/n` splits them for authors working side by side, each writing `world.part<k>.json` and checking it alone with
+  `--check --part k/n`; part 1 also writes `kind`, `product`, `organization`, `industry` and `terms`). A text on most screens counts like any other
+  (a packed screen holds hidden panes and trees too). A text is named by its `"ref"` instead of copied; a keep list may be
+  `{ "refs": [...], "class", "reason" }`. Asset ids are `<type>:<the recorded name in kebab-case>`, so that parts written side by side agree.
+- **SAMPLE-CONTENT-23** **Derived forms** are declared, never translated by hand: an identifier or file name made from an asset's name is
+  `"technical": true, "of": "<asset>"` (it follows the new name in its own case and separators); a text made of other texts (a name glued to
+  its description in one cell) is `"parts": true` (its mapped parts are replaced inside it). An asset whose name the screens show only inside
+  other texts (a task title, a file name) still gets its name entry, with `from` written as the record has it.
+- Check: `world.js --recording <id> --check` merges the part files, resolves the refs, and checks schema, identities, derived forms and
+  coverage against the reference's own screens (no recording needed, so it also works after a bundle import). The world travels with
+  the reference in bundles. A regenerated reference is checked again (the command says so).
+
 ## References use the world; they never copy it
 **SAMPLE-CONTENT-20** Every Guide Reference build applies the world of its recording automatically, before the reference's own
 `content-map.json`. The reference's map holds only its task values (typed values, element texts, scoped entries such as
@@ -105,5 +128,6 @@ never rebuilt by it.
   (`type:name`) and map the references' baseline values to context values. The Factory derives the screen and text
   replacements, so the baselines stay preserved. The `asset` field of the content maps is what lets one context asset
   bind the same business object in several references.
-- **Not implemented:** using the customer world in customer demos (Presales Deep Dive, Demo-to-Guide). The format is
-  neutral (general value → customer value with asset ids), so the demo path can read it later without changes here.
+- **Customer demos (L-122):** a customer demo's content map translates the demo world by identity (CUSTOMER-DEMO-86); the
+  translations it records in the customer world carry those identities. **Not implemented:** the Presales Deep Dive and
+  Demo-to-Guide paths.

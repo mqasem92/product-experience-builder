@@ -34,6 +34,13 @@ const TECHNAME = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$|^[A-Z][A-Z0-9]{3,}$/;
 const TRUNC_MIN = 24, LONG = 40;
 const truncCore = t => t.replace(/\s*(…|\.\.\.)$/, '');
 const truncOf = (v, t) => v.length >= LONG && t !== v && truncCore(t).length >= TRUNC_MIN && truncCore(t).length < v.length && v.startsWith(truncCore(t));
+// the start of a translated long value: as long as the shown start; when the shown start ends a sentence ("… assistants."), the same
+// number of whole sentences of the translation (a translated sentence is rarely as long as the original)
+const SENT = /[.!?](?=\s|$|\p{Lu})/gu;
+function truncTo(to, k) {
+  if (/[.!?]$/.test(k)) { const n = (k.match(SENT) || []).length; let m, i = 0; SENT.lastIndex = 0; while ((m = SENT.exec(to))) if (++i === n) return to.slice(0, m.index + 1); }
+  return to.slice(0, k.length).trimEnd();
+}
 const bounded = s => (WORDCH.test(s[0]) ? '(?<![\\p{L}\\p{N}_])' : '') + esc(s) + (WORDCH.test(s[s.length - 1]) ? '(?![\\p{L}\\p{N}_])' : '');
 
 // Capture preview file <-> HTML
@@ -167,7 +174,7 @@ function personalize(html, cm, node, opts = {}) {
     // F1: an exact value also behind a UI verb of the product's own labels ("Close Customers", "Remove Agent"), and a
     // technical name (DW_CLAIMS, CUSTOMERS) as a token of a technical string (a catalog path "…/GPTS/DW_CLAIMS~com…")
     if (core.length >= TRUNC_MIN) { const cands = cm.longExact.get(core.slice(0, TRUNC_MIN)) || [], et = cands.find(e => truncOf(e.from, core));
-      if (et && !(et.except || []).some(x => c.ids.includes(String(x)))) { const k = truncCore(core), to = et.to.slice(0, k.length).trimEnd() + core.slice(k.length); hits.push({ entity: et.from, id: c.id, where, before: core.slice(0, 90), after: to.slice(0, 90) }); return lead + to + trail; } }
+      if (et && !(et.except || []).some(x => c.ids.includes(String(x)))) { const k = truncCore(core), to = truncTo(et.to, k) + core.slice(k.length); hits.push({ entity: et.from, id: c.id, where, before: core.slice(0, 90), after: to.slice(0, 90) }); return lead + to + trail; } }
     const verb = core.match(UI_VERB), exv = verb && cm.exact.get(verb[2]);
     if (exv && !(exv.except || []).some(x => c.ids.includes(String(x)))) { hits.push({ entity: exv.from, id: c.id, where, before: core, after: verb[1] + exv.to }); return lead + verb[1] + exv.to + trail; }
     const used = []; let r = t;
