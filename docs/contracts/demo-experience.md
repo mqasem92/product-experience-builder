@@ -3,7 +3,8 @@
 Type: reference (contract)
 
 How a Presales Demo behaves in front of an audience, and what its parts rely on. There is one demo template (`presenter`);
-Interactive Guides use the Coach and share none of this code. The approved V5 design (2026-12-10): changes to it need the user's approval.
+Interactive Guides use the Coach and share none of this code. The approved V5 design (2026-12-10), amended on 2026-12-13 (D-P30: the wider opening and
+completion card with the template's illustrative statement): changes to it need the user's approval.
 
 | Part | Responsibility |
 |---|---|
@@ -21,7 +22,7 @@ exactly one stop. A stop ends at a screen change, at a click and at a chapter.
 
 | Step type | Shown as |
 |---|---|
-| `MODAL`, first step | The opening page |
+| `MODAL`, first step | The opening page (a card from the right; see "Opening and completion card") |
 | `MODAL`, last step | The completion page, with the chapters |
 | `MODAL`, anywhere else | A narration card without a pointer. Reference Demos have none (AUTHORING-6); a composed demo has one where it switches reference |
 | `TOOLTIP` | A narration card that points at the explained element. Several elements (`selector.with`): the card points at the first; touching ones share one outline, separate ones get one each. An element that nearly fills the screen is outlined and the card has no pointer. No element: the card alone |
@@ -44,6 +45,16 @@ shows the first step of each.
   the typing happens in the view where the field was clicked (when it shows the field fully), and only then does the demo move on to
   the screen's intended view.
 - **Multi-line entries.** The text recorded in a multi-line field is shown; browsers would leave it empty.
+
+## Opening and completion card (V5, amended by D-P30)
+- A card from the right, up to 404 px wide (34% of the window, at least 320 px); a soft blur behind it fades out towards the left, so the product stays readable.
+- **The illustrative statement belongs to the template:** under the actions, in fine print, the same words in every demo and never written by the story or the AI:
+  "Illustrative demonstration. Scenarios, personas, data and configurations in this demonstration are illustrative examples prepared for this presentation. They do not
+  represent any organization's actual environment, systems, data or operations." It names no customer. It appears on the opening and completion pages only.
+- **The card never leaves the window:** it is at most the window's height less 100 px, centred slightly above the middle so that it clears the control. The narration (and on
+  the completion page the chapter list) scrolls inside it; the heading, the actions and the statement stay in view. Short windows (≤ 700 px) get a tighter card.
+- No citations, footnotes or source lists. The template's browser check confirms the statement and the actions are in view and that the card covers neither the window's edge
+  nor the control.
 
 ## Inputs
 - `chapters.json`: `{ id, title, from_step, product?, concepts? }`. `product` is the name under the chapter's title; optional.

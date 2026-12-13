@@ -53,7 +53,9 @@ example in another); each is its own value.
 ```
 
 - **`recordings`** (optional): every replacement the context's demos made on that recording's screens, as a content map. A successful demo build adds to it;
-  an existing replacement changes only through `customer adopt <demo>`. `customer pack` starts a new content map from it. It is never applied to another recording.
+  an existing replacement of another demo changes only through `customer adopt <demo>`. Each replacement records the demo that wrote it (`"demo": "<stored path>"`,
+  optional; entries from before L-133 have none and count as another demo's): a later build of that same demo updates it. `customer pack` starts a new content map
+  from it, without `demo`. It is never applied to another recording.
 
 - **Reuse:** a guide's context pack marks a value as known only for the same identity. It lists the same text with
   another identity separately, never reused. It lists v1 entries without identity as "known by text only". The

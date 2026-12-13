@@ -60,7 +60,8 @@ test('sync: new references are installed, identical ones skipped, and nothing wa
   assert.ok(has(ws, 'library/informatica/references/demos/a/demo.html') && !fs.existsSync(inbox(ws, 'demo-v1.pxbundle')) && !has(ws, 'library/.installing.json'));
   assert.strictEqual(read(ws, 'library/informatica/references/demos/a/_internal/bundle.json').bundle, 'demo');
   id.a = evaluate(ws, "B.identityOf('demo-reference:a')");
-  bundle(inbox(ws, 'demo-v1.pxbundle'), { 'demos/a': demoFiles('1') }, { identity: () => id.a }); r = run(ws, ['sync']); assert.match(r.out, /Skipped, already here and identical: demo-reference:a/);
+  bundle(inbox(ws, 'demo-v2.pxbundle'), { 'demos/a': demoFiles('1') }, { identity: () => id.a }); r = run(ws, ['sync']); assert.match(r.out, /Skipped, already here and identical: demo-reference:a/);
+  bundle(inbox(ws, 'demo-v2.pxbundle'), { 'demos/a': demoFiles('9') }, { identity: () => 'other' }); r = run(ws, ['sync']); assert.match(r.out, /NOT imported: you have demo version 2 with other content/, 'the same version with other content');
   assert.match(run(ws, ['inbox']).out, /No recordings/, 'the bundles folder is not a waiting file');
 }));
 
@@ -151,4 +152,75 @@ test('a private application and its concepts come with the bundle, and are never
 test('setup of a fresh clone: the inbox alone becomes a workspace', () => withSpaces(1, ws => {
   fs.rmSync(path.join(ws, 'workspace.json')); evaluate(ws, "(() => { const c = console.log; console.log = () => {}; require(F + '/cli/setup.js').structure(P.ROOT); console.log = c; return 1; })()");
   assert.strictEqual(read(ws, 'workspace.json').layout, 3); assert.ok(has(ws, 'inbox/bundles'));
+}));
+
+// ---- the bundle-owned lifecycle (D-P29) ----
+const ident = files => { const w = space(); try { put(w, 'demos/z', files); return evaluate(w, "B.identityOf('demo-reference:z')"); } finally { fs.rmSync(w, { recursive: true, force: true }); } };
+const real = (items, extra = {}) => ({ identity: k => ident(items[k]), ...extra });   // identities as a real bundle declares them
+function experience(ws, name, ref) {
+  write(ws, 'experiences/acme/profile/customer.json', { name: 'Acme' }); const X = 'experiences/acme/informatica/demos/' + name;
+  write(ws, X + '/_internal/customer/customization.json', { reference: ref }); write(ws, X + '/_internal/customer/request.json', { customer: 'customer:acme', reference: ref }); write(ws, X + '/_internal/flow.json', { id: name, steps: [] }); write(ws, X + '/demo.html', 'x');
+  return X;
+}
+const approve = (ws, args) => { const r = run(ws, args), c = code(r.out); assert.ok(c, r.out); assert.match(r.out, /Nothing has been changed/); const d = run(ws, [...args, '--approve', c, '--statement', 'yes']); assert.strictEqual(d.code, 0, d.out); return d.out; };
+const day = () => new Date().toISOString().slice(0, 10), REF = n => 'library/informatica/references/demos/' + n;
+
+test('update: the library follows the bundle; unchanged references are updated without a question, those no longer in it archived; experiences keep their copy', () => withSpaces(1, ws => {
+  const v1 = { 'demos/a': demoFiles('1'), 'demos/b': demoFiles('b') }; bundle(inbox(ws, 'c360-v1.pxbundle'), v1, real(v1)); let r = run(ws, ['sync']); assert.match(r.out, /Imported: demo-reference:a, demo-reference:b/);
+  assert.strictEqual(read(ws, 'library/bundles.json').bundles.c360.version, 1);
+  const X = experience(ws, 'd', 'demo-reference:b');
+  const v2 = { 'demos/a': demoFiles('2'), 'demos/c': demoFiles('c') }; bundle(inbox(ws, 'c360-v2.pxbundle'), v2, real(v2)); r = run(ws, ['sync']); assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /Updated: demo-reference:a/); assert.match(r.out, /Imported: demo-reference:c/); assert.match(r.out, /Removed, no longer in the bundle.*: demo-reference:b/); assert.match(r.out, /keep the version they were made from: demo-output:acme\/d/);
+  assert.doesNotMatch(r.out, /Waiting|Ask the user/); assert.ok(!fs.existsSync(inbox(ws, 'c360-v2.pxbundle')), 'finished: the file is archived');
+  assert.match(fs.readFileSync(path.join(ws, REF('a'), '_internal/flow.json'), 'utf8'), /Demo 2/); assert.ok(!has(ws, REF('b')) && has(ws, 'archive/' + day() + '/' + REF('b')));
+  const kept = read(ws, X + '/_internal/retained.json').items['demo-reference:b']; assert.ok(has(ws, kept + '/_internal/flow.json'), 'the experience keeps its copy');
+  assert.match(evaluate(ws, "B.follow(P.resolveId('demo-output:acme/d'), true)"), /removed from the library: this experience keeps its own copy/);
+  const R = read(ws, 'library/bundles.json'); assert.strictEqual(R.bundles.c360.version, 2); assert.strictEqual(R.removed['demo-reference:b'].by, 'bundle');
+  assert.match(fs.readFileSync(path.join(ws, 'bundles/HISTORY.md'), 'utf8'), /imported c360 version 2, updated demo-reference:a, archived \(no longer in it\) demo-reference:b/);
+  r = run(ws, ['library', 'restore', 'b']); assert.strictEqual(r.code, 0, r.out); assert.ok(has(ws, REF('b') + '/demo.html')); assert.ok(!read(ws, 'library/bundles.json').removed['demo-reference:b']);
+  bundle(inbox(ws, 'c360-v1.pxbundle'), v1, real(v1)); r = run(ws, ['sync']); assert.match(r.out, /Skipped: you have version 2, which is newer/); assert.match(fs.readFileSync(path.join(ws, REF('a'), '_internal/flow.json'), 'utf8'), /Demo 2/);
+}));
+
+test('compatibility: a library installed before the record (receipts only) is followed the same way', () => withSpaces(1, ws => {
+  const v1 = { 'demos/a': demoFiles('1'), 'demos/b': demoFiles('b') }; bundle(inbox(ws, 'old-v1.pxbundle'), v1, real(v1)); run(ws, ['sync']);
+  fs.rmSync(path.join(ws, 'library/bundles.json')); assert.match(run(ws, ['bundle', 'list']).out, /old version 1/);
+  const v2 = { 'demos/a': demoFiles('2') }; bundle(inbox(ws, 'old-v2.pxbundle'), v2, real(v2)); const r = run(ws, ['sync']);
+  assert.match(r.out, /Updated: demo-reference:a/); assert.match(r.out, /Removed, no longer in the bundle.*: demo-reference:b/); assert.strictEqual(read(ws, 'library/bundles.json').bundles.old.title, 'T');
+}));
+
+test('yours and shared: a changed reference and a version another bundle delivers wait for the one question; shared references stay', () => withSpaces(1, ws => {
+  const one = { 'demos/a': demoFiles('1') }; bundle(inbox(ws, 'one-v1.pxbundle'), one, real(one)); run(ws, ['sync']);
+  write(ws, REF('a') + '/_internal/flow.json', { id: 'f', title: 'Demo mine', steps: [] });
+  const two = { 'demos/a': demoFiles('2') }; bundle(inbox(ws, 'one-v2.pxbundle'), two, real(two)); let r = run(ws, ['sync']);
+  assert.match(r.out, /Waiting for a decision/); assert.match(r.out, /yours was changed in this workspace/); assert.match(fs.readFileSync(path.join(ws, REF('a'), '_internal/flow.json'), 'utf8'), /mine/);
+  r = run(ws, ['bundle', 'import', inbox(ws, 'one-v2.pxbundle'), '--keep']); assert.match(fs.readFileSync(path.join(ws, REF('a'), '_internal/flow.json'), 'utf8'), /mine/);
+  const x1 = { 'demos/x': demoFiles('x1') }; bundle(inbox(ws, 'p-v1.pxbundle'), x1, real(x1)); bundle(inbox(ws, 'q-v1.pxbundle'), x1, real(x1)); bundle(inbox(ws, 's-v1.pxbundle'), x1, real(x1)); r = run(ws, ['sync']); assert.match(r.out, /Skipped, already here and identical: demo-reference:x/);
+  const x2 = { 'demos/x': demoFiles('x2') }; bundle(inbox(ws, 'p-v2.pxbundle'), x2, real(x2)); r = run(ws, ['sync']);
+  assert.match(r.out, /Waiting for a decision/); assert.match(r.out, /the version here comes with q/); assert.match(fs.readFileSync(path.join(ws, REF('x'), '_internal/flow.json'), 'utf8'), /x1/);
+  run(ws, ['bundle', 'import', inbox(ws, 'p-v2.pxbundle'), '--keep']);
+  const none = { 'demos/y': demoFiles('y') }; bundle(inbox(ws, 'q-v2.pxbundle'), none, real(none)); r = run(ws, ['sync']); assert.match(r.out, /Stays, also in another bundle: demo-reference:x \(p, s\)/); assert.ok(has(ws, REF('x')));
+  assert.match(approve(ws, ['bundle', 'remove', 'p']), /Stays: demo-reference:x: also in s/); assert.ok(has(ws, REF('x')));
+  assert.match(approve(ws, ['bundle', 'remove', 's']), /Removed s from the library: demo-reference:x/); assert.ok(!has(ws, REF('x')), 'no longer shared: it leaves');
+}));
+
+test('removal and restore: a bundle or a reference leaves the library into the archive; later versions do not bring a removed one back; --delete is for good', () => withSpaces(1, ws => {
+  const v1 = { 'demos/a': demoFiles('1'), 'demos/b': demoFiles('b') }; bundle(inbox(ws, 'r-v1.pxbundle'), v1, real(v1)); run(ws, ['sync']); const X = experience(ws, 'd', 'demo-reference:a');
+  let out = approve(ws, ['bundle', 'remove', 'r']); assert.match(out, /Removed r from the library: demo-reference:a, demo-reference:b/);
+  assert.ok(!has(ws, REF('a')) && !has(ws, REF('b')) && has(ws, read(ws, X + '/_internal/retained.json').items['demo-reference:a'])); assert.match(run(ws, ['bundle', 'list']).out, /Removed bundles[\s\S]*r version 1/);
+  let r = run(ws, ['bundle', 'restore', 'r']); assert.strictEqual(r.code, 0, r.out); assert.ok(has(ws, REF('a') + '/demo.html') && has(ws, REF('b') + '/demo.html')); assert.strictEqual(read(ws, 'library/bundles.json').bundles.r.version, 1);
+  approve(ws, ['library', 'remove', 'a']); assert.ok(!has(ws, REF('a')));
+  const v2 = { 'demos/a': demoFiles('2'), 'demos/b': demoFiles('b') }; bundle(inbox(ws, 'r-v2.pxbundle'), v2, real(v2)); r = run(ws, ['sync']); assert.match(r.out, /Not installed, you removed it.*: demo-reference:a/); assert.ok(!has(ws, REF('a')));
+  r = run(ws, ['library', 'restore', 'a']); assert.match(r.out, /Restored demo-reference:a/); assert.ok(has(ws, REF('a')));
+  approve(ws, ['library', 'remove', 'b', '--delete']); assert.ok(!has(ws, REF('b')) && !fs.readdirSync(path.join(ws, 'archive', day()), { recursive: true }).some(f => /demos[\\/]b$/.test(f)));
+  r = run(ws, ['library', 'restore', 'b']); assert.match(r.out, /removed for good: it is no longer held back/);
+  const h = fs.readFileSync(path.join(ws, 'bundles/HISTORY.md'), 'utf8'); for (const w of ['removed r version 1 from the library', 'restored r version 1', 'removed demo-reference:b from the library for good', 'restored demo-reference:a']) assert.ok(h.includes(w), w);
+}));
+
+test('privacy review and version numbers: recorded in the history; the next version follows what is installed here', () => withSpaces(1, ws => {
+  const f = bundle(path.join(ws, 'bundles', 'informatica', 'mine-v1.pxbundle'), { 'demos/a': demoFiles('1') });
+  assert.match(run(ws, ['bundle', 'inspect', 'mine']).out, /Privacy review: not recorded/);
+  approve(ws, ['bundle', 'reviewed', 'mine']); assert.match(run(ws, ['bundle', 'inspect', 'mine']).out, /Privacy reviewed: .*privacy reviewed mine version 1; sha256 [0-9a-f]{64} \(approved: "yes"\)/); assert.match(run(ws, ['bundle', 'list']).out, /privacy reviewed/);
+  write(ws, 'library/bundles.json', { schema_name: 'installed-bundles', schema_version: '1', bundles: { hub: { version: 3, title: 'H', items: [], worlds: [] } }, removed: {}, removed_bundles: {} });
+  assert.deepStrictEqual(evaluate(ws, "(() => { const C = require(F + '/cli/bundles.js'); return [C.lastVersion('hub'), C.lastVersion('mine'), C.lastVersion('new')]; })()"), [3, 1, 0]);
+  assert.ok(fs.existsSync(f));
 }));

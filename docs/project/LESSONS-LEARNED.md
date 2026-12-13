@@ -714,3 +714,70 @@ text or years. The review found it.
 **Cause:** reporting gap in `factory.js check`: on the Zain KSA Executive Overview (once) and the Technical Deep Dive it reported "key ArrowRight: did not settle within 8 s"; on the Technical Deep Dive twice, on r001 and on r002, while all 57 steps were walked and 19/19 journeys passed. The issue names no step or screen, and no result file keeps the detail, so it could not be found or reproduced. The cycle counted 11 settle timeouts across its checks. The owner's visual review found no problem.
 **Resolution:** none yet: queued for the maintainer (proposal: name the step, screen and action of every settle timeout and keep the check result next to the output).
 **Status:** open
+
+### L-132: The bundle lifecycle followed references instead of bundles (2026-12-13)
+**Cause:** design gap, found by the owner when walking through the lifecycle of the published Customer 360 Foundation bundle: installation was keyed to reference ids, so a new recording
+(a new reference id) left the old reference installed beside the new one, every changed reference asked for approval even when the user had not touched it, a reference could not be
+removed, and the next version of an installed bundle could not be made from another workspace.
+**Resolution:** D-P29: the bundle id is the identity; `library/bundles.json` records installed and removed bundles; installing follows the bundle (automatic update and withdrawal,
+one question only for the user's own content or another bundle's version); `bundle remove|restore`, `library remove|restore`; next versions from installed bundles and `--after`
+the Hub's version; privacy reviews recorded in `bundles/HISTORY.md`. Checks: five new lifecycle tests in `factory/test/bundle.test.js`; `doctor` resolves references through
+an experience's retained copy.
+**Status:** open (implemented under D-P29; closes with the owner's consumer lifecycle test)
+
+### L-133: A customer demo from a prepared, imported reference took 49 minutes (2026-12-13)
+**Cause:** measured in the MOHAP session (session logs, `runs.jsonl`, a benchmark copy of the workspace), five reusable causes:
+- **Prepared data stayed behind.** A bundle installs the reference's content but not what is derived from it. The first pack therefore made the discovery renders, step pictures and per-screen texts itself: 156 s in the session, 63 s cold and 8.6 s warm in the benchmark.
+- **Redundant processing.** The build rendered every screen for its content check with a scan argument the evidence extraction does not use, so the extraction rendered all 40 screens again.
+- **Duplicated part validation.** Each part author's `--check --part` personalized every screen against the merged map, side by side with the others: 30–56 s each.
+- **Stale context world.** The first build recorded the world before the review. Later builds never updated a replacement once it existed, and `customer adopt` read `content-map.json` without the parts in `content-map.d/`.
+- **Names decided five times.** Request `names` held only the core names. Partner terms (Helixa) and identifier families (`sales_prediction_…`, `enriched_sales_…`, RetailCo) were split across parts, and each author chose its own version.
+
+The orchestration and the reviewer were also slow: about 78% of the reviewer's 7.5M tokens came from 33 serial fix-and-recheck requests on a growing context, and `check` waited before the reviewer started. The 3–4× per-screen time against the L-123 benchmark comes from two factors. About 1.6× is content weight: a 30 MB demo against 19 MB. About 2× is the session environment (the benchmark build takes 91 s, against 191 s in the session) and is not reproducible: there was low background CPU during the benchmark, and Defender real-time scanning was active with no workspace exclusion.
+**Resolution:**
+- `customer prepare <reference>` derives once what every customer demo reuses. Reference generation runs it, and the customer-demo skill starts it in the background during discovery; bundle installation is unchanged. Benchmark: 56 s off the critical path, then the pack takes 8.7 s.
+- The build's content render uses the evidence's own scan (`scanArg`). Evidence: 25.7 s → 7.2 s; build: 91 s → 74 s.
+- `--check --part` checks the part's rules and texts without personalizing every screen: 3.5 s with five side by side.
+- A build updates the context-world entries its own demo wrote (`demo` on each replacement); `adopt` expands the whole map, parts included.
+- `pack` lists the names several parts would translate alone (`sharedNames`) and prints the author briefs.
+- CUSTOMER-DEMO-70: the reviewer looks once, collects every finding, applies them as one batch and runs one `--check`. The reviewer starts as soon as the pictures exist, with `check` beside it.
+
+**Absorbed in:** CUSTOMER-DEMO-86, 87 and 70; the customer-demo skill (prepare, shared names, author briefs, review start and batching); the test `context world: a demo's later build updates its own replacements and names, never another demo's` in `factory/test/context-reuse.test.js`; docs/contracts/identity.md (customer world `demo`).
+
+### L-134: Customer demos represented the customer instead of being inspired by it (2026-12-13)
+**Cause:** the standards let the narration use researched customer facts where they changed a step's meaning and let brief names map the recorded organization to the customer's name; the opening had to say in its own words that the data was illustrative. The Aramco and MOHAP demos therefore showed the customer's name in records and identifiers, its statistics in the opening and full persona names: content that could be read as the customer's real organization. The built page also carried the customer's name in its metadata.
+**Resolution (D-P30):**
+- One principle rule, CUSTOMER-DEMO-88, replaces the fact-use rules (CUSTOMER-DEMO-5, 37, 38, 45, 59; NARRATION-23) and applies to customer guides (COMPOSITION-50, BUSINESS-CONTENT-13).
+- Detection, not author care: `factory/content/inspired.js` refuses the customer's name, aliases and identifier forms in the story and content map (`customize.js`) and in a guide context (`guides/context.js`); a persona with more than a first name is a warning. The pack gives research as background, never shown. The built flow carries no customer name.
+- The template owns the illustrative statement (demo-experience.md); the first-step "illustrative" warning is removed. The template check confirms the statement and the actions are in view and the card clears the control.
+- The existing customer demos and customer worlds were test artifacts and were removed (research profiles kept).
+
+**Absorbed in:** CUSTOMER-DEMO-88, 26, 37; NARRATION-23; PERSONALIZATION-15; BUSINESS-CONTENT-13; COMPOSITION-50; `factory/test/inspired.test.js`; `factory/runtime/themes/presenter/check.js`; docs/contracts/demo-experience.md.
+**Status:** closed (template visually accepted by the owner, 2026-12-13; confirmed by the visually approved Aramco demo of 2026-12-13: the customer name on no screen)
+
+### L-135: Personalization gaps reached the reviewer instead of the authors (2026-12-13)
+**Cause:** measured in the Aramco and MOHAP runs (reviewer 10.19M tokens and 9.7 min at Aramco, 70 requests, about 30 `customer find` calls and one edit per finding), five reusable causes:
+- **Texts without an owner.** A part listed only records, glued texts that start with a record name, and configuration that carries the source world. Kept texts with frame terms (questionnaire section labels), search summaries with a record name inside and a record's own configured values belonged to no author; the gate did not check them either.
+- **Brief names did not follow the brief.** `pack` matched an existing name by its record and ignored the new name, so a changed name needed a hand edit.
+- **Literal "&amp;".** The recorded tenant stores some names with the code as text; the pack showed them as recorded, authors copied the code, and the screen showed it. The build only listed it for review.
+- **Leftovers the check could not see.** Frame terms matched only as whole phrases ("EU Market Status", "Art 4a" passed); a translation that still named the source world passed; a story naming the recorded organization or a replaced frame term passed; a record value without a page of its own was only noted.
+- **Review mechanics.** No owner lookup and no screen filter: each correction took a search and an edit, and the review list repeated the gate's findings (661 against 288 in validation).
+**Resolution:**
+- `pack`: one owner for every text that carries the source world (kept texts, frame labels, summaries with a record name, a record's own configured values); reports the unowned texts (0 on both references). Steps whose recorded narration names the recorded world or a replaced frame term are marked **[rewrite]**; brief names are owned by the brief (changed and removed on `pack` again, the earlier name kept in `was` and carried).
+- Gate and lint: frame family for texts left as captured (leading abbreviation, numbered references); translations still naming the source world; unscoped record values refused; HTML character codes in new texts refused; story titles and narration checked (frame terms as written). Record names reach the story automatically.
+- `customer fix <demo> <corrections.json>`: a review's corrections in one batch, applied in the owning file, ambiguous ones refused, one check. `customer find --screen S<n>`. `check.md` lists each finding once.
+- Standard's story author reads only the screens of the steps it writes. Not changed: the build render cache; a correction that renames a record legitimately changes every screen through the sidebar's recent items, so the saving is in fewer rebuilds.
+
+**Absorbed in:** CUSTOMER-DEMO-70, 85, 86, 87; the customer-demo skill; tests in `factory/test/world-demo.test.js` (frame family, gate, lint, brief name carry) and `factory/test/cli.test.js`.
+**Status:** closed (confirmed by the owner's visually approved Aramco demo, 2026-12-13: review findings in one `customer fix` batch, no recheck; VALIDATION-BASELINE)
+
+### L-136: Industry personalization stopped at the nearest neighbour of the recorded world (2026-12-13)
+**Cause:** in the Aramco demo (AI governance reference, retail world, Full Product Journey) 28 of 39 AI use cases kept their recorded names and 9 moved to the nearest neighbour (fuel retail, site security); only 2 reached the energy core business (measured from the built demo). Reusable causes:
+- **No owner of the inventory as a whole.** The brief settled about five core names by design; five part authors each translated their own records, under "same kind" and "Generic stays: a text that fits the customer as written gets no entry".
+- **"Must change" meant "names the recorded world".** The gate and the part markers knew five tell-tale terms; "shopping", "checkout", "loyalty" or "underwriting" were invisible, and check.md called the rest "context-neutral content may stay".
+- **Conservative pressures:** sort-order warnings (authors kept first letters), names of records outside a part left alone, recorded searches.
+- **No industry criterion in the review**, and no industry mix in the brief.
+- Cross-part findings followed from the same cause: about 9 of the reviewer's 19 fixes were shared names decided separately (identifier siblings, AIUC tags, a person).
+**Resolution (D-P31):** the main session plans the industry portfolio in request `names` from `pack/world.md`, which now shows each record's screens and recorded profile; `pack` reports "Industry portfolio: n of m record names" and the shared names still open; a part file marks each renamed record ("write the record whole") and asks for the planned industry, not only the absence of source terms; the gate refuses a renamed record's own texts left as captured (a hybrid; shared generic texts exempt); check.md counts the record names kept as recorded, by type; the brief gives the industry mix in one line; the review checks industry relevance. Not changed: parallel authoring, one part for a small world, the review, D-P30.
+**Absorbed in:** CUSTOMER-DEMO-11, 70, 86, 87; PERSONALIZATION-15; the customer-demo skill; `factory/demos/content.js` (`gate` `renamed`), `factory/demos/customize.js` (`recordNames`, part files, world index, pack report); test in `factory/test/world-demo.test.js`.
+**Status:** closed (D-P31 accepted: the owner's fresh Aramco demo, visually approved on 2026-12-13, reached about 25 of 39 use cases in the energy core business against 2; VALIDATION-BASELINE. Follow-ups in the ROADMAP backlog, "Industry portfolio follow-ups")

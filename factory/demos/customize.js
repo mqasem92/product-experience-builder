@@ -291,6 +291,14 @@ const worldLines = (items, no) => {
 const worldWarning = (n, file) => n + ' texts on shown screens still use source-world terms (see ' + file + '): review, adapt what belongs to the customer\'s world';
 const gateLine = (bw, u) => bw.no(u.node) + ' ' + u.ref + (u.asset ? ' (' + u.asset + ' · ' + u.field + ')' : u.field ? ' (' + u.field + ')' : '') + (bw.ownerOf && bw.ownerOf(u) ? ' · part ' + bw.ownerOf(u) : '') + ' "' + u.text.replace(/\s+/g, ' ').slice(0, 140) + '"' + (u.after ? ' (derived: "' + u.after.replace(/\s+/g, ' ').slice(0, 140) + '")' : '');
 const configLines = map => BCX.configured(map).adapted.map(e => '"' + e.from + '" → "' + e.to + '" · basis: ' + e.basis);
+// how much of the recorded inventory keeps its recorded names on the shown screens, by record type (3 records or more): the industry
+// portfolio's measure, for the main session, the reviewer and the summary (L-136) → [{ type, all, kept: [names] }], most records first
+function recordNames(W, screens, untouched) {
+  const shown = new Set(screens.flatMap(s => s.all || [])), keptNames = new Set(untouched.filter(u => u.field === 'name').map(u => u.text)), by = new Map();
+  for (const w of W || []) { if (w.field !== 'name' || !w.asset || !shown.has(w.from)) continue; const t = String(w.asset).split(':')[0], o = by.get(t) || by.set(t, { type: t, assets: new Set(), kept: new Set() }).get(t);
+    o.assets.add(w.asset); if (keptNames.has(w.from)) o.kept.add(w.from); }
+  return [...by.values()].filter(o => o.assets.size >= 3).sort((a, b) => b.assets.size - a.assets.size).map(o => ({ type: o.type, all: o.assets.size, kept: [...o.kept] }));
+}
 function writeCheck(file, look, map, order, world = { items: [], no: () => 'S?' }, bw = null) {
   const L = BCX.leftovers(map, look.screens), S = n => (order.includes(n) ? 'S' + (order.indexOf(n) + 1) : 'outside'), at = nodes => { const l = [...new Set(nodes.map(S))]; return l.length > 6 ? l.length + ' screens' : l.join(', '); };
   const done = new Map(); for (const h of look.hits) { const k = h.before + '" → "' + h.after; const d = done.get(k) || done.set(k, { nodes: [], n: 0 }).get(k); d.nodes.push(h.node); d.n += h.n || 1; }   // h.n: occurrences of a remembered hit
@@ -301,6 +309,7 @@ function writeCheck(file, look, map, order, world = { items: [], no: () => 'S?' 
     ...(bw ? sec('Must follow the customer\'s world: texts that carry the source world, left as captured', bw.untouched.filter(u => u.flagged).map(u => gateLine(bw, u) + ' [' + u.flagged.join(', ') + ']'), 'none') : []),
     ...(bw ? (l => sec('For review: world texts left as captured without a source term (context-neutral content may stay)', l.length > 200 ? [...l.slice(0, 200), '… ' + (l.length - 200) + ' more'] : l, 'none'))(bw.untouched.filter(u => !u.flagged).map(u => gateLine(bw, u))) : []),
     ...(bw ? sec('Lists out of name order after renaming', bw.lists.map(l => bw.no(l.node) + ' ' + l.type + ': ' + l.names.map(x => '"' + x + '"').join(', ')), 'none') : []),
+    ...(bw && bw.names ? sec('Record names kept as recorded, by type (the industry portfolio decides them: CUSTOMER-DEMO-86)', bw.names.map(x => x.type + ': ' + x.kept.length + ' of ' + x.all + (x.kept.length ? ' (' + x.kept.slice(0, 12).map(n => '"' + n + '"').join(', ') + (x.kept.length > 12 ? ', …' : '') + ')' : '')), 'none') : []),
     ...sec('Configuration adapted', configLines(map), 'none'),
     ...sec('Names that are still there', L.names.map(x => '"' + x.text + '" · ' + at(x.nodes)), 'none'),
     ...sec('Left as captured, with a source term', L.terms.map(x => '"' + x.text + '" · ' + at(x.nodes)), (map.source_terms || []).length ? 'none' : 'not checked (no `source_terms` in the content map)'),
@@ -321,7 +330,7 @@ const pictures = R => Promise.all(R.parts.filter(P => fs.existsSync(path.join(P.
 const PART_BYTES = 30000, PART_MAX = 5;
 function writeWorldPack(R, scr, pdir, worlds, request) {
   const W = worlds.flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec })));
-  const flag = BCX.flagger(worlds, adapts(request)), derived = w => (w.technical && w.of) || w.parts;
+  const flag = BCX.flagger(worlds, adapts(request)), derived = w => (w.technical && w.of) || w.parts, flagF = BCX.flagger(worlds, adapts(request), { family: true });
   const shownAll = shownTexts(R), at = new Map(), worldText = new Set(W.map(w => w.from));
   for (const s of shownAll) for (const t of s.all) if (worldText.has(t)) (at.get(t) || at.set(t, []).get(t)).push(s.node);
   const S = n => (scr.includes(n) ? scr.indexOf(n) + 1 : null), where = t => { const l = [...new Set(at.get(t) || [])], n = l.map(S).filter(Boolean); return (n.length ? spans(n) : '') + (l.some(x => !S(x)) ? (n.length ? ' + ' : '') + 'outside the storyline' : ''); };
@@ -332,7 +341,8 @@ function writeWorldPack(R, scr, pdir, worlds, request) {
   // a shown text that is not in the world but starts with a record's name glued to more words (a heading run together with a summary): exact, whole
   const nameOf = [...records.values()].filter(r => r.name && r.name.length >= 4).sort((a, b) => b.name.length - a.name.length), glued = new Map();
   for (const s of shownAll) for (const t of s.all) { if (worldText.has(t) || glued.has(t) || t.length > 4000) continue;
-    const r = nameOf.find(x => t.startsWith(x.name) && /^\p{Lu}|^\p{N}/u.test(t.slice(x.name.length))); if (r) { glued.set(t, r.asset); (at.get(t) || at.set(t, []).get(t)).push(s.node); } }
+    const r = nameOf.find(x => t.startsWith(x.name) && /^\p{Lu}|^\p{N}/u.test(t.slice(x.name.length))) || (flagF(t).length ? nameOf.find(x => x.name.length >= 8 && t.length > x.name.length && t.includes(x.name)) : null);
+    if (r) { glued.set(t, r.asset); (at.get(t) || at.set(t, []).get(t)).push(s.node); } }
   for (const [t, a] of glued) { const r = records.get(a); r.glued.push(t); r.bytes += t.length; }
   // the configuration that carries the source world, with the labels and values on the same screens (a group is adapted together)
   const cfg = BCX.configTexts(worlds), cfgAt = new Map(); for (const s of shownAll) { const all = new Set(s.all); for (const c of cfg) if (all.has(c.from)) (cfgAt.get(c.from) || cfgAt.set(c.from, new Set()).get(c.from)).add(s.node); }
@@ -353,43 +363,103 @@ function writeWorldPack(R, scr, pdir, worlds, request) {
   const index = {}; for (const r of recs) { for (const w of r.texts) index[WORLD.refOf(w.from)] = r.part; for (const t of r.glued) index[WORLD.refOf(t)] = r.part; }
   for (const w of W) if (derived(w) && !index[WORLD.refOf(w.from)]) { const r = records.get(w.of || w.asset); if (r) index[WORLD.refOf(w.from)] = r.part; }   // a derived form follows its record
   for (const c of [...must, ...beside]) index[WORLD.refOf(c.from)] = 1;
+  // every other text of the storyline screens that carries the source world has one owner too (the build checks it like a world text): a kept
+  // text of any class (a frame section label "Why this EU AI Act category."), a label of the frame's family ("EU Market Status"). It goes to the
+  // part of a record shown on the same screen, else to part 1.
+  const recAt = new Map(); for (const r of recs) for (const t of [...r.texts.map(w => w.from), ...r.glued]) for (const n of at.get(t) || []) if (!recAt.has(n)) recAt.set(n, r.part);
+  const others = new Map(), worldFrom = new Set(W.map(w => w.from));
+  for (const s of shownAll) { if (!S(s.node)) continue; for (const t of s.all) { if (worldFrom.has(t) || index[WORLD.refOf(t)] || t.length > 4000 || !flagF(t).length) continue;
+    const o = others.get(t) || others.set(t, { text: t, part: recAt.get(s.node) || 1 }).get(t); (at.get(t) || at.set(t, []).get(t)).push(s.node); } }
+  for (const o of others.values()) { index[WORLD.refOf(o.text)] = o.part; parts[o.part - 1].bytes += o.text.length; }
+  // a record's own configured values (on its own pages): listed with the record, so a data finding about it reaches its author
+  const pages = pagesOf(R, worlds), cfgOwn = new Map();
+  for (const r of recs) { const p = new Set(pages.get(r.asset) || []); if (!p.size) continue; const l = cfg.filter(c => !flag(c.from).length && [...(cfgAt.get(c.from) || [])].some(n => p.has(n) && S(n))).map(c => c.from); if (l.length) cfgOwn.set(r.asset, [...new Set(l)].slice(0, 40)); }
+  const unowned = W.filter(w => !derived(w) && at.has(w.from) && flagF(w.from).length && !index[WORLD.refOf(w.from)]).length;
   const pd = path.join(pdir, 'parts'); fs.rmSync(path.join(pdir, 'prose'), { recursive: true, force: true }); fs.rmSync(pd, { recursive: true, force: true }); fs.mkdirSync(pd, { recursive: true });
   fs.writeFileSync(path.join(pd, 'index.json'), JSON.stringify(index) + '\n');
   const fixed = Array.isArray(request && request.names) ? request.names.filter(n => n && n.from && n.to) : [];
+  const shared = sharedNames(worlds, parts, fixed);
+  // the industry portfolio (CUSTOMER-DEMO-86): the records the brief renames; the other brief names (terms, stems, labels) are listed in each part
+  const recNames = new Set(recs.map(r => r.name).filter(Boolean)), renamedTo = new Map(fixed.filter(n => recNames.has(n.from)).map(n => [n.from, n.to])), otherFixed = fixed.filter(n => !recNames.has(n.from));
+  // a record's profile for the portfolio: what the recording classifies it as (its first reasoning or classification text), so a name keeps its kind
+  const profileOf = r => { const t = r.texts.find(w => /^(reasoning|classification-rationale|ai-reasoning)$/.test(w.field || '')); return t ? t.from.replace(/\s+/g, ' ').slice(0, 110) : ''; };
   const q = t => JSON.stringify(t.replace(/\s+/g, ' ')), qx = t => JSON.stringify(t),   // qx: as recorded (a from entry copies it exactly, line breaks included)
-    fl = t => { const f = flag(t); return f.length ? ' **[source: ' + f.join(', ') + ']**' : ''; };
+    fl = t => { const f = flag(t), raw = t.match(/&(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/i); return (f.length ? ' **[source: ' + f.join(', ') + ']**' : '') + (raw ? ' **[recorded with the code "' + raw[0] + '": write "' + T.decode(raw[0]) + '"]**' : ''); };
   const head = worlds.map(x => '`' + x.rec + '`: organization "' + x.world.organization + '", industry ' + x.world.industry + '; tell-tale terms ' + (x.world.terms || []).join(', ') + (adapts(request) && (x.world.frame_terms || []).length ? '; frame terms (the approved frame adapts them) ' + x.world.frame_terms.join(', ') : ''));
   for (const p of parts) fs.writeFileSync(path.join(pd, 'U' + p.no + '.md'), ['# Business world · part ' + p.no + ' of ' + k + ': ' + p.recs.length + ' records' + (p.cfg ? ' and the configuration' : '') + ' (' + Math.round(p.bytes / 1024) + ' KB)', '',
     'Recorded world: ' + head.join(' · ') + '. S: the screens that show a text (hidden and scrolled ones included). **[source: …]** marks the terms that carry the source world (the build refuses them left as captured).', '',
-    '## How to write (CUSTOMER-DEMO-87, PERSONALIZATION-15)', '',
-    '- Write `_internal/customer/content-map.d/U' + p.no + '.json`: `{ "entities": [ … ] }`, nothing else. Fixed in the brief (use them everywhere; the engine also applies them to every translated text): ' + (fixed.length ? fixed.map(n => q(n.from) + ' → ' + q(n.to)).join('; ') : 'none') + '. Leave the names of records outside your part as recorded (the engine gives every text the new name of each record).',
-    '- **Records whole.** For each record, the texts that belong to the source world get the customer\'s version, by ref: `{ "ref": "<ref>", "to": "…" }` (or `{ "asset", "field", "to" }` for every text of that field). One record reads as one coherent thing: its purpose, stage, risk, data, people, figures and evidence agree with each other and with the story.',
-    '- **Generic stays.** A text that already fits the customer as written (neutral statuses, generic control wording, public model descriptions) gets no entry and no reason.',
+    '## How to write (CUSTOMER-DEMO-86, CUSTOMER-DEMO-87, PERSONALIZATION-15)', '',
+    '- Write `_internal/customer/content-map.d/U' + p.no + '.json`: `{ "entities": [ … ] }`, nothing else. You write the texts of your records; the shared decisions are the main session\'s, in the brief (the industry portfolio, request `names`, already in `content-map.json`): record names, identifier stems, people and frame labels. Never choose another name for a record or a shared term; the engine carries every new name into every text, the derived forms and the story.' + (otherFixed.length ? ' Shared names and labels: ' + otherFixed.map(n => q(n.from) + ' → ' + q(n.to)).join('; ') + '.' : ''),
+    '- **Records whole.** For each record, every text that describes the recorded world gets the planned industry\'s version, by ref: `{ "ref": "<ref>", "to": "…" }` (or `{ "asset", "field", "to" }` for every text of that field). A record the brief renames (marked **→**) is written for its new name: purpose, description, goals, benefits, data, people, figures and evidence; the build refuses the texts that say what it is (description, purpose, summary…) left as captured. One record reads as one coherent thing and agrees with the story.',
+    '- **The planned industry, not only the source terms.** A business text of the recorded industry (its customers, products, channels, processes) is rewritten even without a [source] mark. Only what fits the planned industry as written gets no entry: neutral statuses, generic control wording shared by many records, product and technology terms.',
     '- **Glued texts** (a record\'s name run together with more words): `{ "from": "<the exact text>", "to": "…" }`, consistent with the record\'s own texts.',
     ...(p.cfg ? ['- **Configuration** (labels, groups and option values the organization defined): give each one marked [source] a customer-appropriate equivalent, `{ "from": "<exact text>", "to": "…", "class": "configured", "basis": "<what documents it: the product concept or the recorded setting>" }`; adapt a marked label\'s neighbours too when the group would no longer make sense, and re-read every value a relabelled field shows on the records (a value must not keep the old frame\'s wording or obligations, nor relabel them as the new frame\'s); one record\'s own configured value is `{ "asset", "from", "to", "class": "configured", "basis" }`. Product-defined values stay.'] : []),
-    '- Same kind and length as the recorded text; figures of the same scale; nothing real about the customer invented. Validate once at the end: `node factory/factory.js customer build <demo> --check --part ' + p.no + '` (it lists what of yours still carries the source world).', '',
-    ...p.recs.flatMap(r => ['## `' + r.asset + '`' + (r.name ? ' · ' + q(r.name) : ''), '',
+    ...(shared.length ? ['- **Shared names the brief has not decided yet:** ' + shared.map(x => q(x.name)).join(', ') + '. Keep each as recorded and say so in your summary (the main session decides them).'] : []),
+    '- Same kind and length as the recorded text; figures of the same scale; nothing real about the customer invented. Validate once at the end: `node factory/factory.js customer build <demo> --check --part ' + p.no + '` (it lists what of yours still carries the source world, and renamed records not yet written whole).', '',
+    ...p.recs.flatMap(r => ['## `' + r.asset + '`' + (r.name ? ' · ' + q(r.name) : '') + (r.name && renamedTo.has(r.name) ? ' **→ ' + q(renamedTo.get(r.name)) + '** (renamed in the brief: write the record whole)' : ''), '',
       ...r.texts.map(w => '- ' + (w.field || '?') + (w.parts ? ' (composite: the engine writes it from this record\'s translated texts; write it whole only if a source term stays)' : '') + ' `' + WORLD.refOf(w.from) + '` · ' + (where(w.from) || '-') + ' · ' + q(w.from) + fl(w.from)),
-      ...r.glued.map(t => '- glued (exact) · ' + where(t) + ' · ' + qx(t) + fl(t)), '']),
+      ...r.glued.map(t => '- glued (exact) · ' + where(t) + ' · ' + qx(t) + fl(t)),
+      ...(cfgOwn.has(r.asset) ? ['- configured on its own page (change one only where the record needs it: `{ "from": "<exact>", "to": "…", "asset": "' + r.asset + '", "class": "configured", "basis": "…" }`; it applies on this record\'s pages only): ' + cfgOwn.get(r.asset).map(qx).join(', ')] : []), '']),
+    ...(l => l.length ? ['## Other texts on these screens that carry the source world (' + l.length + ')', '', 'Kept texts, labels of the source frame and summaries that are not a record\'s own: translate by ref (`{ "ref": "<ref>", "to": "…" }`) or keep one on purpose. The build checks them like the texts above.', '',
+      ...l.map(o => '- `' + WORLD.refOf(o.text) + '` · ' + where(o.text) + ' · ' + qx(o.text) + ' **[source: ' + flagF(o.text).join(', ') + ']**'), ''] : [])([...others.values()].filter(o => o.part === p.no)),
     ...(p.cfg ? ['## Configuration that carries the source world (' + must.length + ')', '', ...must.map(c => '- ' + where(c.from) + ' · ' + qx(c.from) + fl(c.from)), '',
       '## Other configuration on the same screens (' + beside.length + ')', '', 'Fits as written unless a marked label\'s group needs it (a value of a renamed label, a list that names the source frame): ' + beside.map(c => qx(c.from)).join(', '), ''] : [])].join('\n') + '\n');
-  // the index for the story author: every record by type, its name and its part
-  const md = ['# Business world of the reference: records and their parts', '', ...head.map(h => '- ' + h), '', 'Names fixed in the brief are in `content-map.json`. Each record is written whole by the author of its part (`pack/parts/U<k>.md`).', ''];
+  // the index: the main session plans the industry portfolio from it (record names by type, where they are shown, their profile), the story author reads it
+  const md = ['# Business world of the reference: records and their parts', '', ...head.map(h => '- ' + h), '',
+    'The industry portfolio (CUSTOMER-DEMO-86) is planned from this index: each record\'s new name goes in request `names`, keeping its kind and profile (risk, stage, the decisions it supports); records shown on many screens first. **→** marks the names the brief has decided. Each record is written whole by the author of its part (`pack/parts/U<k>.md`).', ''];
   const byType = new Map(); for (const r of recs) (byType.get(r.type) || byType.set(r.type, []).get(r.type)).push(r);
-  for (const [t, l] of byType) md.push('## ' + t + ' (' + l.length + ')', '', ...l.map(r => '- `' + r.asset + '` ' + (r.name ? q(r.name) : '') + ' · part ' + r.part + ' · ' + (r.name ? where(r.name) || '-' : '')), '');
+  const nScreens = r => r.name ? new Set((at.get(r.name) || []).filter(S)).size : 0;
+  for (const [t, l] of byType) md.push('## ' + t + ' (' + l.length + ')', '', ...l.map(r => '- `' + r.asset + '` ' + (r.name ? q(r.name) : '') + (r.name && renamedTo.has(r.name) ? ' **→ ' + q(renamedTo.get(r.name)) + '**' : '') + ' · part ' + r.part + ' · ' + (r.name ? (where(r.name) || '-') + ' (' + nScreens(r) + ' screens)' : '') + (profileOf(r) ? ' · profile: ' + q(profileOf(r)) : '')), '');
   fs.writeFileSync(path.join(pdir, 'world.md'), md.join('\n') + '\n');
   const texts = recs.reduce((n, r) => n + r.texts.length + r.glued.length, 0);
-  return { records: recs.length, texts, configuration: must.length + beside.length, parts: k, howTo: ['## Business world (prepared with the reference): how this demo is written', '',
+  return { records: recs.length, texts, others: others.size, unowned, configuration: must.length + beside.length, parts: k, shared, portfolio: renamedTo.size, named: recNames.size, howTo: ['## Business world (prepared with the reference): how this demo is written', '',
     '- The recorded world is inventoried once: ' + recs.length + ' records with ' + texts + ' shown texts and ' + (must.length + beside.length) + ' configuration texts, in ' + k + ' part(s) of about the same size (`pack/parts/U1.md` … `U' + k + '.md`); `pack/world.md` is the index. You do not search the screens for texts.',
-    '- **Names** fixed in the brief (request `names`) are already in `content-map.json`; the story author and every part author use them. The engine carries each record\'s new name into every translated text and derives technical forms.',
-    '- **Parts** (one author each, side by side, while the story is written): `content-map.d/U<k>.json`.',
-    '- **What must change**: a text that carries the source world (its tell-tale terms; the frame terms when the approved frame adapts) is translated or kept on purpose (`"keep": [{ "ref", "reason" }]`); the build refuses one left as captured. Other texts that fit the customer as written stay without a reason; `--check` lists them for review in check.md.',
+    '- **The industry portfolio** (the brief\'s shared decisions, request `names`: ' + renamedTo.size + ' of ' + recNames.size + ' record names, and the shared terms, stems, people and frame labels) is already in `content-map.json`; the story author and every part author use it. The engine carries each new name into every translated text, the derived forms and the story.',
+    '- **Parts** (one author each, side by side, while the story is written): `content-map.d/U<k>.json`, the texts of its records, written for the planned industry.',
+    '- **What must change**: a text that carries the source world (its tell-tale terms; the frame terms when the approved frame adapts), and the own texts of a record the brief renames, are written or kept on purpose (`"keep": [{ "ref", "reason" }]`); the build refuses one left as captured. Texts that fit the planned industry as written stay without a reason; `--check` lists them for review in check.md, with the record names kept as recorded by type.',
     '- Entries with `from` still work and win over the world (a text the world does not list, an element, an image).'] };
+}
+// Names that several parts would each translate on their own (L-133): a tell-tale term of the recorded world, a word built on one
+// ("RetailCo", "retail_demo") and an identifier stem that several records share ("enriched_sales_…"), in the texts of two parts or
+// more and not fixed in the brief. They belong in request "names" before the part authors start. → [{ name, parts: [k], kind }]
+function sharedNames(worlds, parts, fixed) {
+  const terms = [...new Set(worlds.flatMap(x => x.world.terms || []))].filter(t => t && t.length >= 3), lc = t => t.toLowerCase();
+  const termRe = terms.map(t => [t, new RegExp('(?<![\\p{L}\\p{N}])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu')]);
+  const isFixed = n => fixed.some(f => lc(f.from) === lc(n) || (n.length >= 6 && lc(f.from).includes(lc(n))) || lc(n).startsWith(lc(f.from)));
+  const seen = new Map(), add = (name, kind, p, a) => { const o = seen.get(name) || seen.set(name, { name, kind, parts: new Set(), assets: new Set() }).get(name); o.parts.add(p); o.assets.add(a); };
+  for (const p of parts) for (const r of p.recs) for (const t of [...r.texts.map(w => w.from), ...r.glued]) {
+    for (const [term, re] of termRe) if (re.test(t)) add(term, 'term', p.no, r.asset);
+    for (const [w] of t.matchAll(/[\p{L}\p{N}]+(?:[_.-][\p{L}\p{N}]+)*/gu)) {
+      const seg = w.split('.')[0], stem = seg.includes('_') ? seg.split('_').slice(0, 2).join('_') : seg, low = lc(stem);
+      const term = terms.find(x => low.includes(lc(x)) && low !== lc(x) && !/^(e?s|ers?|ing)$/.test(low.replace(lc(x), '')));
+      if (term) add(stem, 'built on "' + term + '"', p.no, r.asset);
+      else if (/^[a-z][a-z0-9]*_[a-z][a-z0-9]*_/.test(seg)) add(stem, 'identifier stem', p.no, r.asset);
+    }
+  }
+  return [...seen.values()].filter(o => o.parts.size > 1 && (o.kind !== 'identifier stem' || o.assets.size >= 3) && !isFixed(o.name)).map(o => ({ name: o.name, kind: o.kind, parts: [...o.parts].sort() }));
 }
 // the names fixed in the brief (request "names": [{ "from": "<recorded name>", "to": "…" }]), by identity when the world names that text
 function briefNames(request, worlds) {
   const l = Array.isArray(request && request.names) ? request.names.filter(n => n && n.from && n.to) : [];
   return l.map(n => { const w = worlds.flatMap(x => x.world.entities).find(e => e.field === 'name' && e.asset && e.from === n.from); return w ? { asset: w.asset, field: 'name', to: n.to, brief: true } : { from: n.from, to: n.to, brief: true }; });
+}
+// complete discovery of the storyline screens (content below the fold, scrollable panels, data images): one cached render per screen
+function discoverScreens(R, scr) {
+  const vpOf = new Map(R.parts.flatMap(P => readJSON(PATHS.internal(P.dir, 'captures-manifest.json')).captures.map(c => [c.node_key, c.viewport])));
+  return D.reference(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })));
+}
+// prepare --reference <dir>: what every customer demo of a reference derives from the reference alone, made once and kept in the cache
+// (.cache/render, .cache/memo, .cache/review): the discovery renders, the pictures of its steps, each screen's texts and content hash and its
+// business world's texts. A demo's pack then finds them ready (L-133). Read-only for the reference; safe to run again (cached work is skipped).
+async function prepare() {
+  const t0 = Date.now(), refDir = path.resolve(args.reference || die('--reference <reference dir> is required'));
+  const R = combine([loadReference(refDir, null)]), scr = [...new Set(R.eff.flow.steps.map(s => s.node_key))];
+  const shots = pictures(R);
+  await discoverScreens(R, scr);
+  shownTexts(R); screensHash(refDir);
+  const worlds = worldsOf(R); for (const w of worlds) WORLD.check(w.rec);
+  await shots;
+  console.log('Prepared for customer demos: ' + PATHS.store(refDir) + ' · ' + scr.length + ' screens' + (worlds.length ? ' · business world ' + worlds.map(w => w.rec).join(', ') : ' · no business world yet') + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }
 async function pack() {
   const { out, cdir, request, refDirs, customer, experience } = demoPaths();
@@ -429,8 +499,9 @@ async function pack() {
   md.push('## Context: ' + experience.type + ' "' + experience.name + '"', '', ...(experience.customer ? [] : ['- No customer: address the audience as ' + ({ industry: 'an organization of this industry', 'use-case': 'any organization with this need', product: 'anyone who evaluates the product' })[experience.type] + '. Never name or invent a customer; a fictional organization name is fine where the screens need one.']));
   if (request.frame && typeof request.frame === 'object') md.push('- Frame (the request\'s own, optional): ' + JSON.stringify(request.frame));
   if (customer) {
-    md.push('- ' + customer.name + [customer.industry, customer.region, customer.researched_at && 'researched ' + customer.researched_at].filter(Boolean).map(x => ' · ' + x).join(''));
-    for (const f of customer.facts || []) md.push('- Fact: ' + f.fact + ' (' + (f.source || 'no source') + ')');
+    md.push('- **Customer-inspired, never customer-represented (CUSTOMER-DEMO-88).** Use this research to choose relevant, realistic scenarios. The demo never shows the name of the customer (the build refuses it), its facts, statistics or claims, or anything that implies its real systems, people, policies, practices or compliance status. Describe the organization by its kind' + (customer.industry ? ' (an organization in ' + customer.industry.toLowerCase() + ')' : '') + ', name records by what they are, and give a persona a first name only, introduced as hypothetical. The template shows the illustrative disclaimer.',
+      '- Background, never shown: ' + customer.name + [customer.industry, customer.region, customer.researched_at && 'researched ' + customer.researched_at].filter(Boolean).map(x => ' · ' + x).join(''));
+    for (const f of customer.facts || []) md.push('- Background fact (never shown): ' + f.fact);
     for (const a of customer.assumptions || []) md.push('- Assumption: ' + a);
     if (customer.notes) md.push('- Notes: ' + customer.notes);
   } else md.push('- No researched context: use only the request.');
@@ -485,7 +556,11 @@ async function pack() {
       if (pts.length || ar.length) md.push('- S' + (i + 1) + (pts.length ? ' · ' + pts.join(' / ') : '') + (ar.length ? ' · areas: ' + ar.map(a => '#' + a.id + ' ' + a.kind + (a.label ? ' "' + a.label + '"' : '') + ' ' + a.pct + '%').join(', ') : ''));
     }
   }
-  md.push('', '## Reference storyline (current; use these step ids in `from`)', '');
+  // the story's narration follows the customer's world too: the steps whose recorded narration names the recorded world are marked (the check refuses them as written)
+  const sayW = worlds.length ? BCX.flagger(worlds.map(x => ({ ...x, world: { ...x.world, terms: (x.world.terms || []).filter(t => /^\p{Lu}/u.test(t)) } })), adapts(request), { asWritten: true }) : () => [];
+  const briefFrom = { entities: briefNames(request, worlds).filter(e => e.from) };   // a frame label the brief renames is renamed in the recorded narration too
+  const marks = s => { const l = sayW(T.personalizeText(s.title + ' ' + C.stepParas(s).join(' '), briefFrom)); return l.length ? ' **[rewrite: names ' + [...new Set(l)].map(x => '"' + x + '"').join(', ') + ']**' : ''; };
+  md.push('', '## Reference storyline (current; use these step ids in `from`)', '', 'A step marked **[rewrite: …]** names the recorded world or the frame the brief replaces in its title or narration: tell it in the customer\'s world (the check refuses it as written). Record names need no rewrite: the engine gives the narration each record\'s new name.', '');
   for (const c of R.eff.structure.chapters) {
     if (R.multi && c === R.parts.find(P => P.eff.structure.chapters[0] === c)?.eff.structure.chapters[0]) md.push('', '### — Reference `' + pins[R.parts.findIndex(P => P.eff.structure.chapters[0] === c)].reference + '` —');
     md.push('### ' + c.title);
@@ -493,7 +568,7 @@ async function pack() {
       const i = steps.findIndex(s => s.id === id), s = steps[i], nx = R.partOf.get(steps[i + 1]?.id) === R.partOf.get(id) ? steps[i + 1] : null;
       const b = (s.beacons || []).map(x => '#' + x.selector?.nv_id + ' ' + label(s.node_key, x.selector?.nv_id)).join(', ');
       md.push('- ' + (i + 1) + ' `' + id + '` ' + s.appearance + ' S' + (scr.indexOf(s.node_key) + 1) + ' "' + s.title + '"' + (s.selector?.nv_id ? ' · explains #' + s.selector.nv_id + ' ' + label(s.node_key, s.selector.nv_id) + (s.selector.with ? ' with #' + s.selector.with.join(', #') : '') : '') +
-        (b ? ' · beacon ' + b : '') + (nx && nx.node_key !== s.node_key ? ' · → S' + (scr.indexOf(nx.node_key) + 1) : '') + ' — ' + C.stepParas(s).join(' '));
+        (b ? ' · beacon ' + b : '') + (nx && nx.node_key !== s.node_key ? ' · → S' + (scr.indexOf(nx.node_key) + 1) : '') + ' — ' + C.stepParas(s).join(' ') + marks(s));
     }
   }
   md.push('', '## Screen changes with navigation candidates (for `navigate`)', '');
@@ -530,8 +605,7 @@ async function pack() {
   const names = [...dom].filter(([t, e]) => !vis.has(t) && !covered(t) && e.screens.length >= 2 && NAME.test(t)).slice(0, 120);
   // Complete discovery: content reachable by scrolling (below the fold, scrollable panels) and data images
   console.log('Discovering content below the fold …');
-  const vpOf = new Map(R.parts.flatMap(P => readJSON(PATHS.internal(P.dir, 'captures-manifest.json')).captures.map(c => [c.node_key, c.viewport])));
-  const found = await D.reference(scr.filter(n => fs.existsSync(previewOf(R, n))).map(n => ({ node: n, file: previewOf(R, n), viewport: vpOf.get(n) })));
+  const found = await discoverScreens(R, scr);
   // A composite label (no single text node) is redundant when it splits into texts that are all listed on its screen
   const partsListed = (t, no) => {
     const w = t.replace(/​/g, '').split(' '), ok = [true];
@@ -567,7 +641,7 @@ async function pack() {
   fs.rmSync(path.join(pdir, 'screens'), { recursive: true, force: true }); fs.mkdirSync(path.join(pdir, 'screens'), { recursive: true });   // the folder itself stays (it may be somebody's working folder)
   for (const s of sdata) fs.writeFileSync(path.join(pdir, 'screens', 'S' + s.no + '.md'), PF.screenMd(s, lay.rest.get(s.no), s.entries.length - lay.rest.get(s.no).length));
   fs.writeFileSync(path.join(pdir, 'shared.md'), PF.sharedMd(lay.shared, scr.length, CN.native([...byProduct.keys()])));
-  const WP = worlds.length ? writeWorldPack(R, scr, pdir, worlds, request) : null;
+  const tWP = Date.now(), WP = worlds.length ? writeWorldPack(R, scr, pdir, worlds, request) : null; if (WP) M.phase('world pack', Date.now() - tWP);
   const kb = f => Math.round(fs.statSync(f).size / 1024);
   md.push('', '## Screen texts (in files, not here)', '', 'What each screen shows, by element: `_internal/customer/pack/screens/S<n>.md` (S as in the Screens list above); the ' + lay.shared.length + ' texts that recur on ' + PF.SHARED_MIN + ' or more screens are listed once in `_internal/customer/pack/shared.md` (' + kb(path.join(pdir, 'shared.md')) + ' KB). Reading plan: decide first which steps and screens the story keeps (silent paths too), then read shared.md and only those screens\' files (Standard keeps every screen: read all).', '',
     ...sdata.map(s => '- S' + s.no + ' (' + lay.rest.get(s.no).length + ' texts here, ' + (s.entries.length - lay.rest.get(s.no).length) + ' in shared.md): `screens/S' + s.no + '.md`'));
@@ -587,11 +661,28 @@ async function pack() {
   shownTexts(R);   // ready for the author's quick checks
   { // the content map starts from the context's own mapping and the names fixed in the brief; an existing map is extended, never rewritten
     const seed = briefNames(request, worlds), m = fs.existsSync(mapFile) ? readJSON(mapFile) : fresh || seed.length ? { schema_name: 'content-map', schema_version: '1', ...start } : null;
-    if (m) { m.entities = m.entities || []; const has = e => m.entities.some(x => e.asset ? x.asset === e.asset && x.field === e.field && !x.ref && !x.from : x.from === e.from);
-      const add = seed.filter(e => !has(e)); if (fresh || add.length || !fs.existsSync(mapFile)) { m.entities.push(...add); fs.writeFileSync(mapFile, JSON.stringify(m, null, 1) + '\n'); }
-      if (add.length) console.log('Names from the brief: ' + add.length + ' added to content-map.json'); } }
+    // the brief owns its names: pack again adds, changes and removes them (the earlier name is kept in "was": the engine carries the new one into
+    // the texts already written, and the check refuses the story that still says the earlier one); entries the authors wrote stay as they are
+    if (m) { m.entities = m.entities || []; const same = (x, e) => e.asset ? x.asset === e.asset && x.field === e.field && !x.ref && !x.from : x.from === e.from && !x.asset;
+      const add = [], changed = [], removed = [];
+      for (const e of seed) { const x = m.entities.find(y => same(y, e)); if (!x) add.push(e); else if (x.brief && x.to !== e.to) { changed.push('"' + x.to + '" → "' + e.to + '"'); x.was = [...new Set([...(x.was || []), x.to])].filter(w => w !== e.to); x.to = e.to; } }
+      m.entities = m.entities.filter(x => { const gone = x && x.brief && !seed.some(e => same(x, e)); if (gone) removed.push('"' + x.to + '"'); return !gone; });
+      m.entities.push(...add);
+      if (fresh || add.length || changed.length || removed.length || !fs.existsSync(mapFile)) fs.writeFileSync(mapFile, JSON.stringify(m, null, 1) + '\n');
+      if (add.length) console.log('Names from the brief: ' + add.length + ' added to content-map.json');
+      if (changed.length) console.log('Names from the brief changed (' + changed.length + '): ' + changed.join(', ') + '. Texts already written follow the new names; the check refuses a story that still says an earlier one.');
+      if (removed.length) console.log('Names no longer in the brief, removed from content-map.json: ' + removed.join(', ')); } }
   fs.writeFileSync(path.join(cdir, 'pin.json'), JSON.stringify(R.multi ? pins : pin, null, 2) + '\n');
   console.log('Pack: ' + rel(path.join(cdir, 'pack.md')) + ' (' + Math.round(Buffer.byteLength(md.join('\n')) / 1024) + ' KB) · ' + pins.map(p => 'reference ' + p.reference + ' pinned at edits revision ' + p.edits_revision).join(' · '));
+  if (WP) console.log('Business world: ' + WP.records + ' records, ' + WP.texts + ' shown texts, ' + WP.configuration + ' configuration texts and ' + WP.others + ' other texts that carry the source world, in ' + WP.parts + ' part(s); texts that carry the source world without an owner: ' + WP.unowned);
+  if (WP) console.log('Industry portfolio: ' + WP.portfolio + ' of ' + WP.named + ' record names decided in the brief (request "names"; pack/world.md is the index to plan from, CUSTOMER-DEMO-86)');
+  if (WP && WP.shared.length) console.log('Shared names the portfolio has not decided yet (' + WP.shared.length + '): ' + WP.shared.map(x => '"' + x.name + '" (' + x.kind + '; parts ' + x.parts.join(',') + ')').join(', ') +
+    '\n  Before the authors start: decide each in request.json "names" and run pack again (it reuses everything: seconds). Otherwise the parts keep them as recorded.');
+  if (WP) {   // the author briefs, ready to give (the customer-demo skill starts them side by side)
+    const d = PATHS.store(out);
+    console.log('Authors (start together, factory-author, Opus):\n  - story: "Follow factory/standards/demos/CUSTOMER-DEMO.md for the demo ' + d + ' and its approved brief (_internal/customer/request.json): write customer-story.json from _internal/customer/pack.md and the screen files, with the names of content-map.json; write no content map."' +
+      Array.from({ length: WP.parts }, (_, i) => '\n  - part ' + (i + 1) + ': "Follow _internal/customer/pack/parts/U' + (i + 1) + '.md, CUSTOMER-DEMO-86 and 87 and factory/standards/demos/PERSONALIZATION.md for the demo ' + d + ' and its approved brief (_internal/customer/request.json): write _internal/customer/content-map.d/U' + (i + 1) + '.json; validate once with node factory/factory.js customer build ' + d + ' --check --part ' + (i + 1) + '; write nothing else."').join(''));
+  }
   console.log('Next: write customer-story.json and content-map.json there (factory/standards/demos/CUSTOMER-DEMO.md), then: node factory/factory.js customer build ' + PATHS.store(out) + ' --check');
 }
 
@@ -604,16 +695,73 @@ function shownNodes(R, request, cdir) {
     return new Set((story.chapters || []).flatMap(c => c.steps || []).map(s => (s.from ? ref.get(s.from)?.node_key : s.screen)).filter(Boolean));
   } catch { return null; }
 }
-// customer find <dir> "<words>" [--shown]: where the reference's screens say these words (all of them, any case), and what the content map makes of each text
+// every text of the reference's screens with what the content map makes of it: [{ no, node, id, where, text, after }] (S numbers as in the pack)
+function screenRows(R, map, only) {
+  const scr = [...new Set(R.eff.flow.steps.map(s => s.node_key))], rows = [], enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  for (const x of screenRefs(R)) {
+    if (only && !only(x.node)) continue;
+    const cm = T.compile(map, x.node), seen = new Set(), no = scr.indexOf(x.node);
+    for (const [text, id, where] of BCX.nodesOf(x.file, x.bm)) {
+      const k = id + '\u0000' + text + '\u0000' + where; if (seen.has(k)) continue; seen.add(k);
+      let a; rows.push({ no: no < 0 ? 1e9 : no + 1, node: x.node, id, where, text, get after() { if (a === undefined) { const r = T.personalize('<p' + (id ? ' data-capture-id="' + id + '"' : '') + '>' + enc(text) + '</p>', cm, x.node).html; a = T.decode(r.replace(/^<p[^>]*>|<\/p>$/g, '')); } return a; } });
+    }
+  }
+  return { rows, scr };
+}
+const screenNo = (s, scr) => { const n = parseInt(String(s || '').replace(/^S/i, ''), 10); return n >= 1 && n <= scr.length ? scr[n - 1] : null; };
+// customer fix <dir> <corrections.json>: a reviewer's (or author's) corrections, applied together where each belongs, then one check (CUSTOMER-DEMO-70).
+//   [{ "text": "<as the screen shows it now, or as recorded>", "to": "<what it should show>", "screen"?: "S12" }, { "ref": "<ref>", "to": "…" },
+//    { "keep": "<text or ref>", "reason": "…", "screen"? }]
+// The text is found on the reference's screens (S narrows it); the entry that makes it is changed in the file that holds it; without one, a new
+// entry goes to the part that owns the text (pack/parts/index.json) or to content-map.json. Ambiguous or unknown texts are reported, not guessed.
+function fix() {
+  const { out, cdir, request, refDirs } = demoPaths(), list = readJSON(path.resolve(args.file || ''), 'the corrections file');
+  if (!Array.isArray(list) || !list.length) die('customer fix <demo> <corrections.json>: a list of { "text" | "ref", "to" } or { "keep", "reason" }');
+  const R = combine(refDirs.map(d => loadReference(d, null))), worlds = worldsOf(R), map = BCX.expand(loadMap(cdir), worlds, expandOpts(R, request, worlds)).map;
+  const { rows, scr } = screenRows(R, map), norm = t => String(t).replace(/\s+/g, ' ').trim(), W = worlds.flatMap(x => x.world.entities);
+  const files = new Map(mapFiles(cdir).map(f => [f, readJSON(f)])), owners = partIndex(cdir) || {}, touched = new Set(), report = [];
+  const fileFor = ref => { const k = owners[ref]; if (!k) return path.join(cdir, 'content-map.json'); const f = path.join(cdir, 'content-map.d', 'U' + k + '.json'); if (!files.has(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); files.set(f, { entities: [] }); } return f; };
+  if (!files.has(path.join(cdir, 'content-map.json'))) files.set(path.join(cdir, 'content-map.json'), { schema_name: 'content-map', schema_version: '1', entities: [] });
+  for (const [i, c] of list.entries()) {
+    const label = '#' + (i + 1), want = c.keep !== undefined ? c.keep : c.ref !== undefined ? c.ref : c.text, node = c.screen ? screenNo(c.screen, scr) : null;
+    if (c.screen && !node) { report.push(label + ': no screen ' + c.screen); continue; }
+    if (want === undefined || (c.keep === undefined && typeof c.to !== 'string')) { report.push(label + ': needs "text" (or "ref") and "to", or "keep" and "reason"'); continue; }
+    const w = norm(want), mine = rows.filter(r => !node || r.node === node);
+    let hits = mine.filter(r => WORLD.refOf(r.text) === String(want).replace(/^@/, '') || norm(r.text) === w);
+    if (!hits.length) hits = mine.filter(r => norm(r.after) === w);
+    const recorded = [...new Set(hits.map(r => r.text))];
+    if (!recorded.length) { report.push(label + ': "' + w.slice(0, 70) + '" is on no screen' + (node ? ' ' + c.screen : '') + ' (customer find shows the texts)'); continue; }
+    if (recorded.length > 1) { report.push(label + ': "' + w.slice(0, 70) + '" is ' + recorded.length + ' different texts (' + [...new Set(hits.map(r => 'S' + r.no))].slice(0, 6).join(', ') + '): give "screen" or the recorded text'); continue; }
+    const t = recorded[0], ref = WORLD.refOf(t), inWorld = W.find(e => e.from === t), on = [...new Set(hits.map(r => r.node))];
+    // a short text on several screens ("High") changes everywhere only when asked: a value usually belongs to one record's screen
+    if (c.keep === undefined && !node && !c.everywhere && on.length > 1 && t.trim().split(/\s+/).length <= 2 && !(inWorld && inWorld.field === 'name')) { report.push(label + ': "' + t + '" is on ' + on.length + ' screens (' + [...new Set(hits.map(r => 'S' + r.no))].slice(0, 6).join(', ') + '): give "screen", or "everywhere": true'); continue; }
+    if (c.keep !== undefined) { const f = fileFor(ref), m = files.get(f); m.keep = [...(m.keep || []).filter(k => k.ref !== ref), { ref, reason: String(c.reason || 'kept on purpose') }]; touched.add(f); report.push(label + ': kept ' + ref + ' "' + t.slice(0, 60) + '" (' + rel(f) + ')'); continue; }
+    // the entry that makes this text: by ref or by the whole text, else the record field it belongs to (a name is the record's one name)
+    let at = null;
+    for (const [f, m] of files) { const e = (m.entities || []).find(e => e && (String(e.ref || '').replace(/^@/, '') === ref || e.from === t)); if (e) { at = { f, e }; break; } }
+    if (!at && inWorld && inWorld.asset && inWorld.field === 'name') for (const [f, m] of files) { const e = (m.entities || []).find(e => e && e.asset === inWorld.asset && e.field === 'name' && !e.ref && !e.from); if (e) { at = { f, e }; break; } }
+    if (at) { const was = at.e.to; at.e.to = c.to; touched.add(at.f); report.push(label + ': "' + String(was).slice(0, 50) + '" → "' + c.to.slice(0, 60) + '" (' + rel(at.f) + ')'); continue; }
+    // a correction named on one screen applies there (the text may mean something else elsewhere); a "from" entry carries the scope and wins over the world
+    const scoped = node && !c.everywhere, f = fileFor(ref), e = inWorld && !scoped ? { ref, to: c.to } : { from: t, to: c.to, ...(t.length > 60 ? { match: 'exact' } : {}), ...(scoped ? { screens: [node] } : {}) };
+    files.get(f).entities = [...(files.get(f).entities || []), e]; touched.add(f); report.push(label + ': new entry ' + (inWorld ? ref : '"' + t.slice(0, 50) + '"') + ' → "' + c.to.slice(0, 60) + '" (' + rel(f) + ')');
+  }
+  for (const f of touched) fs.writeFileSync(f, JSON.stringify(files.get(f), null, 1) + '\n');
+  console.log(report.map(x => '- ' + x).join('\n'));
+  const open = report.filter(x => / is on no screen| different texts| needs | no screen | screens \(S/.test(x)).length;
+  console.log((list.length - open) + ' of ' + list.length + ' applied in ' + touched.size + ' file(s)' + (open ? '; ' + open + ' not applied (above)' : '') + '. Checking the whole demo once …');
+  if (touched.size) try { execFileSync(process.execPath, [__filename, 'build', '--output', out, '--check'], { stdio: 'inherit' }); } catch { process.exitCode = 1; }   // the check has said what remains
+}
+// customer find <dir> "<words>" [--shown] [--screen S<n>]: where the reference's screens say these words (all of them, any case), and what the content map makes of each text
 function find() {
   const { out, cdir, request, refDirs } = demoPaths(), words = String(args.words || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) die('usage: factory.js customer find <demo> "<words>" [--shown]');
+  if (!words.length && !args.screen) die('usage: factory.js customer find <demo> "<words>" [--shown] [--screen S<n>]');
   const R = combine(refDirs.map(d => loadReference(d, null))), scr = [...new Set(R.eff.flow.steps.map(s => s.node_key))];
   const mapFile = path.join(cdir, 'content-map.json'), map = (() => { const ws = worldsOf(R); return BCX.expand(loadMap(cdir), ws, expandOpts(R, request, ws)).map; })(), shown = shownNodes(R, request, cdir);
   if (args.shown && !shown) die('--shown needs customer-story.json (the story decides which screens are shown)');
   const rows = [], enc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   for (const x of screenRefs(R)) {
     if (args.shown && !shown.has(x.node)) continue;
+    if (args.screen && x.node !== screenNo(args.screen, scr)) continue;
     const cm = T.compile(map, x.node), seen = new Set();
     for (const [text, id, where] of BCX.nodesOf(x.file, x.bm)) {
       const low = text.toLowerCase(); if (!words.every(w => low.includes(w))) continue;
@@ -623,7 +771,7 @@ function find() {
     }
   }
   rows.sort((a, b) => a.no - b.no);
-  console.log(rows.length + ' text(s) with "' + words.join(' ') + '" on ' + new Set(rows.map(r => r.node)).size + ' screen(s)' + (args.shown ? ' shown by the story' : '') + (fs.existsSync(mapFile) ? '' : ' (no content-map.json yet: nothing is replaced)') + (shown ? '' : ' (no customer-story.json yet: shown/not shown unknown)'));
+  console.log(rows.length + ' text(s)' + (words.length ? ' with "' + words.join(' ') + '"' : '') + (args.screen ? ' on ' + args.screen : '') + ' on ' + new Set(rows.map(r => r.node)).size + ' screen(s)' + (args.shown ? ' shown by the story' : '') + (fs.existsSync(mapFile) ? '' : ' (no content-map.json yet: nothing is replaced)') + (shown ? '' : ' (no customer-story.json yet: shown/not shown unknown)'));
   for (const r of rows.slice(0, 300)) console.log('- ' + (r.no < 1e9 ? 'S' + r.no : 'outside the storyline') + ' `' + r.node + '` #' + (r.id || '?') + (r.where ? ' (' + r.where + ')' : '') + ' · "' + r.text + '"' + (r.after !== r.text ? ' → "' + r.after + '"' : ' (unchanged)') + (r.shown === null ? '' : r.shown ? ' · shown' : ' · not shown'));
   if (rows.length > 300) console.log('… ' + (rows.length - 300) + ' more: narrow the words');
 }
@@ -659,6 +807,11 @@ async function build() {
   const flat = [];
   (story.chapters || []).forEach((c, ci) => { if (!c.title) err('chapter ' + (ci + 1) + ' has no title'); if (!(c.steps || []).length) err('chapter "' + c.title + '" has no steps'); (c.steps || []).forEach(s => flat.push({ ...s, chapter: ci })); });
   if (!flat.length) die('story has no steps');
+  // a record's new name reaches the story too, as it reaches every translated text: the story author writes while the parts rename records side by
+  // side (and Standard keeps the recorded narration), so a recorded record name in a title or narration takes the name its owner chose
+  { const named = (map.entities || []).filter(e => e && e.asset && e.field === 'name' && e.from && e.to && e.from !== e.to && e.from.length >= 4 && !e.screens && !e.to.includes(e.from)).sort((a, b) => b.from.length - a.from.length);
+    if (named.length) { const re = new RegExp(named.map(e => T.bounded(e.from)).join('|'), 'gu'), to = new Map(named.map(e => [e.from, e.to])), carry = t => typeof t === 'string' ? t.replace(re, m => to.get(m) || m) : t;
+      for (const s of flat) { s.title = carry(s.title); if (Array.isArray(s.narration)) s.narration = s.narration.map(carry); } } }
   const ids = new Set(); let last = -1;
   flat.forEach((s, k) => {
     const where = 'step ' + (k + 1) + ' (' + s.id + ')';
@@ -789,24 +942,46 @@ async function build() {
     const re = new RegExp('(?<![\\p{L}\\p{N}_])' + e.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
     if (re.test(s.title + ' ' + (s.narration || []).join(' '))) err('step ' + (k + 1) + ' (' + s.id + '): narration or title still says "' + e.from + '" (the screen now shows "' + e.to + '")');
   }
+  // the story speaks of the customer's world too: no name the brief has since changed, no organization or brand of the recorded world, and no
+  // term of the source frame when the approved frame replaces it (the industry's common words may stay: the customer may share them)
+  { const was = [...new Set(loadMap(cdir).entities.filter(e => e && e.brief && Array.isArray(e.was)).flatMap(e => e.was).filter(Boolean))];
+    const proper = worlds.map(x => ({ ...x, world: { ...x.world, terms: (x.world.terms || []).filter(t => /^\p{Lu}/u.test(t)) } })), say = BCX.flagger(proper, adapts(request), { asWritten: true });
+    const wasRe = was.map(w => [w, new RegExp(T.bounded(w), 'u')]);
+    for (const [k, s] of flat.entries()) { const t = s.title + ' ' + (s.narration || []).join(' '), old = wasRe.filter(([, re]) => re.test(t)).map(([w]) => w), src = say(t);
+      if (old.length) err('step ' + (k + 1) + ' (' + s.id + '): narration or title still says the earlier name ' + old.map(w => '"' + w + '"').join(', ') + ' (the brief changed it)');
+      if (src.length) err('step ' + (k + 1) + ' (' + s.id + '): narration or title names the recorded world (' + src.map(w => '"' + w + '"').join(', ') + '): speak of the customer\'s world (CUSTOMER-DEMO-87)'); } }
   if (story.style === 'persona' && story.persona?.name) {
     for (const n of C.personaNotes(flat.map(s => ({ type: s.type, title: s.title, paras: s.narration })), story.persona.name)) warn(n);
   }
-  if (!/illustrative|sample|synthetic|fictional/i.test((flat[0].narration || []).join(' '))) warn('the first step does not say that the data is illustrative');
   const minutes = Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60), moves = G.moves(steps), runs = G.silentRuns(steps);
   if (mode && request.duration_minutes && Math.abs(minutes - request.duration_minutes) > Math.max(2, request.duration_minutes * 0.25)) warn('about ' + minutes + ' min, but ' + request.duration_minutes + ' min were requested' + (mode === 'standard' ? ' (Standard keeps the complete journey: tell the user)' : ''));
   // ---- the business world: what carries the source world on a shown screen (hidden and scrolled content included) follows the customer's world ----
   // A world text or a configured text with a tell-tale term (or, when the approved frame adapts, a frame term) is translated or kept on purpose; other
   // world texts left as captured are listed for review: context-neutral content may stay without a reason (CUSTOMER-DEMO-87).
   for (const m of XW.notes) (args.check ? warn : err)(m);
+  for (const m of XW.refused || []) err(m);
   const nodesAt = n => fs.existsSync(previewOf(R, n)) ? BCX.nodesOf(previewOf(R, n), T.baselineMap(R.parts[R.nodePart.get(n) ?? 0].dir)) : [];
-  const gateW = XW.world.length ? [...XW.world, ...BCX.configTexts(worlds)] : [], flag = BCX.flagger(worlds, adapts(request));
-  const shownSt = gateW.length ? shownTexts(R).filter(x => shown.has(x.node)).map(x => ({ ...x, nodes: nodesAt(x.node) })) : [], untouched = BCX.gate(map, gateW, shownSt, { flag });
+  // left as captured: the frame's family counts too ("EU Market Status"); a translation: the tell-tale and frame terms themselves
+  const baseW = XW.world.length ? [...XW.world, ...BCX.configTexts(worlds)] : [], flag = BCX.flagger(worlds, adapts(request), { family: true }), flagTo = BCX.flagger(worlds, adapts(request));
+  const shownSt = baseW.length ? shownTexts(R).filter(x => shown.has(x.node)).map(x => ({ ...x, nodes: nodesAt(x.node) })) : [];
+  // the records the brief renames (the industry portfolio, CUSTOMER-DEMO-86) are written whole: their own texts left as captured are refused (L-136)
+  const renamed = new Set(briefNames(request, worlds).filter(e => e.asset).map(e => e.asset));
+  const gateW = baseW.length ? [...baseW, ...BCX.flaggedOthers(baseW, shownSt, flag)] : [], untouched = BCX.gate(map, gateW, shownSt, { flag, flagTo, renamed });
   const must = untouched.filter(u => u.flagged), owners = partIndex(cdir), ownerOf = u => owners ? owners[u.ref] || null : null;
-  const lists = BCX.sortOrder(map, XW.world, shownSt);
+  const lists = BCX.sortOrder(map, XW.world, shownSt), nameStats = recordNames(XW.world, shownSt, untouched);
+  // the review list leaves out what the gate already lists by part (each finding once: the reviewer reads one list, not two)
+  const mustTexts = new Set(must.flatMap(u => [u.text, u.after].filter(Boolean).map(t => t.replace(/\s+/g, ' ').trim().slice(0, 160)))), notMust = x => !mustTexts.has(String(x.text).replace(/…$/, '').trim().slice(0, 160)) && !mustTexts.has(String(x.text).trim());
   const Sno = n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside');
-  if (must.length) (XW.worldBacked && !args.check ? err : warn)('content: ' + must.length + ' text(s) on shown screens still carry the source world and are left as captured (hidden and scrolled ones count): translate them, or keep one on purpose ("keep" with a reason); e.g. ' + must.slice(0, 5).map(u => Sno(u.node) + ' ' + u.ref + ' "' + u.text.slice(0, 50) + '" [' + u.flagged.join(', ') + ']' + (ownerOf(u) ? ' (part ' + ownerOf(u) + ')' : '')).join(', ') + ' (all in check.md)');
+  if (must.length) (XW.worldBacked && !args.check ? err : warn)('content: ' + must.length + ' text(s) on shown screens still carry the source world, left as captured or translated but still naming it (hidden and scrolled ones count): translate them, or keep one on purpose ("keep" with a reason); e.g. ' + must.slice(0, 5).map(u => Sno(u.node) + ' ' + u.ref + ' "' + u.text.slice(0, 50) + '" [' + u.flagged.join(', ') + ']' + (ownerOf(u) ? ' (part ' + ownerOf(u) + ')' : '')).join(', ') + ' (all in check.md)');
   for (const l of lists) warn('content: ' + Sno(l.node) + ' lists ' + l.type + ' names in name order; renamed, ' + l.names.slice(0, 3).map(x => '"' + x + '"').join(', ') + ' break the order: choose names that keep it');
+  // customer-inspired, never customer-represented (CUSTOMER-DEMO-88): no text the authors write shows the customer's name
+  if (experience.customer) {
+    const IN = require('../content/inspired.js'), forms = IN.names({ name: customer?.name || experience.name, aliases: customer?.aliases, slug: experience.world, extra: [request.customer_name] });
+    const texts = (o, where, keys) => (typeof o === 'string' ? [{ where, text: o }] : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => keys && !Array.isArray(o) && typeof v === 'string' && !keys.includes(k) ? [] : texts(v, where + (Array.isArray(o) ? '[' + k + ']' : '.' + k), keys)) : []);
+    const hits = IN.find([...texts(story, 'customer-story.json'), ...texts(map.entities || [], 'content map', ['to']), ...texts(map.elements || [], 'content map', ['to', 'texts'])], forms);
+    if (hits.length) err('content: ' + hits.length + ' text(s) show the customer\'s name (CUSTOMER-DEMO-88: describe the organization by its kind, and name records by what they are): ' + hits.slice(0, 8).map(h => h.where + ' "' + h.text + '"').join('; '));
+  }
+  if (story.style === 'persona' && story.persona?.name && /\s/.test(story.persona.name.trim())) warn('persona "' + story.persona.name + '": a first name only, introduced as a hypothetical character (CUSTOMER-DEMO-26)');
   if (errors.length) return reject(errors, warnings);
   lap('story');
   if (args.check) {
@@ -814,18 +989,25 @@ async function build() {
     const miss = BCX.unmatched(map, shownTexts(R));   // each screen's answer is remembered by the entities that can change it (content.js)
     lap('unmatched');
     for (const x of miss) warn('content: no screen shows "' + x.from.slice(0, 80) + '"' + (x.near ? ': the screen writes "' + x.near.slice(0, 120) + '" (copy it exactly)' : x.away ? ' among the screens this entry names' : ': remove or correct it'));
-    await warmLooks(screenRefs(R), map);
-    const look = personalizeScreens(screenRefs(R), map, { memo: true }); lap('personalize');
-    look.problems.forEach(p => warn('content: ' + p)); enteredEcho(look.entered, ents).forEach(warn);
-    const world = { items: BCX.sourceWorld(map, look.screens.filter(x => shown.has(x.node))), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
-    if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'check.md'));
-    const seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat), world, { untouched, lists, no: Sno, ownerOf });
+    // a part author's check (--part k): the map's rules, the texts no screen shows and the part's texts still in the source world. Applying the
+    // map to every screen (element problems, entered values, check.md) is the whole demo's: the check without --part, once all parts are in.
+    // Side by side, each part would otherwise personalize the same screens again (L-133).
+    let seen = { names: [] };
+    if (!args.part) {
+      await warmLooks(screenRefs(R), map);
+      const look = personalizeScreens(screenRefs(R), map, { memo: true }); lap('personalize');
+      look.problems.forEach(p => warn('content: ' + p)); enteredEcho(look.entered, ents).forEach(warn);
+      const world = { items: BCX.sourceWorld(map, look.screens.filter(x => shown.has(x.node))).filter(notMust), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
+      if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'check.md'));
+      seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat), world, { untouched, lists, no: Sno, ownerOf, names: nameStats });
+      if (nameStats.length) console.log('Record names kept as recorded: ' + nameStats.map(x => x.type + ' ' + x.kept.length + ' of ' + x.all).join(' · ') + ' (check.md)');
+    }
     if (args.part) { const mine = must.filter(u => String(ownerOf(u)) === String(args.part)); console.log('Part ' + args.part + ': ' + mine.length + ' text(s) of yours still carry the source world' + (mine.length ? ':\n' + mine.map(u => '  - ' + u.ref + ' "' + u.text.replace(/\s+/g, ' ').slice(0, 120) + '"' + (u.after ? ' (derived: "' + u.after.replace(/\s+/g, ' ').slice(0, 120) + '"; write it with { "ref", "to" })' : '') + ' [' + u.flagged.join(', ') + ']').join('\n') : '')); }
     lap('leftovers');
     for (const x of seen.names) warn('content: "' + x.text.slice(0, 80) + '" still names someone the content map replaces (hidden text counts; ' + x.nodes.length + ' screen(s))');
     console.log('Check passed: ' + steps.length + ' steps · ' + (story.chapters || []).length + ' chapters · ≈' + Math.round(steps.reduce((a, x) => a + seconds(x.appearance, x.beacons.length), 0) / 60) + ' min · beacons ' + nav.kept + ' kept, ' + nav.dropped.length + ' replaced by Next' + ' · ' + moves.filter(m => m.click).length + ' of ' + moves.length + ' screen changes with a click' +
       (warnings.length ? '\nWarnings (' + warnings.length + '):\n  - ' + warnings.join('\n  - ') : '\nWarnings: none') +
-      '\nWhat the screens will show (replaced, left as captured): ' + rel(path.join(cdir, 'check.md')) + '\nNot checked here (needs the full build): pictures and layout.\nTiming: ' + laps.join(' · ') + ' · total ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
+      (args.part ? '\nPart check: the map applied to every screen, and check.md, come with the check without --part once all parts are written' : '\nWhat the screens will show (replaced, left as captured): ' + rel(path.join(cdir, 'check.md'))) + '\nNot checked here (needs the full build): pictures and layout.\nTiming: ' + laps.join(' · ') + ' · total ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
     return;
   }
   lap('validation');
@@ -871,7 +1053,7 @@ async function build() {
     schema_version: R.flow.schema_version, schema_name: R.flow.schema_name, id: flowId, title: story.title || R.flow.title,
     source_fingerprint: sha(flowId + (R.multi ? JSON.stringify(pins.map(p => ({ ...p, pinned_at: undefined }))) : JSON.stringify({ ...pin, pinned_at: undefined })) + steps.map(x => x.id).join()).slice(0, 32),   // the structure Studio edits rely on: content fixes keep saved edits valid
     settings: R.flow.settings,
-    generated: { by: 'factory/demos/customize.js', kind: experience.customer ? 'customer' : experience.type, customer: experience.customer ? customer?.name || request.customer_name || null : null, ...(experience.customer ? {} : { experience: { type: experience.type, name: experience.name } }), ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style, ...(mode ? { mode } : {}) },
+    generated: { by: 'factory/demos/customize.js', kind: experience.customer ? 'customer' : experience.type, ...(experience.customer ? {} : { experience: { type: experience.type, name: experience.name } }), ...(R.multi ? { references: pins } : { reference: pin }), story_fingerprint: storyHash, audience, style: story.style, ...(mode ? { mode } : {}) },
     steps,
   };
   fs.writeFileSync(path.join(oi, 'flow.json'), JSON.stringify(flow, null, 1));
@@ -888,7 +1070,7 @@ async function build() {
   const shared = {}, shotOf = n => path.join(oi, 'previews', n + '.html');
   console.log('Checking all reachable content of the demo screens …');   // every text a viewer can see or reach by scrolling
   const seenOn = await RENDER.render(demoNodes.map(n => ({ id: 'packed:' + D.idOf(shotOf(n)), html: () => D.packedOf(shotOf(n), false), viewport: viewportOf(n),
-    scans: { inventory: [X.inventory, X.recordedIds(flow, n)], scan: [D.scan] } })), { progress: true, stats: shared });
+    scans: { inventory: [X.inventory, X.scanArg(flow, n)], scan: [D.scan] } })), { progress: true, stats: shared });   // the evidence's own scan (extract.js): its renders below are cache hits
   const reach = new Map(demoNodes.map((n, i) => [n, seenOn[i].scan]));
   console.log('Rendered ' + shared.rendered / 2 + ' screen(s), ' + shared.cached / 2 + ' unchanged (cached)');
   lap('rendering');
@@ -908,7 +1090,7 @@ async function build() {
     if (t.length) { const k = n + '\u0000' + x.text; if (!sourceLeft.has(k)) sourceLeft.set(k, { node: n, text: x.text.slice(0, 100), state: x.state, terms: t }); }
   }
   // the early signal of check.md, here on what the rendered screens show: source-world terms and raw HTML entities, by element
-  const world = { items: BCX.sourceWorld(map, [...reach].map(([n, r]) => ({ node: n, finals: r.texts.map(x => [x.text, x.id]) }))), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
+  const world = { items: BCX.sourceWorld(map, [...reach].map(([n, r]) => ({ node: n, finals: r.texts.map(x => [x.text, x.id]) }))).filter(notMust), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
   if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'report.md'));
   const shownImages = [];
   for (const [n, r] of reach) for (const im of r.images) shownImages.push({ node: n, ...im });   // cleared images are hidden, so not listed here
@@ -993,10 +1175,11 @@ async function build() {
     lap('demo');
     const OUT = require('./outputs.js'), rec = OUT.record(out, { reason: args.reason || 'build' });
     console.log('Revision ' + rec.id + (rec.recorded ? ' recorded' : ' (unchanged)'));
-    // the context's world: new names only, never a silent change (shared with the guides of the same context)
+    // the context's world: new names, and this demo's own earlier entries follow its latest build (a review correction; L-133); another
+    // experience's entry never changes silently (shared with the guides and demos of the same context)
     const ps = experience.world && PATHS.kindOf(out) ? BCX.pairs(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0])) : [];
-    if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out)); if (w.added) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added'); }
-    if (experience.world && PATHS.kindOf(out)) for (const [rec, m] of BCX.used(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), [...emptied, ...clearedImages])) { const w = WORLD.recordScreens(experience.world, rec, m); if (w.added) console.log('Context world ' + experience.world + ': ' + w.added + ' replacement(s) of ' + rec + ' kept for its next demo'); }
+    if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out)); if (w.added || w.changed) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '')); }
+    if (experience.world && PATHS.kindOf(out)) for (const [rec, m] of BCX.used(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), [...emptied, ...clearedImages])) { const w = WORLD.recordScreens(experience.world, rec, m, { demo: PATHS.store(out) }); if (w.added || w.changed) console.log('Context world ' + experience.world + ': ' + w.added + ' replacement(s) of ' + rec + ' kept for its next demo' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '')); }
     try { require('../library/manifest.js').write(out); } catch (e) { console.warn('manifest.json not written: ' + e.message); }
   }
   console.log('Timing: ' + laps.join(' · ') + ' · total ' + Math.round((Date.now() - t0) / 1000) + 's');
@@ -1004,11 +1187,11 @@ async function build() {
 
 // adopt: the user's decision that one demo's mapping is the context's own. Only the context's world is written; no demo changes.
 function adopt() {
-  const { out, cdir, refDirs, experience } = demoPaths(); if (!experience.world) die('this demo has no context whose world could keep the mapping');
-  const R = combine(refDirs.map(d => loadReference(d, null))), map = readJSON(path.join(cdir, 'content-map.json')), hits = readJSON(path.join(cdir, 'replacements.json'), 'the replacements of a built demo (build it first)');
+  const { out, cdir, request, refDirs, experience } = demoPaths(); if (!experience.world) die('this demo has no context whose world could keep the mapping');
+  const R = combine(refDirs.map(d => loadReference(d, null))), worlds = worldsOf(R), map = BCX.expand(loadMap(cdir), worlds, expandOpts(R, request, worlds)).map, hits = readJSON(path.join(cdir, 'replacements.json'), 'the replacements of a built demo (build it first)');
   const rec = n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), bad = [BCX.lint(map), BCX.continuity(map, !!R.multi)].flatMap(x => x.errors); if (bad.length) die('the content map is not consistent:\n- ' + bad.join('\n- '));
   const e = WORLD.recordCustomer(experience.world, BCX.pairs(map, hits, rec), PATHS.store(out), { adopt: true }); let added = 0, changed = 0;
-  for (const [r, m] of BCX.used(map, hits, rec)) { const w = WORLD.recordScreens(experience.world, r, m, { adopt: true }); added += w.added; changed += w.changed; }
+  for (const [r, m] of BCX.used(map, hits, rec)) { const w = WORLD.recordScreens(experience.world, r, m, { adopt: true, demo: PATHS.store(out) }); added += w.added; changed += w.changed; }
   console.log('Context world ' + experience.world + ': identified names ' + e.added + ' added, ' + e.changed + ' changed · screen content ' + added + ' added, ' + changed + ' changed (from ' + PATHS.store(out) + ')');
 }
 
@@ -1020,7 +1203,9 @@ function reject(errors, warnings) {
 const fail = e => die(e && e.message || String(e));
 if (cmd === 'library') library();
 else if (cmd === 'pack') pack().catch(fail);
+else if (cmd === 'prepare') prepare().catch(fail);
 else if (cmd === 'build') build().catch(fail);
 else if (cmd === 'adopt') try { adopt(); } catch (e) { fail(e); }
 else if (cmd === 'find') try { find(); } catch (e) { fail(e); }
-else die('usage: customize.js library | pack --output <demo-dir> | build --output <demo-dir> [--no-build] | find --output <demo-dir> --words "<words>" [--shown]');
+else if (cmd === 'fix') try { fix(); } catch (e) { fail(e); }
+else die('usage: customize.js library | prepare --reference <reference-dir> | pack --output <demo-dir> | build --output <demo-dir> [--no-build] | find --output <demo-dir> --words "<words>" [--shown]');

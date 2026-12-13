@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-13 (benchmark QA cycle closed). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-13 (D-P31 accepted: the owner's Aramco demo visually approved). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
@@ -10,10 +10,32 @@ One page, overwritten at each step. Updated 2026-12-13 (benchmark QA cycle close
 - **Accepted and closed:** Presales Demos, Interactive Guides and their lifecycles, Demo-to-Guide (D-P19), Guide Discovery and Composition Intelligence (D-P21), product branding (D-P22), Product
   Experience Capture as the only recording source (D-P23), Performance Optimization (D-P24), organization by product (D-P25), Knowledge Bases (D-P26).
 - **Reference Bundles, the Product Experience Hub and the onboarding: completed on 2026-12-11 (D-P27).** The Hub is a private GitHub repository; it distributes two
-  Knowledge Packages and no bundle yet.
+  Knowledge Packages and, since 2026-12-13, two Reference Bundles (Customer 360 Foundation v1, AI Governance & Regulation with Informatica CDGC v1).
 - **Clean production workspace (D-P28; cleaned again on 2026-12-13):** after the benchmark QA cycle all test recordings, references, demos, guides, customer profiles, business worlds,
-  archives of test content and caches were removed, and the benchmark workspace was deleted at the owner's request. The library is empty; the Knowledge Bases (informatica v3, mulesoft v2) and their
-  package archives stay installed; `.metrics` keeps the performance history. The source recordings stay outside the workspaces (the owner's downloads and the 2026-12-11 backup).
+  archives of test content and caches were removed, and the benchmark workspace was deleted at the owner's request. Cleared again on 2026-12-13 for the consumer lifecycle test (verified backup: C:/dev/peb-backup-2026-12-13, with SHA256SUMS.txt): no recordings, references, worlds, experiences, bundle files or caches; `bundles/HISTORY.md` keeps the publishing history; the Knowledge Bases (informatica v3, mulesoft v2) and their
+  package archives stay installed; `.metrics` keeps the performance history. Since then the workspace holds the two installed Demo References and their worlds (`c360-foundation-readiness`, `cdgc-ai-governance-regulation`), the research profiles of Aramco and MOHAP, and the accepted Aramco demo `ai-governance-energy` (r003). The source recordings stay outside the workspaces (the owner's downloads and the 2026-12-11 backup).
+- **Bundle-owned lifecycle (D-P29, implemented 2026-12-13):** a focused usability exception to the freeze. The bundle id is the identity; installing a version makes the
+  library follow it (automatic update and withdrawal; one question only for the user's own content or another bundle's version); `bundle remove|restore`, `library remove|restore`;
+  next versions from installed bundles, numbered after the Hub's (`--after`); privacy reviews in `bundles/HISTORY.md`. 250 engine tests pass. The Hub holds two published v1
+  bundles (`c360-foundation-v1`, `cdgc-ai-governance-v1`) and the workspace is empty for the test. **Next:** the owner's clean consumer lifecycle test with the published bundles.
+- **Customer demo performance (L-133, implemented 2026-12-13):** after the MOHAP customer demo (AI Governance reference from the bundle; approved, kept as the quality and performance baseline) took 49 minutes: `customer prepare <reference>` (started in the background during discovery; pack 8.7 s after it), the build's content render shared with the evidence (evidence 25.7 → 7.2 s), part checks without re-personalizing every screen (3.5 s side by side), the context world kept current by a demo's later builds and a complete `adopt`, shared names settled before parallel authoring, reviewer batching (CUSTOMER-DEMO-70). 251 engine tests pass. **Next:** the owner generates a demo for another customer from the same imported reference.
+- **Customer-Inspired Personalization (D-P30, implemented 2026-12-13):** customer demos and customer guides are inspired by the customer, never represent it:
+  no customer name, researched fact or claim on screen; the organization described by its kind; a persona with a first name only (CUSTOMER-DEMO-88). `factory/content/inspired.js` refuses the
+  name in the story, content map and guide context; the built page carries no customer metadata. The template owns a fixed illustrative statement on the wider opening and completion card
+  (demo-experience.md). The earlier customer demos (Aramco, MOHAP), their customer worlds and review copies were test artifacts and were removed; research profiles kept. 254 engine tests pass;
+  the template browser check passes at 1512x860 and 1024x600. Template visually accepted by the owner (2026-12-13); confirmed by the approved Aramco demo (2026-12-13).
+- **Customer demo optimization milestone (L-135, implemented 2026-12-13):** completeness and consistency moved to authoring time: every text that
+  carries the source world has one owner part (0 unowned on both references), wider gate and lint (frame family, translations, unscoped values, HTML codes, story names),
+  brief names follow the brief, record names reach the story, `customer fix` for batched review corrections, `customer find --screen`, Standard reads only the screens it writes.
+  258 engine tests pass. Confirmed by the approved Aramco demo (2026-12-13; L-135 closed).
+- **Industry portfolio (L-136, D-P31): accepted on 2026-12-13.** One mind makes the shared decisions, parallel authors execute them: the main session plans the
+  inventory's record names in the context's core business, identifier stems, people and frame labels in request `names` from `pack/world.md`; part authors write only their
+  records' texts. The owner tested and visually approved a fresh end-to-end Aramco demo (`experiences/aramco/informatica/demos/ai-governance-energy`, r003, Full Product
+  Journey, 54 steps): about 25 of 39 use cases in the energy core business (previous run 2), 3 cross-part review fixes (about 9), one review batch without a recheck, subagents
+  9.2M tokens (12.6M), generation 28.2 min after approval (previous run 23.0 min; session 31.2 min). This run also confirms L-135 and D-P30 (customer name on no screen).
+  Three-run comparison in VALIDATION-BASELINE; the non-blocking follow-ups (identifier stems, sort order of renamed records, frame-gate label matching, and others) and the demo's
+  content limitations are in the ROADMAP backlog (item 21). The quality and performance cycle (D-P29, L-133, D-P30, L-135, D-P31) is closed and committed on 2026-12-13; the project returns to Feature Freeze. Still pending: the consumer lifecycle test (L-132). After this
+  engine update every installation rebuilds its existing Demo References once (`factory.js rebuild <reference>`, INSTALL.md "Update") so they carry the D-P30 template.
 - **Current phase: Feature Freeze, real-world QA.** First benchmark QA cycle **closed on 2026-12-13**: a real cross-product recording (Data Marketplace + Data Governance and Catalog) taken through
   reference, three customer demos (Executive, Full Product Journey, Technical Deep Dive) and a guide recording into four Guide References and a composed guide, all visually approved by the owner
   (results, session totals and generation times in VALIDATION-BASELINE; outstanding findings in the ROADMAP backlog). Still to come: a real non-Informatica recording, a Mac, and colleagues installing for real.
@@ -47,6 +69,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-129: The chapter menu showed product ids instead of readable product names
 - L-130: The first Technical Deep Dive showed where technical-mode intelligence needs refinement
 - L-131: The browser check reports a settle timeout without naming the step
+- L-132: The bundle lifecycle followed references instead of bundles (implemented, D-P29; awaiting the consumer lifecycle test)
 
 ## Commands (`node factory/factory.js …`)
 | Task | Command |
@@ -54,7 +77,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 | Workspace (default `workspace/`) | `init [<folder>] [--use]` · `doctor [--fix] [--json]` · `workspace migrate [--apply\|--undo]` · `status [--json]` · `inbox` |
 | Recordings | `import <file> --id <id> --products "…" [--authorization "…"]` · `recording classify <id>` · `recording list\|archive\|restore\|verify <id>` · `recording organization [<scope> --recordings a,b --statement "…"]` |
 | Reference Demo | `reference <id>` → AI (`reference <id> --check`) → `reference <id> --generate` → `reference <id> --review` |
-| Presales Demo (customer, industry, use case, product) | `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` · `customer find <dir> "<words>" [--shown]` |
+| Presales Demo (customer, industry, use case, product) | `customer prepare <reference>` (background, during discovery) · `customer library --brief` → `approve <dir> --statement "…"` → `customer pack <dir>` → AI → `customer build <dir> [--check]` · `customer find <dir> ["<words>"] [--shown] [--screen S<n>]` · `customer fix <dir> <corrections.json>` (review corrections in one batch) |
 | Demo outputs | `demo outputs` · `demo output show\|history\|refine\|review\|rollback\|archive\|restore <dir>` · `studio <demo>` (only on request) |
 | Refinement, rebuild | `refine <demo> …` → AI → `refine <demo> --apply` · `rebuild <name\|all>` · `look <file> <demo>` |
 | Guide References | `guide discover <recording>` → AI → `guide tasks` · `guide new --task "…"` · `guide brief <id>` → AI → `guide build <id> [--check]` |

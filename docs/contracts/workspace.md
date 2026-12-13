@@ -55,8 +55,8 @@ separate customer and general folders. Paths in the layout 2 column are relative
 | Recording worlds | `library/<product>/worlds/<recording>/` |
 | Experiences | `experiences/<context>/<product>/demos/<demo>/`, `experiences/<context>/<product>/guides/<guide>/` |
 | Private applications, organization scopes | `library/ecosystems.json`, `library/organizations.json`; concepts of a private application: `library/<product>/concepts/<service>/` |
-| Reference Bundles | `inbox/bundles/` (to install), `bundles/<product>/` (made or approved here), `bundles/incoming/` (received for review), `bundles/HISTORY.md` ([bundle.md](bundle.md)) |
-| Retained references | `library/<product>/retained/<identity>/…`, a mirror of `library/<product>/`: copies that experiences keep after their reference was replaced ([bundle.md](bundle.md)) |
+| Reference Bundles | `inbox/bundles/` (to install), `bundles/<product>/` (made or approved here), `bundles/incoming/` (received for review), `bundles/HISTORY.md` (approved actions, privacy reviews, publishing), `library/bundles.json` (installed and removed bundles and references, D-P29) ([bundle.md](bundle.md)) |
+| Retained references | `library/<product>/retained/<identity>/…`, a mirror of `library/<product>/`: copies that experiences keep after their reference was replaced, withdrawn or removed ([bundle.md](bundle.md)) |
 | Unchanged | `inbox/`, `experiences/<context>/profile/`, `archive/`, `.cache/`, `.metrics/` |
 
 - `<product>` is the id of a product or platform ([ecosystems.md](ecosystems.md)). Services and modules are metadata, never folders.

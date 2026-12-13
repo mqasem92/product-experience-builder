@@ -730,3 +730,70 @@ Benchmark workspace (C:/dev/peb-benchmark-v1, deleted after this record at the o
 - The MoT run (26.5 min, against 41 for L-121 and 50 for V1) stayed above the target. Review and correction was its longest stage.
 
 **Engine telemetry of the whole cycle (benchmark workspace, incl. trials):** 958 commands, 92 min of engine time; browser checks 20.1 min (17 runs, 7 with issues) plus 9.8 min forced; `customer build --check` 122 runs, average 5.3 s; full builds average 56 s; render cache 53% reused; 11 settle timeouts. 53 subagent runs, 113.9M tokens in total (trials included).
+
+## Customer demo performance from an imported reference (2026-12-13, L-133)
+
+Baseline: the approved MOHAP demo (Ministry of Health and Prevention, AI Governance & Regulation reference installed from the `cdgc-ai-governance-v1` bundle, Business Demonstration, Use Case-led, r002). It took 49 min from request to delivery: 12.2 min before the approval and 36.8 min of generation. That generation time breaks down as follows:
+
+| Activity | Time |
+|---|---|
+| Pack | 2.6 min |
+| Launching agents | 1.3 min |
+| Authoring | 8.2 min |
+| Reconciliation | 1.3 min |
+| Build r001 | 3.2 min |
+| Review preparation | 2.4 min |
+| Reviewer | 8.3 min (7.48M tokens, 54 requests) |
+| Build r002 | 2.8 min |
+| Recheck | 4.3 min |
+
+Measured after the L-133 changes in a benchmark copy of the workspace (`C:/dev/peb-bench-perf`, the same reference, world and demo inputs, no demo generated; same machine):
+
+| Step | Before (session / benchmark) | After (benchmark) |
+|---|---|---|
+| `customer prepare` (cold, in the background during discovery) | — | 55.7 s |
+| `customer pack` after the approval | 156 s / 63 s cold | 8.7 s |
+| Full `customer build` | 191 s / 91 s | 74 s (evidence 25.7 → 7.2 s; 40 renders reused) |
+| `--check --part k`, five side by side | 30–56 s each | 3.5 s each (13 s on the first run after an engine change) |
+| Full `--check` (all parts in) | 6–24 s | 8 s |
+| Shared names across parts | 5 open, found by the review | listed by pack before authoring (Helixa, sales_prediction, enriched_sales, RetailCo, retail_demo) |
+| Context world after review | 20 screen replacements stale | updated by the next build or by `adopt` |
+
+Not measured, because generating another demo was out of scope:
+- the authoring and reviewer time saved by the settled shared names, the printed briefs and review batching;
+- the session-environment factor (about 2×), which the benchmark cannot reproduce.
+
+The owner's next generation for another customer, from the same imported reference, is the end-to-end measurement.
+
+## Industry portfolio acceptance: three Aramco customer demos compared (2026-12-13, D-P31)
+
+The same request ("a demo for Aramco") on the same reference (`cdgc-ai-governance-regulation`, Full Product Journey, 54 steps, 6 chapters, ≈22 min, persona-led, no guides), the same machine and the same reused research profile, run three times on 2026-12-13 with the engine of each milestone. Times UTC from the session transcripts; subagent tokens from the SubagentStop hook (Opus); main-session tokens from the transcripts' per-request usage (request to the final report). All measured unless marked. The third run was visually approved by the owner; the first two were test artifacts, removed after their findings (L-134 to L-136).
+
+| | Run 1 `ai-governance-industrial` (before L-135, D-P30) | Run 2 `ai-governance-control-tower` (L-135, D-P30) | **Run 3 `ai-governance-energy` (D-P31), accepted** |
+|---|---|---|---|
+| Session total (request → final report) | 34.0 min (01:25:18 → 01:59:16) | 24.7 min (03:40:06 → 04:04:48) | **31.2 min** (04:37:30 → 05:08:40) |
+| Before approval (questions, brief) | 4.1 min | 1.8 min | 3.0 min |
+| **Generation after approval** | 29.8 min | 23.0 min | **28.2 min** |
+| Shared-name / industry portfolio planning (pack → authors start) | 1.8 min (brief names only) | ≈1.8 min (brief names only) | **3.0 min**: pack 8.6 s, 131 names planned (129 of 336 record names, stems, people, frame labels), `--check` |
+| Authoring, side by side (story + 5 parts) | 5.5 min | 6.3 min (8.8 with a part 4 resume) | **5.9 min** |
+| Integration before review (residue, fixes, build r001) | 2.3 min + 1.3 min build | 2.2 min after the part 4 resume (03:52:24 → reviewer start 03:54:38) | 4.2 min (22 identifier names added, 1 ID fix, 2 refs the build refused, one refused build) |
+| Reviewer | 9.7 min, 70 requests | 6.8 min, 32 requests | **7.7 min**, 23 requests (browser check beside it: 84 s, 20/20 journeys, no issues) |
+| After the review (corrections, builds, report) | 7.7 min incl. a targeted recheck (2.7 min) and an extra round r003 | 3.4 min | 6.1 min (23 data-set and pipeline names, 3 everywhere corrections, r002, r003); no recheck needed |
+| Authors' tokens | 5.46M (output 180k) | 8.34M incl. resume (output 206k) | **5.64M** (output 174k) |
+| Reviewer tokens (+ recheck) | 10.19M + 1.45M | 4.23M | **3.51M** (output 36k) |
+| **Subagents in total** | 17.10M | 12.57M | **9.15M** |
+| Main session | 6.56M (53 requests, output 33k) | 4.76M (45 requests, output 27k) | 9.91M (66 requests, output 50k): the portfolio planning and the identifier residue |
+| **All tokens** | 23.7M | 17.3M | **19.1M** |
+| Review findings applied | about 30 lookups, one edit each; extra build round | 19 fixes, about 9 of them cross-part names | 5 content corrections + 2 kept with a reason in one batch (`customer fix`), story wording on 5 steps; cross-part: 3 (one ID, two avatar initials) |
+| Full builds | 3 + recheck | 2 | 3 (+1 refused) |
+| AI use cases in the energy core business | not measured | **2 of 39** (9 nearest neighbour, 28 kept as recorded) | **≈25 of 39** (incl. 3 energy-workforce HR records), 7 downstream fuel-retail and lubricants, **7 generic kept as recorded** |
+| Customer name on screen | yes (records, opening statistics) | 0 | 0 |
+| Owner's verdict | test artifact (D-P30) | coherent, industry depth too shallow (L-136) | **visually approved** |
+
+**Reading (I):**
+- D-P31 met its purpose: the industry mix went from 2 to about 25 of 39 use cases in the core business, cross-part review fixes from about 9 to 3, and the reviewer did less work (3.5M tokens and 23 requests, against 4.2M/32 and 10.2M/70), with no recheck.
+- Generation took 5.2 min longer than run 2 (28.2 against 23.0 min) and 1.6 min less than run 1. The extra time is in the main session: 1.2 min more planning, and about 7 min of identifier residue across integration and correction (45 names added after authoring: underscore identifiers that the stems did not reach, and one consistent ID). The authors and the reviewer were not slower.
+- Main-session tokens doubled against run 2 (9.9M against 4.8M), as D-P31 intends (the shared decisions moved into it); subagent tokens fell by 27% (12.6M → 9.2M) and all tokens rose by 10% (17.3M → 19.1M).
+- Above the L-122 target of 15 to 20 min for a first demo of a context; most of the remaining time is cause 1 of the backlog row "Industry portfolio follow-ups" (identifier stems).
+
+**Engine telemetry (this run, approval → report):** 144 commands on the demo; `customer pack` 8.6 s; `--check` 16 runs; full builds about 1 to 1.5 min; review pictures 51 s; browser check 84 s (slowest step transitions ArrowRight 6.1 s and 6.0 s). Output: demo.html 30.4 MB, r003.

@@ -21,6 +21,10 @@ function step(i) {
     const g = $('dx-page'); if (!shown(g) || g.className.indexOf(st.kind) < 0) out.push(st.kind === 'open' ? 'opening not shown' : 'completion not shown');
     if (typeof BRAND === 'object' && BRAND && BRAND.logo && !g.querySelector('.brand img')?.naturalWidth) out.push('brand logo not shown');
     const q = rect(g); if (q.top < -1 || q.left < -1 || q.bottom > innerHeight + 1 || q.right > innerWidth + 1) out.push('page outside the window');
+    const fine = g.querySelector('.fine'), act = g.querySelector('.row .bt.main');   // the template's illustrative statement (D-P30), and the actions, in view
+    if (!fine || !/Illustrative demonstration/.test(fine.textContent) || rect(fine).bottom > q.bottom + 1 || rect(fine).height < 10) out.push('illustrative statement not shown');
+    if (!act || rect(act).bottom > rect(fine || g).top + 1) out.push('page actions hidden');
+    if (meets(q, rect($('dx-ctl')))) out.push('page covers the control');
     return { issues: out, card: 0 };
   }
   const note = $('dx-note'), x = R.said, beacon = $('dx-beacon'), edge = $('dx-edge');

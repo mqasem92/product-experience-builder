@@ -227,7 +227,11 @@ function check(c, seq, v) {
   if (!cust && c.customer) E.push('customer: null (a generic guide)');
   const sc = c.scenario || {};
   if (!String(sc.organization || '').trim() || !String(sc.summary || '').trim()) E.push('scenario: organization and summary are required');
-  if (cust && norm(sc.organization) !== norm(cust.name)) W.push('scenario.organization "' + sc.organization + '" differs from the customer name "' + cust.name + '"');
+  if (cust) {   // customer-inspired, never customer-represented (COMPOSITION-50, CUSTOMER-DEMO-88): no text the guide shows names the customer
+    const IN = require('../content/inspired.js'), skip = new Set(['customer', 'sources', 'from', 'base', 'value']);
+    const texts = (o, where) => (typeof o === 'string' ? [{ where, text: o }] : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, x]) => (!Array.isArray(o) && skip.has(k) ? [] : texts(x, where + (Array.isArray(o) ? '[' + k + ']' : '.' + k)))) : []);
+    for (const h of IN.find(texts(c, 'context'), IN.names({ name: cust.name, aliases: cust.aliases, slug: cust.slug }))) E.push(h.where + ': "' + h.text + '" shows the customer\'s name (describe the organization by its kind; name records by what they are)');
+  }
   if (sc.summary && (words(sc.summary) > 60 || WR.sentenceCount(sc.summary) > 3)) W.push('scenario.summary: at most about three sentences');
   const recs = [...new Set(seq.map(s => s.recording))];
   if (c.base != null && !recs.includes(c.base)) E.push('base: one of the guide\'s recordings (' + recs.join(', ') + ') or null');
@@ -505,6 +509,7 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
   if (cust) {
     const f = PATHS.customers(cust.slug, 'customer.json'), p = readJSON(f), age = p && p.researched_at ? Math.round((Date.now() - Date.parse(p.researched_at)) / 864e5) : null;
     o.push('- Customer: ' + cust.name + ' · profile `' + PATHS.relPath(f) + '`: ' + (!p ? 'none yet: research the customer and write it (customer-context v1, factory/standards/demos/CUSTOMER-DEMO.md section 2; shared with demos)' : 'researched ' + p.researched_at + ' (' + age + ' days)' + (age > REFRESH_DAYS ? ', older than ' + REFRESH_DAYS + ' days: refresh it unless the user declines' : ', reuse it (refresh only when the user asks or facts are missing)') + ' · ' + (p.facts || []).length + ' facts'));
+    o.push('- Customer-inspired, never customer-represented (COMPOSITION-50): the research shapes the scenario; the guide never shows the customer\'s name (the check refuses it), its facts or claims. Describe the organization by its kind.');
   } else o.push('- Generic guide: one coherent fictional organization. ' + (recs.length > 1 ? 'The tasks come from ' + recs.length + ' recordings with different baseline worlds: rebind the minority world, or all of them; `base` may keep one recording\'s world as it is.' : 'One recording world: keep it as `base`. A context.json is needed only for the links and the order listed under "Tasks that build on each other", or when the request asks for another scenario.'));
   // existing contexts of the same owner (reuse a world across guides; copy, never link)
   const others = PATHS.owners('guides').filter(o => o.owner === v.at.owner).flatMap(o => fs.readdirSync(o.dir).filter(g => g !== v.at.slug && fs.existsSync(fileOf(path.join(o.dir, g)))).map(g => path.join(o.dir, g)));

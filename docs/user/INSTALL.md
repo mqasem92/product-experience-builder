@@ -83,6 +83,15 @@ node factory/factory.js doctor
 ```
 Your workspace is untouched. Deliverables made earlier keep working and take over improvements only when they are built again. New content: download it from the Hub and sync.
 
+**After the update of 2026-12-13 (Customer-Inspired Personalization, D-P30): rebuild your existing Demo References once.** The Presales Demo template now owns the
+illustrative statement on the opening and completion cards. A reference built earlier keeps the old template until it is built again:
+```
+node factory/factory.js rebuild <reference>
+```
+Do this for each Demo Reference in your library, including references installed from a bundle; their content does not change, and `rebuild` with no name lists
+them. Customer demos made before this update should be generated again rather than rebuilt: a rebuild changes only the template, not a story or content written
+under the earlier personalization rules.
+
 ## If something goes wrong
 
 | Problem | What to do |

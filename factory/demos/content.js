@@ -31,7 +31,9 @@ function lint(map) {
   const errors = [], warnings = [], ents = map.entities || [];
   const nameOf = asset => (ents.find(e => e.asset === asset && e.field === 'name') || {}).to;
   const one = (label, e, role) => {
-    if (e.derived) return;   // a technical form or composite text derived from the world: no authored prose
+    if (e.derived) return;
+    // the recording may store a character as its HTML code ("HR &amp; Workforce"): a new text writes the character, or the code shows as written
+    const raw = String(e.to).match(RAW_REF); if (raw) errors.push(label + ': "' + raw[0] + '" would show as written: write the character itself ("' + T.decode(raw[0]) + '")');   // a technical form or composite text derived from the world: no authored prose
     const o = { role, type: e.type ? typeOf(e.type) : e.asset ? String(e.asset).split(':')[0] : '', name: e.asset && e.field !== 'name' ? nameOf(e.asset) : undefined };
     // a translation keeps the form of what it translates: only what the recorded text did not already have is reported (a short fragment of a
     // rich description, a policy name used as its description, a recorded "Terms related to …" stay what they were)
@@ -211,8 +213,8 @@ const basisOf = c => c && c.configurable && c.configurable.value ? c.configurabl
 // opts.adapt: the approved frame adapts the reference's frame (request frame.approach "adapt"): its frame terms count as source terms
 function expand(map, worlds, opts = {}) {
   const W = (worlds || []).filter(x => x && x.world).flatMap(x => x.world.entities.map(e => ({ ...e, rec: x.rec, products: WD.products(x.world) })));
-  if (!W.length) return { map, worldBacked: false, notes: [], world: [] };
-  const byId = new Map(), byRef = new Map(), notes = [];
+  if (!W.length) return { map, worldBacked: false, notes: [], refused: [], world: [] };
+  const byId = new Map(), byRef = new Map(), notes = [], refused = [];
   for (const w of W) { byRef.set(refOf(w.from), w); if (w.asset && w.field) (byId.get(w.asset + '|' + w.field) || byId.set(w.asset + '|' + w.field, []).get(w.asset + '|' + w.field)).push(w); }
   const out = [], have = new Set(), named = new Map(); let worldBacked = false;
   const key = e => e.from + '\u0000' + (e.screens || []).join() + '\u0000' + (e.match === 'exact' ? 'x' : '');
@@ -224,7 +226,7 @@ function expand(map, worlds, opts = {}) {
     if (e.from) {   // authored entries stay as written (and win); a configured label or value replaces whole texts unless told otherwise
       let x = e.class === 'configured' && !e.match ? { ...e, match: 'exact' } : e;
       if (x.asset && !x.field && !x.ref && !x.screens && opts.pages) {   // one record's own value: on that record's pages only
-        const p = opts.pages.get(x.asset); if (p && p.length) x = { ...x, screens: p }; else notes.push('content map: "' + String(x.from).slice(0, 60) + '" names ' + x.asset + ', which has no page of its own here: it applies on every screen');
+        const p = opts.pages.get(x.asset); if (p && p.length) x = { ...x, screens: p }; else refused.push('content map: "' + String(x.from).slice(0, 60) + '" names ' + x.asset + ', which has no page of its own here, so it would change that text on every screen: give it "screens" (the node keys of the screens that show this record\'s value, as pack/screens and customer find list them), or remove "asset" if every screen should change');
       }
       have.add(key(x)); out.push(x); continue;
     }
@@ -249,7 +251,8 @@ function expand(map, worlds, opts = {}) {
   for (const w of W) if (!done.has(w.from) && w.parts) { let t = w.from; for (const e of parts) if (t.includes(e.from)) t = t.split(e.from).join(e.to); if (t !== w.from) { push({ from: w.from, to: t, match: 'exact', ...(w.asset ? { asset: w.asset, field: w.field } : {}), derived: 'parts', world: w.rec }); done.add(w.from); } }
   // a translated text that still names another asset by its recorded name gets that asset's new name: authors working side by side leave the
   // names of assets they do not own as recorded, and every text agrees with the one owner of a name (a name that contains its own new name is skipped)
-  const vocab = (map.entities || []).filter(e => e && e.brief && e.from && e.to && !e.asset).map(e => ({ from: e.from, to: e.to }));   // the brief's frame labels
+  const vocab = [...(map.entities || []).filter(e => e && e.brief && e.from && e.to && !e.asset).map(e => ({ from: e.from, to: e.to })),   // the brief's frame labels
+    ...(map.entities || []).filter(e => e && e.brief && e.to && Array.isArray(e.was)).flatMap(e => e.was.filter(w => w && w !== e.to).map(w => ({ from: w, to: e.to })))];   // a brief name changed after authoring: the earlier one follows
   const renames = [...named.values(), ...vocab].filter(n => n.from !== n.to && n.from.length >= 4 && /\p{L}{2}/u.test(n.from) && !n.to.includes(n.from));
   if (renames.length) {
     const re = new RegExp(renames.sort((a, b) => b.from.length - a.from.length).map(n => T.bounded(n.from)).join('|'), 'gu'), to = new Map(renames.map(n => [n.from, n.to]));
@@ -257,7 +260,7 @@ function expand(map, worlds, opts = {}) {
   }
   const frameTerms = opts.adapt ? (worlds || []).flatMap(x => (x.world && x.world.frame_terms) || []) : [];
   const terms = [...new Set([...(map.source_terms || []), ...(worlds || []).flatMap(x => (x.world && x.world.terms) || []), ...frameTerms].filter(Boolean))];
-  return { map: { ...map, entities: out, source_terms: terms }, worldBacked, notes, world: W };
+  return { map: { ...map, entities: out, source_terms: terms }, worldBacked, notes, refused, world: W };
 }
 // World texts on the screens the story shows that the content map leaves exactly as captured (hidden and scrolled content included), and not kept
 // on purpose: [{ node, text, ref, asset, field }]. screens: [{ node, all: [texts], nodes?: nodesOf() }]; a text inside an element the map rewrites
@@ -265,10 +268,17 @@ function expand(map, worlds, opts = {}) {
 const applyText = (cm, s) => { let t = cm.exact.get(String(s).trim()) ? cm.exact.get(String(s).trim()).to : String(s); return cm.re ? t.replace(cm.re, m0 => (cm.byFrom.get(m0) ? cm.byFrom.get(m0).to : m0)) : t; };
 // opts.flag(text) → the source-world or source-frame terms the text carries ([] or null: none): set on each item as "flagged". The build refuses
 // flagged items only; a world text without such a term that stays as captured is listed for review (context-neutral content may stay).
+// opts.renamed (Set of assets the brief renames, the industry portfolio; L-136): such a record is written whole. The texts that say what it is
+// (its description, purpose, problem, solution, objective, intended use or summary; 80 characters or more, no other record holds them) left as the
+// brief's names made them are a hybrid (PERSONALIZATION-15): flagged. Generic fields (oversight, data handling, rules, thresholds) may stay.
+const RENAMED = 'renamed in the brief: write the record whole', MEANING = /^(description|purpose|problem|solution|business-objective|business-description|intended-use|summary)$/;
 function gate(map, W, screens, opts = {}) {
   if (!W || !W.length) return [];
   const kept = new Set(), keepIds = new Set(), keepTypes = new Set(); for (const k of map.keep || []) { if (k && k.ref) kept.add(String(k.ref).replace(/^@/, '')); if (k && k.asset) keepIds.add(k.asset + (k.field ? '|' + k.field : '')); if (k && k.type) keepTypes.add(k.type); }
   const base = (map.entities || []).filter(e => !e.screens), cmAll = T.compile({ entities: base }, null), out = [], seen = new Set();
+  const renamed = opts.renamed && opts.renamed.size ? opts.renamed : null, cmBrief = renamed ? T.compile({ entities: base.filter(e => e.brief) }, null) : null, holders = new Map();
+  if (renamed) for (const w of W) if (w.asset) (holders.get(w.from) || holders.set(w.from, new Set()).get(w.from)).add(w.asset);
+  const hybrid = (w, after) => renamed && renamed.has(w.asset) && MEANING.test(w.field || '') && !w.technical && !w.parts && !w.of && w.from.length >= 80 && (holders.get(w.from) || new Set()).size <= 1 && after === applyText(cmBrief, w.from);
   for (const s of screens) {
     const all = new Set(s.all || s.texts || []), scoped = (map.entities || []).filter(e => e.screens && e.screens.includes(s.node)).map(e => ({ ...e, screens: undefined }));
     const cm = scoped.length ? T.compile({ entities: [...base, ...scoped] }, null) : cmAll;
@@ -277,8 +287,9 @@ function gate(map, W, screens, opts = {}) {
       if (!all.has(w.from) || seen.has(w.from) || inEl.has(w.from)) continue;
       const r = refOf(w.from); if (kept.has(r) || keepIds.has(w.asset) || keepIds.has(w.asset + '|' + w.field) || keepTypes.has(w.type) || keepTypes.has(String(w.asset || '').split(':')[0])) continue;
       const after = applyText(cm, w.from);
-      if (after !== w.from) {   // translated; a form the engine derived (technical name, composite) may still carry the source world ("…_EU-ANNEXIV.pdf")
-        const g = opts.flag && ((w.technical && w.of) || w.parts) ? opts.flag(after) : null;
+      if (hybrid(w, after)) { seen.add(w.from); out.push({ node: s.node, text: w.from, ...(after !== w.from ? { after } : {}), ref: r, asset: w.asset || null, field: w.field || null, flagged: [RENAMED] }); continue; }
+      if (after !== w.from) {   // translated; a translation (authored, or a form the engine derived: "…_EU-ANNEXIV.pdf") may still carry the source world
+        const g = (opts.flagTo || opts.flag) ? (opts.flagTo || opts.flag)(after) : null;
         if (g && g.length) { seen.add(w.from); out.push({ node: s.node, text: w.from, after, ref: r, asset: w.asset || null, field: w.field || null, flagged: g }); }
         continue;
       }
@@ -289,15 +300,31 @@ function gate(map, W, screens, opts = {}) {
 }
 // What carries the source world in a text: its tell-tale terms (organization, industry; any case) and, when the approved frame adapts, the
 // reference's frame terms (its regulation, standard or business model, as written: "EU", "Annex III"). → text => [terms found]
-function flagger(worlds, adapt) {
+// opts.family (texts left as captured): a frame term also brings its family: the abbreviation that leads it ("EU" of "EU AI Act", "NIST" of
+// "NIST AI RMF") and, when it is a numbered legal reference ("Annex III"), every numbered reference of that kind ("Annex IV", "Art 4a"). Not for
+// translations: the customer's own frame may have numbered articles too.
+function flagger(worlds, adapt, opts = {}) {
   const ws = (worlds || []).filter(x => x && x.world), esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // "_" and "-" separate words here: an identifier carries the source world too ("EU_AI_Act_Risk", "retail_sales"; PERSONALIZATION-18)
   const b = (l, f, plural) => [...new Set(l.filter(Boolean).map(String))].map(w => [w, new RegExp('(?<![\\p{L}\\p{N}])' + esc(w) + (plural && /\p{Ll}$/u.test(w) ? '(?:e?s)?' : '') + '(?![\\p{L}\\p{N}])', f)]);
   // frame terms as written, except a word of six letters or more ("Prohibited" finds "prohibited"); acronyms and short words stay exact ("EU", "DoC", "Art")
   const fts = ws.flatMap(x => x.world.frame_terms || []), word = w => (w.match(/\p{L}/gu) || []).length >= 6 && w !== w.toUpperCase();
-  const tell = b(ws.flatMap(x => x.world.terms || []), 'iu', true), frame = adapt ? [...b(fts.filter(w => !word(w)), 'u', false), ...b(fts.filter(word), 'iu', false)] : [];   // "store" finds "stores"; frame terms as written
-  return t => [...tell, ...frame].filter(([, re]) => re.test(t)).map(([w]) => w);
+  // opts.asWritten (narration): frame terms only as written, so prose may use the plain word ("prohibited") the frame capitalizes as a label
+  const tell = b(ws.flatMap(x => x.world.terms || []), 'iu', true), frame = adapt ? [...b(fts.filter(w => opts.asWritten || !word(w)), 'u', false), ...(opts.asWritten ? [] : b(fts.filter(word), 'iu', false))] : [];   // "store" finds "stores"; frame terms as written
+  const family = [];
+  if (adapt && opts.family) {
+    const heads = [...new Set(fts.map(w => String(w).split(/[\s/]+/)[0]).filter(h => /^\p{Lu}{2,6}$/u.test(h) && !fts.includes(h)))];
+    family.push(...b(heads, 'u', false));
+    if (fts.some(w => LEGAL.test(w))) family.push(['numbered legal reference', /(?<![\p{L}\p{N}])(?:Annex|Annexes|Article|Articles|Art\.?)\s*(?:[IVXLC]+|\d+[a-z]?)(?![\p{L}\p{N}])/u]);
+  }
+  return t => [...tell, ...frame, ...family].filter(([, re]) => re.test(t)).map(([w]) => w);
 }
+const LEGAL = /^(?:Annex|Article|Art\.?)\s*(?:[IVXLC]+|\d+[a-z]?)$/u;
+// Shown texts the business world does not list as its own entries that carry the source world (kept texts of any class, a search summary
+// with a record's name in it): gate items too, so no text that must follow the customer's world is left without an owner
+const flaggedOthers = (W, screens, flag) => { const known = new Set(W.map(w => w.from)), out = new Map();
+  for (const s of screens) for (const t of s.all || s.texts || []) if (!known.has(t) && !out.has(t) && t.length <= 4000 && flag(t).length) out.set(t, { from: t, field: 'text' });
+  return [...out.values()]; };
 // The configuration the reference shows (world "keep" texts of class configuration: labels, groups, option values the organization defined),
 // as gate items: what carries the source world must follow the customer's; the rest may stay.
 const configTexts = worlds => (worlds || []).filter(x => x && x.world).flatMap(x => (x.world.keep || []).filter(k => k.class === 'configuration').map(k => ({ from: k.text, field: 'configuration', type: 'configuration', rec: x.rec })));
@@ -313,4 +340,4 @@ function sortOrder(map, W, screens) {
   }
   return out;
 }
-module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured, expand, gate, flagger, configTexts, sortOrder, derive, basisOf, conceptOf };
+module.exports = { lint, continuity, identities, pairs, known, conflicts, used, textsOf, stringsOf, nodesOf, relevant, lookParts, unmatched, leftovers, plan, keepFinals, distinctHits, sourceWorld, configured, expand, gate, RENAMED, flagger, flaggedOthers, configTexts, sortOrder, derive, basisOf, conceptOf };

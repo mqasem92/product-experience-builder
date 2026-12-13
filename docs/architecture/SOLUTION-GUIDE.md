@@ -148,13 +148,30 @@ elements the presenter clicked.
   pictures only what differs.
 - **Discovery and brief** (CUSTOMER-DEMO-1, 71). Four selectable questions in a fixed order (demo context, content selection, experience type, storytelling style), only those still open, and one brief is
   approved. The experience type is the mode and implies the audience; the style is `capability` (Product-led), `persona` or `use-case`.
+- **Customer-inspired, never customer-represented** (D-P30, CUSTOMER-DEMO-88; demos and customer guides alike). Research makes the scenario deeply relevant; the demo shows an
+  organization like the customer, described by its kind, with records named by what they are, a persona with a first name only, and no researched fact. The customer's
+  name stays internal (profile, request, folders): `factory/content/inspired.js` refuses it, its aliases and identifiers built on it in every text the authors write
+  (`customize.js` for the story and content map; `guides/context.js` for a guide context), and the built page carries no customer metadata. The template, not the story,
+  states that the demo is illustrative (demo-experience.md).
 - **Tailored demo.** Research uses reliable public sources, facts
-  kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused. The code gives the AI a
+  kept apart from illustrative assumptions, saved in `experiences/<c>/profile/customer.json` and reused; the pack gives them to the authors as background, never shown. The code gives the AI a
   split pack in `_internal/customer/`: `pack.md` (compact: reference storyline, its question, conclusions, capability roles, points, highlight areas, data findings),
   `pack/shared.md` (texts on five or more screens, grouped by state or screen set, then the product wording: native labels and the chrome on nearly every screen) and
   `pack/screens/S<n>.md` (one per screen: its texts by element, visible, below the fold or hidden, with capture ids; an element of several text nodes lists its nodes in
-  order; long texts in full). Adapted modes read `pack.md`, write the plan, then only the screens of the kept steps, silent paths included; Standard reads all.
-  `customer find <demo> "<words>" [--shown]` locates a text (screen, capture id, captured and personalized text, shown or not). The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
+  order; long texts in full). Adapted modes read `pack.md`, write the plan, then only the screens of the kept steps, silent paths included; Standard reads only the
+  screens of the steps it writes (pack.md marks **[rewrite: …]** each step whose recorded words name the recorded world or a frame term the brief replaces).
+  `customer find <demo> ["<words>"] [--shown] [--screen S<n>]` locates a text (screen, capture id, captured and personalized text, shown or not).
+- **Completeness and consistency at authoring time (L-135, `customize.js`, `demos/content.js`).** Every text of the storyline screens that carries the source world
+  has one owner part: besides records and glued texts (a record's name anywhere in a text that carries the source world), the parts list kept texts and frame labels
+  of the source world and each record's own configured values; `pack` reports the texts without an owner (0). The gate refuses, on shown screens, a text left as
+  captured that carries a tell-tale term, a frame term of an adapting frame or its family (the leading abbreviation, "EU"; numbered references, "Annex IV"), and a
+  translation that still names one; a record value without a page of its own unless scoped; a new text with an HTML character code; and a story title or
+  narration that names the recorded organization or brand or a replaced frame term as written. Record names reach the story automatically, as they reach every
+  translated text. Brief names are owned by the brief: `pack` again changes or removes them (the earlier name kept in `was` and carried). `check.md` lists each
+  finding once (the gate's list by part; the review list holds the rest).
+- **Review corrections in one batch:** `customer fix <demo> <corrections.json>` finds each corrected text on the screens (recorded or as now shown; `screen`
+  narrows), changes the entry that makes it in the file that owns it, or adds one to the owning part, refuses ambiguous ones (a short text on several screens
+  needs `screen` or `everywhere`) and runs one `--check`. The AI writes `customer-story.json` and `content-map.json`; the build validates, personalizes captured text, entered values,
   e-mail addresses and optional data images, re-measures the screens, checks that every mapped name was found and no reference
   name remains, and writes `demo.html` and `report.md`. Product UI (menus, field labels, product names) and the product-defined model stay; data changes.
   Four classes decide it (PERSONALIZATION-4): native UI; the product-defined model; a customer-configurable model (custom attributes, roles, templates, dashboards), adapted
@@ -167,7 +184,10 @@ elements the presenter clicked.
 - **Business content and continuity** (`demos/content.js`). The content map may identify business things (asset, field, type). Their written
   content follows the business-content standard, one asset keeps one name, and a build adds the names to the context's world, which guides and
   demos of the context share. The world also keeps every replacement a demo made on a recording's screens: `customer pack` starts the next content map from it, a guide's
-  pack lists its people and data names, and `customer adopt <demo>` makes one demo's mapping the context's own. The same text in another recording is never assumed to be the same thing.
+  pack lists its people and data names, and `customer adopt <demo>` makes one demo's mapping the context's own (all of it: `content-map.json` and the parts in
+  `content-map.d/`, expanded from the world as the build does). Each replacement keeps the demo that wrote it (`demo`, left out of the next demo's start): a
+  later build of the same demo updates its own entries, so a review correction never leaves the world stale; another demo's entry still changes only through
+  `adopt` (L-133). The same text in another recording is never assumed to be the same thing.
 - **World-backed customer demos** (L-122, simplified by L-123). `customer pack` requires the demo world of each reference's recording (`--without-world`
   continues without it). The core names settled in the brief (request `names`) are written into `content-map.json` by identity. The world is divided by
   record into `pack/parts/U<k>.md` (balanced by size, one part for a small world, at most five; records whose name builds on another record's name stay
@@ -178,8 +198,18 @@ elements the presenter clicked.
   new name into translated texts, makes a configured entry a whole-text replacement and scopes one record's `{ asset, from }` value to that record's pages,
   adds the world's `terms` (and its `frame_terms` when the approved frame adapts) to `source_terms`, and cites a configured type's basis from its concept.
   `gate` with `flagger` refuses a world or configuration text on a shown screen (hidden text included) that carries a tell-tale term (or an adapted frame
-  term) and is left as captured; other untouched world texts are listed for review only. `--check --part <k>` prints one part's refusals. `sortOrder`
+  term) and is left as captured, and (`renamed`, L-136) the texts that say what a record the brief renames is (description, purpose, problem, solution,
+  objective, intended use, summary; 80 characters or more) that only the brief's names changed (a hybrid); other untouched world texts are listed for review only, and check.md counts the record names kept as
+  recorded by type (`recordNames`). `--check --part <k>` prints one part's refusals with the map's rules
+  and the texts no screen shows, without applying the map to every screen (that, and check.md, belong to the check without `--part`, once all parts are in):
+  parts validate side by side in seconds instead of each personalizing every screen again (L-133). `sortOrder`
   warns when renaming breaks a name-sorted list. A world-backed customer demo's manifest pins the world by hash.
+  **One mind makes the shared decisions, parallel authors execute them (L-136, D-P31).** Before authoring, the main session plans the industry
+  portfolio in request `names` from `pack/world.md` (records by type with the screens that show them and their recorded profile): the inventory's record
+  names in the context's core business, keeping each record's kind and profile, plus identifier stems, people and frame labels. `pack` reports how many
+  record names the brief decides and the shared names still open (`sharedNames`: a world tell-tale term, a word built on one, an identifier stem shared by
+  three or more records), marks each renamed record in its part file ("write the record whole"), and prints the author briefs. Part authors write only
+  their records' texts; a small world is one part, so one author.
 - **Output lifecycle** (`demos/outputs.js` on `library/revisions.js`, shared with guides). Each build is a revision; natural-language
   refinement on validated work copies, rollback, archive and restore. Manifests pin the world and concepts by hash.
 - **Demo brief and approval (mandatory).** The AI rates what the demo must answer (journey, glimpse or missing per reference) and compares eligible references (`customer library --brief`,
@@ -353,8 +383,13 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   user's check (section 7).
 - **Whole or nothing:** references are checked in a workspace of their own and then moved in, with a journal. What cannot be complete here is reported as unresolved, not installed.
 - **Identity:** a hash of masked content, equal on every machine, recognizes what is here already.
-- **Replacing keeps experiences:** existing demos and guides keep a retained copy of the reference they were made from, and stay rebuildable (`PATHS.within`).
-- **Human approval:** every change shows a plan with a code and runs only with that code and the user's words. New content installs by itself.
+- **The bundle owns the lifecycle (D-P29):** the bundle id is what users follow; a new recording, a refinement or an added or removed reference is its next version. Installing a
+  version makes the library follow it: unchanged references are updated and references no longer in it archived without a question; only the user's own content (made or changed
+  here) and a version another installed bundle delivers wait for one decision. `library/bundles.json` records installed and removed bundles and references; removal
+  (`bundle remove`, `library remove`) archives, `--delete` deletes, and `restore` brings back.
+- **Replacing keeps experiences:** existing demos and guides keep a retained copy of the reference they were made from, after a replacement, withdrawal or removal, and stay rebuildable (`PATHS.within`; `doctor` resolves through it).
+- **Human approval:** every change shows a plan with a code and runs only with that code and the user's words; the privacy review of a bundle file is one of them (`bundles/HISTORY.md`). New content and updates of untouched content install by itself; restoring needs none.
+- **Versions:** numbered after the highest known here and, before a release, after the Hub's latest (the skill passes `--after`); a file never changes, an older version installs nothing, the same version with other content is refused.
 - **The Hub** is a private GitHub repository, distribution only. The engine does not know it; the assistant publishes with the skill `bundle-management`.
 
 #### 2.1.10 Operations and platform
@@ -723,8 +758,11 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
   fingerprint (a hash of all Factory code and JSON), so any code change invalidates every result. Reused: the trusted validation stamp
   of a guide build (`--check`, build, refinement apply and composed build), evidence and signals, screen identity, and the browser check
   stamp. Only passes are stored. Reference generation also reuses the packed screens of unchanged previews, the screens with their names masked, and the review picture of every step
-  whose content, screen, position and player are unchanged (`demos/review.js` `stepKeys`; a step without a highlight, or one that did not settle, is never kept). A customer build reuses what the pack and earlier builds rendered, by the screen file's content; `demos/discover.js` prepares the reference's
-  screens when the reference is generated, so its first customer pack renders nothing.
+  whose content, screen, position and player are unchanged (`demos/review.js` `stepKeys`; a step without a highlight, or one that did not settle, is never kept). A customer build reuses what the pack and earlier builds rendered, by the screen file's content; its content render runs the evidence's own scan
+  (`evidence/extract.js` `scanArg`), so the evidence extraction that follows finds every screen cached (L-133). `customer prepare <reference>`
+  (`demos/customize.js prepare`) makes what every customer demo of a reference derives from the reference alone: the discovery renders, the pictures of its
+  steps, each screen's texts and content hash and its business world's texts. Reference generation runs it; for a reference installed from a bundle the
+  customer-demo skill starts it in the background during discovery, so bundle installation stays fast and the pack after the approval takes seconds.
 - **Parallel pages.** The review pictures (one chapter per page) and the demo `check` (the steps shared by several pages, the journey beside them) use up to six
   and four pages. Both wait for the settle signal (`runtime/settle.js`), so they see what a single walk sees. What fails in the parallel check is reported only when it fails again on a
   page alone, so a busy machine causes no false failures.
@@ -764,8 +802,8 @@ and for no running animation, with an 8 s limit; a timeout is reported as an iss
 - **Per-round telemetry:** a resumed subagent's `ai` record carries the `round` delta, and `metrics` prints "Resumed subagents, per round".
 - **One correction round, targeted correctors** (new-recording and customer-demo skills): the browser check runs beside the independent review, so its issues and the
   review's findings are fixed in one round; local fixes go to a fresh correction author given only the steps concerned and their chapters, structural ones to the
-  author; the recheck gets only the changed steps. A customer demo's content-map and local findings are fixed in place by the reviewer or the main session (using
-  `customer find`), never by the resumed author; only a material change (a record rewritten, the frame changed, a step re-planned) gets a targeted recheck (L-123);
+  author; the recheck gets only the changed steps. A customer demo's content-map and local findings are fixed in place by the reviewer or the main session (one
+  `customer fix` batch), never by the resumed author; only a material change (a record rewritten, the frame changed, a step re-planned) gets a targeted recheck (L-123);
   one full build per round, `--check` in between.
 
 ### 6.4 Performance report of a QA cycle
@@ -779,7 +817,10 @@ earlier results. It is added to the performance baseline (VALIDATION-BASELINE, i
 ## 7. Limitations (implemented system)
 - **Reference Bundles:** masking covers the values found as private when the reference was made; names it did not recognize are found only by looking (`bundle inspect --preview`). Making a
   bundle takes about a minute per guide. A bundle made by a newer version asks for an update first; there is no conversion of older bundles yet (only one format exists). References of real
-  second products and bundles of several products were tested with synthetic content only.
+  second products and bundles of several products were tested with synthetic content only. The bundle-owned lifecycle (D-P29) is tested with synthetic bundles; its acceptance is
+  the owner's consumer lifecycle test with the published bundles. A reference replaced by a new recording is a different reference: experiences made from the old one keep it and
+  are not moved to the new one (make them again). Business worlds stay in the library when their references are removed. Local edits and an incoming version are never merged:
+  one of them stays.
 - **Recording sources:** `.pxcap` packages only. Content inside frames is not shown yet, and a virtual list holds only its visible rows. English only; Arabic and RTL are out of scope.
 - **Knowledge Bases:** coverage is what the installed packages hold (for example no dedicated Cloud Data Quality guide; none for Salesforce and Tableau; the AI then uses web sources and the
   screens). English only. Not validated on a Mac yet, and not available on Intel Macs. Packages are passed on by hand and accumulate in `archive/`. The main session can search a wrong Knowledge Base

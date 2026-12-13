@@ -133,7 +133,8 @@ function metrics() {
   console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0 }));
 }
 
-const library = () => { try { node('library/library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...(opt.product ? ['--product', opt.product] : []), ...pos]); } catch { process.exit(1); } };
+const library = () => { if (pos[0] === 'remove' || pos[0] === 'restore') return require('./bundles.js').reference(pos[0], pos[1]);   // D-P29
+  try { node('library/library.js', [...['brief', 'demos', 'guides', 'json'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k), ...(['check', 'all', 'apply', 'superseded'].filter(k => process.argv.includes('--' + k)).map(k => '--' + k)), ...(opt.product ? ['--product', opt.product] : []), ...pos]); } catch { process.exit(1); } };
 // ---- recording classify: show or correct the products and services of a recording (capture/classify.js); its items follow ----
 function classifyRecording(id) {
   const CL = require('../capture/classify.js'), P = require('../library/products.js'), ECO = require('../platform/ecosystems.js');

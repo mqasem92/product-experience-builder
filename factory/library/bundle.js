@@ -253,13 +253,38 @@ function open(file) {
     } };
 }
 
+// ---- installed bundles (D-P29): library/bundles.json ----
+// { bundles: { <id>: { version, title, description, products, items: [{ id, identity }], worlds, installed } },
+//   removed: { <reference>: { at, from, date, by: 'you'|'bundle', bundles } }, removed_bundles: { <id>: entry + { removed } } }
+// A workspace that installed bundles before it existed has receipts only: the record is rebuilt from them.
+const RECORD = () => path.join(PATHS.ROOT, 'library', 'bundles.json');
+function installed() {
+  const r = readJSON(RECORD()); if (r) return { bundles: {}, removed: {}, removed_bundles: {}, ...r };
+  const out = { schema_name: 'installed-bundles', schema_version: '1', bundles: {}, removed: {}, removed_bundles: {} };
+  for (const k of PATHS.KINDS) for (const n of PATHS.ids('references', k)) {
+    const rc = readJSON(PATHS.internal(PATHS.references(k, n), 'bundle.json')); if (!rc || rc.schema_name !== 'bundle-receipt' || !rc.bundle) continue;
+    const e = out.bundles[rc.bundle] || (out.bundles[rc.bundle] = { version: 0, title: rc.bundle, description: '', products: [], items: [], worlds: [], installed: null, rebuilt: true });
+    e.version = Math.max(e.version, rc.version || 0); e.items.push({ id: idFor(k, n), identity: rc.identity });
+  }
+  return out;
+}
+const saveInstalled = r => put(RECORD(), json(r));
+const entryOf = m => ({ version: m.version, title: m.title, description: m.description || '', products: m.products, items: m.items.map(i => ({ id: i.id, identity: i.identity })), worlds: m.worlds || [], installed: today() });
+// the other installed bundles that deliver a reference
+const listedBy = (R, id, except) => Object.keys(R.bundles).filter(b => b !== except && R.bundles[b].items.some(i => i.id === id));
+// whether a reference here was installed and not changed since: null, or why it is the user's own
+function ownership(id, here) { const rc = readJSON(PATHS.internal(PATHS.resolveId(id), 'bundle.json')); return !rc || rc.schema_name !== 'bundle-receipt' ? 'made in this workspace' : rc.identity !== here ? 'changed in this workspace' : null; }
+
 // ---- what importing would do here ----
-// new: installed · same: skipped · replace: waits for approval · unresolved: not installed (why). Guides of one recording share its
-// business world, so guides whose world differs from the one here change together or not at all.
+// new: installed · same: skipped · update: installed earlier and unchanged here, replaced without a question · replace: yours (made or changed
+// here) or another installed bundle delivers the version here: waits for approval · declined: you removed it, not installed · unresolved: not
+// installed (why). withdraw: in the earlier version of this bundle and not in this one: archived (yours: waits). Guides of one recording share
+// its business world, so guides whose world differs from the one here change together or not at all.
 function plan(b) {
-  const m = b.manifest, worlds = new Map(), ids = new Set(m.items.map(i => i.id)), groups = new Map();
+  const m = b.manifest, worlds = new Map(), ids = new Set(m.items.map(i => i.id)), groups = new Map(), R = installed(), prev = R.bundles[m.id] || null;
   const items = m.items.map(i => {
     const dir = PATHS.resolveId(i.id), x = { id: i.id, title: i.title, rec: null, exists: fs.existsSync(dir) };
+    if (!x.exists && R.removed[i.id] && R.removed[i.id].by === 'you') { x.status = 'declined'; return x; }
     if (kindOf(i.id) === 'guides') { x.rec = (JSON.parse(b.data('items/guides/' + nameOf(i.id) + '/_internal/source.json')) || {}).recording || null; if (x.rec) (groups.get(x.rec) || groups.set(x.rec, []).get(x.rec)).push(x); }
     else if (i.world) { x.rec = i.world; (groups.get(x.rec) || groups.set(x.rec, []).get(x.rec)).push(x); }   // a Demo Reference with its recording's business world
     const missing = (i.concepts || []).map(c => c.slice(9)).filter(c => !fs.existsSync(PATHS.knowledge(c, 'concepts.json')) && !b.concepts.some(y => y.product === c));
@@ -267,7 +292,11 @@ function plan(b) {
     if (!x.exists) { x.status = 'new'; return x; }
     const receipt = readJSON(PATHS.internal(dir, 'bundle.json')); x.here = identityOf(i.id);
     x.status = x.here === i.identity ? 'same' : 'replace';
-    if (x.status === 'replace') x.local = !receipt ? 'made in this workspace' : receipt.identity !== x.here ? 'changed in this workspace' : null;
+    if (x.status === 'replace') {
+      x.local = !receipt ? 'made in this workspace' : receipt.identity !== x.here ? 'changed in this workspace' : null;
+      // another installed bundle delivers the version that is here: the user decides which one stays
+      x.shared = listedBy(R, i.id, m.id).filter(o => (R.bundles[o].items.find(y => y.id === i.id) || {}).identity === x.here);
+    }
     return x;
   });
   for (const [rec, group] of groups) {
@@ -282,8 +311,25 @@ function plan(b) {
   }
   for (const x of items) if (x.why) x.status = 'unresolved';
   for (const [rec, s] of worlds) if (s === 'replace') { const bad = groups.get(rec).find(x => x.status === 'unresolved'); if (bad) { worlds.set(rec, 'unresolved'); for (const x of groups.get(rec)) { x.status = 'unresolved'; x.why = x.why || 'it changes together with ' + bad.id; } } }
-  for (const x of items) if (x.status === 'replace') x.used_by = LIB.dependents(x.id);
-  return { items, worlds, waiting: items.filter(x => x.status === 'replace'), code: sha256(JSON.stringify([b.sha, items.map(x => [x.id, x.status, x.here || null]), [...worlds]])).slice(0, 8) };
+  // installed from a bundle and unchanged here, delivered by no other bundle in the version here: updated without a question
+  for (const x of items) if (x.status === 'replace' && x.exists && x.local === undefined) x.local = ownership(x.id, x.here);   // same content, but its world changes
+  for (const x of items) if (x.status === 'replace' && !x.local && !(x.shared || []).length) x.status = 'update';
+  // a group whose business world changes moves as one: when one of it needs a decision, all of it waits
+  for (const [rec, s] of worlds) if (s === 'replace' && groups.get(rec).some(x => x.status === 'replace')) for (const x of groups.get(rec)) if (x.status === 'update') x.status = 'replace';
+  for (const x of items) if (x.status === 'replace' || x.status === 'update') x.used_by = LIB.dependents(x.id);
+  // the version here: an older one changes nothing; the same version with other content is refused
+  const older = prev && m.version < prev.version ? prev.version : null, key = l => JSON.stringify(l.map(i => [i.id, i.identity]).sort());
+  const clash = prev && !prev.rebuilt && m.version === prev.version && key(prev.items) !== key(m.items) ? 'you have ' + m.id + ' version ' + m.version + ' with other content: ask its maker for a new version' : null;
+  // in the earlier version and not in this one: archived, unless another installed bundle delivers it; yours waits
+  const withdraw = [], kept = [];
+  if (prev && m.version > prev.version) for (const o of prev.items) {
+    if (ids.has(o.id) || !fs.existsSync(PATHS.resolveId(o.id))) continue;
+    const also = listedBy(R, o.id, m.id); if (also.length) { kept.push({ id: o.id, also }); continue; }
+    const here = identityOf(o.id); withdraw.push({ id: o.id, status: 'withdraw', here, local: ownership(o.id, here), used_by: LIB.dependents(o.id) });
+  }
+  const waiting = [...items.filter(x => x.status === 'replace'), ...withdraw.filter(x => x.local)];
+  return { items, worlds, withdraw, kept, older, clash, previous: prev ? prev.version : null, waiting,
+    code: sha256(JSON.stringify([b.sha, items.map(x => [x.id, x.status, x.here || null]), [...worlds], withdraw.map(x => [x.id, x.here, x.local])])).slice(0, 8) };
 }
 
 // ---- installing ----
@@ -308,44 +354,80 @@ function keepFor(experience, entries) {
   put(f, json({ schema_name: 'retained-references', schema_version: '1', active: true, items: { ...entries, ...(j && j.active !== false ? j.items : {}) } }));   // what it keeps already stays
 }
 function freeName(p) { let t = p, n = 1; while (fs.existsSync(path.join(PATHS.ROOT, t))) t = p + '-' + ++n; return t; }
+// the folder moves of one change, with a journal: an interruption is taken back by the next command (recover)
+function moveAll(moves, stage, what) {
+  put(journal(), json({ pid: process.pid, stage: rel(stage), moves }));
+  try {
+    for (const [from, to] of moves) {
+      const t = path.join(PATHS.ROOT, to); if (fs.existsSync(t)) throw new Error('target exists: ' + to);
+      fs.mkdirSync(path.dirname(t), { recursive: true }); fs.renameSync(path.join(PATHS.ROOT, from), t);
+      if (process.env.FACTORY_TEST_STOP && to.endsWith(process.env.FACTORY_TEST_STOP)) process.kill(process.pid, 'SIGKILL');   // tests: the computer stops here
+    }
+  } catch (e) { recover(); throw new Error('nothing was ' + what + ' (' + e.message + (/EPERM|EBUSY|EACCES/.test(e.code || '') ? ': a file is open in another program' : '') + ')'); }
+}
+// before a reference leaves the library: the experiences made from it keep a copy of it
+function keepForDependents(x, dir, more = {}) { if (x.used_by && x.used_by.length) { const entries = { [x.id]: retain(dir, copyTag(dir, x.here)), ...more }; for (const u of x.used_by) keepFor(u, entries); } }
 function install(b, P, approved = []) {
-  const units = new Set(P.items.filter(x => approved.includes(x.id) && x.rec && P.worlds.get(x.rec) === 'replace').map(x => x.rec));
-  const take = P.items.filter(x => x.status === 'new' || (x.status === 'replace' && (approved.includes(x.id) || units.has(x.rec))));
+  const units = new Set(P.items.filter(x => (approved.includes(x.id) || x.status === 'update') && x.rec && P.worlds.get(x.rec) === 'replace').map(x => x.rec));
+  const take = P.items.filter(x => x.status === 'new' || x.status === 'update' || (x.status === 'replace' && (approved.includes(x.id) || units.has(x.rec))));
+  const out = (P.withdraw || []).filter(x => !x.local || approved.includes(x.id));
   // a world new here for references that are already here unchanged (a Demo Reference whose world was prepared later): the world alone
   const worldOnly = [...P.worlds].filter(([r, st]) => st === 'new' && !take.some(x => x.rec === r)).map(([r]) => r);
-  if (!take.length && !worldOnly.length) return { installed: [], replaced: [], worlds: [] };
+  const none = { installed: [], updated: [], replaced: [], withdrawn: [], worlds: [] };
+  if (!take.length && !worldOnly.length && !out.length) return none;
   const stage = scratch('import'), recs = [...new Set([...take.map(x => x.rec).filter(r => r && ['new', 'replace'].includes(P.worlds.get(r))), ...worldOnly])];
   try {
-    b.unpack(stage);
-    for (const s of stagedItems(stage)) if (!take.some(x => x.id === s.id)) rm(s.dir);
-    const E = validate(stage); if (E.length) throw new Error('its references did not pass the check; nothing was installed:\n- ' + E.join('\n- '));
-    const moves = [], aside = d => moves.push([rel(d), freeName('archive/' + today() + '/' + rel(d))]);
+    const moves = [], aside = d => { const to = freeName('archive/' + today() + '/' + rel(d)); moves.push([rel(d), to]); return to; }, gone = [];
+    if (take.length || worldOnly.length) {
+      b.unpack(stage);
+      for (const s of stagedItems(stage)) if (!take.some(x => x.id === s.id)) rm(s.dir);
+      const E = validate(stage); if (E.length) throw new Error('its references did not pass the check; nothing was installed:\n- ' + E.join('\n- '));
+    } else startStage(stage);
     for (const x of take.filter(x => x.exists)) {
       const dir = PATHS.resolveId(x.id);
-      if (x.used_by.length) {
-        const entries = { [x.id]: retain(dir, copyTag(dir, x.here)) };
-        if (recs.includes(x.rec) && fs.existsSync(PATHS.worlds(x.rec))) entries['world:' + x.rec] = retain(PATHS.worlds(x.rec), worldId(worldText(x.rec)));
-        for (const u of x.used_by) keepFor(u, entries);
-      }
+      keepForDependents(x, dir, recs.includes(x.rec) && fs.existsSync(PATHS.worlds(x.rec)) ? { ['world:' + x.rec]: retain(PATHS.worlds(x.rec), worldId(worldText(x.rec))) } : {});
       aside(dir);
     }
+    // withdrawn from the bundle: archived like a removal (restore brings it back); its business world stays for the others and for a restore
+    for (const x of out) { const dir = PATHS.resolveId(x.id); keepForDependents(x, dir); gone.push([x.id, rel(dir), aside(dir)]); }
     for (const r of recs) { if (fs.existsSync(PATHS.worlds(r))) aside(PATHS.worlds(r)); const s = stagedWorld(stage, r); moves.push([rel(s), 'library/' + path.relative(path.join(stage, 'library'), s).split(path.sep).join('/')]); }
     for (const s of stagedItems(stage)) moves.push([rel(s.dir), ['library', s.product, 'references', s.kind, s.name].join('/')]);
-    put(journal(), json({ pid: process.pid, stage: rel(stage), moves }));
-    try {
-      for (const [from, to] of moves) {
-        const t = path.join(PATHS.ROOT, to); if (fs.existsSync(t)) throw new Error('target exists: ' + to);
-        fs.mkdirSync(path.dirname(t), { recursive: true }); fs.renameSync(path.join(PATHS.ROOT, from), t);
-        if (process.env.FACTORY_TEST_STOP && to.endsWith(process.env.FACTORY_TEST_STOP)) process.kill(process.pid, 'SIGKILL');   // tests: the computer stops here
-      }
-    } catch (e) { recover(); throw new Error('nothing was installed (' + e.message + (/EPERM|EBUSY|EACCES/.test(e.code || '') ? ': a file is open in another program' : '') + ')'); }
+    moveAll(moves, stage, 'installed');
     for (const c of b.concepts) put(path.join(PATHS.ROOT, c.at), c.data);
     for (const e of b.ecosystems) ECO.register(e);
     joinScopes(b.manifest);
+    if (gone.length) { const R = installed(); for (const [id, from, at] of gone) R.removed[id] = { at, from, date: today(), by: 'bundle', bundles: [b.manifest.id] }; saveInstalled(R); }
     fs.rmSync(journal()); PATHS.forget();
     for (const x of take) MF.write(PATHS.resolveId(x.id));
-    return { installed: take.filter(x => !x.exists).map(x => x.id), replaced: take.filter(x => x.exists).map(x => x.id), worlds: recs };
+    return { installed: take.filter(x => !x.exists).map(x => x.id), updated: take.filter(x => x.exists && x.status === 'update').map(x => x.id), replaced: take.filter(x => x.exists && x.status !== 'update').map(x => x.id), withdrawn: out.map(x => x.id), worlds: recs };
   } finally { if (!fs.existsSync(journal())) rm(stage); }
+}
+// the bundle is installed as far as it goes: the record names its version and content
+function finish(m) { const R = installed(); R.bundles[m.id] = entryOf(m); delete R.removed_bundles[m.id]; saveInstalled(R); }
+
+// ---- removing and restoring (D-P29) ----
+// references leave the library: into the archive (restore brings them back) or, permanent, deleted. The experiences made from them keep a copy.
+// list: [{ id, here, used_by }]; how: { by: 'you', bundles: [ids], permanent }
+function remove(list, how) {
+  const stage = scratch('remove'), moves = [], gone = [];
+  for (const x of list) { const dir = PATHS.resolveId(x.id); keepForDependents(x, dir); const to = freeName('archive/' + today() + '/' + rel(dir)); moves.push([rel(dir), to]); gone.push([x.id, rel(dir), to]); }
+  fs.mkdirSync(stage, { recursive: true }); moveAll(moves, stage, 'removed');
+  const R = installed();
+  for (const [id, from, at] of gone) { if (how.permanent) rm(path.join(PATHS.ROOT, at)); else R.removed[id] = { at, from, date: today(), by: how.by || 'you', bundles: how.bundles || [] }; }
+  if (how.bundle) { const e = R.bundles[how.bundle]; if (e) { R.removed_bundles[how.bundle] = { ...e, removed: today(), permanent: !!how.permanent }; delete R.bundles[how.bundle]; } }
+  saveInstalled(R); fs.rmSync(journal()); rm(stage); PATHS.forget();
+  return gone.map(g => g[0]);
+}
+// a removed reference back where it was → its workspace path; throws when it cannot
+function restore(id) {
+  const R = installed(), e = R.removed[id];
+  if (!e) throw new Error(fs.existsSync(PATHS.resolveId(id)) ? id + ' is in the library' : id + ' is not in the archive (removed for good, or never removed): install its bundle again');
+  if (!e.at) { delete R.removed[id]; saveInstalled(R); return null; }   // removed for good: no longer held back, its bundle brings it again
+  const from = path.join(PATHS.ROOT, e.at), to = path.join(PATHS.ROOT, e.from);
+  if (fs.existsSync(to)) throw new Error(id + ' is in the library again: nothing was restored');
+  if (!fs.existsSync(from)) throw new Error(id + ': its archived copy (' + e.at + ') is gone: install its bundle again');
+  fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(from, to); delete R.removed[id]; saveInstalled(R); PATHS.forget();
+  return e.from;
 }
 // organization scopes the bundle declares; one declared here never changes
 function joinScopes(m) {
@@ -368,6 +450,12 @@ function experienceOf(args) {
   return loose.length === 1 ? loose[0] : null;
 }
 // which references it uses from now on: the current ones, or its retained ones
-function follow(dir, current) { const f = PATHS.internal(dir, 'retained.json'), j = readJSON(f); if (j) put(f, json({ ...j, active: !current })); }
+// → null, or why it cannot use the current ones (a reference it keeps was removed from the library)
+function follow(dir, current) {
+  const f = PATHS.internal(dir, 'retained.json'), j = readJSON(f); if (!j) return null;
+  const gone = current ? Object.keys(j.items || {}).filter(k => kindOf(k) && !fs.existsSync(PATHS.resolveId(k))) : [];
+  if (gone.length) return gone.join(', ') + ' was removed from the library: this experience keeps its own copy (restore it to use the current one)';
+  put(f, json({ ...j, active: !current })); return null;
+}
 
-module.exports = { ID, FILE, prepare, identityOf, validate, remarks, seal, open, plan, install, recover, journal, experienceOf, keeping, follow, folderOf, scratch, kindOf, nameOf, idFor, engineVersion };
+module.exports = { ID, FILE, prepare, identityOf, validate, remarks, seal, open, plan, install, finish, remove, restore, installed, saveInstalled, listedBy, ownership, recover, journal, experienceOf, keeping, follow, folderOf, scratch, kindOf, nameOf, idFor, engineVersion };

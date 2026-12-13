@@ -18,7 +18,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 |---|---|
 | Install for the first time | [INSTALL.md](INSTALL.md) |
 | Get ready-made content ("Sync my inbox"); set up or check a workspace, migrate an older one | 0 |
-| Make, share, update or retire Reference Bundles | [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) |
+| Make, share, update, remove or retire Reference Bundles | [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) |
 | Process a new recording into a Reference Demo | 1 |
 | Add supporting documents or use official product knowledge | 2, 2a |
 | Refine a demo in plain words (or, exceptionally, edit it by hand) | 4 (3) |
@@ -108,8 +108,9 @@ installation folder, no `workspace.json`); every command works on it, `doctor` w
 | **Prepare** | The Factory installed from git ([INSTALL.md](INSTALL.md)). |
 | **Approvals** | Applying a migration (after you read the dry run and made a verified backup). |
 
-**Ready-made content.** Put Reference Bundles (`.pxbundle`) into `inbox/bundles/` and Knowledge Packages (`.kb.zip`) into `inbox/knowledge/`, and say "Sync my inbox." New references are
-installed, identical ones skipped, and you are asked before one of yours is replaced (your demos and guides keep the version they were made from). Waiting recordings are listed for you to
+**Ready-made content.** Put Reference Bundles (`.pxbundle`) into `inbox/bundles/` and Knowledge Packages (`.kb.zip`) into `inbox/knowledge/`, and say "Sync my inbox." Your library follows
+each bundle: new and updated references are installed, those no longer in it archived, identical ones skipped; you are asked only before one of your own is replaced (your demos and
+guides keep the version they were made from). "Remove the … bundle" or "Remove this reference" takes content out (archived), "Restore …" brings it back. Waiting recordings are listed for you to
 confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 
 **Prompts**
@@ -448,6 +449,10 @@ Name one in the request ("a Standard demo for …") to skip the question. The du
    Before the brief it asks one question: whether to include related interactive guides. With Yes, the brief names the ones it chose.
    The brief also proposes the regulatory and business frame (keep the recorded one, add a local or international one, or adapt to it) with its sources, and says which
    facts are verified, which configuration is illustrative and which scenario is invented. There is no extra question: you change it in your approval.
+   **Customer-inspired, never customer-represented:** the research makes the story relevant, but the demo never shows the customer's name, its facts or statistics, or
+   anything that suggests its real systems, people or policies. It shows an organization like the customer ("a global energy enterprise"), with records named by what they
+   are and a persona with a first name only ("Imagine Nora, …"). The build refuses the customer's name anywhere in the demo. The opening and completion pages always carry the
+   template's fixed illustrative statement; the story does not repeat it.
 3. **Pack:** pins the reference revision and prepares the pack.
 4. **Authoring:** Standard: the AI writes the opening, closing and bridges, and adapts words or highlights where that helps the story. Other modes: it decides the point of every capability for the audience, then adapts
    highlights, words and coverage. Always a content map. The content map makes
@@ -468,17 +473,27 @@ the demo; **Back to demo** returns to exactly where you were. Everything works o
 **Commands behind it:** `customer library [--brief | --only a,b]` → `approve <demo folder> --statement "<your words>"` →
 `customer pack experiences/<context>/<product>/demos/<demo>` → AI → `customer build experiences/<context>/<product>/demos/<demo> [--check]`.
 `--check` takes a few seconds and writes `check.md`; the report (`report.md`) lists the configuration adapted (with its basis) and the texts on shown screens that still read in the
-product's source world (a list to review, not an error). `customer find <demo> "<words>" [--shown]` shows where a text appears (screen, captured and personalized text, shown or not). A demo keeps its identifiers across rebuilds.
+product's source world (a list to review, not an error). `customer find <demo> "<words>" [--shown] [--screen S<n>]` shows where a text appears (screen, captured and personalized text, shown or not).
+`customer fix <demo> <corrections.json>` applies a review's corrections in one go: it finds each text, changes it where it belongs and runs one check. A demo keeps its identifiers across rebuilds.
 
 **The reference's business world (faster customer demos).** Each Demo Reference has its recorded world prepared once, right after the reference is generated: every
 business name and text of its screens, hidden ones included (`node factory/content/world.js --recording <id>`, then `--check`; the new-recording skill does it). A customer
-demo then translates that world instead of searching the screens. The few core names the brief settles (the organization, the key records) are set before
-the pack; the world is divided by record into parts (one for a small world, at most five), and one author per part rewrites its records whole, side by side with
-the story author. Configuration that carries the recorded regulation or business model is adapted when the approved frame says "adapt". The build refuses a
+demo then translates that world instead of searching the screens. The brief settles a few core names and says, in one line, which core business areas
+the demo's inventory will show. After your approval the assistant plans the whole **industry portfolio** once: a name for every record of the inventory
+(use cases, agents, models, systems, data sets) in the customer's or industry's core business, keeping what each record is (its risk, its stage), with
+generic functions such as HR or finance as a credible minority, plus the shared technical names and people. The world is divided by record into parts (one
+for a small world, at most five), and one author per part rewrites its records whole for that plan, side by side with the story author; a record the plan
+renames must be rewritten whole, never only renamed. Configuration that carries the recorded regulation or business model is adapted when the approved frame says "adapt". The build refuses a
 demo that leaves a text carrying the recorded world (its organization, industry or adapted frame) on a shown screen without saying why; texts that fit any
 customer may stay and are listed for review. `customer pack` stops when the world is missing and names the command; `--without-world` continues the old,
 slower way. The world travels with the reference in bundles; its optional `frame_terms` (the recorded frame's vocabulary) can be added later without
 changing the reference.
+
+**Faster customer demos from the same reference.** While you answer the discovery questions, the assistant prepares the chosen reference in the background
+(`customer prepare <reference>`, once per reference; about a minute, and nothing the second time), so the pack after your approval takes seconds. This also
+applies to references installed from a bundle, without making the installation slower. Names that several authors would otherwise each invent (a partner
+or brand from the recording, a family of data set or pipeline names) are part of the industry portfolio, decided once before authoring, so every screen uses the same one. A demo's
+later builds keep the context's names current after a review correction.
 
 > "Prepare the business world of the AI governance reference."
 
@@ -818,8 +833,8 @@ recorded click stay as recorded.
   - The assistant researches the customer once from public sources and saves the profile in
     `experiences/<slug>/profile/customer.json`. Later guides and demos for that customer reuse it. Say "refresh the
     research for <customer>" to update it; a refresh is offered when the profile is older than about 90 days.
-  - The screens and examples use a realistic scenario for that customer. All of it is illustrative sample content, never
-    the customer's real data, and no real staff are named.
+  - The screens and examples use a realistic scenario inspired by that customer. All of it is illustrative sample content, never
+    the customer's real data; the guide never shows the customer's name or researched facts (the check refuses the name), and no real staff are named.
   - **Everything visible changes, consistently:** pre-existing assets of the recorded tenant (home-page domains, search
     results, picker options, hierarchies, descriptions, technical business names) as well as the values the learner
     enters, and every learning field (goals, outcomes, achievements, next steps, prerequisites). A word of the recording's
@@ -923,7 +938,8 @@ argument is its path (`experiences/<context>/<product>/guides/<guide>`, `experie
 a path from the project folder, a logical id or a name works too.
 ```
 sync                                     install what waits in the inbox (Knowledge Packages, Reference Bundles), list recordings, say what is ready
-bundle list | inspect | create | import | approve | retire | delete   Reference Bundles (BUNDLE-GUIDE.md section 8)
+bundle list | inspect | create | import | approve | reviewed | remove | restore | retire | delete   Reference Bundles (BUNDLE-GUIDE.md section 8)
+library remove|restore <reference>       take one reference out of the library (archived), or back
 init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Bases); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
@@ -941,9 +957,12 @@ library meta [--apply|--check] · library uses <id|path> · library --superseded
 guide plan <recording> [--confirm] · guide decide <rec> <task> --skip|--keep-both|--replace <id>   automatic guides: status of each task · durable decisions
 guide refine <id> --request "…" [--steps a..b|a,b] | --apply | --discard   safe Guide Reference refinement (history; a failed refinement changes nothing)
 customer library [--brief | --only a,b] [--product <id>]  references available for customer demos (shortlist / chosen entries)
-customer pack <experiences/c/p/demos/d> [--without-world]   pin the approved reference(s), prepare the AI pack (needs the recorded selection and the reference's business world)
-customer find <demo folder> "<words>" [--shown]   where a text appears: screen, capture id, captured and personalized text, shown or not
-customer build <experiences/c/p/demos/d> [--check [--part k]]   validate, personalize, build (--check: rules and check.md, about 3 s; --part: one part author's refusals)
+customer prepare <reference>             make once what every customer demo of a reference reuses (discovery, step pictures, screen texts); the skill runs it in the background during discovery
+customer pack <experiences/c/p/demos/d> [--without-world]   pin the approved reference(s), prepare the AI pack (needs the recorded selection and the reference's business world); reports the industry portfolio (record names the brief decides, shared names still open) and prints the author briefs
+customer find <demo folder> ["<words>"] [--shown] [--screen S<n>]   where a text appears: screen, capture id, captured and personalized text, shown or not
+customer fix <demo folder> <corrections.json>   apply a list of text corrections where each belongs, then one check
+customer build <experiences/c/p/demos/d> [--check [--part k]]   validate, personalize, build (--check: rules and check.md, about 3 s; --part: one part author's refusals, a few seconds, without check.md)
+customer adopt <demo folder>             make this demo's names and values (content map and its parts) the context's own, for its next demos
 demo outputs ["<words>"] [--json]        Presales Demos: search, context, state, revision, references
 demo output show|history <folder>        one demo in detail / its revisions
 demo output review <folder>              pictures of the steps that differ from the approved reference
@@ -995,8 +1014,7 @@ Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/RO
   none is implemented or validated). **Phase 6 production library.**
 - Libraries shared live between workspaces (today: Reference Bundles), an MCP server for the builder, a web application, and capture providers other than
   Product Experience Capture (the recording contract is ready for them).
-- Studio editing of guides (deferred indefinitely; guides are refined in plain words) and a command to remove a reference
-  (guides and Presales Demos can be archived and restored).
+- Studio editing of guides (deferred indefinitely; guides are refined in plain words).
 - Editing captured product text or images directly in the Studio (use the content map in customer demos instead);
   autoplay or pacing, intro screens and advanced step or flow settings; interleaving several references in one composed
   demo (today: one segment per reference); languages other than English.

@@ -61,10 +61,9 @@ on"), questions and persona names. Modal titles may frame the moment ("Understan
 
 ## Customer context and personas (customer demos)
 - **NARRATION-22** Customer research informs the use case, the persona and the personalized content. It is not
-  presentation material: no company introductions, corporate descriptions or customer facts for their
-  own sake.
-- **NARRATION-23** Mention a customer fact only where it directly changes the meaning of a capability (e.g. a regulator
-  for audit or lineage). Real facts come only from the researched facts list.
+  presentation material: no company introductions or corporate descriptions.
+- **NARRATION-23** Customer-inspired, never customer-represented (CUSTOMER-DEMO-88): no customer name, researched fact, statistic or
+  claim; speak of an organization like this one ("an energy enterprise"). A persona has a first name only and is introduced as hypothetical.
 - **NARRATION-24** The demo opens with the business objective or the persona's scenario: who needs what, and why. It
   does not open with a description of the company.
 - **NARRATION-25** In a persona-led demo the audience follows the persona's question from the introduction to the summary: what they need, find and wonder

@@ -27,7 +27,7 @@
  *   recording list | classify <id> [--products "…"] | archive|restore|verify <id> | organization …   recordings; classify shows or
  *                                  corrects the products and services of a recording, and moves what was made from it
  *   library [--brief] [--demos|--guides] [--product <id>] ["<words>"]   the Reference Library: validated Demo and Guide References, searchable
- *   customer library | pack <dir> | build <dir> [--check] | adopt <dir> | find <dir> "<words>" [--shown]    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
+ *   customer library | prepare <reference> | pack <dir> | build <dir> [--check [--part k]] | adopt <dir> | find <dir> ["<words>"] [--shown] [--screen S<n>] | fix <dir> <corrections.json>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
  *   look <appearance-file> <demo>  save a look (accent, light or dark) into a demo's edits and rebuild
  *   rebuild <name|all>             demo.html from the saved edits (no AI, no regeneration)
  *   studio <demo>                  the Studio (studio.html) of one demo; only when the user asks to edit by hand
@@ -44,9 +44,11 @@
  *                                  inbox/knowledge/ (verified, then archived) and shows what is installed
  *   knowledge rollback <id> [--to N] | search "<words>" --for <item> | read <reference> --for <item>   (factory/cli/knowledge.js)
  *   sync                           everything waiting in the inbox: installs Knowledge Packages and Reference Bundles, lists recordings, says what is ready
- *   bundle list | inspect <bundle> [--preview] | create <id> --items a,b --title "…" | import [<bundle>] [--replace all|a,b | --keep]
- *          | approve <bundle> | retire <bundle> | delete <bundle>     Reference Bundles (factory/cli/bundles.js; docs/user/BUNDLE-GUIDE.md);
+ *   bundle list | inspect <bundle> [--preview] | create <id> [--items a,b] [--add a] [--remove b] [--title "…"] [--after N] [--reviewed]
+ *          | import [<bundle>] [--replace all|a,b | --keep] | approve <bundle> | reviewed <bundle> | retire <bundle> | delete <bundle>
+ *          | remove <installed bundle> [--keep] [--delete] | restore <bundle>     Reference Bundles (factory/cli/bundles.js; docs/user/BUNDLE-GUIDE.md);
  *                                  what changes something shows its plan first and needs --approve <code> --statement "<the user's words>"
+ *   library remove <reference> [--delete] | library restore <reference>   take a reference out of the library (archived) or back (D-P29)
  *   tidy [--apply] [--clear-cache] list (or archive) development and review leftovers; show the .cache/ size;
  *   guide brief <id> [--update-source]   G2 authoring brief of a Guide Reference (source.json: recording + steps):
  *                                  pins the evidence, writes _internal/authoring/brief.md + signals.json (GUIDING.md)
@@ -76,14 +78,14 @@ if (cmd && cmd !== 'metrics') M.start(cmd, pos, opt);   // one telemetry record 
 const GROUP = { status: 'workspace', inbox: 'workspace', tidy: 'workspace', cache: 'workspace', recording: 'workspace', library: 'workspace', check: 'workspace', evidence: 'workspace', metrics: 'workspace',
   import: 'demos', reference: 'demos', context: 'demos', refine: 'demos', customer: 'demos', look: 'demos', rebuild: 'demos', studio: 'demos', demo: 'demos',
   guide: 'guides', knowledge: 'knowledge', bundle: 'bundles', sync: 'bundles', approve: 'approve', setup: 'setup', init: 'setup', doctor: 'setup', workspace: 'setup' };
-if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [--product <id>] [\"<words>\"] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> --products \"<product>:<service>,…\" [--id x] [--demo|--guide] | recording list|classify|archive|restore|verify|organization | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|pack|build|find [<folder>] [--check] ["<words>" --shown] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge [rollback <id> | search "<words>" --for <item> | read <ref> --for <item>] | tidy [--apply] [--clear-cache] | approve <folder> --statement "<the user\'s words>" | setup | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply|--undo] [--json]');
+if (!Object.hasOwn(GROUP, cmd)) die('usage: factory.js status | library [--brief] [--demos|--guides] [--product <id>] [\"<words>\"] | library remove|restore <reference> [--delete] | guide discover|tasks|plan|decide|new|refine|brief|build|compose|outputs|output | inbox | import <file> --products \"<product>:<service>,…\" [--id x] [--demo|--guide] | recording list|classify|archive|restore|verify|organization | reference <id> [--blind|--check|--generate] | context <id> [<folder>] | refine <demo> [scope] [--apply] | customer library|prepare|pack|build|adopt|find [<folder>] [--check] ["<words>" --shown] | look <file> <demo> | rebuild <name|all> | studio <demo> | demo outputs|output | check <name|path> … [--size WxH] [--focus] [--jobs N] | evidence <guide|reference> [--visits a-b] [--find words] | metrics [--since d] [--last n] | metrics note --agent x --tokens n --seconds s | knowledge [rollback <id> | search "<words>" --for <item> | read <ref> --for <item>] | tidy [--apply] [--clear-cache] | approve <folder> --statement "<the user\'s words>" | setup | init [<folder>] [--use] | doctor [--fix] [--json] | workspace migrate [--apply|--undo] [--json]');
 // reference bundles (library/bundle.js): an interrupted installation is taken back; an experience whose reference was replaced keeps using the
 // version it was made from (--latest: the current one from now on; --pinned: its own again)
 { const fs = require('fs'), path = require('path'), PATHS = require('./platform/paths.js'), lib = path.join(PATHS.ROOT, 'library');
   if (fs.existsSync(path.join(lib, '.installing.json')) && require('./library/bundle.js').recover()) console.log('An interrupted bundle import was taken back; import it again.');
   if (PATHS.LAYOUT === 3 && !process.env.FACTORY_EXPERIENCE && fs.existsSync(lib) && fs.readdirSync(lib).some(p => fs.existsSync(path.join(lib, p, PATHS.RETAINED)))) {
     const B = require('./library/bundle.js'), dir = B.experienceOf(process.argv.slice(3));
-    if (dir) { if (opt.latest || opt.pinned) B.follow(dir, !!opt.latest); if (PATHS.retainedOf(dir)) { process.env.FACTORY_EXPERIENCE = dir; PATHS.keepTo(dir); } }
+    if (dir) { if (opt.latest || opt.pinned) { const no = B.follow(dir, !!opt.latest); if (no) die(no); } if (PATHS.retainedOf(dir)) { process.env.FACTORY_EXPERIENCE = dir; PATHS.keepTo(dir); } }
   } }
 if (cmd !== 'cache') { try { require('./platform/cache.js').begin(); } catch (e) { /* cache protection is best effort */ } }   // active operation: never evicted under it
 require('./cli/' + GROUP[cmd] + '.js').commands[cmd]();

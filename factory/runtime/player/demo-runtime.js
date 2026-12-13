@@ -326,11 +326,13 @@ window.DemoRuntime = function (P, D) {
   function hideNote() { noteShown = false; note.classList.remove('in'); outlines.forEach(o => o.classList.remove('in', 'new')); }
 
   // ---- opening, completion and chapter transitions ----
+  // the illustrative-demonstration statement belongs to the template (D-P30): the same words in every demo, never written by the story
+  const FINE = '<div class="fine"><p><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4M8 4.9v.1" stroke-linecap="round"/></svg><span><b>Illustrative demonstration.</b> Scenarios, personas, data and configurations in this demonstration are illustrative examples prepared for this presentation. They do not represent any organization’s actual environment, systems, data or operations.</span></p></div>';
   function showPage() {
     const st = stop(), head = esc(P.steps[point().i].title || P.title), say = '<div class="say">' + P.narrationHtml(point().i) + '</div>'; page.className = st.kind;
     page.innerHTML = st.kind === 'open'
-      ? logo() + '<div class="em">' + ring(68, 4, CH.map(() => 1)) + '<svg width="30" height="32" viewBox="0 0 32 34"><path d="M5.4 3.4c-.8-.4-1.6.3-1.4 1.2l5 21.6c.2 1 1.5 1.2 2.1.4l4.7-6.6c.3-.4.7-.6 1.2-.7l8-.8c1-.1 1.3-1.3.5-1.9z" fill="currentColor"/></svg></div><h1>' + head + '</h1>' + say + '<div class="row"><button class="bt main" data-do="next">Begin</button><button class="bt" data-do="chapters">Chapters</button></div>'
-      : '<div class="hd"><div class="ok">' + ring(58, 4, CH.map(() => 1)) + I.ok + '</div><h1>' + head + '</h1></div>' + say + '<ul>' + CH.map((c, i) => '<li><button data-ch="' + i + '">' + I.ok + esc(c.t) + '</button></li>').join('') + '</ul><div class="row"><button class="bt main" data-do="restart">Start again</button>' + logo(true) + '</div>';
+      ? logo() + '<div class="em">' + ring(68, 4, CH.map(() => 1)) + '<svg width="30" height="32" viewBox="0 0 32 34"><path d="M5.4 3.4c-.8-.4-1.6.3-1.4 1.2l5 21.6c.2 1 1.5 1.2 2.1.4l4.7-6.6c.3-.4.7-.6 1.2-.7l8-.8c1-.1 1.3-1.3.5-1.9z" fill="currentColor"/></svg></div><h1>' + head + '</h1><div class="sc">' + say + '</div><div class="row"><button class="bt main" data-do="next">Begin</button><button class="bt" data-do="chapters">Chapters</button></div>' + FINE
+      : '<div class="hd"><div class="ok">' + ring(58, 4, CH.map(() => 1)) + I.ok + '</div><h1>' + head + '</h1></div><div class="sc">' + say + '<ul>' + CH.map((c, i) => '<li><button data-ch="' + i + '">' + I.ok + esc(c.t) + '</button></li>').join('') + '</ul></div><div class="row"><button class="bt main" data-do="restart">Start again</button>' + logo(true) + '</div>' + FINE;
     void page.offsetWidth; page.classList.add('in'); veil.classList.add('in');
   }
   function hidePage() { page.classList.remove('in'); veil.classList.remove('in'); }

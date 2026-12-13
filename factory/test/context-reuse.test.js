@@ -23,6 +23,22 @@ test('context world: the next demo starts from every replacement; it only grows,
     assert.strictEqual(WD.screenMap(s, ['rec-1']).entities[0].to, 'Samar Hadi');
   } finally { drop(s); }
 });
+test('context world: a demo\'s later build updates its own replacements and names, never another demo\'s (L-133)', () => {
+  const s = 'zz-test-own'; drop(s);
+  try {
+    const first = { entities: [{ kind: 'person', from: 'Ann Lee', to: 'Sara Hamdan' }] }, reviewed = { entities: [{ kind: 'person', from: 'Ann Lee', to: 'Mona Saeed' }] };
+    assert.strictEqual(WD.recordScreens(s, 'rec-1', first, { demo: 'demo-a' }).added, 1);
+    assert.strictEqual(WD.screenMap(s, ['rec-1']).entities[0].demo, undefined, 'the next demo starts from the mapping, without its source');
+    assert.strictEqual(WD.recordScreens(s, 'rec-1', reviewed, { demo: 'demo-a' }).changed, 1, 'the review correction of the same demo follows');
+    assert.strictEqual(WD.screenMap(s, ['rec-1']).entities[0].to, 'Mona Saeed');
+    const r = WD.recordScreens(s, 'rec-1', first, { demo: 'demo-b' });
+    assert.deepStrictEqual([r.changed, r.differ.length, WD.screenMap(s, ['rec-1']).entities[0].to], [0, 1, 'Mona Saeed'], 'another demo never changes it silently');
+    const id = [{ product: null, world: 'rec-1', asset: 'term:p', field: 'name' }];
+    WD.recordCustomer(s, [{ value: 'Policy', to: 'Plan', asset: 'term:p', identities: id }], 'demo-a');
+    assert.strictEqual(WD.recordCustomer(s, [{ value: 'Policy', to: 'Charter', asset: 'term:p', identities: id }], 'demo-a').changed, 1);
+    assert.strictEqual(WD.recordCustomer(s, [{ value: 'Policy', to: 'Rule', asset: 'term:p', identities: id }], 'demo-b').overrides.length, 1);
+  } finally { drop(s); }
+});
 test('context world: only what changed a screen is kept, under its own recording', () => {
   const map = { entities: [{ from: 'A', to: 'B' }, { from: 'unused', to: 'x' }], elements: [{ node_key: 'm', id: '3', to: 'y' }], images: [{ alt: 'p', state: 'empty' }] };
   const u = BCX.used(map, [{ entity: 'A', node: 'n' }, { element: '3', node: 'm' }], n => ({ n: 'rec-1', m: 'rec-2' })[n], [{ alt: 'p', node: 'm' }]);

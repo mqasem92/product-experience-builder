@@ -260,6 +260,30 @@ content starts from an empty library, under the feature freeze. No backup was ma
 **Rules out:** regenerating or restoring the old content; treating names of removed items in earlier records as existing.
 **Status:** accepted and done on 2026-12-11.
 
+### D-P29: The bundle owns the content lifecycle (2026-12-13)
+**Decision:** a Reference Bundle's id is the stable identity users follow, independent of the recordings and references inside; a new recording, a refinement or an added or removed
+reference is the bundle's next version, made offline and numbered after the Hub's latest version when a release is prepared. Installing a version makes the library follow it:
+unchanged references are updated, references no longer in it archived, both without a question; only content of the user's own (made or changed here) and a version another installed
+bundle delivers wait for one decision. Shared references stay while any installed bundle delivers them. Installed bundles and references can be removed (archived, or deleted for good
+on explicit request) and restored in plain words. Existing customer experiences keep their own copy in every case. The privacy review of a bundle file is an approved action in
+`bundles/HISTORY.md`. A focused usability exception to the feature freeze, approved by the owner.
+**Why:** users think in bundles ("Customer 360 Foundation"), not in reference ids; the reference-keyed lifecycle produced duplicates, obsolete references and needless questions.
+**Rules out:** lineage between references or reusing reference ids for a new recording; merging local edits with an incoming version; changing existing experiences automatically;
+a new file format (the published v1 bundles stay valid); an engine that uses the network.
+**Status:** implemented and tested on 2026-12-13; acceptance by the owner's consumer lifecycle test with the published bundles. Amends D-P27 (approvals for updates).
+
+### D-P30: Customer-Inspired Personalization (2026-12-13)
+**Decision:** customer demos and customer guides are customer-inspired, never customer-represented. Research of the customer (industry, operations, priorities, use cases) makes the scenario deeply relevant and stays internal with its sources. What the audience sees never shows the customer's name, brand, researched facts, statistics or corporate claims, nor anything that implies its real systems, employees, policies, practices, data, regulatory obligations or compliance status. The organization is described by its kind, records are named by what they are in that industry, and a persona is fictional, with a first name only, introduced as hypothetical. Product explanations and regulatory knowledge stay accurate and grounded. The Presales Demo template (V5, amended) owns a fixed illustrative statement on the wider opening and completion card; the story does not write one. Citations, footnotes and source lists are not part of the design.
+**Why:** a demo that names the customer or quotes its facts can be read as a claim about the customer's real organization; inspiration gives the same relevance without that risk, and a template-owned statement is the same in every demo.
+**Rules out:** the customer's name in any visible text or identifier; researched facts in narration; persona full names; AI-written disclaimers; inline citations or source popovers; migrating earlier customer demos (they were test artifacts and were removed).
+**Status:** implemented on 2026-12-13 (CUSTOMER-DEMO-88, NARRATION-23, PERSONALIZATION-15, BUSINESS-CONTENT-13, COMPOSITION-50; `factory/content/inspired.js`; demo-experience.md). Template visually accepted by the owner on 2026-12-13.
+
+### D-P31: One mind makes the shared decisions, parallel authors execute them (2026-12-13)
+**Decision:** customer generation keeps parallel part authors for volume, and gives every decision that more than one text depends on to the main session: the industry portfolio (the inventory's record names in the context's core business, keeping each record's kind and profile), identifier stems, people, frame labels and cross-record consistency, all in request `names` before the authors start. Part authors write only their records' texts, for that plan; a record the brief renames is written whole. A small world stays one part, so one author. Independent review, native product fidelity and D-P30 are unchanged.
+**Why:** the owner compared a single author, the planned portfolio with parallel authors, and fewer parts (2026-12-13). Measured: a single author spent 41 min and reached a 354k context (L-121) and wrote retail and banking leftovers too; parallel authors wrote about 190k output tokens in 6.3 min at Aramco, but each decided shared names alone, which caused about half of the review's fixes and nearest-neighbour translation (2 of 39 use cases in the core business). The topology was not the cause; the unplanned shared decisions were.
+**Rules out:** a separate planning agent, an industry knowledge base or schema, a new pipeline stage, an industry-share quota in the gate, and authors choosing record or shared names.
+**Status:** implemented on 2026-12-13 (CUSTOMER-DEMO-11, 70, 86, 87; PERSONALIZATION-15; the customer-demo skill; L-136). **Accepted on 2026-12-13:** the owner tested and visually approved a fresh end-to-end Aramco demo (`ai-governance-energy`, r003): about 25 of 39 use cases in the energy core business (previous run: 2), 3 cross-part review fixes (about 9), subagents 9.2M tokens (12.6M), generation 28.2 min after approval (23.0 min); comparison in VALIDATION-BASELINE, remaining limitations in the ROADMAP backlog.
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

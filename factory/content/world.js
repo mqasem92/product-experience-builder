@@ -82,8 +82,9 @@ function known(cw, value, ids) {
   }
   return r;
 }
-// pairs: [{ value (general), to, asset?, type?, identities?: [identity] }] from a built guide context; never changes an
-// existing entry (a different translation is an override, reported). A v1 file keeps its v1 behavior and form.
+// pairs: [{ value (general), to, asset?, type?, identities?: [identity] }] from a built guide context; never changes another
+// experience's entry (a different translation is an override, reported). The same experience's own entry follows its latest
+// build (a review correction is not left behind as stale; L-133). A v1 file keeps its v1 behavior and form.
 function recordCustomer(slug, pairs, guide, opts = {}) {
   if (!slug || slug === 'general') return { added: 0, overrides: [] };
   const w = customer(slug), ID = require('./identity.js'), at = new Date().toISOString().slice(0, 10), overrides = []; let added = 0, changed = 0;
@@ -99,7 +100,7 @@ function recordCustomer(slug, pairs, guide, opts = {}) {
     for (const id of (p.identities && p.identities.length ? p.identities : [null])) {
       const cur = w.entries.find(e => e.value === p.value && (id ? !!e.identity && ID.same(id, e.identity) : !e.identity));
       if (!cur) { w.entries.push({ value: p.value, to: p.to, identity: id, ...extra, guide, at }); added++; }
-      else if (cur.to !== p.to && opts.adopt) { Object.assign(cur, { to: p.to, guide, at }); changed++; }
+      else if (cur.to !== p.to && (opts.adopt || cur.guide === guide)) { Object.assign(cur, { to: p.to, guide, at }); changed++; }
       else if (cur.to !== p.to) overrides.push({ value: p.value, shared: cur.to, guide: p.to, identity: id });
     }
   }
@@ -115,22 +116,25 @@ function writeCustomer(slug, w) {
 
 // ---- the whole mapping of a recording's screens in this context (world.json "recordings": { <recording>: content map }) ----
 // Every name, value and picture its demos replaced, not only the identified assets: the next demo on the same recording starts from it.
-// Like the entries, it only grows; { adopt: true } (the user's decision) makes one demo's mapping the context's own.
+// Like the entries, it only grows; { adopt: true } (the user's decision) makes one demo's mapping the context's own. opts.demo (the
+// building demo's stored path) marks what it adds ("demo"), and its later builds update their own replacements (never another demo's).
 const idOf = x => String(x == null ? '' : x).replace(/^#/, ''), at_ = e => [...(e.screens || [])].sort().join();
 const SCREEN_KEYS = { entities: e => JSON.stringify([e.from, e.match === 'exact', at_(e)]), elements: e => e.node_key + '#' + idOf(e.id), images: e => JSON.stringify([e.alt || '', idOf(e.id), at_(e)]), source_terms: t => String(t) };
 function screenMap(slug, recs) {
   const w = slug ? customer(slug) : {}, out = { entities: [], elements: [], images: [], source_terms: [] };
-  for (const r of recs) for (const [k, key] of Object.entries(SCREEN_KEYS)) for (const x of ((w.recordings || {})[r] || {})[k] || []) if (!out[k].some(y => key(y) === key(x))) out[k].push(x);
+  for (const r of recs) for (const [k, key] of Object.entries(SCREEN_KEYS)) for (const x of ((w.recordings || {})[r] || {})[k] || []) if (!out[k].some(y => key(y) === key(x))) out[k].push(typeof x === 'object' && x.demo ? (({ demo, ...y }) => y)(x) : x);
   return out;
 }
 function recordScreens(slug, rec, map, opts = {}) {
   const w = slug && rec ? customer(slug) : null, differ = []; let added = 0, changed = 0;
   if (!w || w.v1) return { added, changed, differ };
   const mine = { entities: [], elements: [], images: [], source_terms: [], ...((w.recordings || {})[rec] || {}) };
+  const own = x => typeof x === 'object' && opts.demo ? { ...x, demo: opts.demo } : x, body = x => JSON.stringify(typeof x === 'object' ? { ...x, demo: undefined } : x);
   for (const [k, key] of Object.entries(SCREEN_KEYS)) for (const x of map[k] || []) {
-    const i = mine[k].findIndex(y => key(y) === key(x));
-    if (i < 0) { mine[k].push(x); added++; }
-    else if (mine[k][i].to !== x.to) { if (opts.adopt) { mine[k][i] = x; changed++; } else differ.push({ value: x.from || key(x), shared: mine[k][i].to, demo: x.to }); }
+    const i = mine[k].findIndex(y => key(y) === key(x)), cur = mine[k][i];
+    if (i < 0) { mine[k].push(own(x)); added++; }
+    else if (opts.demo && typeof cur === 'object' && cur.demo === opts.demo) { if (body(cur) !== body(x)) { mine[k][i] = own(x); changed++; } }   // this demo's own earlier build
+    else if (cur.to !== x.to) { if (opts.adopt) { mine[k][i] = own(x); changed++; } else differ.push({ value: x.from || key(x), shared: cur.to, demo: x.to }); }
   }
   if (added || changed) { w.recordings = { ...w.recordings, [rec]: mine }; writeCustomer(slug, w); }
   return { added, changed, differ };

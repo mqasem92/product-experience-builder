@@ -280,7 +280,9 @@ function health() {
   let n = 0;
   for (const root of PATHS.contentRoots()) for (const x of storedValues(root)) {
     if (x.bad) { E.push(rel(x.f) + ': ' + x.bad); continue; }
-    n++; let t; try { t = PATHS.resolveStored(x.v.replace(/@[^#]*/, '')); } catch (e) { E.push(rel(x.f) + ': ' + x.v + ': ' + e.message); continue; }
+    // an experience that keeps its own copy of a replaced or removed reference resolves it there (D-P29)
+    let own = path.dirname(x.f); while (own.length > ROOT.length && !fs.existsSync(path.join(own, '_internal', 'retained.json'))) own = path.dirname(own);
+    n++; let t; try { t = own.length > ROOT.length ? PATHS.within(own, () => PATHS.resolveStored(x.v.replace(/@[^#]*/, ''))) : PATHS.resolveStored(x.v.replace(/@[^#]*/, '')); } catch (e) { E.push(rel(x.f) + ': ' + x.v + ': ' + e.message); continue; }
     if (!fs.existsSync(t)) (x.f.includes(path.sep + 'history' + path.sep) ? W : E).push(rel(x.f) + ': ' + x.v + ' does not resolve (' + rel(t) + ')');
   }
   I.push(n + ' stored reference(s) checked');

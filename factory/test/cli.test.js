@@ -32,8 +32,9 @@ test('no command: prints the usage and exits non-zero', () => {
   assert.match(r.out, /usage: factory\.js status \| library/);
 });
 
-test('customer find: needs a demo and the words, and says so', () => {
+test('customer find and fix: need a demo and the words, a screen or a corrections file, and say so', () => {
   const r = run('customer', 'find', 'no-such-demo');
   assert.notStrictEqual(r.code, 0);
-  assert.match(r.out, /customer find <demo> "<words>" \[--shown\]/);
+  assert.match(r.out, /customer find <demo> \["<words>"\] \[--shown\] \[--screen S<n>\]/);
+  assert.match(run('customer', 'fix', 'no-such-demo').out, /customer fix <demo> <corrections\.json>/);
 });

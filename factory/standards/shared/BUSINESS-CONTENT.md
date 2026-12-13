@@ -65,4 +65,5 @@ matters to the organization.
 - **BUSINESS-CONTENT-12** Change native product labels, predefined options, configuration values, technical identifiers, generated ids, counts
   or dates (SAMPLE-CONTENT-7, SAMPLE-CONTENT-8, SAMPLE-CONTENT-9). Experience demos: the customer-configurable model and illustrative technical
   metadata follow PERSONALIZATION-4.
-- **BUSINESS-CONTENT-13** Present illustrative content as the customer's real data, systems or decisions.
+- **BUSINESS-CONTENT-13** Present illustrative content as the customer's real data, systems or decisions, or show the customer's name, brand or
+  researched facts in it (customer-inspired content, CUSTOMER-DEMO-88; demos and guides alike).

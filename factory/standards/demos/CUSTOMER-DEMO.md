@@ -6,6 +6,22 @@ Natural-language entry: "Generate a demo for <customer> …", "a demo for retail
 "a demo of what the catalog can do". The AI assistant runs these steps. Deterministic
 code is `factory/demos/customize.js`. The assistant handles the interview, research, selection and the story.
 
+**CUSTOMER-DEMO-88** **Customer-inspired, never customer-represented** (D-P30; every experience type). Research makes the demo deeply relevant: the industry, the
+business operations, the priorities and the use cases it suggests (an energy company: predictive maintenance, refinery operations, HSE, demand forecasting; a
+ministry of health: patient safety, hospital capacity, clinical AI). What the audience sees is an illustrative scenario of an organization like the customer,
+never the customer itself:
+- **The customer's name stays internal** (profile, research, request, folders). No screen, title, narration, record, asset or identifier shows it, its
+  brand or a word built on it. The organization is described by its kind ("a global energy enterprise"); records and assets get names that describe what they
+  are in that industry ("Enterprise AI Governance Council", `industrial_demand_forecast`). The build refuses the customer's name anywhere in the demo.
+- **No researched fact in the demo:** no statistic, corporate claim, programme or initiative of the customer, in any words. Sources stay in the profile.
+- **Nothing implies the customer's real organization:** its systems, employees, policies, practices, data, regulatory obligations or compliance status. The
+  story speaks of what an organization like this can do ("This dashboard illustrates how an energy enterprise can keep visibility across its AI initiatives").
+- **Product and regulation stay accurate and grounded** (PRODUCT-DOCS.md, CUSTOMER-DEMO-83): explain what the product does and what a regulation says, never
+  what the customer does about it.
+- **The template states that the demo is illustrative** (a fixed disclaimer on the opening and completion pages); the story does not repeat it.
+
+These are principles, not naming patterns or sentences to copy: the words adapt to the industry, the product, the audience and the storytelling style.
+
 ## 1. Discovery (four interactive questions, then one brief)
 **CUSTOMER-DEMO-1** Ask these questions in this order, with these words and only these options. Skip a question that the request, the conversation or the context's profile already
 answers (INTENT-2); when all four are settled, go straight to the demo brief.
@@ -65,10 +81,10 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
   reports, regulators, reputable press. Use WebFetch or WebSearch. Never send capture content or private
   data to outside services (PRODUCT-DOCS-6); send only the customer's public name or URL.
 - **CUSTOMER-DEMO-4** Record **facts** (with source URL and date) separately from **assumptions** (illustrative, e.g.
-  likely data domains). In the brief, mark each one *you told us*, *sourced* or *assumed*. A fact the narration states needs a
-  primary source (the organization, a regulator, a report); an encyclopedia or a news summary is background only. Never invent internal systems, staff, figures or requirements (PRODUCT-DOCS-4).
-- **CUSTOMER-DEMO-5** Look for what the recorded capabilities can answer: priorities, programmes, obligations. Research shapes the use case, persona and personalized content. It is not presented as such: the
-  narration uses a fact only where it directly changes the meaning of a step (NARRATION-23).
+  likely data domains). In the brief, mark each one *you told us*, *sourced* or *assumed*. Facts inform the scenario and stay internal
+  (CUSTOMER-DEMO-88); prefer primary sources (the organization, a regulator, a report); an encyclopedia or a news summary is background only. Never invent internal systems, staff, figures or requirements (PRODUCT-DOCS-4).
+- **CUSTOMER-DEMO-5** Look for what the recorded capabilities can answer: priorities, programmes, obligations. Research shapes the use case, persona and personalized content. It is never shown: no fact, statistic or claim
+  of the customer appears in the demo (CUSTOMER-DEMO-88).
 - **CUSTOMER-DEMO-6** Save `experiences/<slug>/profile/customer.json`, which is reusable by this customer's demos. Refresh it when it
   is older than ~90 days.
 ```json
@@ -100,7 +116,8 @@ the user already named one. `pack` refuses a request without a recorded approval
    References marked "Same recording as" are versions of one journey: compare them as versions (edits, length).
 3. **CUSTOMER-DEMO-10** **Recommend** the best reference, or a composition (3a), with the reason in one or two sentences.
 4. **CUSTOMER-DEMO-11** **Ask once, with one demo brief** that says everything in a page: context and needs, references and their coverage per need, experience type, storytelling style (with the
-   persona and scenario, or the use case), expected length (Standard: the reference's full length; say when it exceeds the requested time), facts and assumptions, the
+   persona and scenario, or the use case), expected length (Standard: the reference's full length; say when it exceeds the requested time), facts and assumptions (internal: they shape the scenario, the demo never shows them), how the organization is described (CUSTOMER-DEMO-88), the
+   industry portfolio in one line (the core business areas the inventory will show and the share left to generic functions, CUSTOMER-DEMO-86), the
    regulatory and business frame (CUSTOMER-DEMO-83), and limits. It includes the proposed storyline in a few lines. What you chose yourself is marked as such. One question to the user: the recommendation first (marked Recommended), then the other suitable
    references, then "Combine <a> + <b>" when that makes sense. The user may choose another reference or ask for a
    composition (then present the 3a plan and ask once more, only for that). With a single suitable reference, or when
@@ -113,7 +130,8 @@ the user already named one. `pack` refuses a request without a recorded approval
   business model of their own world, the brief says which frame the demo uses: `keep` the captured one, `add` a relevant local or international one beside it,
   or `adapt` to it, naming the frameworks and their reliable (preferably primary) sources. It separates three things, each marked *you told us*, *sourced* or
   *assumed*: verified customer facts, the illustrative configuration (configurable items the demo adapts, PERSONALIZATION-16) and the synthetic business
-  scenario. The approved frame goes in the request (`frame`). A configured category is not kept merely because it was captured: the frame decides.
+  scenario. The approved frame goes in the request (`frame`). A configured category is not kept merely because it was captured: the frame decides. The
+  frame describes the regulation accurately; the scenario's compliance status is illustrative, never the customer's practice or obligation (CUSTOMER-DEMO-88).
 - **CUSTOMER-DEMO-13** **No match:** say so plainly (e.g. "no captured journey covers MDM customer 360"), name the closest reference and
   what is missing, and suggest recording a new journey. Do not stitch unrelated journeys together.
 - **CUSTOMER-DEMO-14** Only references with reference knowledge are eligible; others need the M05.1 pipeline first.
@@ -163,26 +181,55 @@ node factory/factory.js customer build experiences/<context>/<product>/demos/<de
 ```
 **CUSTOMER-DEMO-86** **Translate the reference's business world, record by record** (SAMPLE-CONTENT-21 to -23, L-122). `pack` needs the world of
 each reference's recording, prepared once with the reference (it names the command when it is missing; `--without-world` continues the old way,
-slower). The core names settled in the brief, and when the frame adapts its key labels (risk tiers, the frame's name), go in request `names`
-(`[{ "from": "<recorded text>", "to": "…" }]`); the engine applies them to every translated text, so all parts agree. `pack` puts them in
-`content-map.json` by identity, so every author starts from them. It writes `pack/parts/U<k>.md`, whole records divided by size (one part for a
-small world, at most five; related records, such as a use case and its model, in one part): every text of a record that a screen shows, hidden and
-scrolled ones included, with the terms that carry the source world marked; the shown texts that run a record's name into more words; and, in part 1,
-the configuration that carries the source world with the other configuration beside it. `pack/world.md` indexes the records, their names and parts.
+slower). `pack` writes `pack/parts/U<k>.md`, whole records divided by size (one part for a small world, so one author; at most five; related
+records, such as a use case and its model, in one part): every text of a record that a screen shows, hidden and scrolled ones included, with the
+terms that carry the source world marked; the shown texts that run a record's name into more words; and, in part 1, the configuration that carries
+the source world with the other configuration beside it. `pack/world.md` indexes the records by type: their names, the screens that show them, their
+profile (what the recording classifies them as) and their part.
+**One mind makes the shared decisions, parallel authors execute them (L-136): the industry portfolio.** After the approval, the main session plans,
+from `pack/world.md`, the brief and the profile, every decision that more than one text depends on, and writes it in request `names`
+(`[{ "from": "<recorded text>", "to": "…" }]`): the record names of the inventory (use cases, agents, models, systems, data sets, business areas,
+legal entities, domains), the identifier stems and words built on the recorded world's terms ("retail_demo", "enriched_sales_…"), the people, and,
+when the frame adapts, its key labels (risk tiers, the frame's name). It then runs `pack` again (everything is reused: seconds) and `--check` once
+(seconds) for the lists that renaming puts out of name order, before the authors start.
+- **The planned industry dominates where the viewer looks.** Each record keeps its kind and profile (type, risk tier, stage, the decisions it
+  supports), so counts, charts and registers stay true, and gets a name of what such a record is in the context's core business (for an energy
+  enterprise: exploration, production, refining, pipelines, maintenance, process safety; for a hospital: care pathways, clinical operations). Records
+  shown on many screens and those the story opens come first. Generic enterprise functions (HR, finance, IT) remain where a real organization of this
+  kind would have them, as a minority. A record bound by a recorded value (a search the story types, a list sorted by name) keeps a fitting name,
+  or the value follows it.
+- The brief's core names (CUSTOMER-DEMO-88) are the first entries; the rest of the portfolio follows them, in their spirit, without a new question.
+- `pack` prints how many record names the brief decides ("Industry portfolio: n of m") and the shared names it has not decided yet; a part file
+  lists any still open, and its author keeps them as recorded. `pack` also prints the author briefs, ready to give. The brief owns its names: run
+  `pack` again after changing one and `content-map.json` follows (the earlier name is kept in `was`; texts already written take the new name, and the
+  check refuses a story that still says the earlier one). Decide names before the authors start all the same: a late change costs a check round.
+**Every text that carries the source world has one owner (L-135):** besides its records, a part lists the other texts on its screens that carry the
+source world (a kept label of the source frame, a search summary that names a record) and each record's own configured values. `pack` reports the texts
+without an owner: always 0.
 Side by side:
-- **Story author:** `customer-story.json` from pack.md and the screen files, with the names of `content-map.json`; it writes no content map.
-- **One part author per `U<k>.md`:** `content-map.d/U<k>.json`. Records whole (PERSONALIZATION-15): `{ "ref": "<ref>", "to": "…" }` for one
-  text, `{ "asset", "field", "to" }` for every text of that field. A text that fits the customer as written gets no entry. A glued text:
+- **Story author:** `customer-story.json` from pack.md and the screen files it needs, with the names of `content-map.json`; it writes no content map.
+  The engine gives the story each record's new name, so recorded record names need no rewrite. The storyline in pack.md marks **[rewrite: …]** each
+  step whose recorded title or narration names the recorded world or the frame the brief replaces: those are rewritten (the check refuses them as written).
+- **One part author per `U<k>.md`:** `content-map.d/U<k>.json`: the texts of its records, written for the planned industry, never a shared
+  decision (a record's or a shared term's name). Records whole (PERSONALIZATION-15): `{ "ref": "<ref>", "to": "…" }` for one
+  text, `{ "asset", "field", "to" }` for every text of that field; a record the brief renames is written for its new name. A text that fits the
+  planned industry as written gets no entry. A glued text:
   `{ "from": "<exact text>", "to": "…" }`. Configuration (PERSONALIZATION-16, PERSONALIZATION-19): `{ "from", "to", "class": "configured",
   "basis" }`, a whole-text replacement; one record's own configured value adds its `asset` and applies on that record's pages only. Names of
   records outside the part stay as recorded: the engine gives every translated text the new names, and derives technical forms and composite texts.
 - Entries with `from`, `elements` and `images` work as before and win over the world.
 
-**CUSTOMER-DEMO-87** **What must change, and what may stay.** With a world-backed map, the build refuses a world text or a configuration text on a
-shown screen (hidden and scrolled text counts) that carries the source world and is left as captured: one of the world's tell-tale `terms`, or, when
-the approved frame adapts, one of its `frame_terms` (the recorded frame's vocabulary). A deliberate exception is `"keep": [{ "ref", "reason" }]`.
-Context-neutral content stays without a reason. `--check` lists both in check.md, the texts that must change and those left for review, with the
-part that owns each; `--check --part <k>` gives a part author its own. It also warns when renaming puts a name-sorted list out of order: choose names
+**CUSTOMER-DEMO-87** **What must change, and what may stay.** With a world-backed map, the build refuses a text on a shown screen (hidden and
+scrolled text counts) that carries the source world: one of the world's tell-tale `terms`, or, when the approved frame adapts, one of its `frame_terms`
+(the recorded frame's vocabulary) and, for a text left as captured, its family (the abbreviation that leads a term, "EU" of "EU AI Act", and the
+numbered references of its kind, "Annex IV", "Art 4a"). Refused: such a text left as captured, and a translation that still names the source world.
+It also refuses a story title or narration that names the recorded world's organization or brand, or a frame term the brief replaces, as written,
+and a new text with an HTML character code ("&amp;": the recording may store one; write the character), and the own texts of a record the brief
+renames left as captured (the texts that say what it is: description, purpose, problem, solution, objective, intended use or summary, 80 characters or
+more; a hybrid; generic fields such as oversight, data handling, rules and thresholds may stay). A deliberate exception is `"keep": [{ "ref", "reason" }]`.
+Content that fits the planned industry as written stays without a reason; check.md counts the record names kept as recorded, by type. `--check` lists both in check.md, the texts that must change and those left for review, with the
+part that owns each; `--check --part <k>` gives a part author its own (the map's rules, the texts no screen shows and its texts still in the source
+world, in seconds; applying the map to every screen and check.md come with the check without `--part`, run once all parts are in). It also warns when renaming puts a name-sorted list out of order: choose names
 that keep the order. The gate finds what still carries the source world; whether a record agrees with itself, with other records and with the story
 is the reviewer's judgment (CUSTOMER-DEMO-70).
 
@@ -230,8 +277,10 @@ hand; the Studio is built only when the user explicitly asks for it (`factory.js
 **CUSTOMER-DEMO-85** **Read the pack plan-first.** The pack is split, all in `_internal/customer/`: `pack.md` (compact: storyline, screens, capabilities, findings), `pack/shared.md`
 (texts that recur across screens) and `pack/screens/S<n>.md` (one per screen: its texts grouped by element with capture ids, an element of several text nodes
 with its nodes in order, long texts in full). Adapted modes: read `pack.md`, write the plan, then read `pack/shared.md` and only the screen files of the kept
-steps, silent paths included. Standard reads all screen files. To locate a text, use `node factory/factory.js customer find <demo> "<words>" [--shown]`
-(captured and personalized texts, with screen number, capture id, before and after) instead of searching files by hand.
+steps, silent paths included. Standard reads `pack.md` and `pack/shared.md`, then the screen files of the steps it writes itself (opening, closing,
+bridges, the steps marked **[rewrite: …]** and those it chooses to adapt): the other steps keep the recorded words with the content map applied. To
+locate a text, use `node factory/factory.js customer find <demo> "<words>" [--shown] [--screen S<n>]` (captured and personalized texts, with screen
+number, capture id, before and after; `--screen` alone lists one screen) instead of searching files by hand.
 
 **CUSTOMER-DEMO-23** **Product knowledge** (`factory/standards/shared/PRODUCT-DOCS.md`): follow it (sources PRODUCT-DOCS-1,
 authoritative first PRODUCT-DOCS-2). Typical uses:
@@ -250,10 +299,12 @@ in `customer.json` (section 2).
 ### Storytelling style
 - **CUSTOMER-DEMO-25** **Product-led** (`capability`): present the captured capabilities directly, with their value for this
   customer. Chapters follow the capability arc.
-- **CUSTOMER-DEMO-26** **Persona-led** (`persona`): one realistic, fictional persona (role, objective, challenge, outcome)
+- **CUSTOMER-DEMO-26** **Persona-led** (`persona`): one realistic, fictional persona with a first name only (role, objective, challenge, outcome), introduced as a
+  hypothetical character ("Imagine Nora, an AI governance lead at a global energy enterprise"), never as an employee of the customer,
   whose business journey shapes the chapters and the personalized content: the datasets, terms and
   stakeholders the persona works with. The audience follows the persona's question to its answer
-  (NARRATION-25, NARRATION-26; no messages between chapters, NARRATION-3). Never use a real employee's name.
+  (NARRATION-25, NARRATION-26; no messages between chapters, NARRATION-3). Never use a real employee's name. People in sample records keep realistic,
+  fictional full names.
 - **CUSTOMER-DEMO-73** **Use Case-led** (`use-case`): one business need, from its problem to its outcome. Chapters follow the questions the need raises, and "teams" or
   "the business" carry the story, without a persona.
 - **CUSTOMER-DEMO-27** **Recommend the style** in the demo brief when the user asks you to choose it. Persona-led suits journeys with a clear end-to-end task, Use Case-led a
@@ -283,7 +334,8 @@ in `customer.json` (section 2).
 - **CUSTOMER-DEMO-57** **The same screen, a different point.** An executive hears the decision it supports, a steward the work it
   saves, a technical audience how it works. Rewrite the point; never only swap names.
 - **CUSTOMER-DEMO-58** **Presales, not training.** No instructions, learning objectives, exercises or "you will learn" (that is an Interactive Guide).
-- **CUSTOMER-DEMO-59** **Without a customer,** speak to the situation ("a bank that reports to several regulators"), not to a named organization.
+- **CUSTOMER-DEMO-59** **Speak to the situation** ("a bank that reports to several regulators"), never to a named organization, with or without a customer
+  (CUSTOMER-DEMO-88).
   Product demos stay neutral: what each capability does and why it matters anywhere.
 
 - **CUSTOMER-DEMO-82** **What the recording's author marked** (pack, where the recording had marks): their emphasis and notes, and what the reference made of them. Weigh
@@ -336,12 +388,11 @@ Rules (validated by `build`):
    - `navigate` overrides it: only before a screen change the reference recorded, with a listed candidate or the click of a left-out step whose control is on this screen.
    - `explain` must be an id listed on that screen.
 4. **CUSTOMER-DEMO-37** **The first step** is a MODAL introduction that opens with the business objective or the persona's
-   scenario, not a company description (NARRATION-24). It says the content is illustrative sample data, e.g. "The
-   data shown is illustrative." **The last step** is a MODAL summary of the value for this customer,
+   scenario, not a company description (NARRATION-24). It needs no illustrative-data sentence: the template shows a fixed disclaimer on the opening
+   and completion pages (CUSTOMER-DEMO-88). **The last step** is a MODAL summary of the value for an organization like this one,
    without guaranteed outcomes (NARRATION-16).
 5. **CUSTOMER-DEMO-38** **Writing:** follow `factory/standards/demos/NARRATION.md` (NARRATION-1). Use only what the screens show (after
-   personalization; PRODUCT-DOCS-5). Real customer facts come only from the facts list, and only where they change the
-   meaning; anything else is framed generically. No e-mail addresses or personal data (NARRATION-18).
+   personalization; PRODUCT-DOCS-5). No customer name or researched fact (CUSTOMER-DEMO-88). No e-mail addresses or personal data (NARRATION-18).
 6. **CUSTOMER-DEMO-39** **Consistency:** narration and titles use the personalized names. The build rejects a narration that
    still uses a reference name the screens no longer show.
 7. **CUSTOMER-DEMO-40** **Composed demos** (`references`, approved plan; the pack has a "Composition" section and screens numbered
@@ -376,6 +427,9 @@ An **adapted** step is checked in full; a **personalized** one for whether its w
 A fresh reviewer who did not write the story looks at four things:
 - **Relevance:** does the demo answer the needs of the brief, for this audience?
 - **Personalization:** one world on every screen, words that match what the screen shows, nothing of the reference's names left.
+- **Industry relevance:** where the viewer looks (the records the story opens, the first rows, the dashboard, search results), the context's core
+  business dominates, as the portfolio planned; generic functions stay a credible minority. A record name, description or identifier that still reads as
+  the recorded industry is a finding, also without a source term (check.md: record names kept as recorded, by type).
 - **Contextual coherence** (PERSONALIZATION-15 to PERSONALIZATION-20): records adapted whole, not only renamed; the frame consistent and sourced; each
   configuration adaptation based and coherent with counts, sort orders and other screens; technical metadata consistent across data elements, glossary and
   lineage; silent screens included; no record that contradicts itself, another record or the story (a rejected initiative described as approved). The
@@ -384,8 +438,14 @@ A fresh reviewer who did not write the story looks at four things:
 - **Continuity:** silent paths, jumps and bridges, read in order.
 
 One review, one correction round. Must-fix findings are corrected; others only when simple and safe.
-**Correction routing:** the reviewer, or the main session, fixes local and content-map findings in place: it finds the text with `customer find`,
-corrects the entry in the file that owns it and runs `--check`. Structural findings (selection, plan, order) go to the story author. A material change
+**Review efficiently (L-133, L-135):** look at each picture once, while reading `steps.md`; collect every finding first; then apply them together
+and run one check. Do not fix and recheck finding by finding. The check's "Must follow the customer's world" section already names each text that
+still carries the source world, with its part; the review list holds only the rest.
+**Correction routing:** the reviewer, or the main session, writes the content findings into one corrections file and runs
+`node factory/factory.js customer fix <demo> <corrections.json>`: `[{ "text": "<as the screen shows it, or as recorded>", "to": "…", "screen": "S<n>" },
+{ "keep": "<text or ref>", "reason": "…" }]`. The engine finds each text, changes the entry that makes it in the file that owns it (or adds one to
+the owning part), refuses what is ambiguous (a short text on several screens needs `"screen"`, or `"everywhere": true`) and runs one check. Story
+wording is corrected in `customer-story.json` first, so the same check covers it. Structural findings (selection, plan, order) go to the story author. A material change
 (a record rewritten, the frame changed, a step re-planned) gets one targeted recheck by a fresh reviewer, given only the changed steps; a local wording
 fix needs none. One full build per round.
 
@@ -413,8 +473,8 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
   scrollable, hidden. One business thing keeps one name everywhere and in every composed reference (an `asset` identity, checked); related names stay
   related; the names this context already uses (listed in the pack) are reused for the same screens, and a successful build adds the new ones without
   changing an existing one. Synthetic but realistic: names, values and definitions fit the industry and region, magnitudes plausible, lengths similar
-  (the layout is fixed), people fictional with consistent initials, the capturing user's own name or organization replaced; never a claim that this is
-  the customer's data.
+  (the layout is fixed), people fictional with consistent initials, the capturing user's own name or organization replaced; never the customer's name and
+  never a claim that this is the customer's data (CUSTOMER-DEMO-88).
 - **CUSTOMER-DEMO-74** **Start from the context's own mapping.** When an earlier demo of this context used the same recording, `pack` starts `content-map.json` with every
   replacement it made, and lists only what that does not cover. Keep those entries, add what this story needs, and change one only when it is wrong. When the user prefers
   one demo's mapping, `factory.js customer adopt <demo>` makes it the context's own; built demos do not change.

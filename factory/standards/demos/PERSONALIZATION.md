@@ -17,7 +17,12 @@ the product lets a customer configure it (PERSONALIZATION-4, PERSONALIZATION-16)
     **every displayed screen, silent steps included**. Screens the demo never shows follow only the shared names.
 - **PERSONALIZATION-15** **Records are adapted whole.** A record a shown screen displays agrees with the context in all its texts: name, description,
   purpose, goals, benefits, related texts, classification text, regulatory reason, evidence and file names. Renaming alone is not personalization: a record
-  with a new name and the source world's description is a hybrid.
+  with a new name and the source world's description is a hybrid. Customer demos are customer-inspired (CUSTOMER-DEMO-88): no record, asset, identifier
+  or text carries the customer's name, brand or researched facts; names describe what the record is in that industry.
+  - **The context's industry, not the nearest neighbour.** A record is translated into what such a record is in the context's core business,
+    keeping its kind and profile, not into the closest variant of the recorded industry (a retail checkout model does not become a fuel-station checkout
+    model by default). Shared decisions (names, identifier stems, people, frame labels) are planned once for the whole demo: the industry portfolio
+    (CUSTOMER-DEMO-86). "Fits as written" means it fits the planned industry, not that it lacks a source term.
 
 ## 2. What may change and what must stay
 

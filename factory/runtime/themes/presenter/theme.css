@@ -98,15 +98,23 @@ html[data-mode="dark"] #dx-note p { color: #c9d1db; }
 #dx-note[data-side="right"] .tip { left: -7.5px; top: calc(var(--tip) - 7.5px); rotate: 135deg; }
 
 /* ---------- opening and completion: a card from the right, the product stays in view ---------- */
-#dx-veil { position: absolute; inset: 0; opacity: 0; transition: opacity .7s var(--ease); backdrop-filter: blur(5px); -webkit-mask: linear-gradient(to left, #000 14%, transparent 36%); mask: linear-gradient(to left, #000 14%, transparent 36%); background: linear-gradient(to left, rgba(255, 255, 255, .28), transparent 36%); }
-html[data-mode="dark"] #dx-veil { background: linear-gradient(to left, rgba(14, 18, 24, .34), transparent 36%); }
+#dx-veil { position: absolute; inset: 0; opacity: 0; transition: opacity .7s var(--ease); backdrop-filter: blur(5px); -webkit-mask: linear-gradient(to left, #000 20%, transparent 46%); mask: linear-gradient(to left, #000 20%, transparent 46%); background: linear-gradient(to left, rgba(255, 255, 255, .34), transparent 46%); }
+html[data-mode="dark"] #dx-veil { background: linear-gradient(to left, rgba(14, 18, 24, .4), transparent 46%); }
 #dx-veil.in { opacity: 1; }
-#dx-page { position: absolute; right: 32px; top: 50%; width: min(344px, 30vw); min-width: 290px; padding: 30px 30px 26px; border-radius: 20px; pointer-events: auto; background: radial-gradient(150% 85% at 100% 0, color-mix(in srgb, var(--accent) 30%, transparent), transparent 60%), radial-gradient(90% 60% at 0 100%, var(--wash), transparent 70%), var(--face); box-shadow: var(--lift); opacity: 0; visibility: hidden; transform: translate(70px, -50%); transition: transform .75s var(--ease), opacity .45s, visibility .45s; }
+/* wider since D-P30: room for the fixed statement; the card never leaves the window: the narration (and the chapter list) scroll inside it */
+#dx-page { position: absolute; right: 32px; top: calc(50% - 30px); box-sizing: border-box; width: min(404px, max(320px, 34vw), calc(100% - 48px)); max-height: calc(100% - 100px); display: flex; flex-direction: column; overflow: hidden; padding: 30px 32px 0; border-radius: 20px; pointer-events: auto; background: radial-gradient(150% 85% at 100% 0, color-mix(in srgb, var(--accent) 30%, transparent), transparent 60%), radial-gradient(90% 60% at 0 100%, var(--wash), transparent 70%), var(--face); box-shadow: var(--lift); opacity: 0; visibility: hidden; transform: translate(70px, -50%); transition: transform .75s var(--ease), opacity .45s, visibility .45s; }
 #dx-page.in { opacity: 1; visibility: visible; transform: translate(0, -50%); }
 #dx-page h1 { margin: 22px 0 0; font: 400 30px/1.16 var(--display); letter-spacing: -.022em; text-wrap: balance; }
 #dx-page p { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
 .em { position: relative; width: 68px; } .em > svg + svg { position: absolute; left: 21px; top: 20px; }
-#dx-page .row { display: flex; gap: 6px; margin-top: 24px; }
+#dx-page .row { flex: none; display: flex; gap: 6px; margin: 24px 0 22px; }
+#dx-page > :not(.sc) { flex: none; } #dx-page .sc { flex: 0 1 auto; min-height: 44px; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; overscroll-behavior: contain; }
+/* the template's illustrative-demonstration statement (D-P30): fine print under the actions, the same in every demo */
+#dx-page .fine { flex: none; margin: 0 -32px; padding: 13px 32px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--face) 70%, transparent); }
+#dx-page .fine p { display: flex; gap: 8px; margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
+#dx-page .fine svg { flex: none; margin-top: 1.5px; opacity: .8; } #dx-page .fine span { text-wrap: pretty; }
+/* short windows: a tighter card, so the statement and the actions stay in view beside the narration that scrolls */
+@media (max-height: 700px) { #dx-page { padding-top: 22px; } #dx-page h1 { margin-top: 14px; font-size: 25px; } #dx-page.close h1 { font-size: 22px; } #dx-page .row { margin: 16px 0 14px; } #dx-page .fine { padding: 10px 32px 12px; } #dx-page .fine p { font-size: 11px; line-height: 1.45; } } #dx-page .fine b { font-weight: 600; color: var(--ink); }
 #dx-layer #dx-page .bt { padding: 9px 18px; border-radius: 10px; font-size: 14px; } #dx-layer #dx-page .bt:hover { background: var(--hover); }
 #dx-layer #dx-page .bt.main { color: var(--onink); background: var(--on); }
 #dx-page.in .ring .f { animation: draw 1.1s var(--ease) both; animation-delay: calc(.3s + var(--i) * .07s); }

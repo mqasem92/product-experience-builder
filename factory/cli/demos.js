@@ -132,7 +132,7 @@ function reference() {
   privateMap(rec, out);   // also when the evidence was prepared earlier and the recording's map is gone: a built demo is always sanitized
   MT.time('validate and generate', () => node('evidence/generate.js', ['--input', PV.sanitized(rec), '--intel', intel, '--output', out]));
   MT.time('build', () => rebuild({ dir: out, name: rel(out) }));
-  try { MT.time('prepare customer screens', () => node('demos/discover.js', ['--input', out])); } catch { console.warn('Screens not prepared for customer demos (the first pack will do it).'); }
+  try { MT.time('prepare customer screens', () => node('demos/customize.js', ['prepare', '--reference', out])); } catch { console.warn('Not prepared for customer demos (customer prepare, or the first pack, will do it).'); }
   require('../library/library.js').note(PATHS.store(out));
   { const wrec = require('../content/world.js').refRecording(out), wf = wrec && PATHS.worlds(wrec, 'world.json');   // customer demos translate the recorded world (L-122)
     if (wrec) console.log(fs.existsSync(wf) ? 'Business world: ' + rel(wf) + ' (texts of the regenerated screens: node factory/content/world.js --recording ' + wrec + ' --check)' : 'Next (AI, once; can run while the story is reviewed): the business world of the recording for customer demos (SAMPLE-CONTENT.md, demo recordings): node factory/content/world.js --recording ' + wrec + ' [--part k/n], then --check'); }
@@ -251,8 +251,10 @@ function customer() {
   const sub = pos[0];
   if (sub === 'library') return node('demos/customize.js', ['library', ...(process.argv.includes('--brief') ? ['--brief'] : []), ...(opt.only ? ['--only', opt.only] : []), ...(opt.product ? ['--product', opt.product] : [])]);
   if (PATHS.isId(pos[1] || '')) pos[1] = PATHS.resolveStored(pos[1]);
-  if (!['pack', 'build', 'adopt', 'find'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2])) die('customer adopt <demo> | customer library | customer pack <' + PATHS.outputHint('demos') + '> [--without-world] | customer build <' + PATHS.outputHint('demos') + '> [--check [--part <k>]] | customer find <demo> "<words>" [--shown]');
-  if (sub === 'find') return node('demos/customize.js', ['find', '--output', path.resolve(ROOT, pos[1]), '--words', pos.slice(2).join(' '), ...(opt.shown ? ['--shown'] : [])]);
+  if (sub === 'prepare') return pos[1] ? node('demos/customize.js', ['prepare', '--reference', path.resolve(ROOT, pos[1])]) : die('customer prepare <reference> (e.g. demo-reference:<id>): makes what every customer demo of it reuses, once');
+  if (!['pack', 'build', 'adopt', 'find', 'fix'].includes(sub) || !pos[1] || (sub === 'find' && !pos[2] && !opt.screen) || (sub === 'fix' && !pos[2])) die('customer adopt <demo> | customer library | customer prepare <reference> | customer pack <' + PATHS.outputHint('demos') + '> [--without-world] | customer build <' + PATHS.outputHint('demos') + '> [--check [--part <k>]] | customer find <demo> ["<words>"] [--shown] [--screen S<n>] | customer fix <demo> <corrections.json>');
+  if (sub === 'find') return node('demos/customize.js', ['find', '--output', path.resolve(ROOT, pos[1]), '--words', pos.slice(2).join(' '), ...(opt.shown ? ['--shown'] : []), ...(opt.screen ? ['--screen', String(opt.screen)] : [])]);
+  if (sub === 'fix') return node('demos/customize.js', ['fix', '--output', path.resolve(ROOT, pos[1]), '--file', path.resolve(pos[2])]);
   node('demos/customize.js', [sub, '--output', path.resolve(ROOT, pos[1]), ...(sub === 'build' && process.argv.includes('--check') ? ['--check'] : []), ...(sub === 'build' && opt.part ? ['--part', String(opt.part)] : []), ...(sub === 'pack' && process.argv.includes('--without-world') ? ['--without-world'] : [])]);
 }
 

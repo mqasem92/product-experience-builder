@@ -79,7 +79,7 @@ test('one record\'s configured value applies on its own pages; a translated text
   const X = BCX.expand({ entities: [{ asset: 'ai-model:credit-risk', from: 'High', to: 'Unacceptable', class: 'configured', basis: 'recorded setting' }, { asset: 'person:alex-rivera', from: 'Yes', to: 'No' }] }, W, { pages });
   const v = X.map.entities.find(e => e.from === 'High'); assert.deepStrictEqual(v.screens, ['n1']); assert.strictEqual(v.match, 'exact');
   assert.strictEqual(T.personalizeText('High', X.map), 'High', 'not on another screen');
-  assert.ok(X.notes.some(n => /no page of its own/.test(n)), 'a record without pages is reported, its value applies everywhere');
+  assert.ok(X.refused.some(n => /no page of its own/.test(n) && /"screens"/.test(n)), 'a record without pages is refused: its value would change that text on every screen');
   const Y = BCX.expand({ entities: [{ asset: 'domain:retail-lending', field: 'name', to: 'Visitor Services' }, { ref: WD.refOf(DESC), to: 'Scores each visit request in Retail Lending and Credit Risk Model reviews.' }] }, W);
   assert.strictEqual(Y.map.entities.find(e => e.from === DESC).to, 'Scores each visit request in Visitor Services and Credit Risk Model reviews.', 'the owner of a name decides it everywhere');
   const Z = BCX.expand({ entities: [{ asset: 'domain:retail-lending', field: 'name', to: 'Retail Lending Services' }, { ref: WD.refOf(DESC), to: 'Reviews in Retail Lending.' }] }, W);
@@ -92,6 +92,19 @@ test('names and frame labels fixed in the brief reach every translated text, aut
   assert.strictEqual(X.map.entities.find(e => e.from === DESC).to, 'Rated Little or No Risk in Visitor Services reviews.');
   assert.strictEqual(X.map.entities.find(e => e.from.startsWith('Retail LendingExecutive')).to, 'Retail LendingExecutive Summary: Little or No Risk', 'a name glued to more words is not a whole word; the frame label is');
   assert.strictEqual(X.map.entities.find(e => e.from === 'Minimal-risk').to, 'Little or No Risk');
+});
+
+test('industry portfolio: a record the brief renames is written whole; its own texts left as captured are refused, shared ones are not (L-136)', () => {
+  const SHARED = 'A qualified human reviews and decides; the AI is decision-support.';
+  const w2 = [{ rec: 'rec-x', world: { ...world, entities: [...world.entities,
+    { from: SHARED, to: SHARED, asset: 'ai-model:credit-risk', field: 'human-oversight' }, { from: SHARED, to: SHARED, asset: 'domain:retail-lending', field: 'human-oversight' }] } }];
+  const screens = [{ node: 'n1', all: ['Credit Risk Model', DESC, SHARED, 'GEN-MOD-Credit-Risk-Model'] }], renamed = new Set(['ai-model:credit-risk']);
+  const brief = BCX.expand({ entities: [{ asset: 'ai-model:credit-risk', field: 'name', to: 'Pipeline Integrity Model', brief: true }] }, w2);
+  const u = BCX.gate(brief.map, brief.world, screens, { renamed });
+  assert.deepStrictEqual(u.filter(x => x.flagged).map(x => [x.text, x.flagged[0]]), [[DESC, BCX.RENAMED]], 'the description is a hybrid; the shared oversight text, the name and the derived id are not');
+  assert.deepStrictEqual(BCX.gate(brief.map, brief.world, screens).filter(x => x.flagged), [], 'without a renamed set nothing is refused for it');
+  const whole = BCX.expand({ entities: [{ asset: 'ai-model:credit-risk', field: 'name', to: 'Pipeline Integrity Model', brief: true }, { ref: WD.refOf(DESC), to: 'Scores each pipeline segment for corrosion risk from inline inspection and pressure data, reviewed every quarter by the integrity committee.' }] }, w2);
+  assert.deepStrictEqual(BCX.gate(whole.map, whole.world, screens, { renamed }).filter(x => x.flagged), [], 'written whole: nothing refused');
 });
 
 test('content lint: a name field is linted as a name, however many words it has', () => {
@@ -133,4 +146,37 @@ test('a shown start of a long value: a whole sentence takes the whole translated
   const out = html => T.personalize(html, cm, 'n1').html;
   assert.match(out('<p>Foundation LLM for Northwind Retail generative assistants.</p>'), />Foundation LLM for the Ministry of Tourism generative assistants\.</);
   assert.match(out('<p>Foundation LLM for Northwind Retail gen…</p>'), />Foundation LLM for the Ministry of Tour…</);
+});
+
+// ---- personalization completeness (L-135): every text that carries the source world has an owner and is checked ----
+const FW = [{ rec: 'rec-f', world: { kind: 'demo', terms: ['RetailCo'], frame_terms: ['EU AI Act', 'Annex III', 'High-risk'], entities: [{ from: 'Credit Risk Model', to: 'Credit Risk Model', asset: 'ai-model:credit-risk', field: 'name' }] } }];
+
+test('frame family: a text left as captured is flagged by the frame\'s leading abbreviation and its numbered references; a translation only by the terms', () => {
+  const left = BCX.flagger(FW, true, { family: true }), said = BCX.flagger(FW, true);
+  assert.ok(left('EU Market Status').length && left('See Art 4a').length && left('Annex IV evidence').length && left('Article 13').length);
+  assert.deepStrictEqual(left('Europe Unit'), []); assert.deepStrictEqual(left('Market Status'), []);
+  assert.deepStrictEqual(said('Article 13 of the national framework'), [], 'the customer\'s own frame may number its articles');
+  assert.deepStrictEqual(BCX.flagger(FW, false, { family: true })('EU Market Status'), [], 'a kept frame brings no family');
+});
+
+test('completeness gate: a translation that still names the source world, and a flagged text outside the world entries, must change', () => {
+  const st = [{ node: 'n1', all: ['Credit Risk Model', 'EU Market Status', 'Why this EU AI Act category.', 'Owner'] }];
+  const flag = BCX.flagger(FW, true, { family: true }), flagTo = BCX.flagger(FW, true), base = FW[0].world.entities;
+  const items = [...base, ...BCX.flaggedOthers(base, st, flag)];
+  assert.deepStrictEqual(items.slice(1).map(i => i.from), ['EU Market Status', 'Why this EU AI Act category.'], 'unflagged texts ("Owner") are not items');
+  const map = { entities: [{ from: 'Credit Risk Model', to: 'RetailCo Demand Model' }, { from: 'EU Market Status', to: 'National Market Status' }] };
+  const out = BCX.gate(map, items, st, { flag, flagTo });
+  assert.deepStrictEqual(out.map(u => [u.text, !!u.flagged]), [['Credit Risk Model', true], ['Why this EU AI Act category.', true]]);
+  assert.strictEqual(out[0].after, 'RetailCo Demand Model');
+});
+
+test('content lint: an HTML character code in a new text is refused (the recording may store "&amp;"; the screen would show it as written)', () => {
+  const L = BCX.lint({ entities: [{ from: 'Northwind HR &amp; Workforce AI', to: 'Plant HR &amp; Workforce AI', asset: 'ai-system:hr', field: 'name' }, { from: 'A & B', to: 'Plant & Field' }], elements: [{ id: '7', to: 'Safety &#39;first&#39;' }] });
+  assert.strictEqual(L.errors.filter(m => /would show as written/.test(m)).length, 2);
+  assert.match(L.errors.join('\n'), /write the character itself \("&"\)/);
+});
+
+test('a brief name changed after authoring: the earlier name follows the new one in the texts already written', () => {
+  const X = BCX.expand({ entities: [{ asset: 'domain:retail-lending', field: 'name', to: 'Plant Operations', brief: true, was: ['Field Operations'] }, { ref: WD.refOf(DESC), to: 'Reviewed by Field Operations every quarter.' }] }, W);
+  assert.strictEqual(X.map.entities.find(e => e.from === DESC).to, 'Reviewed by Plant Operations every quarter.');
 });

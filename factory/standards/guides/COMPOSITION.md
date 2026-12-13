@@ -214,7 +214,7 @@ recorded interactions and the approved educational content stay as they are. Cod
 ```json
 { "schema_name": "guide-context", "schema_version": "1",
   "customer": "<customer slug> | null", "base": "<recording id> | null",
-  "scenario": { "organization": "", "industry": "", "unit": "<the team or business area the learner works in>",
+  "scenario": { "organization": "<described by its kind, never the customer's name (COMPOSITION-50)>", "industry": "", "unit": "<the team or business area the learner works in>",
                 "summary": "<one to three sentences: the business situation the tasks serve>",
                 "personas": [ { "role": "", "name": "<fictional>" } ] },
   "assets": [ { "id": "<type>:<kebab-name>", "type": "<type>", "name": "", "description": "",
@@ -263,8 +263,9 @@ recorded interactions and the approved educational content stay as they are. Cod
   a concept of that area. The systems and data sets on display belong to the same organization.
 - **COMPOSITION-49** **People:** fictional, plausible for the organization and its region, with consistent initials, usernames and
   e-mail forms for every variant the pack lists (`Jordan Lee`, `Jordan L.`, `JL`, `jlee`). Never a real person.
-- **COMPOSITION-50** **Customer facts** shape the scenario: services, business areas, terminology. Never present them as the customer's
-  internal data, systems or decisions (BUSINESS-CONTENT-13). Everything shown is illustrative sample content.
+- **COMPOSITION-50** **Customer-inspired, never customer-represented** (CUSTOMER-DEMO-88 applies to customer guides). Customer facts shape the
+  scenario: services, business areas, terminology. The guide never shows the customer's name, brand or researched facts and never presents content as
+  its internal data, systems or decisions (BUSINESS-CONTENT-13); the organization is described by its kind. Everything shown is illustrative sample content.
 - **COMPOSITION-51** **Lengths:** the pack gives a budget per value. Names, codes and list items stay close to their baseline length
   (fixed headers, chips and lists). Descriptions, definitions and comments may take one or two full sentences (about
   180 characters; a value the learner types is also the step's example: at most 160): their fields wrap. A value that
