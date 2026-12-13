@@ -105,6 +105,52 @@ function fixCSSMojibake(text) {
 }
 
 // ---------------------------------------------------------------------------
+// Unused web fonts. A page can declare far more @font-face rules than it uses (an office suite declares the fonts of
+// every language: over 600 MB on one screen, beyond the length of a string). A browser loads a face only for a family
+// that a style names, so a face carrying a file whose family is named nowhere else on the screen is left out: the screen
+// renders the same. Conservative: a family counts as used when its name appears anywhere in the screen's other style
+// text or in any attribute; a face whose family cannot be read (none, or CSS escapes) is kept.
+// ---------------------------------------------------------------------------
+
+const FONT_FACE = /@font-face\s*\{[^}]*\}/gi;
+
+function usedFamilyTest(dom, cssTexts) {
+  const texts = cssTexts.map(t => t.replace(FONT_FACE, '').toLowerCase());
+  (function walk(n) {
+    if (!n) return;
+    for (const v of Object.values(n.attrs || {})) if (v != null) texts.push(String(v).toLowerCase());
+    if (n.is_style || n.tag === 'style') for (const c of n.children || []) if (c.type === 3) texts.push(String(c.text || '').replace(FONT_FACE, '').toLowerCase());
+    for (const c of n.children || []) walk(c);
+  })(dom);
+  return family => texts.some(t => t.includes(family));
+}
+
+function dropUnusedFaces(css, used) {
+  if (!used || !css || !/@font-face/i.test(css)) return css;
+  return css.replace(FONT_FACE, block => {
+    if (!/url\(/i.test(block)) return block;
+    const m = block.match(/font-family\s*:\s*([^;}]+)/i);
+    const fams = m ? m[1].split(',').map(f => f.trim().replace(/^(['"])(.*)\1$/, '$2').toLowerCase()).filter(Boolean) : [];
+    if (!fams.length || fams.some(f => f.includes('\\') || used(f))) return block;
+    return '/* unused font left out */';
+  });
+}
+
+// hash → data: URI, made on first use (an unused file is never encoded)
+function lazyDataUris(hashes, assetStore) {
+  const have = new Set((hashes || []).filter(h => assetStore.byHash.has(h))), made = new Map();
+  return {
+    size: have.size,
+    has: h => have.has(h),
+    get(h) {
+      if (!have.has(h)) return undefined;
+      if (!made.has(h)) { const e = assetStore.byHash.get(h); made.set(h, `data:${e.mimeType};base64,${e.buf.toString('base64')}`); }
+      return made.get(h);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // HTML entity unescaping — rrweb may encode > as &gt; in CSS textContent nodes.
 // We must decode before emitting raw CSS inside <style> tags.
 // ---------------------------------------------------------------------------
@@ -254,26 +300,19 @@ function buildSvgSpriteCtx(svgNode, svgSymbolMap, symbolCatalog, svgFiles) {
 function buildPreviewHTML(normalizedCapture, assetStore, opts = {}) {
   const { viewport, dom, xmlns_map, injected_fonts } = normalizedCapture;
 
-  // Build asset lookup: hash → data: URI
-  const assetDataUris = new Map();
-  for (const hash of (normalizedCapture.asset_hashes || [])) {
-    const entry = assetStore.byHash.get(hash);
-    if (entry) {
-      const b64 = entry.buf.toString('base64');
-      assetDataUris.set(hash, `data:${entry.mimeType};base64,${b64}`);
-    }
-  }
+  // Build asset lookup: hash → data: URI (made on first use)
+  const assetDataUris = lazyDataUris(normalizedCapture.asset_hashes, assetStore);
 
   // Build processed CSS map: hash → fully resolved CSS string (url() → data: URIs)
   // This covers external CSS files linked via <link rel="stylesheet">.
-  const cssByHash = new Map();
+  const linkedCSS = new Map();
   for (const hash of (normalizedCapture.asset_hashes || [])) {
     const entry = assetStore.byHash.get(hash);
-    if (entry && (entry.mimeType === 'text/css' || entry.ext === 'css')) {
-      const rawCSS = fixCSSMojibake(entry.buf.toString('utf8'));
-      cssByHash.set(hash, processRawCSS(rawCSS, assetStore));
-    }
+    if (entry && (entry.mimeType === 'text/css' || entry.ext === 'css')) linkedCSS.set(hash, fixCSSMojibake(entry.buf.toString('utf8')));
   }
+  const usedFamily = usedFamilyTest(dom, [...linkedCSS.values(), ...(injected_fonts || [])]);
+  const cssByHash = new Map();
+  for (const [hash, rawCSS] of linkedCSS) cssByHash.set(hash, processRawCSS(dropUnusedFaces(rawCSS, usedFamily), assetStore));
 
   // Build SVG sprite symbol map for offline icon recovery
   const svgSymbolMap = buildSvgSymbolMap(assetStore);
@@ -291,7 +330,7 @@ function buildPreviewHTML(normalizedCapture, assetStore, opts = {}) {
   ].filter(Boolean).join('\n');
 
   // Serialize the capture DOM directly — it already contains a complete <html> document.
-  const captureDoc = serializeDOM(dom, assetDataUris, xmlns_map, injected_fonts, cssByHash, svgSymbolMap, symbolCatalog, headInjections);
+  const captureDoc = serializeDOM(dom, assetDataUris, xmlns_map, injected_fonts, cssByHash, svgSymbolMap, symbolCatalog, headInjections, usedFamily);
 
   // Compress the capture doc
   const compressed = zlib.gzipSync(Buffer.from(captureDoc, 'utf8'), opts.level ? { level: opts.level } : {});
@@ -433,9 +472,9 @@ function buildPreviewHTML(normalizedCapture, assetStore, opts = {}) {
 // Handles declarative shadow DOM, SVG namespaces, void elements
 // ---------------------------------------------------------------------------
 
-function serializeDOM(node, assetDataUris, xmlnsMap, injectedFonts, cssByHash, svgSymbolMap, symbolCatalog, headInjections) {
+function serializeDOM(node, assetDataUris, xmlnsMap, injectedFonts, cssByHash, svgSymbolMap, symbolCatalog, headInjections, usedFamily) {
   if (!node) return '';
-  const injectFlag = { done: false };
+  const injectFlag = { done: false, usedFamily };   // per-document state shared by the serializer
   return serializeNode(node, assetDataUris, xmlnsMap || {}, cssByHash || new Map(), svgSymbolMap || null, symbolCatalog || null, headInjections || '', injectFlag, null);
 }
 
@@ -615,7 +654,7 @@ function serializeNodeRaw(node, assetDataUris, xmlnsMap, cssByHash, svgSymbolMap
     const cssContent = (node.children || [])
       .map(c => {
         if (c.type === 3) {
-          const raw = c.text || '';
+          const raw = dropUnusedFaces(c.text || '', injectFlag && injectFlag.usedFamily);
           // live URLs left in CSS text (assets absent from the recording) are blanked: the deliverable stays offline
           const resolved = fixCSSMojibake(raw.replace(/asset:([a-f0-9]{64})/g, (_, h) => assetDataUris.get(h) || '')
             .replace(/url\(\s*(['"]?)https?:\/\/[^)'"]+\1\s*\)/g, 'url("")'));

@@ -36,6 +36,12 @@ One page, overwritten at each step. Updated 2026-12-13 (D-P31 accepted: the owne
   Three-run comparison in VALIDATION-BASELINE; the non-blocking follow-ups (identifier stems, sort order of renamed records, frame-gate label matching, and others) and the demo's
   content limitations are in the ROADMAP backlog (item 21). The quality and performance cycle (D-P29, L-133, D-P30, L-135, D-P31) is closed and committed on 2026-12-13; the project returns to Feature Freeze. Still pending: the consumer lifecycle test (L-132). After this
   engine update every installation rebuilds its existing Demo References once (`factory.js rebuild <reference>`, INSTALL.md "Update") so they carry the D-P30 template.
+- **Two blocking engine fixes from real Guide Reference work (2026-12-13; confirmed by 12 Guide References from `cdgc-part-2` and `cdgc-part-3`,
+  approved by the owner on 2026-12-13; nine CDGC concepts added for them):** L-138, a capture whose Excel Online screens declare
+  82 web fonts (about 640 MB per screen) imports: the preview writer leaves out the fonts no style on the screen names and encodes files on first use
+  (`cdgc-part-3`: 121 steps, Excel screens 19.6 MB, browser font check clean). L-137, discovery's progress marker is a text a persistent label gains
+  and loses, so an object's name or a list counter no longer blocks a task's end (also closes L-101; the intended `cdgc-part-2` plan validates in a copy).
+  261 engine tests pass. Follow-ups (missing concepts, check gaps the authors reported) are in the workspace notes.
 - **Current phase: Feature Freeze, real-world QA.** First benchmark QA cycle **closed on 2026-12-13**: a real cross-product recording (Data Marketplace + Data Governance and Catalog) taken through
   reference, three customer demos (Executive, Full Product Journey, Technical Deep Dive) and a guide recording into four Guide References and a composed guide, all visually approved by the owner
   (results, session totals and generation times in VALIDATION-BASELINE; outstanding findings in the ROADMAP backlog). Still to come: a real non-Informatica recording, a Mac, and colleagues installing for real.
@@ -57,7 +63,6 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-73: A world correction can cascade into the reference guide (design limitation; Twin Pines left unchanged, D-P7)
 - L-98: A screen rendered on an overloaded machine stays in the cache
 - L-100: The world check rejects readable names for camelCase test names
-- L-101: Discovery took a page counter for unfinished work
 - L-102: Private values outside the mapped texts
 - L-106: A hover label open during the recording stays on the screen
 - L-107: A cleared picture leaves its heading and an empty box

@@ -85,7 +85,9 @@ data never passes through the model.
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons, embedded in one self-contained page; shadow DOM
   and complex SVG are kept; links, forms and scripts are neutralised and a content-security policy blocks every network
   request. Encoding damage, missing sprite icons and mis-nesting are repaired deterministically; files that could not be
-  captured are reported.
+  captured are reported. A web font whose family nothing on the screen names is left out of that screen (a browser never loads it,
+  so the screen renders the same), and files are encoded only when used: an office suite that declares every language's fonts
+  (over 600 MB on one screen) imports at its used size (L-138).
 - **Kind** comes from the inbox subfolder (`inbox/demos/` or `inbox/guides/`) or an explicit `--demo` / `--guide`.
 - **Recording contract.** Every provider writes one normalized recording, and a validator runs before an import reports success
   ([../contracts/recording.md](../contracts/recording.md)). An optional authorization statement is kept as provenance.
@@ -269,7 +271,9 @@ elements the presenter clicked.
 #### 2.1.5 Interactive Product Guides
 - **Task discovery and the Task Catalog.** One catalog per guide recording (`library/<product>/recordings/guides/<id>/_internal/catalog/`)
   holds its tasks, shared subtasks and ranges; discovery material, never playable. Deterministic `tasks.js` prints an outline and
-  generic boundary signals, the AI writes `catalog.json` (TASKS.md), and `guide discover <recording> --apply` validates it. Private
+  generic boundary signals, the AI writes `catalog.json` (TASKS.md), and `guide discover <recording> --apply` validates it. A progress
+  marker (refused while still active on a completion screen) is text that a persistent header or navigation label gains and loses, such as
+  "has unsaved changes": the rest of the label shows on its own on another screen; an object's name or a list counter is content (L-137). Private
   data is replaced before the AI sees it, and a private-data check covers person columns, header menus, initials and e-mail
   addresses. `guide tasks` finds tasks by words; `guide plan` classifies each task (covered, decided, candidate, ready) and the
   user reviews one consolidated plan at the mandatory Task Discovery Review; `guide new --task` creates a reference from a task,

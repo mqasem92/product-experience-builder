@@ -696,7 +696,7 @@ values. It is made from a **guide recording** (`library/<product>/recordings/gui
   must be named a demo or a guide recording; the assistant asks when it is unclear.
 - **Find the tasks (once per recording):** `guide discover <recording> --private-check` (completing the private map when
   any screen shows people the map doesn't cover, and listing under `keep` what only looks like a person); the AI reads the compact outline and boundary signals (return to the
-  start screen, URL changes, dialogs, tab changes, "unsaved changes" style markers) and the detail of uncertain steps
+  start screen, URL changes, dialogs, tab changes, "unsaved changes" style markers: a text a label gains and loses, never an object's name or a list counter) and the detail of uncertain steps
   only; it writes the task catalog and validates it with `guide discover <recording> --apply`. Result:
   `library/<product>/recordings/guides/<id>/_internal/catalog/catalog.md`: tasks with their steps, prerequisites and completion
   state, and the subtasks shared by several tasks. It is never playable. Everything the AI reads has recorded people and

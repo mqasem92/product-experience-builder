@@ -112,3 +112,18 @@ test('author marks: where each one is, and how highlights use it (direct, its ow
   assert.match(rep, /- Step 1, 2 → Why/); assert.match(rep, /#m "m": highlighted through its own area/); assert.match(rep, /#far "far" \[reachable by scrolling\]: NOT HIGHLIGHTED/);
   assert.match(rep, /#part "part" \[partly visible\]: NOT HIGHLIGHTED/); assert.match(rep, /#h "h" \[not reachable here\]: its click is shown/); assert.match(rep, /- Not shown\n  - #x "x": NOT SHOWN/);
 });
+
+test('preview: a web font whose family no style on the screen names is left out; used and unreadable faces stay (large captures)', () => {
+  const { buildPreviewHTML } = require('../capture/preview.js'), font = n => ({ hash: n.repeat(64), mimeType: 'font/woff2', ext: 'woff2', buf: Buffer.from('FONT-' + n) });
+  const fonts = ['a', 'b', 'c'].map(font), store = { byUrl: new Map(), byHash: new Map(fonts.map(f => [f.hash, f])) };
+  const css = '@font-face{font-family:"Used Sans";src:url("asset:' + fonts[0].hash + '")}@font-face{font-family:"Never Used";src:url("asset:' + fonts[1].hash + '")}'
+    + '@font-face{font-family:"\\5b8b\\4f53";src:url("asset:' + fonts[2].hash + '")}@font-face{font-family:"Local Only";src:local("Arial")}';
+  const dom = { type: 0, children: [el('1', 'html', [el('2', 'head', [{ ...el('3', 'style', [txt(css)]), is_style: true }]), el('4', 'body', [el('5', 'p', [txt('x')], { style: "font-family:'used sans', serif" })])])] };
+  const page = buildPreviewHTML({ node_key: 'n', viewport: { width: 10, height: 10 }, dom, asset_hashes: fonts.map(f => f.hash) }, store);
+  const html = zlib.gunzipSync(Buffer.from(page.match(/const DATA = "([^"]*)"/)[1], 'base64')).toString('utf8'), b64 = n => Buffer.from('FONT-' + n).toString('base64');
+  assert.ok(html.includes(b64('a')), 'a family named by a style is kept (names compare without case)');
+  assert.ok(!html.includes(b64('b')), 'a family named nowhere is left out');
+  assert.ok(html.includes(b64('c')), 'a family written with CSS escapes is kept');
+  assert.match(html, /Local Only/); assert.match(html, /unused font left out/);
+  assert.match(page, /3\/3 assets|const resolved = 3/, 'the left-out file still counts as captured');
+});

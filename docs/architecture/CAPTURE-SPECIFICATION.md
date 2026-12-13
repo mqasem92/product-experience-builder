@@ -19,7 +19,8 @@ application.
 - **Writes the normalized recording** to `library/<product>/recordings/<demos|guides>/<id>/` (`import.js`): one step per recorded screen, with the observed action, the fields that changed and the author's
   Focus Markers and notes. It validates the result before it reports success; a failed import leaves nothing behind.
 - **Each screen** is the original DOM, styles, fonts, images and SVG icons in one self-contained page (`factory/capture/preview.js`). Shadow DOM and complex SVG are kept. Links, forms and scripts are
-  neutralised, and a strict content-security policy blocks every network request.
+  neutralised, and a strict content-security policy blocks every network request. A web font whose family nothing on the screen names (in its styles or
+  attributes) is left out, since a browser never loads it; a face whose family cannot be read is kept (L-138).
 - **Reports** (`_internal/import-report.json`): steps, click targets, files, marks, files that could not be captured, and warnings.
 - **Original:** the package moves to `<recording>/original/` only after the import is verified.
 - **Playback:** a demo recording builds a playback on import; a guide recording does not. `rebuild <recording>` builds it on demand.

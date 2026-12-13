@@ -71,9 +71,13 @@ function analyze(ev, pv) {
   const steps = [];
   for (let k = 0; k < N; k++) {
     const s = scr(k), t = ev.transitions[k], rc = t && t.candidates.find(c => c.evidence.includes('recorded-anchor'));
-    const marks = new Set();   // persistent-text keys: the last three words of long header/navigation labels (a breadcrumb is a location, not a state)
-    for (const i of s.items) if (/^(header|nav)$/.test(i.region || '') && /^(heading|link|text)$/.test(i.kind) && words(i.label).length >= 4 && words(i.label).length <= 12) marks.add(words(i.label).slice(-3).join(' ').toLowerCase());
-    steps.push({ step: k + 1, name: s.name || '', url: s.url_path, fam: famOf(s.url_path), o: objOf(s.url_path), dialog: s.dialog || null, crumb: (s.breadcrumb || []).slice(-1)[0] || '', target: rc ? rc.label : '', marks, tags: [] });
+    // persistent-text keys: the last three words of long header/navigation labels, each with the rest of its label (a breadcrumb is a location, not a state)
+    const marks = new Map(), labels = new Set();
+    for (const i of s.items) if (/^(header|nav)$/.test(i.region || '') && /^(heading|link|text)$/.test(i.kind)) {
+      const w = words(i.label).map(z => z.toLowerCase()); labels.add(w.join(' '));
+      if (w.length >= 4 && w.length <= 12) { const key = w.slice(-3).join(' '); marks.set(key, [...(marks.get(key) || []), w.slice(0, -3).join(' ')]); }
+    }
+    steps.push({ step: k + 1, name: s.name || '', url: s.url_path, fam: famOf(s.url_path), o: objOf(s.url_path), dialog: s.dialog || null, crumb: (s.breadcrumb || []).slice(-1)[0] || '', target: rc ? rc.label : '', marks, labels, tags: [] });
   }
   // start screen: the first screen's URL, revisited after something else
   for (const x of steps) { const p = steps[x.step - 2]; if (x.step === 1) x.tags.push('start'); else if (x.url === steps[0].url && p.url !== x.url) x.tags.push('start (return)'); }
@@ -86,13 +90,17 @@ function analyze(ev, pv) {
   for (const x of steps) { if (x.dialog && (!d || d.title !== x.dialog)) { if (d) dialogs.push(d); d = { title: x.dialog, from: x.step, to: x.step }; } else if (x.dialog && d) d.to = x.step; else if (!x.dialog && d) { dialogs.push(d); d = null; } }
   if (d) dialogs.push(d);
   // persistent markers: text on ≥3 consecutive steps that is not on most of the recording, then disappears
-  const all = new Set(steps.flatMap(x => [...x.marks])), markers = [];
+  const all = new Set(steps.flatMap(x => [...x.marks.keys()])), markers = [];
   for (const key of all) {
     const on = steps.map(x => x.marks.has(key)); let k = 0;
     // page chrome hidden by every dialog (a header title under a modal) is not a progress state: it comes back each time a dialog closes
     if (on.filter((v, i) => v && i > 0 && !on[i - 1] && steps[i - 1].dialog && !steps[i].dialog).length >= 2) continue;
     while (k < N) { if (!on[k]) { k++; continue; } let j = k; while (j + 1 < N && on[j + 1]) j++;
-      if (j - k + 1 >= 3 && on.filter(Boolean).length <= N * 0.6) markers.push({ text: key, from: k + 1, to: j + 1, gone: j + 2 <= N ? j + 2 : null });
+      // a progress state is text that an element gains and loses: the rest of its label shows on its own where the text is
+      // absent (the name of an opened object or a list counter is content, not a state)
+      const rest = new Set(); for (let i = k; i <= j; i++) for (const r of steps[i].marks.get(key)) if (r) rest.add(r);
+      const state = steps.some((x, i) => !on[i] && [...rest].some(r => x.labels.has(r)));
+      if (state && j - k + 1 >= 3 && on.filter(Boolean).length <= N * 0.6) markers.push({ text: key, from: k + 1, to: j + 1, gone: j + 2 <= N ? j + 2 : null });
       k = j + 1; }
   }
   markers.sort((a, b) => a.from - b.from);
@@ -299,7 +307,7 @@ function find(words, recId) {
 }
 const label = e => (e.kind === 'task' ? e.id + ' ' : '') + e.title + ' · ' + e.recording + ' steps ' + e.steps.join('–') + (e.stale ? ' · STALE' : '');
 
-module.exports = { loadCatalog, catDirOf, guideRecordings, entries, find, label, revisionOf, uncovered, facts, fixMap, formsOf, tenantOf, sameOrganization, productHints, captureUrls };
+module.exports = { analyze, loadCatalog, catDirOf, guideRecordings, entries, find, label, revisionOf, uncovered, facts, fixMap, formsOf, tenantOf, sameOrganization, productHints, captureUrls };
 
 // ---- CLI ----
 if (require.main === module) (() => {

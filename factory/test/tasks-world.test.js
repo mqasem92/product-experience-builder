@@ -155,3 +155,11 @@ test('world coverage: an entered value is listed with its field and steps even w
     assert.ok(!by.has('Draft status'), 'a selected option (a native list choice) is kept');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(path.dirname(wfile(rec)), { recursive: true, force: true }); }
 });
+
+test('discovery: a progress marker is a text a persistent label gains and loses; an object name or a list counter is content (L-101, L-137)', () => {
+  const nav = l => ({ region: 'nav', kind: 'link', label: l }), N = 12;
+  const labels = k => [nav('Customer Onboarding Step Two' + (k >= 3 && k <= 6 ? ' has unsaved changes' : '')), ...(k >= 5 ? [nav('send email notifications now')] : []), nav('Showing 1 - 20 of ' + (k < 8 ? 42 : 43) + ' items')];
+  const ev = { recorded_sequence: Array.from({ length: N }, (_, k) => ({ node_key: 'n' + k })), transitions: [],
+    screens: Array.from({ length: N }, (_, k) => ({ node_key: 'n' + k, url_path: '/p', items: labels(k + 1) })) };
+  assert.deepStrictEqual(TK.analyze(ev).markers, [{ text: 'has unsaved changes', from: 3, to: 6, gone: 7 }]);
+});

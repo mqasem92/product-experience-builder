@@ -4,8 +4,9 @@
   "product": "cdgc",
   "title": "Cloud Data Governance and Catalog",
   "knowledge": {
-    "generation": 2,
-    "checked_at": "2026-12-09"
+    "knowledge_base": "informatica",
+    "version": 3,
+    "checked_at": "2026-12-13"
   },
   "concepts": [
     {
@@ -326,12 +327,22 @@
         "Description",
         "Reference ID",
         "Duration",
-        "Stakeholders"
+        "Stakeholders",
+        "Process Type",
+        "Step Type"
       ],
       "relations": [
         {
           "to": "asset-type:policy",
           "label": "is Compliant with"
+        },
+        {
+          "to": "feature:process-map",
+          "label": "is shown on"
+        },
+        {
+          "to": "relationship:is-predecessor-to",
+          "label": "is ordered by"
         }
       ],
       "sources": [
@@ -344,6 +355,11 @@
           "doc": "DGC_October2026_AssetDiscovery_en.pdf",
           "page": 116,
           "chunk": "2798"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 89,
+          "ref": "informatica:883eac6450-ae454beae505"
         }
       ]
     },
@@ -2641,6 +2657,323 @@
           "doc": "IICS_October2026_UserAdministration_en.pdf",
           "page": 73,
           "ref": "informatica:7464cacffb-bbc7eab2285d"
+        }
+      ]
+    },
+    {
+      "id": "feature:process-map",
+      "name": "Process Map",
+      "kind": "feature",
+      "definition": "A tab on a Process asset that draws the process flow as a diagram; it appears once the process has child processes, and the order of the steps follows their is Predecessor To relationships.",
+      "native": [
+        "Process Map",
+        "Overlays",
+        "Adjacent Process",
+        "Full Screen",
+        "Export",
+        "Show Preview"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:process",
+          "label": "is a tab of"
+        },
+        {
+          "to": "relationship:is-predecessor-to",
+          "label": "orders steps by"
+        },
+        {
+          "to": "feature:hierarchy",
+          "label": "is built from"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 90,
+          "ref": "informatica:883eac6450-e6d91cd2b5b0"
+        }
+      ]
+    },
+    {
+      "id": "attribute:process-type",
+      "name": "Process Type",
+      "kind": "attribute",
+      "definition": "Says what a Process asset represents: a whole process (Process), one step of a process (Step) or a decision point that sets the direction of the next steps (Control).",
+      "native": [
+        "Process Type",
+        "Process",
+        "Step",
+        "Control"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:process",
+          "label": "is a field of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 89,
+          "ref": "informatica:883eac6450-ae454beae505"
+        }
+      ]
+    },
+    {
+      "id": "attribute:step-type",
+      "name": "Step Type",
+      "kind": "attribute",
+      "definition": "Marks where a process step sits in its process: the starting step, the ending step or a common step in between.",
+      "native": [
+        "Step Type",
+        "Starting",
+        "Ending",
+        "Common"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:process",
+          "label": "is a field of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 89,
+          "ref": "informatica:883eac6450-ae454beae505"
+        }
+      ]
+    },
+    {
+      "id": "attribute:duration",
+      "name": "Duration",
+      "kind": "attribute",
+      "definition": "How long a process takes, entered as a number with a time unit.",
+      "native": [
+        "Duration",
+        "Hours",
+        "Days",
+        "Weeks"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:process",
+          "label": "is a field of"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 88,
+          "ref": "informatica:883eac6450-35ce72370628"
+        }
+      ]
+    },
+    {
+      "id": "relationship:is-predecessor-to",
+      "name": "is Predecessor To",
+      "kind": "relationship",
+      "definition": "A relationship between two Process assets saying that one comes before the other; it gives the direction of the flow on the Process Map.",
+      "native": [
+        "is Predecessor To",
+        "is Predecessor to"
+      ],
+      "relations": [
+        {
+          "to": "asset-type:process",
+          "label": "connects"
+        },
+        {
+          "to": "feature:process-map",
+          "label": "orders"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 118,
+          "ref": "informatica:51958fb38d-ce845a9a3917"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": 90,
+          "ref": "informatica:883eac6450-e6d91cd2b5b0"
+        }
+      ]
+    },
+    {
+      "id": "feature:comments",
+      "name": "Comments",
+      "kind": "feature",
+      "definition": "Discussion threads on a business or technical asset: users start a thread, reply, rate the asset, filter and search comments, and tag stakeholders with @, who are then notified.",
+      "native": [
+        "Comments",
+        "Comment",
+        "Start a New Thread",
+        "Reply",
+        "Edit Comment",
+        "Edit Rating",
+        "View: All",
+        "Find"
+      ],
+      "relations": [
+        {
+          "to": "feature:stakeholders",
+          "label": "notifies"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": 86,
+          "ref": "informatica:3f8e21a8a2-4e6beca267f0"
+        }
+      ]
+    },
+    {
+      "id": "feature:bulk-import",
+      "name": "Bulk import of assets",
+      "kind": "feature",
+      "definition": "Creates, updates or deletes many business assets at once from a filled-in workbook: get the template, fill it in, import the file on the New Import page, check the sheet and field mapping, then start an import job with a job name and an error handling option.",
+      "native": [
+        "Import Assets",
+        "Import",
+        "New Import",
+        "Import Files",
+        "Choose Files",
+        "Code Page for Delimited Files",
+        "Field Mapping Completed",
+        "Start Import",
+        "Job Name",
+        "Error Handling",
+        "Stop import on warning",
+        "Stop import on error",
+        "Skip errors and warnings"
+      ],
+      "relations": [
+        {
+          "to": "term:import-template",
+          "label": "reads"
+        },
+        {
+          "to": "feature:job-monitoring",
+          "label": "runs as a job in"
+        },
+        {
+          "to": "feature:new-menu",
+          "label": "starts from"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 146,
+          "ref": "informatica:fc5d29a021-1c61219162c9"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 149,
+          "ref": "informatica:fc5d29a021-7ad717025c2b"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 150,
+          "ref": "informatica:fc5d29a021-b1aa2f8b53ac"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 151,
+          "ref": "informatica:fc5d29a021-825605724e36"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 6,
+          "ref": "informatica:fc5d29a021-04fc873b221b"
+        },
+        {
+          "doc": "DGC_2026July_IntroductionAndGettingStarted_en.pdf",
+          "page": 11,
+          "ref": "informatica:9b30806f36-cec4d44a1d07"
+        }
+      ]
+    },
+    {
+      "id": "term:import-template",
+      "name": "Import template",
+      "kind": "term",
+      "definition": "A predefined Excel workbook downloaded for chosen asset types, with one sheet per asset type, mandatory columns in red, notes on the column headers, an Instructions sheet and optional sheets for relationships and stakeholders.",
+      "native": [
+        "Download Import Template",
+        "Download",
+        "Instructions"
+      ],
+      "relations": [
+        {
+          "to": "feature:bulk-import",
+          "label": "is read by"
+        }
+      ],
+      "configurable": {
+        "value": true,
+        "note": "Fields that the administrator disabled for the organization do not appear in the downloaded template.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+            "page": 7,
+            "ref": "informatica:fc5d29a021-2d9f1b854995"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 147,
+          "ref": "informatica:fc5d29a021-b2606184e096"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 7,
+          "ref": "informatica:fc5d29a021-2d9f1b854995"
+        }
+      ]
+    },
+    {
+      "id": "feature:job-monitoring",
+      "name": "Job Monitoring",
+      "kind": "feature",
+      "definition": "Lists the bulk import, re-import and export jobs with their type, start and end time and status; a job opens on its own page with its summary, details and imported assets, and its log can be downloaded.",
+      "native": [
+        "Job Monitoring",
+        "Job Status",
+        "Job Summary",
+        "Job Details",
+        "Imported Assets",
+        "Job ID",
+        "Job Type",
+        "Start Time",
+        "End Time",
+        "Execution Duration",
+        "Download Log",
+        "Stop Running Job",
+        "View Details"
+      ],
+      "relations": [
+        {
+          "to": "feature:bulk-import",
+          "label": "monitors"
+        }
+      ],
+      "sources": [
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 160,
+          "ref": "informatica:fc5d29a021-f1feb11ae3fe"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": 161,
+          "ref": "informatica:51958fb38d-7002965440d2"
         }
       ]
     }
