@@ -26,7 +26,9 @@ search results, table rows, relationship and graph views, breadcrumbs and conten
 ## Four classes (decided in context, not by control type)
 1. **SAMPLE-CONTENT-7** **Native product labels** (UI, asset and relationship types, predefined options and statuses): never changed.
 2. **SAMPLE-CONTENT-8** **Technical identifiers** (scanned table and column names, source names, generated ids): kept by default. Change
-   one only when it is clearly junk, then consistently, preserving its format and technical meaning. Experience demos may also adapt scanned
+   one only when it is clearly junk, then consistently, preserving its format and technical meaning. The class follows the field and the
+   asset's role, never the spelling: a placeholder typed into a business field (`testDomain` as a domain's Name) is a business sample value
+   and takes a business name (BUSINESS-CONTENT-14). Experience demos may also adapt scanned
    names that carry the source industry (PERSONALIZATION-18); guides keep this rule.
 3. **SAMPLE-CONTENT-9** **Configuration semantics** (custom roles, attributes, workflows, option values the organization defined): kept, and
    taught as organization-defined (GUIDING.md 5a). Exception in a composed guide: COMPOSITION-52. Experience demos follow their own rule for the
@@ -104,6 +106,8 @@ the review) so that every customer demo translates it instead of rediscovering t
   `--check --part k/n`; part 1 also writes `kind`, `product`, `organization`, `industry` and `terms`). A text on most screens counts like any other
   (a packed screen holds hidden panes and trees too). A text is named by its `"ref"` instead of copied; a keep list may be
   `{ "refs": [...], "class", "reason" }`. Asset ids are `<type>:<the recorded name in kebab-case>`, so that parts written side by side agree.
+- An entity may declare `"naming": "business" | "technical" | "code"` where its asset differs from the class of its product concept
+  (BUSINESS-CONTENT-14); otherwise the concept gives it.
 - **SAMPLE-CONTENT-23** **Derived forms** are declared, never translated by hand: an identifier or file name made from an asset's name is
   `"technical": true, "of": "<asset>"` (it follows the new name in its own case and separators); a text made of other texts (a name glued to
   its description in one cell) is `"parts": true` (its mapped parts are replaced inside it). An asset whose name the screens show only inside

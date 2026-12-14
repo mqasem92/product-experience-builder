@@ -12,6 +12,7 @@
    "id": "asset-type:business-entity",
    "name": "Business entity",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A type of record that matters to the organization, such as a person, place or thing; it defines which fields its records hold. Customer 360 includes Person and Organization.",
    "native": [
     "Business Entity",
@@ -29,6 +30,7 @@
    "id": "asset-type:person",
    "name": "Person",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The predefined business entity for individuals, holding their identity and contact details.",
    "native": [
     "Person",
@@ -68,6 +70,7 @@
    "id": "asset-type:organization",
    "name": "Organization",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The predefined business entity for companies and other bodies, holding their details and contact points.",
    "native": [
     "Organization",
@@ -100,6 +103,7 @@
    "id": "asset-type:master-record",
    "name": "Master record",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The single record that consolidates the most trustworthy values from several source systems: the best version of the truth about one person or organization.",
    "native": [
     "Master Record",
@@ -129,6 +133,7 @@
    "id": "asset-type:source-record",
    "name": "Source record",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A record as one source system provides it. The Source Records page shows, with the contributing values highlighted, what each one adds to the master record.",
    "native": [
     "Source Record",
@@ -196,6 +201,7 @@
    "id": "asset-type:patch-record",
    "name": "Patch record",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A record the product creates when someone edits a master record. It acts as a source record but holds only the edited fields, so edits compete with the other sources like any contribution.",
    "native": [
     "Patch Record",
@@ -527,6 +533,7 @@
    "id": "asset-type:hierarchy",
    "name": "Hierarchy",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A parent-child structure of records, such as a household or an organization with its people. A record can belong to several hierarchies; the allowed structure comes from a hierarchy model.",
    "native": [
     "Hierarchy",

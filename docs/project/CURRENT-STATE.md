@@ -2,7 +2,7 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-13 (D-P31 accepted: the owner's Aramco demo visually approved). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-14 (L-139: asset-type-aware naming, awaiting acceptance). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). The active phase has no plan document yet.
 
@@ -42,6 +42,7 @@ One page, overwritten at each step. Updated 2026-12-13 (D-P31 accepted: the owne
   (`cdgc-part-3`: 121 steps, Excel screens 19.6 MB, browser font check clean). L-137, discovery's progress marker is a text a persistent label gains
   and loses, so an object's name or a list counter no longer blocks a task's end (also closes L-101; the intended `cdgc-part-2` plan validates in a copy).
   261 engine tests pass. Follow-ups (missing concepts, check gaps the authors reported) are in the workspace notes.
+- **Asset-type-aware, semantic naming (L-139, implemented 2026-12-14, awaiting the owner’s visual acceptance; not committed):** BUSINESS-CONTENT-14: a name’s form follows its naming class (business names in words, technical identifiers in their convention, codes in their pattern); the class is semantic (declared on the entry, inherited through the asset’s identity, else the `naming` of its product concept; never a label or the spelling), checked by one shared `nameForm` in business worlds, guide contexts and customer demos. Repaired: worlds `cdgc-part-1/2/3` (“Sales Performance”, “Branch Performance”), Guide References business domain, subdomain, business term, metric (refined) and bulk import (rebuilt), the Aramco guide r002 (“Refining Operations”, “Crude Processing”) and its customer world; 43 concepts classified; the three approved customer demos declare their technical stems (metadata only). 264 engine tests pass; L-100’s camelCase part closed. **Next:** the owner’s visual check of the four refined references and the Aramco guide.
 - **Current phase: Feature Freeze, real-world QA.** First benchmark QA cycle **closed on 2026-12-13**: a real cross-product recording (Data Marketplace + Data Governance and Catalog) taken through
   reference, three customer demos (Executive, Full Product Journey, Technical Deep Dive) and a guide recording into four Guide References and a composed guide, all visually approved by the owner
   (results, session totals and generation times in VALIDATION-BASELINE; outstanding findings in the ROADMAP backlog). Still to come: a real non-Informatica recording, a Mac, and colleagues installing for real.
@@ -62,7 +63,7 @@ See [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 - L-69: GLC closure: three small checks are still missing
 - L-73: A world correction can cascade into the reference guide (design limitation; Twin Pines left unchanged, D-P7)
 - L-98: A screen rendered on an overloaded machine stays in the cache
-- L-100: The world check rejects readable names for camelCase test names
+- L-100: World comparison has no organization scope (its camelCase part is closed by L-139)
 - L-102: Private values outside the mapped texts
 - L-106: A hover label open during the recording stays on the screen
 - L-107: A cleared picture leaves its heading and an empty box

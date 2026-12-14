@@ -12,6 +12,7 @@
    "id": "asset-type:master-record",
    "name": "Master record",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The consolidated record of a product that holds the most trustworthy values from its source systems (the best version of the truth).",
    "native": [
     "Master Record"
@@ -34,6 +35,7 @@
    "id": "asset-type:source-record",
    "name": "Source record",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The record of a product as one source system provides it; the Sources page compares it with the master record.",
    "native": [
     "Source Records",

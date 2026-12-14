@@ -27,8 +27,10 @@ const BC = require('../content/business-content.js'), ID = require('../content/i
 const typeOf = t => String(t || '').split('/').pop().replace(/^asset-type:/, '').replace(/-/g, ' ');
 const productOf = t => /\//.test(t || '') ? String(t).split('/')[0] : null;
 
-function lint(map) {
+function lint(map, opts = {}) {
   const errors = [], warnings = [], ents = map.entities || [];
+  // the products whose concepts give a value's naming class (BUSINESS-CONTENT-14): the caller's, and those its entries name
+  const prods = [...new Set([...(opts.products || []), ...ents.map(e => productOf(e.type)).filter(Boolean)])];
   const nameOf = asset => (ents.find(e => e.asset === asset && e.field === 'name') || {}).to;
   const one = (label, e, role) => {
     if (e.derived) return;
@@ -42,6 +44,11 @@ function lint(map) {
     for (const m of r.errors.filter(fresh)) (e.asset && !e.world ? errors : warnings).push(label + ': ' + m);   // an identity inherited from the business world counts as before (warning)
     // without a declared asset the kind of text is a guess (a long company name is not a thin description)
     for (const m of r.warnings.filter(fresh)) if (e.asset || e.field || !/^thin /.test(m)) warnings.push(label + ': ' + m);
+    // name form by naming class (BUSINESS-CONTENT-14): declared on the entry (a brief name, an identifier stem), or given by the product
+    // concept of its field or asset type; spelling only detects the form
+    if (e.from) { if (e.naming !== undefined && !BC.NAMINGS.includes(e.naming)) errors.push(label + ': naming is "business", "technical" or "code"');
+      const nf = BC.nameForm(e.to, { from: e.from, naming: WD.namingOf(e, prods) });
+      nf.errors.forEach(m => (e.asset && !e.world ? errors : warnings).push(label + ': ' + m)); nf.warnings.forEach(m => warnings.push(label + ': ' + m)); }
   };
   for (const e of ents) if (e && e.from && e.to && !/^(person|initials|metric|value|system)$/.test(e.kind || '')) one('"' + String(e.to).slice(0, 60) + '"', e, /^(name|alias|id|label)$/.test(e.field || '') ? 'name' : BC.role(e.from, e.field));
   for (const e of map.elements || []) if (e) for (const to of e.texts !== undefined ? (Array.isArray(e.texts) ? e.texts : []) : e.to ? [e.to] : []) if (to) one('element #' + e.id, { ...e, to }, BC.role(to, e.field));
@@ -237,7 +244,7 @@ function expand(map, worlds, opts = {}) {
     for (const w of targets) {
       if (w.from === e.to) continue;
       const c = e.class === 'configured' && !e.basis ? basisOf(conceptOf(w.type, w.products)) : null;
-      const x = { from: w.from, to: e.to, match: defaultMatch(w, e), ...(w.screens ? { screens: w.screens } : {}), ...(w.asset ? { asset: w.asset } : {}), ...(w.field ? { field: w.field } : {}), ...(w.type ? { type: w.type } : {}), ...(e.kind || w.kind ? { kind: e.kind || w.kind } : {}), ...(e.class ? { class: e.class } : {}), ...(e.basis || c ? { basis: e.basis || c } : {}), ...(e.keep_in_narration ? { keep_in_narration: true } : {}), world: w.rec };
+      const x = { from: w.from, to: e.to, match: defaultMatch(w, e), ...(w.screens ? { screens: w.screens } : {}), ...(w.asset ? { asset: w.asset } : {}), ...(w.field ? { field: w.field } : {}), ...(w.type ? { type: w.type } : {}), ...(e.kind || w.kind ? { kind: e.kind || w.kind } : {}), ...(e.class ? { class: e.class } : {}), ...(e.naming || w.naming ? { naming: e.naming || w.naming } : {}), ...(e.basis || c ? { basis: e.basis || c } : {}), ...(e.keep_in_narration ? { keep_in_narration: true } : {}), world: w.rec };   // naming: the map's declaration, else the world's (BUSINESS-CONTENT-14)
       push(x); if (starts.has(w.from) && x.match !== 'exact') push({ ...x, match: 'exact' });
       if (w.field === 'name' && w.asset) named.set(w.asset, { from: w.from, to: e.to });
     }

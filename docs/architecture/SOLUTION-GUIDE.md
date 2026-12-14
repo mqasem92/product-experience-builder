@@ -302,7 +302,11 @@ elements the presenter clicked.
   and chooses is read from the content choices, the world's asset identities and the product concepts (no product or field name in code), and
   the build stops on an unjoined link or an asset shown before it is created. Every check of the reference is re-run on the personalized
   screens; customer guides require a context, and customer profiles are shared with demos. Generated business content follows
-  BUSINESS-CONTENT.md and a lint.
+  BUSINESS-CONTENT.md and a lint. Names take the form of their naming class (BUSINESS-CONTENT-14: business names in words, technical identifiers
+  in their convention, codes in their pattern). The class is semantic, resolved by `world.js` `namingOf`: declared on the entry, inherited through
+  the asset's identity, else the `naming` of the product concept of its field or asset type (`concepts.json`); never from a label or the spelling.
+  One shared check (`business-content.js` `nameForm`) compares class and form in business worlds, guide contexts and customer demos, and asks for an
+  undeclared class; the guide context pack shows each name's class (L-139).
 - **Lifecycle.** Shared intake for both deliverables (INTENT.md); discovery ranked over the library; output-owned artifacts and task
   edits; revisions with rollback; refinement in natural language that is validated in full before promotion (`guide refine`,
   `guide output refine`); `guide outputs` management; archive and restore.
@@ -707,6 +711,8 @@ asset types.
 - Informatica examples in the standards (clearly labelled examples; the product-knowledge rules themselves point to the registry).
 - A few generic English heuristics tuned on the first product's screens: placeholder categories in business-content lint and a
   "catalog/glossary" phrase check in the composed-guide check.
+- The naming classes of the current products' concepts (`knowledge/products/*/concepts.json`); a product without concepts relies on the
+  authors' declarations (BUSINESS-CONTENT-14).
 
 ### 5.4 Knowledge for further products
 A Knowledge Base for another product is a package whose id is the product's: install it, and the product's items use it. Not implemented: reference bundles, product and version

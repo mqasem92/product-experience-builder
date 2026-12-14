@@ -53,8 +53,9 @@ function baseline(refPath) {
   const products = [...new Set([...require('../content/world.js').products(world), ...(Array.isArray(lib.creates) ? lib.creates.map(x => String(x).split('/')[0]) : [])].filter(Boolean))];
   // occ: where the value comes from on the recorded screens (a recorded string, with its screens, or an element's screen)
   const add = (value, o) => { const v = String(value || '').trim(); if (!v) return; const e = by.get(v) || { value: v, assets: new Set(), match: 'exact', screens: new Set(), unscoped: false, sources: new Set(), occ: [] };
-    if (o.asset) e.assets.add(o.asset); if (o.type) e.type = o.type; if (o.match !== 'exact') e.match = 'words'; if (o.screens) o.screens.forEach(s => e.screens.add(s)); else e.unscoped = true; e.sources.add(o.source); e.occ.push(o.occ); by.set(v, e); };
-  for (const e of cm.entities || []) if (e.to !== undefined && (e.from !== e.to || (e.world && e.asset))) add(e.to, { asset: e.asset, type: e.type, match: e.match, screens: e.screens, source: 'content map', occ: { from: String(e.from), screens: e.screens || null } });
+    if (o.asset) e.assets.add(o.asset); if (o.type) e.type = o.type; if (o.naming && !e.naming) e.naming = o.naming; if (o.match !== 'exact') e.match = 'words'; if (o.screens) o.screens.forEach(s => e.screens.add(s)); else e.unscoped = true; e.sources.add(o.source); e.occ.push(o.occ); by.set(v, e); };
+  const WD = require('../content/world.js');
+  for (const e of cm.entities || []) if (e.to !== undefined && (e.from !== e.to || (e.world && e.asset))) add(e.to, { asset: e.asset, type: e.type, naming: WD.namingOf(e, products), match: e.match, screens: e.screens, source: 'content map', occ: { from: String(e.from), screens: e.screens || null } });
   for (const e of cm.elements || []) add(e.to, { match: 'exact', screens: [e.node_key], source: 'field or element', occ: { node: e.node_key } });
   for (const m of pm) for (const e of m.entities || []) add(e.to, { match: e.match, screens: e.screens, source: 'people and organizations', occ: { from: String(e.from), screens: e.screens || null } });
   return { I, src, products, creates: lib.creates, entries: [...by.values()], guide: readJSON(path.join(I, 'guide.json')) || {}, story: readJSON(path.join(I, 'story.json')) || {} };
@@ -244,6 +245,7 @@ function check(c, seq, v) {
     else if (ids.has(a.id)) E.push(w + ': id used twice'); else ids.add(a.id);
     if (a.id && a.type && a.id.split(':')[0] !== a.type) E.push(w + ': type "' + a.type + '" differs from its id prefix');
     if (!String(a.name || '').trim()) E.push(w + ': name is required');
+    if (a.naming !== undefined && !BC.NAMINGS.includes(a.naming)) E.push(w + ': naming is "business", "technical" or "code" (BUSINESS-CONTENT-14)');
     const vals = Object.entries(a.values || {}).map(([from, to]) => [from, to, null]);
     // GLC C: task_values apply to one task (one identity per value in that task; checked with that task's fields)
     for (const [ref, tv] of Object.entries(a.task_values || {})) { const s = seq.find(x => x.path === refKey(ref));
@@ -263,6 +265,10 @@ function check(c, seq, v) {
       const r = BC.role(from, hint.get(from)), q = BC.lint(to, { role: r, type: a.type, name: a.name });
       q.errors.forEach(x => E.push(w + ': ' + r + ' "' + String(to).slice(0, 70) + '" ' + x + ' (BUSINESS-CONTENT.md)'));
       q.warnings.forEach(x => W.push(w + ': ' + r + ' "' + String(to).slice(0, 70) + '" ' + x));
+      // name form by naming class (BUSINESS-CONTENT-14): the class the baseline value inherits from its world asset, or the asset's own
+      // declaration for its name; people (fictional names and usernames) are not named assets
+      if (!/people/.test(hint.get(from) || '') && a.type !== 'person') { const nf = BC.nameForm(to, { from, naming: hint.naming.get(from) || (r === 'name' ? a.naming : null) });
+        nf.errors.forEach(x => E.push(w + ': ' + x + at)); nf.warnings.forEach(x => W.push(w + ': ' + x + at)); }
       const typed = hint.has(from) && !/people/.test(hint.get(from)), fields = [...(hint.all.get(from) || [])], bud = Math.min(BC.budget(r, from, typed), ...fields.map(fl => BC.budget(BC.role(from, fl), from, typed)));
       if (from.length >= 4 && to.length > bud) W.push(w + ': "' + String(to).slice(0, 60) + '…" is long for a ' + r + at + ' (' + to.length + ' characters; budget about ' + Math.round(bud) + '; the layout is fixed)' + (!task && fields.length > 1 ? '; it fills ' + fields.length + ' fields (' + fields.join(', ') + '): the narrowest decides, or give that task its own value in task_values' : ''));
     }
@@ -307,9 +313,9 @@ function check(c, seq, v) {
 // the field each baseline value fills, from the references: a content choice's field label (Name, Description, Alias
 // Names, …), or "people and organizations" for the private map's fictional names; otherwise the value's own shape
 function hints(seq) {
-  const h = new Map(); h.all = new Map();   // all: every field a value fills (a value shared by fields gets the smallest budget)
+  const h = new Map(); h.all = new Map(); h.naming = new Map();   // naming: the naming class each baseline value inherits from its world asset (BUSINESS-CONTENT-14)   // all: every field a value fills (a value shared by fields gets the smallest budget)
   for (const s of seq) { const B = baseline(s.path);
-    for (const e of B.entries) if (e.sources.has('people and organizations')) h.set(e.value, 'people and organizations');
+    for (const e of B.entries) { if (e.sources.has('people and organizations')) h.set(e.value, 'people and organizations'); if (e.naming && !h.naming.has(e.value)) h.naming.set(e.value, e.naming); }
     for (const c of B.guide.content_choices || []) { const v = chosenOf(c); if (v && !h.has(v)) h.set(v, c.field); for (const p of v.includes(', ') ? v.split(', ') : []) if (!h.has(p)) h.set(p, c.field);
       for (const x of [v, ...(v.includes(', ') ? v.split(', ') : [])]) if (x) (h.all.get(x) || h.all.set(x, new Set()).get(x)).add(c.field); } }
   return h;
@@ -539,11 +545,11 @@ function pack(v, out, all) {   // all: every task in full (a whole-guide refinem
     if (same(x)) continue;
     const B0 = baseline(x.path), on = shownOn(x.path), B = { ...B0, entries: B0.entries.filter(e => on(e.value, e.match === 'exact')) }, hidden = B0.entries.length - B.entries.length, g = B.guide, steps = new Map((B.story.chapters || []).flatMap(c => c.steps || []).map(s => [s.id, s]));
     o.push('', '## ' + x.title + ' (`' + x.path + '`)', '- Recording `' + x.recording + '` · goal: ' + x.goal);
-    o.push('', 'Baseline values shown on its screens (value · asset · where it comes from · scope)' + (hidden ? '; ' + hidden + ' more map entries are not shown on this task\'s screens' : '') + ':');
+    o.push('', 'Baseline values shown on its screens (value · asset · where it comes from · scope; "business naming": written in words, "technical": keeps its convention, "code": keeps its pattern, BUSINESS-CONTENT-14)' + (hidden ? '; ' + hidden + ' more map entries are not shown on this task\'s screens' : '') + ':');
     const byAsset = new Map();
     for (const e of B.entries) { const k = [...e.assets][0] || '(no asset id)'; (byAsset.get(k) || byAsset.set(k, []).get(k)).push(e); }
     const hint = hints([x]);
-    for (const [k, es] of byAsset) o.push('- **' + k + '**: ' + es.map(e => { const r = BC.role(e.value, hint.get(e.value)); return r + (hint.get(e.value) && !/people/.test(hint.get(e.value)) ? ' (' + hint.get(e.value) + ')' : '') + ' "' + e.value + '" [' + (e.unscoped ? 'all screens' : e.screens.size + ' screen(s)') + (e.match === 'exact' ? ', exact' : '') + ', budget ≈' + Math.round(BC.budget(r, e.value, !!hint.get(e.value) && !/people/.test(hint.get(e.value)))) + ']'; }).join(' · '));
+    for (const [k, es] of byAsset) o.push('- **' + k + '**: ' + es.map(e => { const r = BC.role(e.value, hint.get(e.value)); return r + (hint.get(e.value) && !/people/.test(hint.get(e.value)) ? ' (' + hint.get(e.value) + ')' : '') + ' "' + e.value + '" [' + (e.unscoped ? 'all screens' : e.screens.size + ' screen(s)') + (e.match === 'exact' ? ', exact' : '') + (e.naming && !/^(description|comment)$/.test(r) ? ', ' + e.naming + ' naming' : '') + ', budget ≈' + Math.round(BC.budget(r, e.value, !!hint.get(e.value) && !/people/.test(hint.get(e.value)))) + ']'; }).join(' · '));
     // what the task creates and selects (its content choices), and the other names it shows by type: a displayed name
     // must not repeat on this task's screens
     const P0 = exC ? pairs(exC, x.path) : [], rl = roles({ baseline: B0, pairs: P0 }, exC), cur = v => { const p = P0.find(q => q.from === v); return p ? ' → "' + p.to + '" (' + p.asset + (p.scope ? ', this task only' : '') + ')' : ''; };

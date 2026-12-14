@@ -4,8 +4,9 @@
  "product": "administrator",
  "title": "Administrator",
  "knowledge": {
-  "generation": 2,
-  "checked_at": "2026-12-11"
+  "knowledge_base": "informatica",
+  "version": 3,
+  "checked_at": "2026-12-13"
  },
  "concepts": [
   {
@@ -35,7 +36,8 @@
    "id": "asset-type:user",
    "name": "User",
    "kind": "asset-type",
-   "definition": "An individual account in the organization. What the person can do and see follows from the roles assigned to the account directly or through its groups; every user needs at least one group or role.",
+   "naming": "technical",
+   "definition": "An individual account in the organization, created on the Users page with Add User: user information, login settings and at least one group or role. What the person can do and see follows from the roles assigned directly or through its groups. A new native user starts as Pending Activation; users of another identity provider are enabled at once.",
    "native": [
     "User",
     "Users",
@@ -45,7 +47,13 @@
     "Define the user account settings, including group and role assignments.",
     "User Information",
     "The user was created successfully.",
-    "Update Email"
+    "Update Email",
+    "Full Name",
+    "Last Login",
+    "Identity Source",
+    "Users logged in last 30 days",
+    "Users (9)",
+    "Users (10)"
    ],
    "fields": [
     "First Name",
@@ -106,6 +114,16 @@
      "doc": "DGC_October2026_AssetManagement_en.pdf",
      "page": 9,
      "chunk": "2847"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-f26ee9c1c51a"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-60919fb2c6ef"
     }
    ]
   },
@@ -113,7 +131,8 @@
    "id": "asset-type:user-group",
    "name": "User Group",
    "kind": "asset-type",
-   "definition": "A set of users who do the same work and need the same access. Its roles and services apply to every member, so access is managed once for the group. The group name must be unique in the organization and the group needs at least one role.",
+   "naming": "business",
+   "definition": "A set of users who do the same work and need the same access. Its roles and services apply to every member, so access is managed once for the group. The group name must be unique in the organization and the group needs at least one role. Created on the User Groups page with Add Group: a name, an optional description, the roles on the Roles tab, optionally members and the services the group may use. Both system-defined and custom roles can be assigned. The name can be changed later; by default a group may use every service the organization is licensed for.",
    "native": [
     "User Group",
     "User Groups",
@@ -131,7 +150,12 @@
     "Changes to group saved.",
     "Users in Groups",
     "Users not in Groups",
-    "No Groups"
+    "No Groups",
+    "Name",
+    "Description",
+    "Last Updated",
+    "User Groups (6)",
+    "User Groups (7)"
    ],
    "fields": [
     "Name",
@@ -169,14 +193,36 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 43,
      "chunk": "2110"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 43,
+     "ref": "informatica:7464cacffb-50b6e58bd887"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 42,
+     "ref": "informatica:7464cacffb-7da5a0f94725"
     }
-   ]
+   ],
+   "configurable": {
+    "value": true,
+    "note": "The organization creates its own groups, names and describes them and chooses their roles, members and services.",
+    "sources": [
+     {
+      "doc": "IICS_October2026_UserAdministration_en.pdf",
+      "page": 43,
+      "ref": "informatica:7464cacffb-50b6e58bd887"
+     }
+    ]
+   }
   },
   {
    "id": "asset-type:user-role",
    "name": "User Role",
    "kind": "asset-type",
-   "definition": "A collection of privileges that can be assigned to users and user groups. It sets what its holders can do, service by service. A role is either system-defined or custom.",
+   "naming": "business",
+   "definition": "A collection of privileges that can be assigned to users and user groups. It sets what its holders can do, service by service. A role is either system-defined or custom. Its privileges are set service by service: choose a service in the Services field, then enable asset privileges (Assets) and feature privileges (Features); Administrator is the service for administrative privileges. A role is assigned by editing a user or a user group.",
    "native": [
     "User Role",
     "User Roles",
@@ -189,7 +235,10 @@
     "No Roles",
     "Select the role you want to modify or define a new role.",
     "Set the privileges for users and groups assigned to the role. Configure privileges separately for each service.",
-    "The role was created successfully."
+    "The role was created successfully.",
+    "User Roles (41)",
+    "User Roles (42)",
+    "Services"
    ],
    "fields": [
     "Role Name",
@@ -231,6 +280,21 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 65,
      "chunk": "2150"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 46,
+     "ref": "informatica:7464cacffb-8a64ee7bcf0b"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 47,
+     "ref": "informatica:7464cacffb-3110e84cccb8"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 65,
+     "ref": "informatica:7464cacffb-078681222058"
     }
    ]
   },
@@ -250,7 +314,17 @@
     "Governance Owner",
     "Governance User",
     "Data Integration Data Previewer",
-    "Data Integration Task Executor"
+    "Data Integration Task Executor",
+    "Data Access Owner",
+    "Data Marketplace User",
+    "Data Marketplace Administrator",
+    "Data Marketplace Category Owner",
+    "Data Marketplace Data Collection Owner",
+    "API Policy Manager",
+    "Customer 360 Analyst",
+    "Customer 360 Data Steward",
+    "Customer 360 Manager",
+    "MDM Business User"
    ],
    "relations": [
     {
@@ -278,6 +352,26 @@
      "doc": "DGC_October2026_AssetManagement_en.pdf",
      "page": 20,
      "chunk": "2862"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 51,
+     "ref": "informatica:7464cacffb-c518966f3b15"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 55,
+     "ref": "informatica:7464cacffb-2cd707208c7e"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 58,
+     "ref": "informatica:7464cacffb-f63ec7742b2a"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 15,
+     "ref": "informatica:3f8e21a8a2-34376b95768a"
     }
    ]
   },
@@ -285,7 +379,7 @@
    "id": "role:custom-role",
    "name": "Custom role",
    "kind": "role",
-   "definition": "A role the organization creates for its own needs, from scratch or by cloning. A new one has no privileges until they are enabled; it can be edited, renamed and deleted, and needs the appropriate license. It cannot grant the right to create, change or delete roles.",
+   "definition": "A role the organization creates for its own needs on the User Roles page, with Add Role or by cloning any role except Admin. A new one has no privileges until they are enabled for each service; it can be edited, renamed and deleted, and needs the appropriate license. It cannot grant the right to create, change or delete roles. Its name and description are the organization's own choice.",
    "native": [
     "Custom role"
    ],
@@ -310,14 +404,35 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 65,
      "chunk": "2150"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 65,
+     "ref": "informatica:7464cacffb-078681222058"
     }
-   ]
+   ],
+   "configurable": {
+    "value": true,
+    "note": "The organization names and describes custom roles and chooses their services, asset privileges and feature privileges.",
+    "sources": [
+     {
+      "doc": "IICS_October2026_UserAdministration_en.pdf",
+      "page": 65,
+      "ref": "informatica:7464cacffb-078681222058"
+     },
+     {
+      "doc": "IICS_October2026_UserAdministration_en.pdf",
+      "page": 47,
+      "ref": "informatica:7464cacffb-3110e84cccb8"
+     }
+    ]
+   }
   },
   {
    "id": "attribute:asset-privileges",
    "name": "Asset privileges",
    "kind": "attribute",
-   "definition": "The part of a role that controls what holders can do with each type of asset of a service: create, read, update, delete, run or set permission. A privilege that does not apply to an asset type is not available.",
+   "definition": "The part of a role that controls what holders can do with each type of asset of a service: create, read, update, delete, run or set permission. A privilege that does not apply to an asset type is not available. Create also grants Read and Update.",
    "native": [
     "Assets",
     "Asset Type",
@@ -326,7 +441,21 @@
     "Update",
     "Delete",
     "Run",
-    "Set Permission"
+    "Set Permission",
+    "Advanced Configuration",
+    "Authz OAuth2 Client",
+    "Connection",
+    "Folder",
+    "Group",
+    "OAuth Client",
+    "Privilege",
+    "Project",
+    "Role",
+    "Schedule",
+    "Scheduler Blackout",
+    "Scheduler Job",
+    "Secure Agent",
+    "Secure Agent Group"
    ],
    "relations": [
     {
@@ -344,6 +473,16 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 67,
      "chunk": "2153"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 67,
+     "ref": "informatica:7464cacffb-2b05c0194dac"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 46,
+     "ref": "informatica:7464cacffb-8a64ee7bcf0b"
     }
    ]
   },
@@ -392,6 +531,34 @@
     {
      "to": "term:preview-data",
      "label": "includes"
+    },
+    {
+     "to": "term:force-delete",
+     "label": "includes"
+    },
+    {
+     "to": "term:manage-workflow-tasks",
+     "label": "includes"
+    },
+    {
+     "to": "term:participate-in-change-approvals",
+     "label": "includes"
+    },
+    {
+     "to": "term:view-reference-data",
+     "label": "includes"
+    },
+    {
+     "to": "term:view-usage-metrics",
+     "label": "includes"
+    },
+    {
+     "to": "term:view-restricted-usage-metrics",
+     "label": "includes"
+    },
+    {
+     "to": "term:export-usage-metrics",
+     "label": "includes"
     }
    ],
    "sources": [
@@ -409,6 +576,16 @@
      "doc": "DGC_October2026_AssetManagement_en.pdf",
      "page": 13,
      "chunk": "2854"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 73,
+     "ref": "informatica:7464cacffb-bbc7eab2285d"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
     }
    ]
   },
@@ -432,6 +609,11 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 73,
      "chunk": "2161"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
     }
    ]
   },
@@ -454,6 +636,11 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 73,
      "chunk": "2161"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
     }
    ]
   },
@@ -476,6 +663,11 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 73,
      "chunk": "2161"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
     }
    ]
   },
@@ -498,6 +690,11 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 73,
      "chunk": "2161"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
     }
    ]
   },
@@ -520,6 +717,11 @@
      "doc": "DGC_October2026_AssetManagement_en.pdf",
      "page": 14,
      "chunk": "2855"
+    },
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
     }
    ]
   },
@@ -564,6 +766,16 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 43,
      "chunk": "2109"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-60919fb2c6ef"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 42,
+     "ref": "informatica:7464cacffb-7da5a0f94725"
     }
    ]
   },
@@ -571,7 +783,7 @@
    "id": "attribute:authentication",
    "name": "Authentication",
    "kind": "attribute",
-   "definition": "How a user signs in. Native: the product itself checks the user name and password. The alternatives hand sign-in to another identity provider, such as Salesforce or a SAML provider.",
+   "definition": "How a user signs in. Native: the product itself checks a user name and password that are unique in the organization; native human users also enter a verification code unless the administrator disabled multi-factor authentication. Salesforce, Azure SSO and IDP with SAML hand sign-in to that identity provider.",
    "native": [
     "Authentication",
     "Native",
@@ -598,6 +810,16 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 36,
      "chunk": "2100"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 9,
+     "ref": "informatica:7464cacffb-ebb245352973"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 34,
+     "ref": "informatica:7464cacffb-2091c79b3d46"
     }
    ]
   },
@@ -605,7 +827,7 @@
    "id": "attribute:identity-type",
    "name": "Identity Type",
    "kind": "attribute",
-   "definition": "Says who uses the account. Human is a person who logs in; Non-Human is for software, integrations and automated processes. With multi-factor authentication, only human users receive a verification code.",
+   "definition": "Says who uses the account. Human is a real person who logs in to the user interface; Non-Human is for software, integrations, automated processes and APIs, and cannot log in to the user interface. With multi-factor authentication, only human users receive a verification code.",
    "native": [
     "Identity Type",
     "Human",
@@ -623,6 +845,21 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 34,
      "chunk": "2096"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 9,
+     "ref": "informatica:7464cacffb-3ac4ffe74c00"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 10,
+     "ref": "informatica:7464cacffb-e7277e1697d1"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 34,
+     "ref": "informatica:7464cacffb-2091c79b3d46"
     }
    ]
   },
@@ -630,6 +867,7 @@
    "id": "attribute:user-name",
    "name": "User Name",
    "kind": "attribute",
+   "naming": "technical",
    "definition": "The name a native user signs in with. It must be unique in the organization and cannot be changed once the user is saved.",
    "native": [
     "User Name"
@@ -650,6 +888,11 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 36,
      "chunk": "2100"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-f26ee9c1c51a"
     }
    ]
   },
@@ -776,6 +1019,190 @@
      "doc": "IICS_October2026_UserAdministration_en.pdf",
      "page": 43,
      "chunk": "2109"
+    },
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-60919fb2c6ef"
+    }
+   ]
+  },
+  {
+   "id": "term:force-delete",
+   "name": "Force Delete",
+   "kind": "term",
+   "definition": "Lets holders delete assets that still have incoming relationships, and delete an asset with all its child assets through bulk import.",
+   "native": [
+    "Force Delete"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
+    }
+   ]
+  },
+  {
+   "id": "term:manage-workflow-tasks",
+   "name": "Manage Workflow Tasks",
+   "kind": "term",
+   "definition": "Lets holders see all tasks in the Tasks Inbox of Data Governance and Catalog, manage them, and assign or reassign them.",
+   "native": [
+    "Manage Workflow Tasks"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
+    }
+   ]
+  },
+  {
+   "id": "term:participate-in-change-approvals",
+   "name": "Participate in Change Approvals",
+   "kind": "term",
+   "definition": "Lets holders take part in workflow approvals and add stakeholders to assets in Data Governance and Catalog, and configure workflows in Metadata Command Center. A role with it can be chosen for workflow tasks.",
+   "native": [
+    "Participate in Change Approvals"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
+    }
+   ]
+  },
+  {
+   "id": "term:view-reference-data",
+   "name": "View Reference Data",
+   "kind": "term",
+   "definition": "Lets holders see the Reference Data tab of business terms, metrics and data elements.",
+   "native": [
+    "View Reference Data"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
+    }
+   ]
+  },
+  {
+   "id": "term:view-usage-metrics",
+   "name": "View Usage Metrics",
+   "kind": "term",
+   "definition": "Lets holders see the usage analytics dashboards, edit their widgets, and clone and share them.",
+   "native": [
+    "View Usage Metrics"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
+    }
+   ]
+  },
+  {
+   "id": "term:view-restricted-usage-metrics",
+   "name": "View Restricted Usage Metrics",
+   "kind": "term",
+   "definition": "Lets holders see the metrics that administrators restricted on the usage analytics dashboards (the documentation calls it View Restricted Metrics).",
+   "native": [
+    "View Restricted Usage Metrics"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 14,
+     "ref": "informatica:3f8e21a8a2-a182504a376b"
+    }
+   ]
+  },
+  {
+   "id": "term:export-usage-metrics",
+   "name": "Export Usage Metrics",
+   "kind": "term",
+   "definition": "Listed among the Data Governance and Catalog features, but not in use according to the documentation.",
+   "native": [
+    "Export Usage Metrics"
+   ],
+   "relations": [
+    {
+     "to": "attribute:feature-privileges",
+     "label": "is one of"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "DGC_October2026_AssetManagement_en.pdf",
+     "page": 13,
+     "ref": "informatica:3f8e21a8a2-9e64540bdf02"
+    }
+   ]
+  },
+  {
+   "id": "attribute:initial-application",
+   "name": "Initial Application",
+   "kind": "attribute",
+   "definition": "A field of the user details that is reserved for future use; it has no effect today. The service that opens at login is the Effective Default Service.",
+   "native": [
+    "Initial Application",
+    "Effective Default Service",
+    "Default",
+    "None"
+   ],
+   "relations": [
+    {
+     "to": "asset-type:user",
+     "label": "is shown for"
+    }
+   ],
+   "sources": [
+    {
+     "doc": "IICS_October2026_UserAdministration_en.pdf",
+     "page": 36,
+     "ref": "informatica:7464cacffb-60919fb2c6ef"
     }
    ]
   }

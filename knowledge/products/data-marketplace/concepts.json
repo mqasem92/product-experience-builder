@@ -12,6 +12,7 @@
    "id": "asset-type:data-product",
    "name": "Data Product",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A published grouping of one or more data assets that people can find and order; the documentation calls it a data collection.",
    "native": [
     "Data Product",
@@ -37,6 +38,7 @@
    "id": "asset-type:category",
    "name": "Category",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "A predefined grouping of related data products under which their owners publish them; it can have subcategories.",
    "native": [
     "Category",
@@ -131,6 +133,7 @@
    "id": "asset-type:consumer-access",
    "name": "Consumer Access",
    "kind": "asset-type",
+   "naming": "business",
    "definition": "The record of one data user's access to a data product, with its delivery details and location; it is created when the order is fulfilled and can be withdrawn.",
    "native": [
     "Consumer Access",

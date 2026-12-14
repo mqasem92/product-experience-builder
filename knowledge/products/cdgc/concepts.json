@@ -13,6 +13,7 @@
       "id": "asset-type:domain",
       "name": "Domain",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A glossary asset for a subject-matter area that groups related business concepts; it sits at the top of a glossary hierarchy and organizes subdomains, business terms and metrics.",
       "native": [
         "Domain",
@@ -61,6 +62,7 @@
       "id": "asset-type:subdomain",
       "name": "Subdomain",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A glossary asset for a specific business function within a domain, used to organize business terms and metrics; its parent can be a Domain, a Subdomain, a Business Term or a Metric.",
       "native": [
         "Subdomain",
@@ -128,7 +130,8 @@
       "id": "asset-type:business-term",
       "name": "Business Term",
       "kind": "asset-type",
-      "definition": "A glossary asset that captures a business definition used in the organization; terms are typically realized by data elements, linking differently named columns to one concept.",
+      "naming": "business",
+      "definition": "A glossary asset that captures a business definition used in the organization; terms are typically realized by data elements, linking differently named columns to one concept. Its one parent can be a Domain, a Subdomain, a Metric or another Business Term.",
       "native": [
         "Business Term",
         "Business Terms",
@@ -165,6 +168,14 @@
         {
           "to": "feature:glossary",
           "label": "is part of"
+        },
+        {
+          "to": "asset-type:metric",
+          "label": "has parent"
+        },
+        {
+          "to": "asset-type:business-term",
+          "label": "has parent"
         }
       ],
       "sources": [
@@ -177,6 +188,16 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 62,
           "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": "84-85",
+          "ref": "informatica:fc5d29a021-407914afb2fe"
+        },
+        {
+          "doc": "DGC_October2026_AssetDiscovery_en.pdf",
+          "page": "112-113",
+          "ref": "informatica:51958fb38d-e691b8fba7e1"
         }
       ]
     },
@@ -184,6 +205,7 @@
       "id": "asset-type:metric",
       "name": "Metric",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A glossary asset that defines how a business result is measured, typically a numerical indicator of business success.",
       "native": [
         "Metric",
@@ -225,6 +247,7 @@
       "id": "asset-type:policy",
       "name": "Policy",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for an internal collection of rules and guidance on conducting business and managing data, often inspired by company goals, regulations or agreements.",
       "native": [
         "Policy",
@@ -276,6 +299,7 @@
       "id": "asset-type:regulation",
       "name": "Regulation",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that documents the important clauses of a law or regulation that drives internal policies.",
       "native": [
         "Regulation",
@@ -316,6 +340,7 @@
       "id": "asset-type:process",
       "name": "Process",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that documents an important business activity, optionally broken into child processes, so it can be put in context through relationships.",
       "native": [
         "Process",
@@ -367,6 +392,7 @@
       "id": "asset-type:project",
       "name": "Project",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for a planned set of activities organized to achieve specific objectives, with start and end dates.",
       "native": [
         "Project",
@@ -393,6 +419,7 @@
       "id": "asset-type:business-area",
       "name": "Business Area",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that represents a department or business function with assigned responsibilities in the organization.",
       "native": [
         "Business Area",
@@ -423,6 +450,7 @@
       "id": "asset-type:legal-entity",
       "name": "Legal Entity",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that captures a corporate entity, such as a group company, partner or vendor, to give context to other assets.",
       "native": [
         "Legal Entity",
@@ -454,6 +482,7 @@
       "id": "asset-type:geography",
       "name": "Geography",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for an area, region or country where the organization operates, showing where other assets are relevant.",
       "native": [
         "Geography",
@@ -484,6 +513,7 @@
       "id": "asset-type:system",
       "name": "System",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for a recognizable location or application that can contain several data sets, named in business-friendly terms; it can be associated with the catalog sources that hold its technical metadata.",
       "native": [
         "System",
@@ -538,6 +568,7 @@
       "id": "asset-type:data-set",
       "name": "Data Set",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that groups data for a particular purpose, a business-friendly representation of technical assets such as tables and files; it belongs to a parent system and lists its data elements.",
       "native": [
         "Data Set",
@@ -590,6 +621,7 @@
       "id": "asset-type:data-element",
       "name": "Data Element",
       "kind": "asset-type",
+      "naming": "technical",
       "definition": "The smallest unit of data in a source system, such as a column, field or file, extracted as a technical asset from a catalog source.",
       "native": [
         "Data Element",
@@ -632,6 +664,7 @@
       "id": "asset-type:manual-data-element",
       "name": "Manual Data Element",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business representation of data that is not in the catalog but must be governed, created inside one business data set.",
       "native": [
         "Manual Data Element",
@@ -664,6 +697,7 @@
       "id": "asset-type:technical-data-set",
       "name": "Technical Data Set",
       "kind": "asset-type",
+      "naming": "technical",
       "definition": "A technical asset that is a collection of data elements, such as a table made of columns.",
       "native": [
         "Table",
@@ -694,6 +728,7 @@
       "id": "asset-type:catalog-source",
       "name": "Catalog Source",
       "kind": "asset-type",
+      "naming": "technical",
       "definition": "An object that represents a source system from which metadata is extracted; it is created and scanned in Metadata Command Center and its technical assets appear in the catalog.",
       "native": [
         "Catalog Source",
@@ -734,6 +769,7 @@
       "id": "asset-type:ai-system",
       "name": "AI System",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for a machine-learning based system that uses AI models to produce predictions, content, recommendations or actions; it can be the parent of data sets.",
       "native": [
         "AI System",
@@ -772,6 +808,7 @@
       "id": "asset-type:ai-model",
       "name": "AI Model",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that records the essential parameters of an AI model, including its environment, inputs, outputs and business purpose.",
       "native": [
         "AI Model",
@@ -789,6 +826,7 @@
       "id": "asset-type:ai-agent",
       "name": "AI Agent",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for an AI-powered autonomous entity that uses a model and tools to make decisions and act toward a goal.",
       "native": [
         "AI Agent",
@@ -806,6 +844,7 @@
       "id": "asset-type:ai-use-case",
       "name": "AI Use Case",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset for an initiative that uses AI to solve a specific problem or produce measurable outcomes.",
       "native": [
         "AI Use Case",
@@ -823,6 +862,7 @@
       "id": "asset-type:questionnaire-template",
       "name": "Questionnaire Template",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that defines the sections, questions and responses of a governance assessment (impact, risk or intake review); associating it with an asset such as an AI use case creates a questionnaire instance that the asset's stakeholders answer.",
       "native": [
         "Questionnaire Template",
@@ -876,6 +916,7 @@
       "id": "asset-type:risk-template",
       "name": "Risk Template",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that documents a potential risk of an initiative; associating it with an asset such as an AI use case creates a risk instance, which mitigation plans address.",
       "native": [
         "Risk Template",
@@ -924,6 +965,7 @@
       "id": "asset-type:mitigation-plan-template",
       "name": "Mitigation Plan Template",
       "kind": "asset-type",
+      "naming": "business",
       "definition": "A business asset that documents the plan of action for a risk and tracks its progress; it is associated with a risk identified for an AI use case.",
       "native": [
         "Mitigation Plan Template",
@@ -1942,7 +1984,8 @@
       "id": "attribute:reference-id",
       "name": "Reference ID",
       "kind": "attribute",
-      "definition": "A unique identifier of an asset; when left empty the system generates one in the format prefix-number.",
+      "naming": "code",
+      "definition": "A unique identifier of an asset; when left empty the system generates one in the format prefix-number, with a prefix per asset type defined in Metadata Command Center (for example DOM for domains, SDOM for subdomains). It can be edited later on the asset page.",
       "native": [
         "Reference ID",
         "Asset ID"
@@ -1957,13 +2000,35 @@
           "doc": "DGC_October2026_AssetManagement_en.pdf",
           "page": 29,
           "chunk": "2873"
+        },
+        {
+          "doc": "DGC_October2026_AssetManagement_en.pdf",
+          "page": "31-32",
+          "ref": "informatica:3f8e21a8a2-c19edf2c51ba"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 76,
+          "ref": "informatica:fc5d29a021-c8a4ead48c91"
         }
-      ]
+      ],
+      "configurable": {
+        "value": true,
+        "note": "The organization defines the reference ID prefix of each asset type in Metadata Command Center; a user may also enter a reference ID.",
+        "sources": [
+          {
+            "doc": "DGC_October2026_AssetManagement_en.pdf",
+            "page": "31-32",
+            "ref": "informatica:3f8e21a8a2-c19edf2c51ba"
+          }
+        ]
+      }
     },
     {
       "id": "attribute:alias-names",
       "name": "Alias Names",
       "kind": "attribute",
+      "naming": "business",
       "definition": "Synonyms or alternative names of an asset that help people in different departments find it.",
       "native": [
         "Alias Names",
@@ -2017,7 +2082,7 @@
       "id": "attribute:security-level",
       "name": "Security Level",
       "kind": "attribute",
-      "definition": "The sensitivity of a business term's or subdomain's information, set manually at creation as a governance record only; it does not restrict access.",
+      "definition": "The sensitivity of an asset's information, set manually as a governance record only (it neither restricts access nor relates to data classification): Public (freely usable and shareable), Internal (for internal employees granted access), Confidential (mostly protected by law), Restricted (unauthorized access could cause irreparable damage). Carried by Subdomain, Business Term and Metric.",
       "native": [
         "Security Level",
         "Public",
@@ -2035,6 +2100,16 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 57,
           "chunk": "3048"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": 77,
+          "ref": "informatica:fc5d29a021-e8919e93d434"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2042,7 +2117,7 @@
       "id": "attribute:business-logic",
       "name": "Business Logic",
       "kind": "attribute",
-      "definition": "The business logic or calculation that applies when a business term or subdomain is a number.",
+      "definition": "The business logic or calculation that applies to an asset, typically when its value is a number. Carried by Subdomain, Business Term and Metric.",
       "native": [
         "Business Logic"
       ],
@@ -2056,6 +2131,11 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 57,
           "chunk": "3048"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2063,7 +2143,7 @@
       "id": "attribute:examples",
       "name": "Examples",
       "kind": "attribute",
-      "definition": "Representative examples that clarify how a business term or subdomain is used.",
+      "definition": "Representative example values that clarify how an asset is used; several examples are separated by commas (for a term such as a card type, the card brands). Carried by Subdomain, Business Term and Metric.",
       "native": [
         "Examples"
       ],
@@ -2082,6 +2162,16 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 57,
           "chunk": "3048"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": "82-83",
+          "ref": "informatica:fc5d29a021-a3dd306547bf"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2089,7 +2179,7 @@
       "id": "attribute:format-type",
       "name": "Format Type",
       "kind": "attribute",
-      "definition": "The format of a business term's values: Text (default), Number, Decimal, Percentage, Fraction, Date, Time or Date and time.",
+      "definition": "The format in which the values of a business term or metric are expressed: Text (default), Number, Decimal, Percentage, Fraction, Date, Time or Date and time. Carried by Business Term and Metric.",
       "native": [
         "Format Type",
         "Text",
@@ -2113,6 +2203,11 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 62,
           "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2120,7 +2215,7 @@
       "id": "attribute:format-description",
       "name": "Format Description",
       "kind": "attribute",
-      "definition": "A description of the selected format type of a business term.",
+      "definition": "A description of the selected format type, such as the pattern, unit or precision of the values. Carried by Business Term and Metric.",
       "native": [
         "Format Description"
       ],
@@ -2129,6 +2224,11 @@
           "doc": "DGC_October2026_AssetReference_en.pdf",
           "page": 62,
           "chunk": "3054"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2136,10 +2236,14 @@
       "id": "attribute:critical-data-element",
       "name": "Critical Data Element",
       "kind": "attribute",
-      "definition": "A flag marking a business term as critical to the business, used to calculate key metrics or produce key reports; searchable as a filter.",
+      "definition": "A Yes/No flag marking an asset as critical to the business, used to calculate key metrics or produce key reports (for example an identifier that uniquely identifies employees); searchable as a filter and summarized on the home page. Carried by Business Term and Metric.",
       "native": [
+        "CDE",
         "Critical Data Element",
-        "CDE"
+        "NO",
+        "No",
+        "YES",
+        "Yes"
       ],
       "sources": [
         {
@@ -2156,6 +2260,16 @@
           "doc": "DGC_October2026_AssetDiscovery_en.pdf",
           "page": 11,
           "chunk": "2688"
+        },
+        {
+          "doc": "DGC_October2026_BulkImportAssets_en.pdf",
+          "page": "82-83",
+          "ref": "informatica:fc5d29a021-a3dd306547bf"
+        },
+        {
+          "doc": "DGC_October2026_AssetReference_en.pdf",
+          "page": "67-68",
+          "ref": "informatica:883eac6450-3b22b30359d4"
         }
       ]
     },
@@ -2249,6 +2363,7 @@
       "id": "attribute:long-name",
       "name": "Long Name",
       "kind": "attribute",
+      "naming": "business",
       "definition": "A longer name that makes a system, legal entity or regulation identifiable in a business context.",
       "native": [
         "Long Name"

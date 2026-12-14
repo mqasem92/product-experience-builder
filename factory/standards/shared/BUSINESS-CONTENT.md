@@ -57,11 +57,40 @@ Then make it consistent with everything else the learner sees.
 **BUSINESS-CONTENT-8** Types the table does not list follow the same rule: say what the asset is, what it covers or requires, and why it
 matters to the organization.
 
+**BUSINESS-CONTENT-14** **Name form by asset type and field.** The form of a value (case, spaces, separators) follows the asset type and the
+field it fills, never the recorded or baseline spelling. A placeholder typed as `testDomain` or `new_term` is still a business name when it
+fills a business field. The same rule applies to business worlds, Demo and Guide References, customer demos and customer guides.
+
+| What the value is | Form | Illustration (not a rule to copy) |
+|---|---|---|
+| Business-facing name or alias (domain, subdomain, business term, metric, policy, process, business area, the business name of a data set or system) | words as people say them, Title Case | Refining Operations · Crude Oil Processing · Refinery Utilization Rate |
+| Technical identifier (scanned or system table, column, file, schema, source, API field, generated id) | the system's own convention, as recorded | `refinery_production_records` · `crude_oil_volume` |
+| Code or reference id | the code pattern the field shows | `DOM-REFINING-OPS` · `BT_CUST_005` |
+
+Native product labels and official names keep their own capitalization (WRITING-3). A name never changes its form between the instruction,
+the typed value, the screens, a parent selector and related assets (BUSINESS-CONTENT-5).
+
+**The naming class** (`"naming": "business" | "technical" | "code"`) is semantic. A field labelled Name can hold a business domain, a table or
+an API field: what the asset is decides, never its label or spelling. Most specific first:
+1. **Declared on the entry** by the author who knows the asset: a world entity, a guide context asset, a customer demo brief name or map entry
+   (`"technical": true` and a derived form `"of"` count as technical). Declare it where an asset differs from its concept, such as an AI model
+   registered under a technical name, and on identifier stems (`retail_demo`).
+2. **Inherited through the asset's identity:** a guide context value takes the class of the world asset it binds; a customer demo entry the class
+   of its world asset. Personalization never decides it again.
+3. **The product concept** (PRODUCT-DOCS.md 5): the `naming` of the concept of the value's field (a Reference ID is a code), else of its asset
+   type (a domain is business, a technical data set technical).
+4. **Unknown:** the check asks for the class to be declared when a value is in programming form; it never guesses from the spelling.
+
+Checks (`business-content.js` `nameForm`): the business world refuses a business name in programming form, a technical identifier whose
+convention changes, a code whose pattern changes, and an undeclared programming-form value; the guide context and customer demo checks refuse
+the same against the inherited class and ask for an undeclared one. The context pack shows each name's class.
+
 ## Never
 - **BUSINESS-CONTENT-9** Restate the name or the field ("Plot Data Standard: data standard for plots").
 - **BUSINESS-CONTENT-10** Use category phrases instead of content ("Data quality rules for …", "Business concepts for …", "Information
   about …", "This policy contains …").
-- **BUSINESS-CONTENT-11** Copy the shape of the baseline value when it is a placeholder or a generic phrase.
+- **BUSINESS-CONTENT-11** Copy the shape of the baseline value when it is a placeholder or a generic phrase: neither its wording nor its
+  form (case, separators; BUSINESS-CONTENT-14).
 - **BUSINESS-CONTENT-12** Change native product labels, predefined options, configuration values, technical identifiers, generated ids, counts
   or dates (SAMPLE-CONTENT-7, SAMPLE-CONTENT-8, SAMPLE-CONTENT-9). Experience demos: the customer-configurable model and illustrative technical
   metadata follow PERSONALIZATION-4.

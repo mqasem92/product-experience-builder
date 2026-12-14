@@ -846,7 +846,10 @@ recorded click stay as recorded.
     separate step: it happens as part of the guide request.
 - **Realistic business content:** descriptions, definitions and comments are written for what each asset is and what each
   field means, not adapted from the recording's sample text (`factory/standards/shared/BUSINESS-CONTENT.md`). The build
-  refuses placeholder-like content.
+  refuses placeholder-like content. Names follow what the asset is: a business domain, term or metric is written as people say it
+  ("Refining Operations"), a table, column or other technical identifier keeps its system convention (`crude_oil_volume`), and a
+  reference id keeps its code pattern. The class comes from the product knowledge and the authors' declarations, never from a field label or
+  the spelling, and the checks refuse a business name in programming form ("refiningOperations").
 - **Learning text:** where the scenario adds real value, a step's learning insight gets a short scenario note ("why this
   matters here"). Goals, achievements and the completion stay about the capability, and the guide never overstates what was
   achieved.

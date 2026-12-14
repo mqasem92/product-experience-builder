@@ -223,6 +223,7 @@ recorded interactions and the approved educational content stay as they are. Cod
                 "values": { "<baseline value exactly as listed>": "<context value>" },
                 "task_values": { "guide-reference:<id>": { "<baseline value>": "<context value>" } },
                 "parent": "<optional: the asset id of its planned parent>",
+                "naming": "<optional: business | technical | code; normally inherited from the world assets it binds (BUSINESS-CONTENT-14)>",
                 "relates": [ "<optional: asset ids it is planned to relate to, e.g. the term a policy governs>" ] } ],
   "text":  [ { "reference": "guide-reference:<id>", "step": "<step id>", "example": "…", "learn": "…", "note": "…" } ],
   "tasks": [ { "reference": "guide-reference:<id>", "lead": "<one or two sentences: this task in the scenario>" } ],

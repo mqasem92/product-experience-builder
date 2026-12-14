@@ -441,7 +441,8 @@ function sharedNames(worlds, parts, fixed) {
 // the names fixed in the brief (request "names": [{ "from": "<recorded name>", "to": "…" }]), by identity when the world names that text
 function briefNames(request, worlds) {
   const l = Array.isArray(request && request.names) ? request.names.filter(n => n && n.from && n.to) : [];
-  return l.map(n => { const w = worlds.flatMap(x => x.world.entities).find(e => e.field === 'name' && e.asset && e.from === n.from); return w ? { asset: w.asset, field: 'name', to: n.to, brief: true } : { from: n.from, to: n.to, brief: true }; });
+  // "naming" (business | technical | code; BUSINESS-CONTENT-14) travels with the name: an identifier stem is declared technical
+  return l.map(n => { const w = worlds.flatMap(x => x.world.entities).find(e => e.field === 'name' && e.asset && e.from === n.from), k = n.naming ? { naming: n.naming } : {}; return w ? { asset: w.asset, field: 'name', to: n.to, brief: true, ...k } : { from: n.from, to: n.to, brief: true, ...k }; });
 }
 // complete discovery of the storyline screens (content below the fold, scrollable panels, data images): one cached render per screen
 function discoverScreens(R, scr) {
@@ -664,11 +665,12 @@ async function pack() {
     // the brief owns its names: pack again adds, changes and removes them (the earlier name is kept in "was": the engine carries the new one into
     // the texts already written, and the check refuses the story that still says the earlier one); entries the authors wrote stay as they are
     if (m) { m.entities = m.entities || []; const same = (x, e) => e.asset ? x.asset === e.asset && x.field === e.field && !x.ref && !x.from : x.from === e.from && !x.asset;
-      const add = [], changed = [], removed = [];
-      for (const e of seed) { const x = m.entities.find(y => same(y, e)); if (!x) add.push(e); else if (x.brief && x.to !== e.to) { changed.push('"' + x.to + '" → "' + e.to + '"'); x.was = [...new Set([...(x.was || []), x.to])].filter(w => w !== e.to); x.to = e.to; } }
+      const add = [], changed = [], removed = []; let classed = 0;   // classed: brief names whose naming class changed (BUSINESS-CONTENT-14)
+      for (const e of seed) { const x = m.entities.find(y => same(y, e)); if (!x) add.push(e); else if (x.brief && x.to !== e.to) { changed.push('"' + x.to + '" → "' + e.to + '"'); x.was = [...new Set([...(x.was || []), x.to])].filter(w => w !== e.to); x.to = e.to; }
+        if (x && x.brief && (x.naming || null) !== (e.naming || null)) { if (e.naming) x.naming = e.naming; else delete x.naming; classed++; } }
       m.entities = m.entities.filter(x => { const gone = x && x.brief && !seed.some(e => same(x, e)); if (gone) removed.push('"' + x.to + '"'); return !gone; });
       m.entities.push(...add);
-      if (fresh || add.length || changed.length || removed.length || !fs.existsSync(mapFile)) fs.writeFileSync(mapFile, JSON.stringify(m, null, 1) + '\n');
+      if (fresh || add.length || changed.length || removed.length || classed || !fs.existsSync(mapFile)) fs.writeFileSync(mapFile, JSON.stringify(m, null, 1) + '\n');
       if (add.length) console.log('Names from the brief: ' + add.length + ' added to content-map.json');
       if (changed.length) console.log('Names from the brief changed (' + changed.length + '): ' + changed.join(', ') + '. Texts already written follow the new names; the check refuses a story that still says an earlier one.');
       if (removed.length) console.log('Names no longer in the brief, removed from content-map.json: ' + removed.join(', ')); } }
@@ -927,7 +929,7 @@ async function build() {
 
   // ---- business content (BUSINESS-CONTENT.md), continuity and the context's world ----
   { const recs = [...new Set(R.parts.map(recordingOf).filter(Boolean))];
-    for (const r of [BCX.lint(map), BCX.continuity(map, !!R.multi)]) { r.errors.forEach(m => err('content: ' + m)); r.warnings.forEach(m => warn('content: ' + m)); }
+    for (const r of [BCX.lint(map, { products: [...new Set(worlds.flatMap(x => WORLD.products(x.world)))] }), BCX.continuity(map, !!R.multi)]) { r.errors.forEach(m => err('content: ' + m)); r.warnings.forEach(m => warn('content: ' + m)); }
     BCX.conflicts(map, experience.world, recs).forEach(m => warn('content: ' + m)); }
   { const seen = new Set(); for (const c of story.chapters || []) { if (c.id && seen.has(c.id)) err('chapter id ' + c.id + ' is used twice'); seen.add(c.id); if (!c.id) warn('chapter "' + c.title + '" has no id'); }
     for (const m of require('../knowledge/concepts.js').unknown([...new Set((story.chapters || []).flatMap(c => c.concepts || []))])) err('chapter concepts: ' + m); }
@@ -1189,7 +1191,7 @@ async function build() {
 function adopt() {
   const { out, cdir, request, refDirs, experience } = demoPaths(); if (!experience.world) die('this demo has no context whose world could keep the mapping');
   const R = combine(refDirs.map(d => loadReference(d, null))), worlds = worldsOf(R), map = BCX.expand(loadMap(cdir), worlds, expandOpts(R, request, worlds)).map, hits = readJSON(path.join(cdir, 'replacements.json'), 'the replacements of a built demo (build it first)');
-  const rec = n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), bad = [BCX.lint(map), BCX.continuity(map, !!R.multi)].flatMap(x => x.errors); if (bad.length) die('the content map is not consistent:\n- ' + bad.join('\n- '));
+  const rec = n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), bad = [BCX.lint(map, { products: [...new Set(worlds.flatMap(x => WORLD.products(x.world)))] }), BCX.continuity(map, !!R.multi)].flatMap(x => x.errors); if (bad.length) die('the content map is not consistent:\n- ' + bad.join('\n- '));
   const e = WORLD.recordCustomer(experience.world, BCX.pairs(map, hits, rec), PATHS.store(out), { adopt: true }); let added = 0, changed = 0;
   for (const [r, m] of BCX.used(map, hits, rec)) { const w = WORLD.recordScreens(experience.world, r, m, { adopt: true, demo: PATHS.store(out) }); added += w.added; changed += w.changed; }
   console.log('Context world ' + experience.world + ': identified names ' + e.added + ' added, ' + e.changed + ' changed · screen content ' + added + ' added, ' + changed + ' changed (from ' + PATHS.store(out) + ')');

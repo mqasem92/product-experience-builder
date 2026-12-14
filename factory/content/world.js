@@ -235,8 +235,9 @@ function coverage(rec, opts = {}) {
   for (const [t, n] of freq) {
     const k = norm(t), en = entered.get(t);
     if (t.length < (en ? 2 : 3) || t.length > max || isDate(t) || (en ? conceptNative.has(k) : nat.has(k)) || t.replace(EMAILS, '').trim().length < 3) continue;
-    // an entered value: a native option selected from the product's list or a technical identifier is not business content (kept as recorded)
-    if (en && (en.kind === 'selected option' || TECH(t) || nat.has(k) && conceptNative.has(k))) continue;
+    // an entered value: a native option selected from the product's list is not business content (kept as recorded); any other typed value is
+    // decided by the world's author, whatever its spelling: mapped, or kept with its class ("testDomain" typed as a Name is business content; BUSINESS-CONTENT-14)
+    if (en && (en.kind === 'selected option' || nat.has(k) && conceptNative.has(k))) continue;
     // a keep text covers a longer string only when it is a phrase (3+ words) or a technical fragment (an id prefix, a
     // path part); single labels match exactly (F1)
     if (keep.includes(k) || keepPhrases.some(x => k.includes(x))) continue;
@@ -285,7 +286,28 @@ function orgIn(text, orgs) {
   for (const { org, forms } of orgs) if (forms.some(f => f.length >= 7 ? lower.includes(f) : new RegExp('(?<![\\p{L}\\p{N}])' + esc(f) + '(?![\\p{L}\\p{N}])', 'u').test(lower))) return org;
   return null;
 }
-const TECH = s => /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(s) ? 'UPPER_SNAKE' : /^[a-z]+([A-Z][a-z0-9]*)+$/.test(s) ? 'camelCase' : /^[a-z0-9]+(_[a-z0-9]+)+$/.test(s) ? 'lower_snake' : null;
+const BCF = require('./business-content.js'), TECH = BCF.form;   // the programming form of a value (BUSINESS-CONTENT-14)
+// The naming class of a world value (BUSINESS-CONTENT-14), from semantic evidence only, most specific first:
+//   1. declared on the entry by its author ("naming"; "technical": true, a derived form "of" or a technical keep class mean technical)
+//   2. the product concept of its field (an attribute concept: a Reference ID is a code), matched by its name or native labels
+//   3. the product concept of its asset type ("type", or the asset id's type) → null when nothing declares it (the check asks for it)
+const conceptIx = new Map();
+function conceptsFor(products) {
+  const key = [...new Set(products || [])].sort().join(','); if (conceptIx.has(key)) return conceptIx.get(key);
+  const C = require('../knowledge/concepts.js'), ix = { byId: new Map(), attr: new Map() };
+  for (const p of key ? key.split(',') : []) for (const c of ((C.load(p) || {}).concepts || [])) { if (!ix.byId.has(c.id)) ix.byId.set(c.id, c);
+    if (c.kind === 'attribute') for (const l of [c.name, ...(c.native || [])]) if (l && !ix.attr.has(norm(l))) ix.attr.set(norm(l), c); }
+  conceptIx.set(key, ix); return ix;
+}
+function namingOf(e, products) {
+  if (!e) return null;
+  if (BCF.NAMINGS.includes(e.naming)) return e.naming;
+  if (e.technical === true || e.of !== undefined || e.class === 'technical') return 'technical';
+  const ix = conceptsFor(products), a = e.field ? ix.attr.get(norm(e.field)) : null; if (a && a.naming) return a.naming;
+  const t = e.type ? ix.byId.get(String(e.type).split('/').pop()) : null; if (t && t.naming) return t.naming;
+  const at = e.asset ? ix.byId.get('asset-type:' + String(e.asset).split(':')[0]) : null; if (at && at.naming) return at.naming;
+  return null;
+}
 function check(rec, opts = {}) {
   const E = [], W = [], w = load(rec);
   if (!w) return { E: ['no business world for ' + rec + ' (' + path.relative(PATHS.ROOT, file(rec)) + '; SAMPLE-CONTENT.md)'], W };
@@ -308,10 +330,16 @@ function check(rec, opts = {}) {
     if (e.of !== undefined && !w.entities.some(o => o.asset === e.of && o.field === 'name')) E.push('world: "' + String(e.from).slice(0, 50) + '": "of" names ' + e.of + ', which has no name entry (a technical form is derived from the name of its asset; a name shown only inside other texts is still an entry: "from" the name as the record has it)');
     if (e.of !== undefined && !e.technical) W.push('world: "' + String(e.from).slice(0, 50) + '": "of" is for technical forms (ids, file names): add "technical": true');
     if (nat.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E.push('world: "' + e.from + '" is a native product label (concepts): keep it');
-    const sh = TECH(String(e.from)); if (sh && e.from !== e.to && TECH(String(e.to)) !== sh) E.push('world: technical name "' + e.from + '" → "' + e.to + '" changes its form (' + sh + '); keep the naming convention');
+    // the name form follows the value's naming class, never the recorded spelling (BUSINESS-CONTENT-14): the world is the source of every name, so a
+    // business name is in words even when the recording typed a placeholder like "testDomain"; a technical identifier keeps its convention
+    if (e.naming !== undefined && !BCF.NAMINGS.includes(e.naming)) E.push('world: "' + String(e.from).slice(0, 50) + '": naming is "business", "technical" or "code"');
+    for (const m of BCF.nameForm(String(e.to), { from: String(e.from), naming: namingOf(e, products(w)), source: true, what: e.asset + (e.field ? ' ' + e.field : '') }).errors) E.push('world: ' + m);
     if (e.field === 'name') { const k = e.asset + '|' + norm(e.to); if (ids.has(norm(e.to)) && ids.get(norm(e.to)) !== e.asset) E.push('world: "' + e.to + '" names two assets (' + ids.get(norm(e.to)) + ', ' + e.asset + ')'); ids.set(norm(e.to), e.asset); }
     if (/^(name|description|alias|examples?)$/.test(e.field || '') && e.from !== e.to) { const o = orgIn(String(e.to), orgs); if (o) E.push('world: typed value "' + String(e.to).slice(0, 50) + '" (' + (e.field) + ' of "' + String(e.from).slice(0, 40) + '") names the organization' + (o === w.organization ? '' : ' of another world') + ': typed sample values never name the organization (SAMPLE-CONTENT.md)'); }
   }
+  // a name that repeats an alias of its own asset says nothing new (and one shown string cannot be both in a later context; BUSINESS-CONTENT-5)
+  { const names = new Map(w.entities.filter(e => e.field === 'name' && e.from !== e.to).map(e => [e.asset + '|' + norm(e.to), e]));
+    for (const e of w.entities) if (/^alias/i.test(e.field || '') && names.has(e.asset + '|' + norm(e.to))) W.push('world: "' + e.to + '" is both the name and an alias of ' + e.asset + ': give the name or the alias another value (BUSINESS-CONTENT-5)'); }
   for (const other of demo ? [] : PATHS.worldIds().filter(r => r !== rec)) {   // demo worlds keep their recorded values: nothing to agree on
     const o = load(other); if (!o || o.kind === 'demo' || !related(o, w)) continue;
     const om = new Map(o.entities.map(e => [e.from, e]));
@@ -330,7 +358,7 @@ function check(rec, opts = {}) {
   return { E, W };
 }
 
-module.exports = { checkPart, products, orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, texts, resolve, mergeParts, source, refOf, refRecording, check, TECH, wordRe, keepTexts };
+module.exports = { namingOf, conceptsFor, checkPart, products, orgNames, orgIn, file, load, effective, referenceMap, customer, known, recordCustomer, writeCustomer, screenMap, recordScreens, names, coverage, texts, resolve, mergeParts, source, refOf, refRecording, check, TECH, wordRe, keepTexts };
 
 // A demo world's authoring list: candidates by screen, in the reference's story order, each with its ref (a world entry may name the text
 // by it), its element (#capture id) and how many screens show it. part "k/n": the k-th of n parts (consecutive screens of about the same

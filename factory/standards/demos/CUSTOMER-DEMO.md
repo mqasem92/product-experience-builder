@@ -164,7 +164,7 @@ Demo folder: `experiences/<customer-slug>/<product>/demos/<demo-slug>/`. Write `
   "audience": "optional: executive | business | technical | mixed", "duration_minutes": null,
   "style": "capability | persona | use-case", "persona": null, "focus": [""], "objectives": [""], "context": "",
   "frame": { "approach": "keep | add | adapt", "frameworks": ["…"], "sources": ["URL"], "note": "" },
-  "names": [{ "from": "recorded name (optional: the core names settled in the brief; CUSTOMER-DEMO-86)", "to": "new name" }],
+  "names": [{ "from": "recorded name (optional: the core names settled in the brief; CUSTOMER-DEMO-86)", "to": "new name", "naming": "technical (identifier stems; optional, BUSINESS-CONTENT-14)" }],
   "selection": { "approved": true, "approved_on": "YYYY-MM-DD", "references": ["demo-reference:<id>"], "mode": "standard",
                  "revisions": { "demo-reference:<id>": 0 }, "note": "why, in the user's terms" } }
 ```
@@ -189,7 +189,8 @@ profile (what the recording classifies them as) and their part.
 **One mind makes the shared decisions, parallel authors execute them (L-136): the industry portfolio.** After the approval, the main session plans,
 from `pack/world.md`, the brief and the profile, every decision that more than one text depends on, and writes it in request `names`
 (`[{ "from": "<recorded text>", "to": "…" }]`): the record names of the inventory (use cases, agents, models, systems, data sets, business areas,
-legal entities, domains), the identifier stems and words built on the recorded world's terms ("retail_demo", "enriched_sales_…"), the people, and,
+legal entities, domains), the identifier stems and words built on the recorded world's terms ("retail_demo", "enriched_sales_…"; each with
+`"naming": "technical"`, and any name whose asset is technical though its concept is not), the people, and,
 when the frame adapts, its key labels (risk tiers, the frame's name). It then runs `pack` again (everything is reused: seconds) and `--check` once
 (seconds) for the lists that renaming puts out of name order, before the authors start.
 - **The planned industry dominates where the viewer looks.** Each record keeps its kind and profile (type, risk tier, stage, the decisions it
@@ -456,7 +457,8 @@ fix needs none. One full build per round.
                   "from": "visible reference text", "to": "customer text",
                   "asset": "<type>:<id>, optional", "field": "name | description | alias | …", "type": "<product>/<concept id>, optional",
                   "match": "words | exact", "screens": ["node_key (optional: limit scope)"], "except": ["capture id"],
-                  "class": "configured (optional: a configured label or option)", "basis": "<knowledge citation, with class configured>" } ],
+                  "class": "configured (optional: a configured label or option)", "basis": "<knowledge citation, with class configured>",
+                  "naming": "business | technical | code (optional; BUSINESS-CONTENT-14: otherwise inherited from the world asset or its concept)" } ],
   "elements": [ { "node_key": "", "id": "capture id", "to": "replacement text of that one element",
                   "texts": ["or: the element's text nodes, one-for-one in order"] } ],
   "images": [ { "alt": "original alt text (or \"id\": capture id)", "state": "empty", "screens": ["optional node_key"] } ],
@@ -485,4 +487,5 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
   nodes one-for-one (`texts`): the DOM, styles and interaction targets stay. The screen files (`pack/screens/S<n>.md`, `pack/shared.md`) give exact
   spellings and capture ids; `customer find` locates a text.
 - **CUSTOMER-DEMO-62** **Quality of written content:** BUSINESS-CONTENT.md applies to what a translation adds; it keeps the form of the text it
-  translates (a recorded short value is not a thin description). A new defect in a declared asset stops the build; other content is a warning.
+  translates (a recorded short value is not a thin description). Form means the kind and length of text, not its case: a name follows
+  BUSINESS-CONTENT-14 (a business name in words, a technical identifier in its system's convention). A new defect in a declared asset stops the build; other content is a warning.

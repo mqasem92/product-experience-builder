@@ -82,13 +82,16 @@ business-world preparation, Guide Reference authoring, validation and guide comp
 { "schema_name": "product-concepts", "schema_version": "1", "product": "cdgc", "title": "Cloud Data Governance and Catalog",
   "knowledge": { "knowledge_base": "informatica", "version": 3, "checked_at": "2026-12-09" },
   "concepts": [ { "id": "asset-type:business-term", "name": "Business Term", "kind": "asset-type | feature | role | attribute | relationship | term",
-                  "definition": "…", "native": ["Business Term", "Business Terms"], "fields": ["Name", "Description"],
+                  "definition": "…", "native": ["Business Term", "Business Terms"], "fields": ["Name", "Description"], "naming": "business",
                   "relations": [{ "to": "asset-type:domain", "label": "is part of" }],
                   "configurable": { "value": true, "note": "what the customer can configure", "sources": [{ "doc": "…pdf", "page": 99, "ref": "…" }] },
                   "sources": [{ "doc": "CDGC_…pdf", "page": 12, "ref": "informatica:1e4acb8eb4-17ccdcef9e39" }, { "url": "https://docs.informatica.com/…", "retrieved": "2026-12-09" }] } ] }
 ```
 - **PRODUCT-DOCS-11** The product's Knowledge Base is the authority for official facts; web sources add what it lacks (with URL and date).
 - `native` lists the product's own labels for the concept: validators never treat them as business content.
+- `naming` (optional; asset types and attributes): `business`, `technical` or `code`, the form the names of this kind of asset or the values of
+  this field take (BUSINESS-CONTENT-14), decided from the concept's definition: a glossary or business asset is business, a scanned or system
+  object technical, an identifier field a code. Leave it out where the concept holds both kinds; the entries then declare it.
 - `configurable` (optional): whether the customer configures this kind of item (its labels, options, sections or content), with a short note and its
   sources. Set it only where the Knowledge Base states it (PRODUCT-DOCS-21); absent means unknown, not product-defined.
 - `knowledge`: the Knowledge Base and version the concepts were checked against (`factory.js knowledge`). A newer installed version is reported,

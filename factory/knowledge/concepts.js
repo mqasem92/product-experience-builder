@@ -11,6 +11,7 @@
  *     knowledge: { knowledge_base: "<id>", version: <version checked against>, checked_at: "YYYY-MM-DD" },   // before: { generation }
  *     concepts: [ { id: "asset-type:business-term", name: "Business Term", kind: "asset-type|feature|role|attribute|relationship|term",
  *                   definition: "…", native: ["Business Term", "Business Terms"],   // product labels: never business content
+ *                   naming: "business|technical|code",   // optional (asset types, attributes): the form its names take (BUSINESS-CONTENT-14)
  *                   fields: ["Name", "Description", …], relations: [{ to: "asset-type:domain", label: "is part of" }],
  *                   sources: [{ doc: "…pdf", page: 12, ref: "<knowledge base>:…" } | { url: "…", retrieved: "YYYY-MM-DD" }] } ] }
  *
@@ -62,6 +63,7 @@ function check(product, kbs = []) {
     if (!KINDS.includes(x.kind)) E.push('concept ' + x.id + ': kind must be one of ' + KINDS.join(', '));
     else if ((x.id || '').split(':')[0] !== x.kind) E.push('concept ' + x.id + ': the id prefix must be its kind (' + x.kind + ')');
     if (!x.name || !x.definition) E.push('concept ' + x.id + ': name and definition are required');
+    if (x.naming !== undefined && !['business', 'technical', 'code'].includes(x.naming)) E.push('concept ' + x.id + ': naming is "business", "technical" or "code" (BUSINESS-CONTENT-14)');
     if (!(x.sources || []).length) E.push('concept ' + x.id + ': at least one source (Knowledge Base document and page, or URL and date)');
     for (const s of x.sources || []) if (s.ref && !own.includes(String(s.ref).split(':')[0])) E.push('concept ' + x.id + ': its source ' + s.ref + ' is not from a Knowledge Base of ' + product);
     for (const r of x.relations || []) if (r.to && !(c.concepts || []).some(y => y.id === r.to)) W.push('concept ' + x.id + ': relation to unknown concept ' + r.to);
