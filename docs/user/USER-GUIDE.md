@@ -505,7 +505,9 @@ later builds keep the context's names current after a review correction.
 **Review and next**
 - Play the demo and read the summary the assistant gives (from `report.md`). Look especially at names or industry terms
   that remain, data images, charts (image charts keep their captured content) and narration that should mention the
-  customer's context.
+  customer's context. The build now refuses a replacement that would change the product's own labels ("Product 360" stays
+  "Product 360") and a picture of the recorded world that nobody decided on: each such picture is blanked or kept on purpose
+  with a reason. A customer demo's context also forgets mappings that the demo's latest build no longer uses.
 - Ask for changes in words (section 4). You don't need a new generation.
 
 ---
@@ -637,7 +639,7 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 | Rename or regroup chapters | "Improve the chapter titles of <demo>." |
 | Change accent or light/dark mode | The product's logo and brand color are applied automatically at the next build. To change the color: in the demo's menu, Display; or open it with `?mode=` / `?accent=`; or apply an appearance file: "Apply this look to <demo>." |
 | Change personalized data (a name or value) | "In the Al Rajhi C360 demo, rename the customer 'X' to 'Y' everywhere." The assistant refines the demo's content and rebuilds it. |
-| Remove a picture that doesn't fit | "Use the empty image state for the product photos in <demo>." |
+| Remove a picture that doesn't fit | "Use the empty image state for the product photos in <demo>." (A picture that shows a record of the recorded world must be blanked or kept with a reason; the build says which.) |
 | Undo the last change | "Go back to the previous version of <demo>." (`demo output rollback`) |
 | Change a guide's text, highlight or scenario | Ask in words (section 11b, "Refine, update and manage"); guides have no Studio. |
 

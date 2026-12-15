@@ -304,4 +304,14 @@ function readBaseline(file) {
   return map ? { page: c.page, html: baselineHtml(map, c.html, path.basename(file, '.html')) } : c;
 }
 
-module.exports = { bounded, truncOf, truncCore, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };
+// The shape of the data-image decisions of a content map (content-map "images", PERSONALIZATION-9, L-140): an entry that can never apply is an error
+// the author sees at once, not a notice among many. "empty" blanks the picture; "keep" shows it as captured and says why; "screens" is a non-empty list or absent.
+function imageRuleErrors(images) {
+  return (images || []).flatMap((r, i) => { const w = 'content-map images[' + (i + 1) + ']' + (r && (r.alt || r.id) ? ' (' + (r.alt || '#' + r.id) + ')' : ''), out = [];
+    if (!r || (!r.alt && !r.id)) out.push(w + ': "alt" (the recorded alternative text) or "id" is required');
+    else if (!/^(empty|keep)$/.test(r.state)) out.push(w + ': "state" is "empty" (blank the picture) or "keep" (show it as captured, with a "reason")');
+    else if (r.state === 'keep' && !String(r.reason || '').trim()) out.push(w + ': a picture kept as captured needs a "reason" (why it fits the scenario)');
+    if (r && r.screens !== undefined && (!Array.isArray(r.screens) || !r.screens.length)) out.push(w + ': "screens" lists the screens it applies to, or is left out for all (an empty list applies to none)');
+    return out; });
+}
+module.exports = { imageRuleErrors, bounded, truncOf, truncCore, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };

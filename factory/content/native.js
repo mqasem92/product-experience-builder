@@ -18,6 +18,12 @@
  *   norm(s)               the normalization of both
  *
  * Product concepts (knowledge/concepts.js native()) add product terminology to both at the call site.
+ *
+ *   productText(text, item, { owned, native })   the role test for a text a replacement reached (L-140): is it the product's own
+ *                         text (a label, a heading, a tab, the name of the product itself) rather than business content? It is
+ *                         when it is a native label, or when the evidence says it is a UI element (a control, a heading, a
+ *                         section title) and no record of the recording's business world owns it (`owned`: normalized texts of
+ *                         the world). The decision rests on the role of the element and on who owns the text, never on a word.
  */
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -39,4 +45,13 @@ function broad(ev, exclude) {
   return s;
 }
 
-module.exports = { strict, broad, norm };
+// the evidence kinds of the product's own chrome (what the page is made of); the cells and values of a record are data
+const CHROME = /^(button|tab|nav|link|heading|section|input|menu|menuitem|label|option)$/;
+function productText(text, item, { owned = new Set(), native = new Set() } = {}) {
+  const t = norm(text);
+  if (!t) return false;
+  if (native.has(t)) return true;
+  return !!(item && CHROME.test(item.kind || '') && !owned.has(t));
+}
+
+module.exports = { strict, broad, norm, productText };

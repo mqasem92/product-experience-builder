@@ -307,6 +307,7 @@ elements the presenter clicked.
   the asset's identity, else the `naming` of the product concept of its field or asset type (`concepts.json`); never from a label or the spelling.
   One shared check (`business-content.js` `nameForm`) compares class and form in business worlds, guide contexts and customer demos, and asks for an
   undeclared class; the guide context pack shows each name's class (L-139).
+- **Product text and pictures protected (L-140).** A customer demo's word-level replacement never reaches the product's own text: `customize.js` `productTextErrors` asks `content/native.js` `productText` (an evidence UI element or a native concept label that no record of the world owns) for every hit; `--check` and the build refuse it (CUSTOMER-DEMO-89). The context's world is pruned of the building demo's own entries that its latest build no longer produces (`world.js` `prune`; other demos and `adopt` untouched). Data-image decisions are validated (`text.js` `imageRuleErrors`: `empty` or `keep` with a reason) and the build refuses an undecided record picture or an entry that matched no picture (PERSONALIZATION-9).
 - **Lifecycle.** Shared intake for both deliverables (INTENT.md); discovery ranked over the library; output-owned artifacts and task
   edits; revisions with rollback; refinement in natural language that is validated in full before promotion (`guide refine`,
   `guide output refine`); `guide outputs` management; archive and restore.

@@ -74,7 +74,11 @@ the product lets a customer configure it (PERSONALIZATION-4, PERSONALIZATION-16)
 - **PERSONALIZATION-8** Data images are photos or pictures that belong to the captured data, such as a product photo or a record
   thumbnail. Icons, logos and source-system badges are product UI or configuration; they stay.
 - **PERSONALIZATION-9** When a data image does not fit the scenario, use the **product's own empty image state**, never a substitute
-  picture: content-map `"images": [{ "alt": "<original alt text>", "state": "empty" }]` (or `"id"`).
+  picture: content-map `"images": [{ "alt": "<original alt text>", "state": "empty" }]` (or `"id"`). **A picture that shows a record of the source
+  world is decided, never left by default** (L-140): blank it, or keep it on purpose with `"state": "keep"` and a `"reason"` (why it fits the
+  scenario). The build refuses a shown picture whose alternative text is a record's name (recorded or renamed) that the content map has not decided,
+  an entry that is not `empty` or `keep`, an entry without `alt` or `id`, a `"screens"` list that is empty (it applies to none), and an `empty` entry
+  that matched no picture. The author decides while writing the map, from "Data images" in `pack.md`; the reviewer checks the rendered pictures.
 - The build chooses the product-safe state per image and reports it:
   - **Empty state:** where the capture shows that the product supports a record without that image (its
     stylesheet styles the page without the image's container, and that container holds only the image), the

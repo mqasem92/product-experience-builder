@@ -104,8 +104,15 @@ function recordCustomer(slug, pairs, guide, opts = {}) {
       else if (cur.to !== p.to) overrides.push({ value: p.value, shared: cur.to, guide: p.to, identity: id });
     }
   }
-  if (added || changed) writeCustomer(slug, w);
-  return { added, changed, overrides };
+  // the building experience's own earlier entries that its latest build no longer produces are removed (opts.prune, L-140: a name the brief
+  // dropped must not come back from the context's memory); another experience's entry, or an entry without an identity, is never touched
+  let removed = 0;
+  if (opts.prune && !opts.adopt && !w.v1) {
+    const wanted = e => pairs.some(p => p.value === e.value && p.to !== undefined && p.value !== p.to && (p.identities && p.identities.length ? !!e.identity && p.identities.some(id => ID.same(id, e.identity)) : !e.identity));
+    const kept = w.entries.filter(e => e.guide !== guide || wanted(e)); removed = w.entries.length - kept.length; w.entries = kept;
+  }
+  if (added || changed || removed) writeCustomer(slug, w);
+  return { added, changed, removed, overrides };
 }
 function writeCustomer(slug, w) {
   const out = w.v1
@@ -136,8 +143,13 @@ function recordScreens(slug, rec, map, opts = {}) {
     else if (opts.demo && typeof cur === 'object' && cur.demo === opts.demo) { if (body(cur) !== body(x)) { mine[k][i] = own(x); changed++; } }   // this demo's own earlier build
     else if (cur.to !== x.to) { if (opts.adopt) { mine[k][i] = own(x); changed++; } else differ.push({ value: x.from || key(x), shared: cur.to, demo: x.to }); }
   }
-  if (added || changed) { w.recordings = { ...w.recordings, [rec]: mine }; writeCustomer(slug, w); }
-  return { added, changed, differ };
+  // this demo's own earlier entries that its latest build no longer produces are removed (opts.prune, L-140); another demo's entries stay
+  let removed = 0;
+  if (opts.prune && opts.demo && !opts.adopt) for (const [k, key] of Object.entries(SCREEN_KEYS)) {
+    const kept = mine[k].filter(x => !(typeof x === 'object' && x.demo === opts.demo && !(map[k] || []).some(y => key(y) === key(x)))); removed += mine[k].length - kept.length; mine[k] = kept;
+  }
+  if (added || changed || removed) { w.recordings = { ...w.recordings, [rec]: mine }; writeCustomer(slug, w); }
+  return { added, changed, removed, differ };
 }
 // the people, organizations and data the context's demos show, for another recording or a guide: [{ kind, to }]
 function names(slug, except = []) {

@@ -200,6 +200,9 @@ when the frame adapts, its key labels (risk tiers, the frame's name). It then ru
   kind would have them, as a minority. A record bound by a recorded value (a search the story types, a list sorted by name) keeps a fitting name,
   or the value follows it.
 - The brief's core names (CUSTOMER-DEMO-88) are the first entries; the rest of the portfolio follows them, in their spirit, without a new question.
+- **A name is written whole, never as one common word that the product also uses** (CUSTOMER-DEMO-89, L-140): a record that the recording calls
+  "Product" or "Customer" is renamed by its identity (`asset`, `field`) or by a name long enough to be its own, never by a bare word that a product
+  label, a heading or another name also contains. The build refuses a word-level entry that reaches the product's own text.
 - `pack` prints how many record names the brief decides ("Industry portfolio: n of m") and the shared names it has not decided yet; a part file
   lists any still open, and its author keeps them as recorded. `pack` also prints the author briefs, ready to give. The brief owns its names: run
   `pack` again after changing one and `content-map.json` follows (the earlier name is kept in `was`; texts already written take the new name, and the
@@ -219,6 +222,14 @@ Side by side:
   "basis" }`, a whole-text replacement; one record's own configured value adds its `asset` and applies on that record's pages only. Names of
   records outside the part stay as recorded: the engine gives every translated text the new names, and derives technical forms and composite texts.
 - Entries with `from`, `elements` and `images` work as before and win over the world.
+
+**CUSTOMER-DEMO-89** **A replacement never changes the product's own text** (L-140). A word-level entry (a brief name or a content-map entity that is not `exact`
+and not tied to one element) must not reach text that belongs to the product: a UI element of the evidence (a control, a heading, a section title) or a native
+label of the product's concepts, that no record of the business world owns (`content/native.js` `productText`: decided by the element's role and by who owns the
+text, never by a word list). "Product" renamed for a record must leave "Product 360", "Data Product Summary" and "Show Preview" alone. `--check` and the build
+refuse it, naming the entry, the text and its screens. Fix it by scoping the entry to its record (`asset` and `field`, `match: "exact"`), or, when the product
+lets the customer configure that label, declare it `class: "configured"` with its `basis` (PERSONALIZATION-16). The context's world keeps only what the demo's
+latest build produces: an earlier entry of this demo that the build no longer uses is removed (another demo's entries are never touched).
 
 **CUSTOMER-DEMO-87** **What must change, and what may stay.** With a world-backed map, the build refuses a text on a shown screen (hidden and
 scrolled text counts) that carries the source world: one of the world's tell-tale `terms`, or, when the approved frame adapts, one of its `frame_terms`
@@ -435,6 +446,7 @@ A fresh reviewer who did not write the story looks at four things:
   configuration adaptation based and coherent with counts, sort orders and other screens; technical metadata consistent across data elements, glossary and
   lineage; silent screens included; no record that contradicts itself, another record or the story (a rejected initiative described as approved). The
   reviewer also reads `check.md`'s "For review" and "Configuration adapted" sections, and judges what legitimately stays.
+- **Pictures and product labels:** look at the rendered pictures (not the lists): no record picture of the source world is left (a product photo of another industry, a dashboard image with the recorded brands), and the product's own names and labels read as the product writes them ("Product 360", its tabs and buttons). L-140.
 - **Audience adaptation:** would an executive, a steward or a specialist hear their own point, and does the highlight show it?
 - **Continuity:** silent paths, jumps and bridges, read in order.
 

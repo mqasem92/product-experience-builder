@@ -278,6 +278,21 @@ function enteredEcho(rows, ents) {
   }
   return out;
 }
+// A word-level replacement must never reach the product's own text (L-140): renaming the record "Product" must not change "Product 360" or "Data Product Summary".
+// The test is the role of the element and who owns the text (content/native.js productText), not a word: a UI element of the evidence (or a native label of the
+// product's concepts) that no record of the business world owns is the product's. A label the product lets the customer configure is declared class "configured".
+function productTextErrors(hits, R, worlds, configured) {
+  const N = require('../content/native.js'), products = [...new Set(worlds.flatMap(x => WORLD.products(x.world)))], native = require('../knowledge/concepts.js').native(products),
+    z = t => N.norm(String(t).replace(/[\u200b-\u200d\u2060\ufeff]/g, '')), owned = new Set(worlds.flatMap(x => x.world.entities.map(e => z(e.from)))), seen = new Map();
+  for (const h of hits) {
+    if (!h.entity || h.element || !h.id || configured.has(h.entity) || z(h.entity).startsWith(z(String(h.before).replace(/…$/, '')))) continue;   // an entry that is the whole text (its recorded before may be cut) owns it; a word inside a longer text does not
+    const it = C.itemOn(R.screens.get(h.node), h.id);
+    if (!N.productText(z(h.before), it, { owned, native })) continue;
+    const k = h.entity + '\u0000' + h.before, x = seen.get(k) || seen.set(k, { ...h, kind: it ? it.kind : 'native label', nodes: new Set() }).get(k);
+    x.nodes.add(h.node);
+  }
+  return [...seen.values()].map(x => 'content: the entry "' + x.entity + '" also changes the product\'s own text "' + x.before.slice(0, 70) + '" (' + x.kind + ', ' + x.nodes.size + ' screen(s)), which no record of the business world owns: scope the entry to its record (asset and field, match exact), or, when the product lets the customer configure that label, declare it class "configured" with its basis');
+}
 // the author's view of a content map: what it replaces and what it leaves, without a build
 const demoOrder = flat => [...new Set(flat.map(s => s.node))];
 // Texts on the shown screens that still hold a source term or a raw entity, one line per element/record (capture id), S numbers as in pack.md
@@ -936,6 +951,8 @@ async function build() {
   // ---- content map against the reference captures ----
   const ents = map.entities || [];
   ents.forEach((e, i) => { if (!e.from || typeof e.to !== 'string' || !e.to) err('content-map entity ' + (i + 1) + ': from and to are required'); if (e.from === e.to) warn('entity "' + e.from + '" maps to itself'); });
+  // data-image decisions (PERSONALIZATION-9, L-140): an entry that cannot apply is an error, not a notice among many
+  T.imageRuleErrors(map.images).forEach(err);
   for (const e of BCX.configured(map).noBasis) warn('content: entity "' + e.from.slice(0, 60) + '" is class "configured" but has no "basis": cite what documents the configuration it adapts (the product documentation, the recorded setting)');
   for (const e of ents) for (const o of ents) if (e !== o && o.match !== 'exact' && e.to.includes(o.from) && !e.from.includes(o.from)) warn('entity "' + e.from + '" → "' + e.to + '" contains "' + o.from + '" (only one pass is made: it stays as written)');
   // narration and titles must use the customer's names, not the replaced reference names
@@ -999,6 +1016,7 @@ async function build() {
       await warmLooks(screenRefs(R), map);
       const look = personalizeScreens(screenRefs(R), map, { memo: true }); lap('personalize');
       look.problems.forEach(p => warn('content: ' + p)); enteredEcho(look.entered, ents).forEach(warn);
+      { const pt = productTextErrors(look.hits, R, worlds, new Set(BCX.configured(map).adapted.map(e => e.from))); if (pt.length) return reject(pt, warnings); }
       const world = { items: BCX.sourceWorld(map, look.screens.filter(x => shown.has(x.node))).filter(notMust), no: n => (scrAll.includes(n) ? 'S' + (scrAll.indexOf(n) + 1) : 'outside') };
       if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'check.md'));
       seen = writeCheck(path.join(cdir, 'check.md'), look, map, demoOrder(flat), world, { untouched, lists, no: Sno, ownerOf, names: nameStats });
@@ -1020,8 +1038,7 @@ async function build() {
   fs.mkdirSync(path.join(oi, 'intelligence'), { recursive: true });
   console.log('Personalizing captured content …');
   const files = screenFiles(R);
-  const imageRules = (map.images || []).filter(r => r && r.state === 'empty' && (r.alt || r.id));
-  if ((map.images || []).length !== imageRules.length) warn('content-map images: each entry needs "state": "empty" and "alt" or "id" (others ignored)');
+  const imageRules = (map.images || []).filter(r => r && r.state === 'empty' && (r.alt || r.id));   // entries of another shape are refused above
   // an empty state that slides content under sticky or fixed product UI (positions frozen in the capture) is
   // not used on that screen: its pictures are cleared in place instead (same boxes, unchanged layout)
   const viewportOf = n => caps.captures.find(c => c.node_key === n)?.viewport;
@@ -1034,9 +1051,11 @@ async function build() {
   const inPlaceOnly = await D.layoutGuard(pending);
   lap('image guard');
   const made = personalizeScreens(files, map, { imageRules, inPlaceOnly }), { hits, problems, emptied, clearedImages } = made;
+  { const pt = productTextErrors(hits, R, worlds, new Set(BCX.configured(map).adapted.map(e => e.from))); if (pt.length) return reject(pt, warnings); }
   const fresh = path.join(oi, 'previews.new'); fs.rmSync(fresh, { recursive: true, force: true }); fs.mkdirSync(fresh, { recursive: true });
   for (const x of made.screens) T.writeCapture(path.join(fresh, x.f), x.page, x.head + x.html);
-  imageRules.forEach(r => { if (![...emptied, ...clearedImages].some(x => (r.alt && x.alt === r.alt) || (r.id && x.id === String(r.id).replace(/^#/, '')))) problems.push('image "' + (r.alt || '#' + r.id) + '" was not found (only <img> pictures can be emptied or cleared)'); });
+  { const miss = imageRules.filter(r => ![...emptied, ...clearedImages].some(x => (r.alt && x.alt === r.alt) || (r.id && x.id === String(r.id).replace(/^#/, '')))).map(r => 'content-map image "' + (r.alt || '#' + r.id) + '"' + (r.screens ? ' on ' + r.screens.join(', ') : '') + ' matched no picture (only <img> pictures can be emptied; use the alt text or id as recorded, see "Data images" in pack.md)');
+    if (miss.length) { fs.rmSync(fresh, { recursive: true, force: true }); return reject(miss, warnings); } }
   (map.elements || []).forEach(e => { if (!hits.some(h => h.element === String(e.id).replace(/^#/, '') && h.node === e.node_key)) problems.push('element #' + e.id + ' on ' + e.node_key + ' was not changed'); });
   if (problems.length) warn(...problems.map(p => 'content: ' + p));
   lap('personalization');
@@ -1096,6 +1115,22 @@ async function build() {
   if (world.items.length) warn(worldWarning(worldTexts(world.items).length, 'report.md'));
   const shownImages = [];
   for (const [n, r] of reach) for (const im of r.images) shownImages.push({ node: n, ...im });   // cleared images are hidden, so not listed here
+  // a picture that shows a record of the source world cannot be adapted by words: blank it or keep it on purpose (PERSONALIZATION-9, L-140). It shows a record when
+  // its recorded alternative text is a text of the world's records, or is the record's own identity (the slug of its asset id), or is the title of the record the page shows, or is a recorded file name (data; the
+  // product's icons carry labels). Decided by the content map ("keep" with a reason); nothing is guessed from the picture itself.
+  { const N = require('../content/native.js'), z = t => N.norm(String(t || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '')), slug = t => z(t).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''),
+      texts = new Set(), ids = new Set(), kept = (map.images || []).filter(r => r && r.state === 'keep'), FILE = /\.(jpe?g|png|gif|webp|svg)$/i;
+    for (const x of worlds) for (const e of x.world.entities) if (e.asset) { texts.add(z(e.from)); ids.add(slug(String(e.asset).split(':').slice(1).join(':'))); }
+    for (const e of map.entities || []) if (e.asset && e.to) texts.add(z(e.to));   // the record's names the content map wrote (the shown alternative text is personalized)
+    const recorded = im => (C.itemOn(R.screens.get(im.node), im.id) || {}).label || im.alt || '';
+    // the title of the record the page shows: a heading, section or text of the page that holds the picture's alternative text. A page whose pictures each match their own
+    // heading (four or more different ones) is a collection of the product's tiles, not a record.
+    const titleMatch = new Map(), titledAlts = n => titleMatch.get(n) || titleMatch.set(n, new Set(shownImages.filter(i => i.node === n && i.alt && ((R.screens.get(n) || {}).items || []).some(it => /^(heading|section|text)$/.test(it.kind || '') && [it.label, T.personalizeText(it.label || '', map)].some(l => z(l).includes(z(i.alt))))).map(i => z(i.alt)))).get(n);
+    const titled = im => titledAlts(im.node).has(z(im.alt)) && titledAlts(im.node).size < 4;
+    const shows = im => { const a = recorded(im); return !!a && (texts.has(z(a)) || ids.has(slug(a)) || FILE.test(a.trim()) || titled(im)); };
+    const decided = im => kept.some(r => (r.id && String(r.id).replace(/^#/, '') === String(im.id)) || (r.alt && [recorded(im), im.alt].some(a => z(a) === z(r.alt))));
+    const open = shownImages.filter(im => shows(im) && !decided(im)), names = [...new Set(open.map(im => recorded(im) || im.alt))];
+    if (names.length) return reject(names.map(a => 'data image "' + a.slice(0, 80) + '" (' + [...new Set(open.filter(im => (recorded(im) || im.alt) === a).map(im => S(im.node)))].slice(0, 4).join(', ') + ') shows a record of the source world: blank it ({ "alt": "<its alt text, recorded or as shown>", "state": "empty" }) or keep it on purpose ({ "alt": "<its alt text>", "state": "keep", "reason": "…" }) in the content map'), warnings); }
 
   // reusable customer knowledge (same shape as reference knowledge, personalized consistently)
   const pk = v => (typeof v === 'string' ? T.personalizeText(v, map) : Array.isArray(v) ? v.map(pk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, pk(b)])) : v);
@@ -1180,8 +1215,8 @@ async function build() {
     // the context's world: new names, and this demo's own earlier entries follow its latest build (a review correction; L-133); another
     // experience's entry never changes silently (shared with the guides and demos of the same context)
     const ps = experience.world && PATHS.kindOf(out) ? BCX.pairs(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0])) : [];
-    if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out)); if (w.added || w.changed) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '')); }
-    if (experience.world && PATHS.kindOf(out)) for (const [rec, m] of BCX.used(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), [...emptied, ...clearedImages])) { const w = WORLD.recordScreens(experience.world, rec, m, { demo: PATHS.store(out) }); if (w.added || w.changed) console.log('Context world ' + experience.world + ': ' + w.added + ' replacement(s) of ' + rec + ' kept for its next demo' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '')); }
+    if (ps.length) { const w = require('../content/world.js').recordCustomer(experience.world, ps, PATHS.store(out), { prune: true }); if (w.added || w.changed || w.removed) console.log('Context world ' + experience.world + ': ' + w.added + ' name(s) added' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '') + (w.removed ? ', ' + w.removed + ' of this demo\'s earlier name(s) no longer used, removed' : '')); }
+    if (experience.world && PATHS.kindOf(out)) for (const [rec, m] of BCX.used(map, hits, n => recordingOf(R.parts[R.nodePart.get(n) ?? 0]), [...emptied, ...clearedImages])) { const w = WORLD.recordScreens(experience.world, rec, m, { demo: PATHS.store(out), prune: true }); if (w.added || w.changed || w.removed) console.log('Context world ' + experience.world + ': ' + w.added + ' replacement(s) of ' + rec + ' kept for its next demo' + (w.changed ? ', ' + w.changed + ' of this demo updated' : '') + (w.removed ? ', ' + w.removed + ' of this demo\'s earlier replacement(s) no longer used, removed' : '')); }
     try { require('../library/manifest.js').write(out); } catch (e) { console.warn('manifest.json not written: ' + e.message); }
   }
   console.log('Timing: ' + laps.join(' · ') + ' · total ' + Math.round((Date.now() - t0) / 1000) + 's');
