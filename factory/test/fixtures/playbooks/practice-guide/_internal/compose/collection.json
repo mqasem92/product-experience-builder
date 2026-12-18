@@ -1,0 +1,64 @@
+{
+  "schema_name": "guide-collection-index",
+  "schema_version": "1",
+  "title": "FieldFlow practice",
+  "guides": [
+    {
+      "id": "ff-create-territory",
+      "reference": "fixture:ff-create-territory",
+      "title": "Create a Territory",
+      "product": "FieldFlow",
+      "minutes": 3,
+      "goal": "",
+      "outcome": "",
+      "achieved": [],
+      "steps": 7,
+      "chapters": [
+        {
+          "title": "Open Territories",
+          "at": "ff-create-territory-c1-s1"
+        },
+        {
+          "title": "Define the Territory",
+          "at": "ff-create-territory-c2-s1"
+        },
+        {
+          "title": "Save and Check",
+          "at": "ff-create-territory-c3-s1"
+        }
+      ],
+      "examples": [
+        "North region",
+        "Valley crews"
+      ]
+    },
+    {
+      "id": "ff-assign-role",
+      "reference": "fixture:ff-assign-role",
+      "title": "Assign a Role",
+      "product": "FieldFlow",
+      "minutes": 3,
+      "goal": "",
+      "outcome": "",
+      "achieved": [],
+      "steps": 6,
+      "chapters": [
+        {
+          "title": "Open Users",
+          "at": "ff-assign-role-c1-s1"
+        },
+        {
+          "title": "Assign the Role",
+          "at": "ff-assign-role-c2-s1"
+        },
+        {
+          "title": "Check Access",
+          "at": "ff-assign-role-c3-s1"
+        }
+      ],
+      "examples": [
+        "Technician"
+      ]
+    }
+  ]
+}

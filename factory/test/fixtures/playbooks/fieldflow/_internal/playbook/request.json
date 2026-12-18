@@ -4,5 +4,6 @@
   "id": "fieldflow-rollout",
   "methodology": "fieldflow-service-rollout@1.0",
   "methodology_root": "../../../../methodologies",
-  "scope": { "MOBILE": true, "ERP": false }
+  "scope": { "MOBILE": true, "ERP": false },
+  "practice": "../../../practice-guide"
 }

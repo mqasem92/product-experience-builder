@@ -305,7 +305,11 @@
               "problem": "The permission you need is not listed.",
               "fix": "Some permissions appear only after the matching feature is enabled. Enable the feature first, then edit the role."
             }
-          ]
+          ],
+          "practice": {
+            "guide": "ff-assign-role",
+            "why": "You rehearse assigning a role to a user on sample data, the same action you take for each technician here."
+          }
         },
         {
           "id": "FF-T03.s3",
@@ -393,7 +397,11 @@
             "Draw the boundary or import it, then name the territory.",
             "Add the technician groups, then **Save**."
           ],
-          "verify": "The territory map shows no gaps and no overlaps in the pilot region."
+          "verify": "The territory map shows no gaps and no overlaps in the pilot region.",
+          "practice": {
+            "guide": "ff-create-territory",
+            "why": "You rehearse creating one territory end to end before you create the regions of your rollout."
+          }
         },
         {
           "id": "FF-T04.s3",

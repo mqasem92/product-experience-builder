@@ -20,7 +20,7 @@ It is product-agnostic and data-driven: a new product's methodology is a data ad
 ## Accepted foundations
 Since P1, the methodology standard and both methodologies are in the installation. The rest stays outside the repository.
 Kept in `C:\dev\peb-playbook-prototype\`:
-- **UI/UX baseline:** Concept C3, `playbook-concept-c3.html` (provisional).
+- **UI/UX baseline:** Concept A3, `p35/concept-a3/` (accepted by the owner on 2026-12-18 as the final design direction; it replaces Concept C3, `playbook-concept-c3.html`, the P2 baseline). Design exploration is closed: no further prototype rounds.
 - **Foundations:** `foundations/`:
   - PLAYBOOK-FRAMEWORK.md;
   - CREATION-WORKFLOW.md;
@@ -40,8 +40,8 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 5. **Defaults:**
    - one authoring subagent per phase, at most four in parallel;
    - the CDGC scenario aligned with its Guide References (Northgate Bank) where it fits; alignment is preferred, not mandatory;
-   - a guide runtime completion event only if the folder package wins in P3;
-   - packaging stays open until the P3 measurements.
+   - no guide runtime change: a practice bridge added by the playbook build to its copy of the practice page reports the place and completion for both packages (P3);
+   - packaging measured in P3: one file by default, a folder package on request. Confirmed at the P3 closure (decision 18).
 6. **Draft methodologies** may be used for development and testing, with their status shown.
 7. **Missing product knowledge** goes through the existing knowledge ecosystem.
 8. **Customer playbooks are private project experiences,** never on the Hub or in bundles.
@@ -79,6 +79,11 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 15. **Personalization happens at generation time** (requirement R3).
 16. **Deferred:** runtime data entry and an interactive implementation workbook.
 17. **The P2 design direction is approved** (refinement round). Completion is task-level (the task header and the wrap-up; the footer only moves between steps); a labelled plan sidebar; only in-scope phases are numbered; Next follows the required tasks; the worked example shows the whole deliverable from step 1 and says exactly which step adds what. Preserve it; no further design round.
+
+## Decisions added at the P3 closure (owner, 2026-12-18)
+18. **Packaging: one file by default** (`single`), the existing folder package (`--package folder`) on request; no other packaging option. Measured in Chrome, Edge and Firefox (file://, single runs): every run passed (place kept, resume, Back, no network requests). A 16 MB playbook opens in 0.7–0.9 s in both packages; the first practice launch takes 2.0–2.8 s as one file and 1.6–2.0 s as a folder (50 MB: 3.3–4.4 s and 2.5–2.8 s); switching guides 1.6–3.3 s in both. One file cannot be separated from its practice and is the simplest to hand over; the folder saves about a second at first launch and a third of the memory (Chrome 16 MB: 575 against 394 MB while practising), which matters only for very large practice collections.
+19. **The GLO methodology draft stays a validation fixture outside the installation** (`C:\dev\peb-playbook-prototype\p3\methodologies\`). It is a renumbered subset of `informatica-cdgc` made to test practice on a small playbook; installing it would duplicate that methodology's tasks as a second source of truth.
+20. **Concept A3 is the accepted design direction** for the Implementation Playbook (visual identity, appearance, navigation, task and step structure, notes, instruction language, practice presentation, progressive disclosure). P3.5 brings it into the production engine; the review findings A–F of A3 are its acceptance criteria.
 
 ## Requirements recorded at the P1 closure (owner, 2026-12-18)
 - **R1. Resolved scope validation (P2 plan check, used by P4).**
@@ -153,7 +158,8 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 | P0 | Branch; production baseline recorded and validated | **Accepted 2026-12-18** |
 | P1 | Methodology Library: parser and check in the engine, `methodology list\|show\|check`, the standards METHODOLOGY.md and PLAYBOOK.md in `standards/playbooks/`, both drafts installed | Both check OK; negative fixtures; a synthetic non-Informatica methodology works with no code change. **Accepted 2026-12-18** |
 | P2 | Playbook schema, skeleton, C3 theme and runtime, Case File, stages, build and browser checks, on a hand-authored synthetic fixture | Owner's visual acceptance of C3 parity; tests for conditional scope, dependencies and persistence. **Accepted 2026-12-18** (with the refinement round and two corrections) |
-| P3 | Practice: coverage, the composed practice guide, the Practice Mode host, completion, packaging measured both ways in Chrome, Edge and Firefox | Packaging decided from the measurements; guide outputs unchanged against the baseline |
+| P3 | Practice: coverage, the composed practice guide, the Practice Mode host, completion, packaging measured both ways in Chrome, Edge and Firefox | Packaging decided from the measurements; guide outputs unchanged against the baseline. **Accepted 2026-12-18** (one file by default, decision 18) |
+| P3.5 | A3 production integration: the accepted A3 experience in the playbook template, runtime, contract, checks and standards (rendering and validation only; authoring and generation stay in P4) | A3 parity on Northgate content, the FieldFlow fixture and a large methodology fixture; review findings A–F; P0 regression unchanged; owner's visual and functional acceptance. **Planning; implementation awaits the owner's approval** |
 | P4 | Creation workflow skill, plan and approval, pack, authors, review, refinement, output lifecycle; **general CDGC playbook** | Owner's acceptance; performance report; then merge into `main` |
 | P5 | **MDM Customer 360 healthcare** industry playbook; registry entries for its services | No engine change needed; acceptance; performance report |
 | P6 | Project (customer) playbooks: optional documents, confidentiality statement, "From your project" provenance, privacy, D-P30 exception record, Hub and bundle refusal | Tests and acceptance |

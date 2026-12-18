@@ -59,7 +59,7 @@ function resolveScope(dir) {
   }
   for (const k of Object.keys(ext)) if (!producer[k]) W.push('external_sources: ' + k + ' is not a deliverable of ' + m.meta.id);
   const phases = {}; for (const p of Object.values(m.phases)) phases[p.id] = !p.condition || scope[nameOf(p.condition)] === true;
-  return { request: q, m, tasks: r.tasks, phases, E, W };
+  return { request: q, file: got.file, m, tasks: r.tasks, phases, E, W };
 }
 
 module.exports = { load, resolveScope, conditionsOf, nameOf, fileOf };

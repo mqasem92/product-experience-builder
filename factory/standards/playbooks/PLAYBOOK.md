@@ -77,3 +77,18 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
   - A completed task says that the learner completed it, and when.
   - The playbook holds no data of the learner's own: there is no data entry in this version.
   - It never claims that anything happened in the product. Practice in simulation is named as practice.
+
+## 5. Guided practice
+- **PLAYBOOK-12** **Practice rehearses a step; the step stays complete without it.**
+  - A product step may link one guide of the playbook's practice guide (contract section 5), with one or two sentences on what the learner rehearses and how it prepares the step.
+  - The instruction never mentions guides, simulations or practice: the template presents practice, and the written instruction is complete enough to do the work without it (PLAYBOOK-5).
+- **PLAYBOOK-13** **Relevance decides, never availability.**
+  - Link a guide only when it teaches what the step asks the learner to do in the product. A loosely related guide is not linked because it exists.
+  - A guide that teaches only a later part of the step's activity starts at that chapter.
+  - Practice coverage (links, product touchpoints, product steps without practice) is for the author, in the check and the build. The learner never sees a missing guide.
+- **PLAYBOOK-14** **One practice guide per playbook, built by guide composition.**
+  - The practice guide is a collection of the linked guides, from approved Guide References, with no guide that no step links.
+  - When the playbook's scenario differs from the guides' sample values, the existing guide business context can personalize the practice guide; no other personalization mechanism is used. Otherwise the template tells the learner which values are the simulation's own and which match the worked example.
+- **PLAYBOOK-15** **Practice is a separate record.**
+  - Opening a guide records nothing but the learner's place. A guide counts as practised when its completion page is reached after every part was seen.
+  - Practice never completes a task and never changes progress; practising again never undoes completion.

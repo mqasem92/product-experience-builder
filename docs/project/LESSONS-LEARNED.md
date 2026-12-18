@@ -829,3 +829,18 @@ Then, approved by the owner (2026-12-14): the naming class is semantic (`naming`
 **Cause:** reusable, found in the owner's review of the P2 playbook. The worked example summarized the later parts of a block by its earliest later step ("+ 2 more values in step 2" when steps 2 and 3 each add one), and "This step adds" brought the top of a block into view, so a new row deep in a long table stayed out of sight. Both described the block instead of the elements and the step that adds them.
 **Resolution:** the placeholder is derived per element and lists every step ("+ 2 more values: 1 in step 2, 1 in step 3"; origins as "Steps 1 and 3"); opening a step and "This step adds" bring the step's first new element into view, under the block's title, which stays pinned at the top of the sheet. The browser check compares every placeholder with the data, requires the first new element of each step to be in view, and follows "This step adds" to the deepest contribution in the playbook.
 **Absorbed in:** `factory/runtime/themes/playbook/theme.js` (`laterText`, `stepsText`, `showAdds`), `theme.css` (pinned block titles) and `check.js`.
+
+### L-147: A simulation hidden while it loads never settles (2026-12-18)
+**Cause:** reusable, found while building Practice Mode (P3). The practice guide's frame was kept invisible (`visibility: hidden`) until the guide reported that it was ready. Browsers throttle the rendering of a hidden cross-origin frame, so the guide's cursor animation never finished and its settle signal never came: Practice Mode waited until its timeout.
+**Resolution:** the frame is always visible and a loading layer covers it until the guide is ready. The browser check opens practice in every playbook that offers it and fails when it does not become ready.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.css` (`.pmframe`, `.pmload`) and `check.js` (`practice()`).
+
+### L-148: A new authoring field reached the author before its contract (2026-12-18)
+**Cause:** process, found by the P3 authoring subagent. The engine began to require request.json `practice` for practice links while docs/contracts/playbook.md did not yet describe the field or the step's `practice` object, so the author could only learn them from the check's error messages.
+**Resolution:** the contract (section 5) and PLAYBOOK-12 to PLAYBOOK-15 now describe guided practice. An authoring brief for a field the engine is adding names the field and points to the contract section in the same change.
+**Absorbed in:** `docs/contracts/playbook.md` section 5, `factory/standards/playbooks/PLAYBOOK.md` section 5.
+
+### L-149: The sheet measured a row while it was still sliding in (2026-12-18)
+**Cause:** reusable, found by the browser check on the first real CDGC playbook (P3). On a step change the rows a step adds enter with a short animation that starts 4 px lower. The sheet computed where to scroll from the rows' on-screen position at that moment, so after the animation the first new row sat 4 px under the block's pinned title. Opening the step directly has no animation and was right, so the synthetic fixtures never showed it.
+**Resolution:** positions in the sheet are measured where an element rests, without its own entrance translation. Measurements that drive scrolling never read an element mid-animation.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.js` (`secTop`, `shiftY`); the browser check's walk (step by step at several window sizes) already detects it.

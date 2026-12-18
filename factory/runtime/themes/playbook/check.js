@@ -21,6 +21,10 @@
  *                forward path (optional and out-of-scope tasks never on it), learner-facing numbering, the More-below
  *                cue and "This step adds" links, persistence and resume, corrupted or unavailable storage, the Case
  *                File, the not-applicable page, the completion state; layout() after each interaction and a resize.
+ *   practice(t)  Practice Mode, when the playbook offers practice: the card where (and only where) a step links a guide, entry
+ *                at the linked activity, the bar and the worked example beside the simulation, leaving and resuming at the same
+ *                place without reloading, completion recorded only after every part, never as task completion, the browser's
+ *                Back, repeating, switching guides, reopening the playbook, the wrap-up and Case File; layout() in every state.
  *   t = { p, ev, key, click, settle(what), load(q), ok(name, pass, info), issue(text), open(viewport, init) }
  */
 function quiet() {
@@ -39,6 +43,21 @@ function layout() {
   const fmt = r => r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : '-';
   const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase()) + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
   if (document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1) out.push('the page itself scrolls (' + document.documentElement.scrollWidth + 'x' + document.documentElement.scrollHeight + ')');
+  // Practice Mode: the bar and the simulation fill the window; the bar's items stay inside it; the worked example beside it never covers the bar
+  const pm = $('#pmode');
+  if (pm && !pm.hidden) {
+    const bar = R($('#pmbar')), st = R($('#pmstage')), pn = vis($('#pmpanel')) ? R($('#pmpanel')) : null;
+    if (!bar || !st) out.push('Practice Mode without its bar or simulation');
+    else {
+      if (bar.top > E || Math.abs(bar.width - innerWidth) > 1 || Math.abs(st.bottom - innerHeight) > 1 || st.top < bar.bottom - E) out.push('Practice Mode does not fill the window (bar ' + fmt(bar) + ', simulation ' + fmt(st) + ')');
+      for (const e of document.querySelectorAll('#pmbar > *, #pmbar .pmti, #pmbar .pmfor')) { const q = R(e); if (q && vis(e) && (q.left < bar.left - E || q.right > bar.right + E || q.top < bar.top - E || q.bottom > bar.bottom + E)) out.push('Practice Mode bar item ' + name(e) + ' ' + fmt(q) + ' outside the bar'); }
+      const ti = $('#pmbar .pmctx'), tr = R(ti), right = [...document.querySelectorAll('#pmbar .pmst, #pmbar .pmscn')].filter(vis).map(R).filter(Boolean);
+      for (const q of right) if (cut(tr, q)) out.push('the practice title overlaps the controls of the bar');
+      if (pn && (cut(pn, bar) || (pn.left < st.right - E && getComputedStyle($('#pmpanel')).position !== 'absolute'))) out.push('the worked example panel ' + fmt(pn) + ' covers the bar or the simulation');
+      const fr = R($('#pmstage iframe')); if (fr && (Math.abs(fr.width - st.width) > 1 || Math.abs(fr.height - st.height) > 1)) out.push('the simulation does not fill its area');
+    }
+    return { issues: out, below: 0, sheetScroll: 0, navScroll: 0, stuck: false };
+  }
   const top = R($('#top')), side = vis($('#side')) ? R($('#side')) : null, scr = R($('#scroller')), foot = R($('#wfoot')), stage = R($('#stage'));
   const head = R($('#head')), headVis = head && scr ? { left: head.left, right: head.right, top: Math.max(head.top, scr.top), bottom: Math.min(head.bottom, scr.bottom) } : null;
   const frame = [['top bar', top], ['plan', side], ['task body', scr], ['footer', foot]].filter(x => x[1]);
@@ -152,6 +171,13 @@ function inspect() {
     // the sheet's own (automatic) scroll never leaves a fragment of a block at its top edge
     for (const s of sb.querySelectorAll('.sec')) { const q = s.getBoundingClientRect(), pt = s.querySelector('.bt'); if (pt && getComputedStyle(pt).position === 'sticky' && pt.getBoundingClientRect().top >= br.top - 2 && pt.getBoundingClientRect().top <= br.top + 6) continue;   /* its title is pinned whole at the top: context, not a fragment */ if (q.top < br.top - 1 && q.bottom > br.top + 1) { out.push('the sheet opens with a fragment of "' + ((s.querySelector('h4,.phl') || s).textContent.trim().slice(0, 40)) + '" at its top edge (scrollTop ' + Math.round(sb.scrollTop) + ')'); break; } }
   }
+  // practice: a card exactly where the step links a guide of the practice guide; the band names the steps with practice
+  const PX = window.PLAYBOOK_PRACTICE, has = st => !!(st && st.practice && PX && PX.guides && PX.guides[st.practice.guide]);
+  const card = document.querySelector('#canvas .prx');
+  if (!wrap && has(steps[v.s]) !== !!card) out.push(card ? 'a practice card on a step without practice' : 'the step links practice but shows no practice card');
+  if (card && !card.querySelector('[data-practice]')) out.push('the practice card has no action');
+  if (card && /not available|missing|no guide/i.test(card.textContent)) out.push('the practice card talks about availability');
+  if (!!document.querySelector('#band .prw') !== steps.some(has)) out.push('the task header ' + (steps.some(has) ? 'does not name' : 'names') + ' guided practice');
   // table cells wrap between words only
   const mid = midWord(document.querySelectorAll('#shb td, #shb th')); if (mid) out.push('a table cell breaks a word across lines: "' + mid + '"');
   // a short wrap-up: its main action is in view without scrolling
@@ -215,7 +241,7 @@ async function journey(t) {
     // a required task followed in order by an optional one: the forward path skips it, the wrap-up offers it
     const ri = app.findIndex((x, i) => x.kind !== 'optional' && app[i + 1] && app[i + 1].kind === 'optional');
     const skip = ri >= 0 ? { a: app[ri].id, opt: app[ri + 1].id, next: (app.slice(ri + 1).find(x => x.kind !== 'optional') || {}).id || null } : null;
-    return { req: req.map(x => x.id), opt: opt.map(x => x.id), na: ord.filter(x => !x.app).map(x => x.id), pair, skip, multi: multi && { id: multi.id, s1: multi.steps[0].id, s2: multi.steps[1].id, n: multi.steps.length },
+    return { req: req.map(x => x.id), opt: opt.map(x => x.id), na: ord.filter(x => !x.app).map(x => x.id), naPh: P.phases.filter(x => x.applicable === false).length, pair, skip, multi: multi && { id: multi.id, s1: multi.steps[0].id, s2: multi.steps[1].id, n: multi.steps.length },
       inPh: P.phases.filter(x => x.applicable !== false).map(x => x.tasks.filter(id => P.tasks[id] && P.tasks[id].applicable !== false)) };
   });
   const goHash = async h => { await load(h); return view(); };
@@ -224,7 +250,7 @@ async function journey(t) {
   await clear(); await load('');
   ok('opens on the welcome page with the in-scope phases and a start action', await ev(n => !!document.getElementById('welcome') && document.querySelectorAll('.wph').length === n && !!document.querySelector('.wgo .btn.primary'), D.inPh.length), String(D.inPh.length));
   ok('in-scope phases are numbered 1..n on the welcome page', await ev(() => [...document.querySelectorAll('.wph .wn')].every((e, i) => e.textContent.trim() === String(i + 1))));
-  if (D.na.length) ok('phases outside this implementation are listed apart, unnumbered', await ev(() => !!document.querySelector('.naph-row') && /Not part of this implementation/.test(document.querySelector('.naph-row').textContent)));
+  if (D.naPh) ok('phases outside this implementation are listed apart, unnumbered', await ev(() => !!document.querySelector('.naph-row') && /Not part of this implementation/.test(document.querySelector('.naph-row').textContent)));
   ok('task numbers follow the learner-facing phase numbers', await ev(ph => ph.every((ids, i) => ids.every((id, k) => PlaybookRuntime.number(id) === (i + 1) + '.' + (k + 1))), D.inPh), JSON.stringify(D.inPh.map(x => x[0])));
   await lay('opening the welcome page');
 
@@ -419,6 +445,101 @@ async function journey(t) {
     } else ok('without storage the playbook opens', false);
     if (u) await u.close();
   }
+  await practice(t);
 }
 
-module.exports = { quiet, walk, journey, inspect, layout };
+// ---- Practice Mode (only when the playbook offers practice) ----
+async function practice(t) {
+  const { p, ev, settle, ok, load } = t;
+  const L = await ev(() => PlaybookRuntime.practice && PlaybookRuntime.practice.available() ? PlaybookRuntime.practice.links() : []);
+  if (!L.length) return;
+  const KEY = await ev(() => 'peb-playbook:' + window.PLAYBOOK.id);
+  await ev(k => localStorage.removeItem(k), KEY);
+  const lay = async what => { const l = await ev(layout); ok('layout holds in ' + what, !l.issues.length, l.issues.slice(0, 3).join(' | ')); };
+  const info = () => ev(() => PlaybookRuntime.practice.info()), rec = g => ev(g => PlaybookRuntime.state().practice[g] || null, g);
+  const frame = () => p.frames().find(f => f !== p.mainFrame() && /guide=/.test(f.url()));
+  const R = (f, a) => frame().evaluate(f, a);
+  const ready = async what => { const okk = await p.waitForFunction(() => { const i = PlaybookRuntime.practice.info(); return i && (i.failed || (i.ready && PlaybookRuntime.settled)); }, null, { timeout: 60000 }).then(() => true, () => false); ok(what, okk && !(await info()).failed); await settle(what); };
+  const closed = async what => { await p.waitForFunction(() => !PlaybookRuntime.practice.info().open, null, { timeout: 8000 }).catch(() => {}); await settle(what); };
+  const step = async () => (await ev(() => PlaybookRuntime.state().practice))[L[0].guide] || {};
+  const settledIn = () => p.waitForTimeout(700);
+  const a = L[0], b = L.find(x => x.guide !== a.guide);
+
+  await load('#step=' + encodeURIComponent(a.step));
+  ok('the step that links practice offers it beside the instruction, with what, why and how long', await ev(() => { const c = document.querySelector('#canvas .prx'); return !!c && !!c.querySelector('.prx-t').textContent.trim() && !!c.querySelector('.prx-w').textContent.trim() && /Start practice/.test(c.textContent); }));
+  const before = { hash: await ev(() => location.hash), top: await ev(() => document.getElementById('scroller').scrollTop), prog: await ev(() => PlaybookRuntime.progress()) };
+  await t.click('#canvas [data-practice]');
+  await ready('Practice Mode opens the linked guide');
+  before.top = await ev(() => document.getElementById('scroller').scrollTop);   // after the click brought the card into view
+  const i1 = await info(), g1 = await ev(() => PlaybookRuntime.practice.links()[0]);
+  ok('it opens directly at the linked activity\'s first learner step (no collection to choose from)', i1.guide === a.guide && new RegExp('guide=' + a.guide + '&step=').test(i1.src) && await R(() => !GuideRuntime.active.isPage(GuideRuntime.active.cur())), i1.src);
+  ok('the playbook stays underneath, inert', await ev(() => document.getElementById('app').inert && document.getElementById('top').inert && !!document.querySelector('#pmode:not([hidden])')));
+  ok('one bar: back to the playbook, what is practised for which step, the worked example on demand', await ev(() => /Back to the playbook/.test(document.querySelector('#pmbar [data-pclose]').textContent) && /For Task .+ Step \d+/.test(document.getElementById('pmfor').textContent) && !!document.querySelector('#pmbar [data-pscn]')));
+  await lay('Practice Mode');
+  await t.click('#pmbar [data-pscn]'); await settle('worked example beside the simulation');
+  ok('the worked example opens beside the simulation with the simulation\'s values told apart', await ev(g => { const pn = document.getElementById('pmpanel'), ex = window.PLAYBOOK_PRACTICE.guides[g].examples; return !pn.hidden && pn.querySelectorAll('.ppv li').length === ex.length && !!pn.querySelector('[data-el]'); }, a.guide));
+  await lay('Practice Mode with the worked example');
+  await p.keyboard.press('Escape'); await settle('escape closes the panel');
+  ok('Escape closes the worked example first', await ev(() => document.getElementById('pmpanel').hidden && !!document.querySelector('#pmode:not([hidden])')));
+  // the learner moves in the simulation, leaves before the end, and comes back to the same place
+  await R(() => GuideRuntime.active.go(GuideRuntime.active.S.k + 2)); await settledIn();
+  const mid = await step();
+  ok('the learner\'s place in the simulation is recorded', !!mid.at && mid.num > 1 && !mid.done, JSON.stringify(mid));
+  await t.click('#pmbar [data-pclose]'); await closed('leave practice');
+  ok('leaving returns to the same step and scroll position, and takes its history entry with it', await ev(() => location.hash) === before.hash && Math.abs(await ev(() => document.getElementById('scroller').scrollTop) - before.top) < 2 && await ev(() => !(history.state && history.state.pebPractice)));
+  ok('opening and leaving practice completes nothing', JSON.stringify(await ev(() => PlaybookRuntime.progress())) === JSON.stringify(before.prog) && !Object.keys((await ev(() => PlaybookRuntime.state())).complete).length);
+  ok('the card offers to resume, with the place', await ev(() => /Resume practice/.test(document.querySelector('#canvas .prx').textContent) && /In progress · step \d+ of \d+/.test(document.querySelector('#canvas .prx').textContent)));
+  await lay('the step after practice');
+  const n0 = await ev(() => PlaybookRuntime.practice.times().length);
+  await t.click('#canvas [data-pm="resume"]'); await ready('resume');
+  await p.waitForFunction(n => PlaybookRuntime.practice.times().length > n, n0, { timeout: 10000 }).catch(() => {});   // the resumed simulation has reported
+  const i2 = await info(), k2 = await R(() => GuideRuntime.active.S.k), times = await ev(() => PlaybookRuntime.practice.times());
+  ok('resuming shows the same simulation at the same place, without reloading it', i2.frames === 1 && times[times.length - 1].how === 'reuse' && await R(id => DemoPlayer.steps[GuideRuntime.active.cur().i].id === id, mid.at), 'k ' + k2);
+  // the end without every part is not practice; every part then the end is
+  const parts = await R(() => CHAPTERS.length), seenNow = (await step()).seen || [];
+  await R(() => GuideRuntime.active.go(GuideRuntime.active.L.length - 1)); await settledIn();
+  if (seenNow.length < parts) ok('jumping to the end without the other parts is not recorded as practised', !(await step()).done);
+  await R(async () => { const r = GuideRuntime.active; for (let k = 0; k < r.L.length; k++) { r.go(k); await new Promise(x => setTimeout(x, 120)); } }); await settledIn();
+  const fin = await step();
+  ok('finishing every part records the guide as practised, with the date', /^\d{4}-\d{2}-\d{2}$/.test(fin.done || '') && !fin.at, JSON.stringify(fin));
+  ok('the bar says so and leads back to the step', await ev(() => document.getElementById('pmode').classList.contains('fin') && /Continue with step/.test(document.querySelector('#pmbar [data-pclose]').textContent)));
+  ok('practice never completes the task or changes progress', JSON.stringify(await ev(() => PlaybookRuntime.progress())) === JSON.stringify(before.prog) && !Object.keys((await ev(() => PlaybookRuntime.state())).complete).length);
+  await lay('Practice Mode after completion');
+  await p.goBack(); await closed('browser back');
+  ok('the browser\'s Back leaves Practice Mode on the same step', !(await info()).open && await ev(() => location.hash) === before.hash);
+  ok('the card shows the practice date and offers to practise again', await ev(() => /Practised on/.test(document.querySelector('#canvas .prx').textContent) && !!document.querySelector('#canvas [data-pm="again"]')));
+  await t.click('#canvas [data-pm="again"]'); await ready('practise again');
+  ok('practising again starts at the activity and keeps the earlier date', await R(() => { const r = GuideRuntime.active; return r.L.findIndex(s => !r.isPage(s)) === r.S.k; }) && !!(await step()).done);
+  await t.click('#pmbar [data-pclose]'); await closed('leave again');
+  // another activity: another guide of the same practice guide
+  if (b) {
+    await load('#step=' + encodeURIComponent(b.step));
+    await t.click('#canvas [data-practice]'); await ready('another practice activity');
+    const i3 = await info();
+    ok('another step opens its own guide, in one simulation frame', i3.guide === b.guide && i3.frames === 1 && new RegExp('guide=' + b.guide).test(i3.src) && await R(g => (/guide=([^&]*)/.exec(location.hash) || [])[1] === g, b.guide));
+    await lay('a second practice activity');
+    await t.click('#pmbar [data-pclose]'); await closed('leave the second activity');
+  }
+  // the wrap-up and the Case File keep practice apart from completion
+  const task = a.task;
+  await load('#step=' + encodeURIComponent(task + '.wrap'));
+  ok('the wrap-up lists the task\'s practice with its state, apart from completion', await ev(() => { const s = document.querySelector('#canvas .prw2'); return !!s && /practised on/.test(s.textContent) && /does not complete the task/.test(s.textContent); }));
+  await t.click('#cfb'); await settle('case file');
+  ok('the Case File shows the practice beside the task, not as completion', await ev(id => { const a = document.querySelector('#drawer [data-cftask="' + CSS.escape(id) + '"]'); return !!a && !!a.querySelector('.prd') && !a.classList.contains('ok'); }, task));
+  // reopening the playbook keeps practice and the place
+  await load('#step=' + encodeURIComponent(a.step));
+  ok('reopening the playbook keeps the practice record', !!(await step()).done);
+  // narrow window
+  const vp = p.viewportSize();
+  await t.click('#canvas [data-practice]'); await ready('practice at a narrower window');
+  for (const [w, h] of [[1280, 720], [1024, 768]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300); await settle('practice resize'); await lay('Practice Mode at ' + w + 'x' + h);
+    await t.click('#pmbar [data-pscn]'); await settle('panel narrow'); await lay('Practice Mode with the worked example at ' + w + 'x' + h); await t.click('#pmbar [data-pscn]'); await settle('panel closed'); }
+  await p.setViewportSize(vp); await t.click('#pmbar [data-pclose]'); await closed('leave');
+  // a saved place in a guide that is not part of this playbook's practice is ignored
+  await ev(k => { const o = JSON.parse(localStorage.getItem(k)); o.practice['no-such-guide'] = { done: '2026-01-01' }; localStorage.setItem(k, JSON.stringify(o)); }, KEY);
+  await load('#welcome');
+  ok('unknown practice guides in the saved state are ignored', !(await ev(() => PlaybookRuntime.state().practice))['no-such-guide']);
+  await ev(k => localStorage.removeItem(k), KEY);
+}
+
+module.exports = { quiet, walk, journey, inspect, layout, practice };

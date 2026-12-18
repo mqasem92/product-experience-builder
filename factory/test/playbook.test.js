@@ -4,7 +4,8 @@
 // covers mandatory, conditional, optional and not-applicable tasks; the generated scale fixture covers 40 tasks in 8 phases.
 // The template's behaviour in the browser (navigation, progress, persistence) is checked by factory.js check (runtime/check.js).
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const PLAN = require('../playbooks/plan.js'), SK = require('../playbooks/skeleton.js'), B = require('../playbooks/build.js');
+const PLAN = require('../playbooks/plan.js'), SK = require('../playbooks/skeleton.js'), B = require('../playbooks/build.js'), PR = require('../playbooks/practice.js');
+const PRACTICE = path.join(__dirname, 'fixtures', 'playbooks', 'practice-guide');
 
 const FIX = path.join(__dirname, 'fixtures', 'playbooks', 'fieldflow'), MROOT = path.join(__dirname, 'fixtures', 'methodologies');
 const MFILE = path.join(MROOT, 'fieldflow', 'fieldflow-service-rollout.md');
@@ -18,6 +19,7 @@ function copy({ request, playbook, methodology } = {}) {
   fs.mkdirSync(I, { recursive: true });
   const q = read(path.join(FIX, '_internal', 'playbook', 'request.json')), pb = read(path.join(FIX, '_internal', 'playbook', 'playbook.json'));
   q.methodology_root = MROOT;
+  if (q.practice) q.practice = path.resolve(path.join(FIX, '_internal', 'playbook'), q.practice);   // the fixture's practice guide, from the copy
   if (methodology) { const m = path.join(dir, 'm', 'fieldflow'); fs.mkdirSync(m, { recursive: true }); fs.writeFileSync(path.join(m, 'fieldflow-service-rollout.md'), methodology(fs.readFileSync(MFILE, 'utf8'))); q.methodology_root = path.join(dir, 'm'); }
   if (request) request(q);
   if (playbook) playbook(pb);
@@ -149,4 +151,64 @@ test('playbook CLI: skeleton never overwrites; check and build report and set th
   const ok = copy(), b = run('playbook', 'build', ok);
   assert.strictEqual(b.code, 0, b.out); assert.match(b.out, /OK +4 phases · 10 tasks \(8 in scope\) · 24 steps/); assert.match(b.out, /Built /);
   assert.match(run('playbook', 'nothing').out, /usage: factory\.js playbook/);
+});
+
+// ---- guided practice (contract section 5; PLAYBOOK-12 to PLAYBOOK-15) ----
+test('playbook practice: links are checked against the practice guide; each rule refuses its violation', () => {
+  const ok = B.check(copy());
+  assert.deepStrictEqual(ok.E, []);
+  assert.strictEqual(ok.coverage.links, 2); assert.strictEqual(ok.coverage.guides, 2);
+  const t04 = ok.coverage.tasks.find(t => t.id === 'FF-T04');
+  assert.deepStrictEqual(t04.practice.map(p => p.guide), ['ff-create-territory']); assert.deepStrictEqual(t04.without, ['FF-T04.s3']);
+  assert.ok(t04.touchpoints.length > 0, 'the methodology touchpoints are part of the coverage');
+  assert.match(PR.coverageText(ok.coverage), /2 of 5 product steps with practice/);
+  const step = (pb, id) => Object.values(pb.tasks).flatMap(t => t.steps || []).find(x => x.id === id);
+  const E = (change, req) => B.check(copy({ playbook: change, request: req })).E;
+  assert.ok(has(E(pb => { step(pb, 'FF-T04.s2').practice.guide = 'no-such-guide'; }), /not a guide of the practice guide/));
+  assert.ok(has(E(pb => { step(pb, 'FF-T04.s2').practice.why = ''; }), /why: one or two sentences/));
+  assert.ok(has(E(pb => { step(pb, 'FF-T04.s2').practice.why = 'word '.repeat(50); }), /at most 45 words/));
+  assert.ok(has(E(pb => { step(pb, 'FF-T04.s2').practice.chapter = 9; }), /chapter: a chapter of/));
+  assert.deepStrictEqual(E(pb => { step(pb, 'FF-T04.s2').practice.chapter = 2; }), []);
+  assert.ok(has(E(null, q => { delete q.practice; }), /the plan names no practice guide/));
+  assert.ok(has(E(null, q => { q.practice = path.join(os.tmpdir(), 'no-such-practice'); }), /has no guide.html/));
+  // warnings: a link on a step that is not a product step; a guide no step links
+  const w = B.check(copy({ playbook: pb => { delete step(pb, 'FF-T03.s2').practice; step(pb, 'FF-T03.s1').practice = { guide: 'ff-assign-role', why: 'You rehearse it.' }; } }));
+  assert.deepStrictEqual(w.E, []); assert.ok(has(w.W, /a practice link on a guidance step/));
+  const u = B.check(copy({ playbook: pb => { delete step(pb, 'FF-T03.s2').practice; } }));
+  assert.ok(has(u.W, /"Assign a Role" \(ff-assign-role\) is in the practice guide but no step links it/));
+  // without a practice guide and without links: nothing about practice
+  const none = B.check(copy({ request: q => { delete q.practice; }, playbook: pb => { for (const t of Object.values(pb.tasks)) for (const x of t.steps || []) delete x.practice; } }));
+  assert.deepStrictEqual(none.E, []); assert.ok(!has(none.W, /practice/));
+});
+
+test('playbook practice: one file or a folder package; the guide output is never changed', () => {
+  const before = fs.readFileSync(path.join(PRACTICE, 'guide.html'));
+  const one = copy(), r1 = B.build(one);
+  assert.deepStrictEqual(r1.E, []); assert.strictEqual(r1.package, 'single');
+  const h1 = fs.readFileSync(path.join(one, 'playbook.html'), 'utf8');
+  assert.match(h1, /<script type="application\/octet-stream" id="pebpx" data-encoding="gzip-base64">/);
+  const payload = /id="pebpx"[^>]*>([^<]+)<\/script>/.exec(h1)[1], inner = require('zlib').gunzipSync(Buffer.from(payload, 'base64')).toString('utf8');
+  assert.ok(inner.includes('id="' + PR.MARK + '"') && inner.includes('GuideRuntime'), 'the embedded practice page carries the bridge');
+  const data = JSON.parse(/window\.PLAYBOOK_PRACTICE=(.*?);<\/script>/.exec(h1)[1]);
+  assert.strictEqual(data.package, 'single'); assert.strictEqual(data.src, null); assert.deepStrictEqual(Object.keys(data.guides).sort(), ['ff-assign-role', 'ff-create-territory']);
+  assert.ok(!fs.existsSync(path.join(one, 'practice')));
+  const two = copy(), r2 = B.build(two, { package: 'folder' });
+  assert.deepStrictEqual(r2.E, []); assert.strictEqual(r2.files.length, 2);
+  const h2 = fs.readFileSync(path.join(two, 'playbook.html'), 'utf8'), pf = path.join(two, 'practice', 'practice.html');
+  assert.ok(!h2.includes('id="pebpx"')); assert.match(h2, /"src":"practice\/practice.html"/);
+  assert.ok(fs.readFileSync(pf, 'utf8').includes('id="' + PR.MARK + '"'));
+  // a later single-file build removes the folder package's practice page it wrote
+  assert.deepStrictEqual(B.build(two).E, []); assert.ok(!fs.existsSync(pf));
+  assert.ok(has(B.build(two, { package: 'zip' }).E, /package: "zip"/));
+  assert.ok(before.equals(fs.readFileSync(path.join(PRACTICE, 'guide.html'))), 'the practice guide output is unchanged');
+  // no practice: no payload, PLAYBOOK_PRACTICE null
+  const none = copy({ request: q => { delete q.practice; }, playbook: pb => { for (const t of Object.values(pb.tasks)) for (const x of t.steps || []) delete x.practice; } });
+  assert.deepStrictEqual(B.build(none).E, []);
+  const h3 = fs.readFileSync(path.join(none, 'playbook.html'), 'utf8'); assert.ok(h3.includes('window.PLAYBOOK_PRACTICE=null;') && !h3.includes('pebpx"'));
+});
+
+test('playbook practice: the bridge is the only practice code in the guide page and the template stays product-agnostic', () => {
+  const bridge = fs.readFileSync(path.join(B.THEME, 'practice-bridge.js'), 'utf8');
+  assert.ok(!/<\/script/i.test(bridge), 'the bridge never closes the script element it is embedded in');
+  for (const f of ['theme.js', 'theme.css', 'practice-bridge.js']) assert.ok(!/informatica|cdgc|salesforce/i.test(fs.readFileSync(path.join(B.THEME, f), 'utf8')), f + ' names no vendor');
 });

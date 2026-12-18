@@ -4,8 +4,10 @@
    the page of a task that is not part of this implementation. One learner fact per task: complete or not (PLAYBOOK-8).
    A task view is one scrolling column: the task header (band, task completion, step track) condenses into a sticky bar,
    the step's instruction and the deliverable sheet (sticky beside it) scroll together, the footer is step navigation.
-   Learner state: localStorage "peb-playbook:<id>" = { v: 1, complete, practiced, at: { task, step } } (in memory when storage
-   is unavailable). Settle signal for the browser check: window.PlaybookRuntime.settled. */
+   Learner state: localStorage "peb-playbook:<id>" = { v: 1, complete, practice, at: { task, step } } (in memory when storage
+   is unavailable). Guided practice (window.PLAYBOOK_PRACTICE, contract section 5): a step may offer a practice guide; Practice
+   Mode opens it over the playbook, at its first learner step or where the learner left it, and records practice apart from
+   completion (practice: { <guide id>: { at, num, total, seen, done, last } }). Settle signal: window.PlaybookRuntime.settled. */
 (function () {
   'use strict';
   const P = window.PLAYBOOK || {}, BR = window.PLAYBOOK_BRAND || null;
@@ -40,6 +42,7 @@
     chev: sv('<path d="M6 3.5L10.5 8 6 12.5"/>'), down: sv('<path d="M3.5 6L8 10.5 12.5 6"/>', 14, 1.75),
     rail: sv('<rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M6 2.75v10.5"/>', 18),
     x: sv('<path d="M4 4l8 8M12 4l-8 8"/>', 18),
+    play: sv('<rect x="1.75" y="2.75" width="12.5" height="9" rx="1.75"/><path d="M6.75 5.4v3.7l3.1-1.85z"/><path d="M5 14.25h6"/>'),
     home: sv('<path d="M2.5 7.5L8 2.75l5.5 4.75M4 6.5v6.75h8V6.5"/>'),
     left: sv('<path d="M10 3.5L5.5 8l4.5 4.5"/>'), right: sv('<path d="M6 3.5L10.5 8 6 12.5"/>'),
     pin: sv('<path d="M8 14.25s4.25-4 4.25-7.5a4.25 4.25 0 00-8.5 0c0 3.5 4.25 7.5 4.25 7.5z"/><circle cx="8" cy="6.75" r="1.5"/>', 14),
@@ -65,6 +68,12 @@
   }));
   const isReq = t => t.app && t.kind !== 'optional', isOpt = t => t.app && t.kind === 'optional';
   const REQ = ORDER.filter(isReq), OPT = ORDER.filter(isOpt);
+  /* guided practice: a step's link to a guide of the playbook's practice guide; shown only when that guide can be opened */
+  const PX = window.PLAYBOOK_PRACTICE || null;
+  const PXOK = !!(PX && PX.guides && (PX.package === 'folder' ? !!PX.src : typeof DecompressionStream === 'function' && !!$('pebpx')));
+  const PG = PXOK ? PX.guides : {};
+  const prOf = st => st && st.practice && PG[st.practice.guide] && PG[st.practice.guide].chapters && PG[st.practice.guide].chapters.length ? st.practice : null;
+  const pracOf = t => t.steps.map((st, i) => prOf(st) ? { i, st, p: st.practice, g: PG[st.practice.guide] } : null).filter(Boolean);
   const naWhy = t => plain(t.condition || (t.ph.na ? t.ph.condition : '') || '').replace(/^when\s+/i, '');
   const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '·';
   const tname = t => t.num ? 'Task ' + t.num : 'Not in this implementation';
@@ -94,12 +103,20 @@
   /* ---------- learner state (PLAYBOOK-8, contract section 4) ---------- */
   const KEY = 'peb-playbook:' + (P.id || 'playbook');
   let store = null; try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
-  const fresh = () => ({ v: 1, complete: {}, practiced: {}, at: null });
+  const fresh = () => ({ v: 1, complete: {}, practice: {}, at: null });
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
   function loadState() {
     let o = null; try { const raw = store && store.getItem(KEY); o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
     const st = fresh(); if (!o || typeof o !== 'object' || Array.isArray(o)) return st;
-    for (const k of ['complete', 'practiced']) if (o[k] && typeof o[k] === 'object') for (const [id, d] of Object.entries(o[k])) if (TK[id] && typeof d === 'string' && DAY.test(d)) st[k][id] = d;
+    if (o.complete && typeof o.complete === 'object') for (const [id, d] of Object.entries(o.complete)) if (TK[id] && typeof d === 'string' && DAY.test(d)) st.complete[id] = d;
+    // practice: per guide of the practice guide, apart from completion (unknown guides and malformed values are dropped)
+    if (o.practice && typeof o.practice === 'object') for (const [g, r] of Object.entries(o.practice)) {
+      if (!PG[g] || !r || typeof r !== 'object') continue;
+      const x = { seen: Array.isArray(r.seen) ? r.seen.filter(n => Number.isInteger(n) && n >= 0) : [] };
+      if (typeof r.at === 'string' && r.at) { x.at = r.at; x.num = Number.isInteger(r.num) ? r.num : 0; x.total = Number.isInteger(r.total) ? r.total : 0; }
+      for (const k of ['done', 'last']) if (typeof r[k] === 'string' && DAY.test(r[k])) x[k] = r[k];
+      st.practice[g] = x;
+    }
     if (o.at && typeof o.at === 'object' && TK[o.at.task]) st.at = { task: o.at.task, step: typeof o.at.step === 'string' ? o.at.step : null };
     return st;
   }
@@ -138,7 +155,7 @@
     RT.settled = false; const g = ++gen;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const a = document.getAnimations().filter(x => { const e = x.effect && x.effect.getComputedTiming(); return e && isFinite(e.endTime) && x.playState !== 'finished'; });
-      Promise.all(a.map(x => x.finished.catch(() => {}))).then(() => { if (g === gen) RT.settled = true; });
+      Promise.all(a.map(x => x.finished.catch(() => {}))).then(() => { if (g === gen) RT.settled = !(PM && PM.open && !PM.ready && !PM.failed); });
     }));
   }
 
@@ -209,7 +226,7 @@
         <div class="eyebrow">Implementation Playbook${MT && MT !== P.title ? ' · ' + esc(MT) : ''}${ORG ? ' · ' + esc(ORG) : ''}</div>
         <h1 id="vh">${esc(P.title || '')}</h1>
         ${has(P.subtitle) ? `<p class="intro">${inl(P.subtitle)}</p>` : ''}
-        <p class="how">${I.info}<span>Follow the tasks in order or open any task directly. Each step says what to do, why, and how to check it, beside ${POSS || 'the'} worked example growing step by step. When a task is done, or already in place, mark it complete.</span></p>
+        <p class="how">${I.info}<span>Follow the tasks in order or open any task directly. Each step says what to do, why, and how to check it, beside ${POSS || 'the'} worked example growing step by step. When a task is done, or already in place, mark it complete.${ANYPR ? ' Where a step offers guided practice, you can rehearse it first in a simulation.' : ''}</span></p>
         <div class="wgo">${cta}</div>
       </div>
       <article class="case" aria-label="The case"><div class="ch">${I.folder} ${esc(ORG)}${ORGO.kind ? ` <small>${esc(ORGO.kind)}</small>` : ''}</div>
@@ -293,6 +310,7 @@
       <h2 id="vh" tabindex="-1">${esc(st.title)}</h2>
       <div class="ins">${paras(st.instruction)}</div>
       ${addsLinks(t, s, dels)}
+      ${practiceCard(t, s)}
       ${has(st.why) ? `<aside class="why" data-sec="${SECS.why}"><div class="al">${I.bulb}${SECS.why}</div>${paras(st.why)}</aside>` : ''}
       ${has(st.actions) ? `<section class="blk" data-sec="${SECS.actions}"><h3 class="bh">${SECS.actions}</h3><ol class="acts">${st.actions.map((a, k) => `<li><span class="an">${k + 1}</span><div>${inl(a)}</div></li>`).join('')}</ol></section>` : ''}
       ${has(st.alternatives) ? `<section class="blk" data-sec="${SECS.alternatives}"><h3 class="bh">${I.branch}${SECS.alternatives}</h3><div class="alts">${st.alternatives.map(a => `<div class="alt"><b>${inl(a.title)}</b><p>${inl(a.text)}</p></div>`).join('')}</div></section>` : ''}
@@ -306,6 +324,7 @@
       <p class="ins">${dn ? `You marked it complete on ${esc(fmt(ST.complete[t.id]))}. You can undo it at any time.` : `Mark it complete when the conditions below hold, whether you did the work now or it was already in place.${isOpt(t) ? ' This task is optional: it never blocks the required journey.' : ''}`}</p>
       ${has(t.done) ? `<section class="blk" data-sec="Done when"><h3 class="bh">Done when</h3><ul class="donel">${t.done.map(d => `<li>${I.check}<span>${inl(d)}</span></li>`).join('')}</ul></section>` : ''}
       <button class="mark" id="wmark" data-complete="${esc(t.id)}" aria-pressed="${dn}"><span class="bx">${dn ? I.checkM : ''}</span><span>${dn ? `Completed by you · ${esc(fmt(ST.complete[t.id]))}<small>Select to undo</small>` : 'Mark this task complete'}</span></button>
+      ${practiceWrap(t)}
       ${dn && allDone() ? `<div class="jdone"><b>Every required task is complete.</b><p>Your implementation journey is done.${OPT.length - nOpt() ? ` ${OPT.length - nOpt()} optional ${OPT.length - nOpt() === 1 ? 'task remains' : 'tasks remain'} available when you need ${OPT.length - nOpt() === 1 ? 'it' : 'them'}.` : ''}</p><button class="lnk" data-casefile>Open the case file</button></div>` : ''}
       <section class="nextb" data-sec="Next up"><h3 class="bh">Next up</h3>
         ${nr ? `<button class="nx req" data-go="${esc(nr.id)}"><small>Next required task · Task ${nr.num}</small><b>${esc(nr.title)}</b>${I.right}</button>` : `<p class="ins" style="margin-top:0">This is the last required task of the journey.</p>`}
@@ -360,7 +379,7 @@
       <header class="head" id="head">
         <div class="band${whoHtml ? '' : ' nowho'}" id="band">
           <div class="bmain"><div class="bk" id="crumb">${crumb}</div>
-            <h1 id="th">${esc(t.title)}</h1>${has(t.objective) ? `<p class="obj">${inl(t.objective)}</p>` : ''}${has(t.where) ? `<p class="where">${/product/i.test(t.where) ? I.app : I.pin}<span>${esc(plain(t.where))}</span></p>` : ''}</div>
+            <h1 id="th">${esc(t.title)}</h1>${has(t.objective) ? `<p class="obj">${inl(t.objective)}</p>` : ''}${has(t.where) ? `<p class="where">${/product/i.test(t.where) ? I.app : I.pin}<span>${esc(plain(t.where))}</span></p>` : ''}${practiceLine(t)}</div>
           ${whoHtml}
         </div>
         <div class="strip" id="strip">
@@ -434,7 +453,9 @@
     const tm = setTimeout(fin, 700); scr.addEventListener('scrollend', fin);
   }
   // a section's offset inside the sheet's scrolling body (the sticky sheet, not the body, is its offset parent)
-  const secTop = (sb, el) => sb.scrollTop + el.getBoundingClientRect().top - sb.getBoundingClientRect().top;
+  // where an element rests in the sheet: its own entrance animation (a few pixels of translation) is not its place
+  const shiftY = el => { const m = getComputedStyle(el).transform; return m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0; };
+  const secTop = (sb, el) => sb.scrollTop + el.getBoundingClientRect().top - shiftY(el) - sb.getBoundingClientRect().top;
   // scroll the sheet so that a block boundary, never part of a block, is at its top edge: the block itself when the
   // sheet can scroll that far, else the last boundary before it when the whole block shows below it; otherwise a spacer
   // after the last block lets the block reach the top
@@ -524,10 +545,12 @@
         <div class="pbar" aria-hidden="true"><i style="width:${N ? nReq() / N * 100 : 0}%"></i></div>
         <p class="pgt" data-cfprog>${progText()}</p>
         <div class="legend"><p><span class="lgd you">${I.checkS}</span><span><b>Your progress.</b> A tick is your own confirmation that a task is done, or was already in place.</span></p>
-          <p><span class="lgd ex">${I.org}</span><span><b>${POSS ? POSS.charAt(0).toUpperCase() + POSS.slice(1) : 'The scenario’s'} examples.</b> The deliverables are worked examples (“${esc(EX)}”) for comparison, not your data.</span></p></div></div>
+          <p><span class="lgd ex">${I.org}</span><span><b>${POSS ? POSS.charAt(0).toUpperCase() + POSS.slice(1) : 'The scenario’s'} examples.</b> The deliverables are worked examples (“${esc(EX)}”) for comparison, not your data.</span></p>
+          ${PRACTICED() ? `<p><span class="lgd pr">${I.play}</span><span><b>Practice.</b> A simulation you finished is recorded apart. It never completes a task.</span></p>` : ''}</div></div>
       <div class="cb2">${INPH.map(p => { const list = p.list.filter(x => x.app), c = phaseCount(p);
         return `<section class="grp"><h3 class="gh"><span>Phase ${p.ln} · ${esc(p.title)}</span><small>${c.dr} of ${c.r.length}${c.o.length ? ` · ${c.dop} of ${c.o.length} optional` : ''}</small></h3>${list.map(t => { const dn = done(t), dels = delsOf(t);
           return `<article class="art${dn ? ' ok' : ''}${isOpt(t) ? ' opt' : ''}" data-cftask="${esc(t.id)}"><div class="ah"><span class="aid">${dn ? I.checkM : ''}</span><div style="min-width:0"><button class="at" data-go="${esc(t.id)}">${esc(t.title)}</button><div class="as${dn ? ' ok' : ''}">Task ${t.num}${isOpt(t) ? ' · optional' : ''} · ${dn ? 'you marked it complete on ' + esc(fmt(ST.complete[t.id])) : 'not marked complete yet'}</div></div></div>
+            ${practicedLine(t)}
             ${dn && dels.length ? `<div class="dls"><span>Example deliverable</span>${dels.map(d => `<button data-dlg="${esc(d.id)}" aria-haspopup="dialog">${I.doc}${esc(d.title)}</button>`).join('')}</div>` : ''}</article>`; }).join('')}</section>`; }).join('')}
         ${ORDER.some(t => !t.app) ? `<p class="exp" style="margin-top:20px">Not part of this implementation, and never counted: ${ORDER.filter(t => !t.app).map(t => esc(t.title)).join(', ')}.</p>` : ''}</div>
       <div class="cf3"><span>${m.status && m.status !== 'approved' ? `Based on ${esc(m.status)} methodology ${esc(m.id || '')} ${esc(m.version || '')}` : ''}</span>${confirmReset ? `<span><span class="warn">Clear your ticks and place?</span> <button data-reset>Yes, start over</button><button data-noreset>Keep</button></span>` : `<button data-askreset>Start over</button>`}</div>`;
@@ -535,6 +558,183 @@
   }
   function openCase() { closePop(); confirmReset = false; renderCase(); document.body.classList.add('cf-open'); $('drawer').setAttribute('aria-hidden', 'false'); inertBack(); $('drawer').querySelector('[data-close]').focus(); settleSoon(); }
   function closeCase(focus = true) { if (!document.body.classList.contains('cf-open')) return false; document.body.classList.remove('cf-open'); $('drawer').setAttribute('aria-hidden', 'true'); inertBack(); if (focus) $('cfb').focus(); settleSoon(); return true; }
+
+  /* ---------- guided practice (PLAYBOOK-12 to PLAYBOOK-15) ----------
+     A step that offers practice shows a card: what the learner rehearses, why, how long, and how the simulation's sample values
+     relate to the worked example. Practice Mode opens over the playbook (which stays exactly where it was) with one slim bar:
+     back to the playbook, what is being practised for which step, the learner's place, and the worked example on demand.
+     The practice guide loads on first use (one page for every guide; the bridge in it reports the learner's place). A guide
+     counts as practised when its completion page is reached after every part was seen; it never completes a task. */
+  const ANYPR = ORDER.some(t => t.app && pracOf(t).length > 0);
+  const PRACTICED = () => ANYPR;
+  const recOf = g => ST.practice[g] || null;
+  const pState = g => { const r = recOf(g); return r && r.at ? 'progress' : r && r.done ? 'done' : 'new'; };
+  const normV = s => plain(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\  /* ---------- render and navigate ---------- */');
+  // the simulation's example values against the task's worked example: shared, or the simulation's own
+  function valuesOf(t, g) {
+    const ex = [];
+    for (const d of delsOf(t)) { ex.push(d.title); for (const b of d.blocks || []) { ex.push(b.title); for (const e of elsOf(b)) { if (b.type === 'fields') ex.push(e.label, e.value); else if (b.type === 'table') ex.push(...(e.cells || [])); else ex.push(e.text); } } }
+    const hay = ex.filter(has).map(normV);
+    const inEx = v => { const n = normV(v); if (n.length < 2) return false; const re = new RegExp('(^|[^a-z0-9])' + reEsc(n) + '($|[^a-z0-9])'); return hay.some(x => x === n || (n.length >= 4 && re.test(x))); };
+    const shared = [], own = []; for (const v of g.examples || []) (inEx(v) ? shared : own).push(v);
+    return { shared, own };
+  }
+  const listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  function relText(t, g) {
+    const v = valuesOf(t, g); if (!(g.examples || []).length) return '';
+    if (!v.own.length) return `It uses the same values as the ${esc(EX)}.`;
+    if (v.shared.length) return `It shares ${listOf(v.shared.slice(0, 2).map(x => '<b>' + esc(x) + '</b>'))} with the ${esc(EX)}; its other values are sample values of the simulation.`;
+    return `It uses sample values of its own; ${POSS || 'the scenario’s'} values are in the worked example.`;
+  }
+  function practiceLine(t) { const L = pracOf(t); return L.length ? `<p class="where prw">${I.play}<span>Guided practice in ${stepsText(L.map(x => x.i))}</span></p>` : ''; }
+  function practiceCard(t, s) {
+    const st = t.steps[s], p = prOf(st); if (!p) return '';
+    const g = PG[p.guide], r = recOf(p.guide), stt = pState(p.guide), ch = p.chapter ? g.chapters[p.chapter - 1] : null;
+    const meta = [g.minutes ? 'About ' + g.minutes + ' min' : '', g.steps ? g.steps + ' steps' : ''].filter(Boolean).join(' · ');
+    const rel = relText(t, g);
+    const status = stt === 'progress' ? `<span class="prx-s">In progress · step ${r.num} of ${r.total}${r.done ? ` · practised on ${esc(fmt(r.done))}` : ''}</span>`
+      : stt === 'done' ? `<span class="prx-s ok">${I.checkS}Practised on ${esc(fmt(r.done))}</span>` : '';
+    const btn = stt === 'progress' ? `<button class="btn primary sm" data-practice="${esc(st.id)}" data-pm="resume">${I.play}Resume practice</button><button class="lnk" data-practice="${esc(st.id)}" data-pm="again">Start over</button>`
+      : stt === 'done' ? `<button class="btn line sm" data-practice="${esc(st.id)}" data-pm="again">${I.play}Practise again</button>`
+      : `<button class="btn primary sm" data-practice="${esc(st.id)}" data-pm="start">${I.play}Start practice</button>`;
+    return `<section class="prx prx-${stt}" data-prx="${esc(st.id)}" data-sec="Practice" aria-label="Guided practice: ${esc(g.title)}">
+      <span class="prx-i" aria-hidden="true">${stt === 'done' ? I.checkM : I.play}</span>
+      <div class="prx-b"><div class="prx-k"><span>Practise it first in a simulation</span>${meta ? `<span class="prx-m">${esc(meta)}</span>` : ''}</div>
+        <h3 class="prx-t">${esc(g.title)}${ch ? ` <small>from “${esc(ch.title)}”</small>` : ''}</h3>
+        <p class="prx-w">${inl(p.why)}</p>${rel ? `<p class="prx-v">${rel}</p>` : ''}
+        <div class="prx-a">${btn}${status}</div></div></section>`;
+  }
+  function practiceWrap(t) {
+    const L = pracOf(t); if (!L.length) return '';
+    return `<section class="blk prw2" data-sec="Practice"><h3 class="bh">Practice</h3><ul class="prl">${L.map(x => { const r = recOf(x.p.guide), stt = pState(x.p.guide);
+      return `<li data-prx="${esc(x.st.id)}"><span class="pi${stt === 'done' ? ' ok' : ''}" aria-hidden="true">${stt === 'done' ? I.checkS : I.play}</span><span class="pt"><b>${esc(x.g.title)}</b><small>Step ${x.i + 1} · ${stt === 'done' ? 'practised on ' + esc(fmt(r.done)) : stt === 'progress' ? 'in progress, step ' + r.num + ' of ' + r.total + (r.done ? ' · practised on ' + esc(fmt(r.done)) : '') : 'not practised yet'}</small></span>
+        <button class="lnk" data-practice="${esc(x.st.id)}" data-pm="${stt === 'progress' ? 'resume' : stt === 'done' ? 'again' : 'start'}">${stt === 'progress' ? 'Resume' : stt === 'done' ? 'Practise again' : 'Practise'}</button></li>`; }).join('')}</ul>
+      <p class="exp">Practice is recorded apart: finishing a simulation does not complete the task.</p></section>`;
+  }
+  function practicedLine(t) {
+    const seen = new Set(), L = pracOf(t).filter(x => { const r = recOf(x.p.guide); if (!r || !r.done || seen.has(x.p.guide)) return false; seen.add(x.p.guide); return true; });
+    return L.length ? `<div class="prd">${I.play}<span>Practised in simulation: ${L.map(x => esc(x.g.title) + ' · ' + esc(fmt(recOf(x.p.guide).done))).join('; ')}</span></div>` : '';
+  }
+
+  let PM = null, pmUrl = null;
+  const PMT = [];   // measured practice launches (for the check and the packaging measurements)
+  function pmEnsure() {
+    if ($('pmode')) return;
+    const d = document.createElement('div'); d.id = 'pmode'; d.className = 'pmode'; d.hidden = true;
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'pmt');
+    d.innerHTML = `<header class="pmbar" id="pmbar"><button class="pmback" data-pclose><span class="pmbi">${I.left}</span><span class="pmbl">Back to the playbook</span><span class="pmbr">${I.right}</span></button>
+        <div class="pmctx"><span class="pmk">${I.play}Practice</span><span class="pmtt"><span id="pmt" class="pmti"></span><span class="pmfor" id="pmfor"></span></span></div>
+        <span class="pmst" id="pmst" aria-live="polite"></span>
+        <button class="pmscn" id="pmscn" data-pscn aria-expanded="false" aria-controls="pmpanel">${I.org}<span>${esc(EX)}</span></button></header>
+      <div class="pmbody"><div class="pmstage" id="pmstage"><div class="pmload" id="pmload" role="status"></div></div><aside class="pmpanel" id="pmpanel" aria-label="${esc(EX)}" hidden></aside></div>`;
+    document.body.append(d);
+  }
+  // the practice page's address: beside the playbook (folder package), or opened from memory (single file; decoded once)
+  async function pmBase() {
+    if (PX.package === 'folder') return PX.src;
+    if (pmUrl) return pmUrl;
+    try {
+      const b64 = $('pebpx').textContent.trim(); let bin;
+      try { bin = await (await fetch('data:application/octet-stream;base64,' + b64)).blob(); }
+      catch (e) { const a = atob(b64), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); bin = new Blob([u]); }
+      const html = await new Response(bin.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      pmUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      return pmUrl;
+    } catch (e) { return null; }
+  }
+  async function pmOpen(sid, mode) {
+    const t = ORDER.find(x => x.app && x.steps.some(s => s.id === sid)); if (!t) return;
+    const s = t.steps.findIndex(x => x.id === sid), p = prOf(t.steps[s]); if (!p) return;
+    const g = PG[p.guide], entryCh = p.chapter ? p.chapter - 1 : 0, entry = g.chapters[entryCh].at;
+    let r = recOf(p.guide);
+    if (mode === 'again' && r) { r.seen = []; delete r.at; save(); }
+    const at = mode === 'resume' && r && r.at ? r.at : entry;
+    closePop(); closeDlg(); closeCase(false);
+    pmEnsure();
+    const reuse = !!(PM && PM.frame && PM.g === p.guide && PM.ready && !PM.failed);
+    PM = Object.assign(reuse ? PM : { frame: PM && PM.frame, hist: PM && PM.hist }, { t: t.id, s, sid, g: p.guide, entryCh, open: true, fin: false, t0: performance.now(), how: reuse ? 'reuse' : 'load', measured: false });
+    $('pmt').textContent = g.title; $('pmfor').textContent = `For Task ${t.num} · Step ${s + 1}: ${plain(t.steps[s].title)}`;
+    pmPanel(false); pmStatus();
+    $('pmode').hidden = false; document.body.classList.add('pm-open'); $('top').inert = true; $('app').inert = true;
+    if (!PM.hist) { try { history.pushState({ pebPractice: 1 }, ''); PM.hist = true; } catch (e) { PM.hist = false; } }
+    if (reuse) { PM.frame.contentWindow.postMessage({ peb: 'practice', type: 'go', guide: p.guide, at }, '*'); PM.frame.focus(); settleSoon(); return; }
+    if (PM.frame) PM.frame.remove();
+    PM.frame = null; PM.ready = false; PM.failed = false;
+    const ld = $('pmload'); ld.hidden = false; ld.innerHTML = `<span class="spin" aria-hidden="true"></span><span>Opening the simulation…</span>`;
+    settleSoon();
+    const my = PM, base = await pmBase();
+    if (PM !== my || !my.open) return;
+    if (!base) return pmFail();
+    const f = document.createElement('iframe');
+    f.className = 'pmframe'; f.title = 'Practice: ' + g.title; f.setAttribute('allow', 'fullscreen');
+    f.src = base + '#guide=' + encodeURIComponent(p.guide) + '&step=' + encodeURIComponent(at);
+    my.frame = f; $('pmstage').append(f);
+    clearTimeout(my.timer); my.timer = setTimeout(() => { if (PM === my && !my.ready) pmFail(); }, 45000);
+  }
+  function pmFail() {
+    if (!PM) return; PM.failed = true; clearTimeout(PM.timer);
+    const ld = $('pmload'); ld.hidden = false;
+    ld.innerHTML = `<b>The practice could not be opened.</b><span>${PX.package === 'folder' ? 'Keep the “practice” folder next to this playbook file, then try again.' : 'Close it and try again.'}</span><button class="btn line sm" data-pclose>Back to the playbook</button>`;
+    if (PM.frame) PM.frame.classList.remove('on');
+    settleSoon();
+  }
+  addEventListener('message', e => {
+    if (!PM || !PM.frame || e.source !== PM.frame.contentWindow) return;
+    const d = e.data; if (!d || d.peb !== 'practice' || d.type !== 'step' || d.guide !== PM.g) return;
+    pmStep(d);
+  });
+  function pmStep(d) {
+    const r = ST.practice[PM.g] || (ST.practice[PM.g] = { seen: [] });
+    if (d.settled && (!PM.ready || !PM.measured)) {
+      if (!PM.ready) { PM.ready = true; clearTimeout(PM.timer); $('pmload').hidden = true; PM.frame.classList.add('on'); if (PM.open) PM.frame.focus(); }
+      if (PM.open && !PM.measured) { PM.measured = true; PMT.push({ guide: PM.g, how: PM.how, ms: Math.round(performance.now() - PM.t0) }); }
+      settleSoon();
+    }
+    if (d.at) { r.at = d.at; r.num = d.num; r.total = d.total; r.last = today(); if (!r.seen.includes(d.chapter)) r.seen.push(d.chapter); PM.fin = false; }
+    if (d.kind === 'done') {
+      const need = []; for (let c = PM.entryCh; c < d.chapters; c++) need.push(c);
+      if (need.every(c => r.seen.includes(c))) { r.done = today(); r.last = r.done; delete r.at; r.seen = []; PM.fin = true; }
+    }
+    save(); pmStatus();
+  }
+  function pmStatus() {
+    if (!PM || !$('pmode')) return;
+    const m = $('pmode'); m.classList.toggle('fin', !!PM.fin);
+    $('pmst').innerHTML = PM.fin ? `${I.checkS}<span>Practised · now do it in your environment</span>` : '';   // the guide shows its own step count
+    m.querySelector('.pmbl').textContent = PM.fin ? `Continue with step ${PM.s + 1}` : 'Back to the playbook';
+  }
+  function pmPanel(on) {
+    const pn = $('pmpanel'), b = $('pmscn'); if (!pn || !PM) return;
+    if (on == null) on = pn.hidden;
+    pn.hidden = !on; b.setAttribute('aria-expanded', String(on)); $('pmode').classList.toggle('panel', on);
+    if (!on) { pn.innerHTML = ''; return; }
+    const t = TK[PM.t], st = t.steps[PM.s], g = PG[PM.g], v = valuesOf(t, g), dels = delsOf(t);
+    const D = dels.find(d => (d.blocks || []).some(b => elsOf(b).some(e => stepIx(t, e.step) === PM.s))) || dels[0];
+    pn.innerHTML = `<div class="pph">${exStamp()}<button class="ib" data-pscn aria-label="Close the ${esc(EX)}">${I.x}</button></div>
+      <div class="ppb"><p class="ppk">Task ${t.num} · Step ${PM.s + 1}</p><h3>${esc(st.title)}</h3><div class="ppi">${paras(st.instruction)}</div>
+        ${(g.examples || []).length ? `<h4>Values in this simulation</h4><ul class="ppv">${g.examples.map(x => `<li class="${v.shared.includes(x) ? 'sh' : ''}"><span>${esc(x)}</span><small>${v.shared.includes(x) ? 'Also in the ' + esc(EX) : 'Simulation only'}</small></li>`).join('')}</ul>` : ''}
+        ${D ? `<h4>${esc(D.title)} <small>after step ${PM.s + 1}</small></h4><div class="ppd">${blocksHtml(t, D, PM.s, false).replace(/ id="[^"]*"/g, '')}</div>` : ''}
+        <p class="ppn">The simulation is a copy of the product with sample values: nothing you do in it changes a product. In your environment, use your organization’s values; the ${esc(EX)} shows what they look like.</p></div>`;
+  }
+  function pmClose(fromPop) {
+    if (!PM || !PM.open) return false;
+    if (!fromPop && PM.hist) { PM.hist = false; history.back(); return true; }   // popstate closes it: the browser's Back does the same
+    PM.hist = false; PM.open = false; clearTimeout(PM.timer);
+    $('pmode').hidden = true; document.body.classList.remove('pm-open'); $('top').inert = false; $('app').inert = false;
+    if (PM.failed || !PM.ready) { if (PM.frame) PM.frame.remove(); PM.frame = null; PM.ready = false; }
+    pmRefresh();
+    const b = document.querySelector(`[data-prx="${CSS.escape(PM.sid)}"] [data-practice]`);
+    if (b) b.focus({ preventScroll: true });
+    settleSoon(); return true;
+  }
+  addEventListener('popstate', () => { if (PM && PM.open) { PM.hist = false; pmClose(true); } });
+  // after practice: only the practice parts of the current view are drawn again (scroll positions and the sheet stay)
+  function pmRefresh() {
+    if (V.kind !== 'task') return; const t = TK[V.id]; if (!t || !t.app) return;
+    if (V.s >= t.steps.length) { const old = document.querySelector('.prw2'); if (old) { const n = document.createElement('div'); n.innerHTML = practiceWrap(t); old.replaceWith(n.firstElementChild); } return; }
+    const old = document.querySelector('.prx'); if (old) { const n = document.createElement('div'); n.innerHTML = practiceCard(t, V.s); old.replaceWith(n.firstElementChild); }
+  }
 
   /* ---------- render and navigate ---------- */
   function render(dir = 0, keepScroll = false) {
@@ -567,7 +767,7 @@
     if (location.hash === h) { show(v, dir); return; }
     location.hash = h;   // hashchange shows it (one history entry per move: back and forward work)
   }
-  addEventListener('hashchange', () => { const v = parse(location.hash); const dir = pendingDir || (V.kind === 'task' && v.kind === 'task' && v.id === V.id ? Math.sign(v.s - V.s) : 0); pendingDir = 0; closeCase(false); closeDlg(); show(v, dir); });
+  addEventListener('hashchange', () => { if (PM && PM.open) { PM.hist = false; pmClose(true); } const v = parse(location.hash); const dir = pendingDir || (V.kind === 'task' && v.kind === 'task' && v.id === V.id ? Math.sign(v.s - V.s) : 0); pendingDir = 0; closeCase(false); closeDlg(); show(v, dir); });
   function goStep(s) { if (V.kind !== 'task' || !TK[V.id].app) return; const n = TK[V.id].steps.length; s = Math.max(0, Math.min(n, s)); if (s === V.s) return; go({ kind: 'task', id: V.id, s }, s > V.s ? 1 : -1); }
   function goTask(id) { if (id === 'welcome') return go({ kind: 'welcome' }); const t = TK[id]; if (t) go({ kind: 'task', id, s: 0 }); }
   function setComplete(id, on) {
@@ -581,9 +781,12 @@
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
     if (!e.target.closest('#pop,[data-ext],[data-more],[data-sources],#storypop,[data-story]')) closePop();
-    const t = e.target.closest('[data-go],[data-step],[data-complete],[data-dlg],[data-dlgclose],[data-ext],[data-more],[data-story],[data-ph],[data-tab],[data-sources],[data-casefile],[data-close],[data-askreset],[data-noreset],[data-reset],[data-resume],[data-jump],[data-morecue],#railbtn,#cfb,#mode,#scrim,#brand');
+    const t = e.target.closest('[data-practice],[data-pclose],[data-pscn],[data-go],[data-step],[data-complete],[data-dlg],[data-dlgclose],[data-ext],[data-more],[data-story],[data-ph],[data-tab],[data-sources],[data-casefile],[data-close],[data-askreset],[data-noreset],[data-reset],[data-resume],[data-jump],[data-morecue],#railbtn,#cfb,#mode,#scrim,#brand');
     if (!t) return;
     const d = t.dataset;
+    if ('practice' in d) return pmOpen(d.practice, d.pm || 'start');
+    if ('pclose' in d) return pmClose();
+    if ('pscn' in d) { pmPanel(); const b = $('pmscn'); if (b && $('pmpanel').hidden) b.focus(); return settleSoon(); }
     if (t.id === 'mode') { MODE = MODE === 'dark' ? 'light' : 'dark'; appearance(); return settleSoon(); }
     if (t.id === 'brand') return go({ kind: 'welcome' });
     if (t.id === 'railbtn') { railPref = !isRail(); renderSide(); layoutTask(); updateScroll(); $('railbtn').focus(); return settleSoon(); }
@@ -608,6 +811,7 @@
     if ('go' in d) { closeDlg(); closeCase(false); return goTask(d.go); }
   });
   document.addEventListener('keydown', e => {
+    if (PM && PM.open) { if (e.key === 'Escape') { e.preventDefault(); if (!$('pmpanel').hidden) { pmPanel(false); $('pmscn').focus(); settleSoon(); } else pmClose(); } return; }
     if (e.key === 'Escape') { if (closePop()) return settleSoon(); if (closeDlg()) return; if (closeCase()) return; return; }
     if (e.altKey || e.ctrlKey || e.metaKey || V.kind !== 'task' || document.body.classList.contains('cf-open') || document.body.classList.contains('dlg-open')) return;
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable],summary')) return;
@@ -630,6 +834,8 @@
     view: () => JSON.parse(JSON.stringify(V)), state: () => JSON.parse(JSON.stringify(ST)), storage: () => !!store,
     go: v => go(v), step: s => goStep(s), complete: (id, on) => setComplete(id, on !== false),
     required: () => REQ.map(t => t.id), optional: () => OPT.map(t => t.id), progress: () => ({ req: nReq(), of: REQ.length, opt: nOpt(), optOf: OPT.length }),
+    practice: { links: () => ORDER.flatMap(t => pracOf(t).map(x => ({ task: t.id, step: x.st.id, guide: x.p.guide, chapter: x.p.chapter || 1 }))), open: (sid, mode) => pmOpen(sid, mode || 'start'), close: () => pmClose(), panel: on => pmPanel(on),
+      info: () => PM ? { open: !!PM.open, guide: PM.g, step: PM.sid, ready: !!PM.ready, fin: !!PM.fin, failed: !!PM.failed, frames: document.querySelectorAll('#pmstage iframe').length, src: PM.frame ? PM.frame.getAttribute('src') : null } : null, times: () => PMT.slice(), available: () => PXOK, package: () => PX && PX.package },
     nextRequired: id => { const n = TK[id] && nextReq(TK[id]); return n ? n.id : null; }, number: id => TK[id] ? TK[id].num : null
   });
 
