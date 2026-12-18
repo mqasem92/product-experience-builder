@@ -1,21 +1,23 @@
 'use strict';
-// A synthetic scale fixture for the playbook runtime: 8 phases and 40 tasks of a fictional product, with every task kind,
-// a phase that is out of scope, long and short titles, and filler content. Generated (not checked in) so that its size
+// A synthetic scale fixture for the playbook runtime: 8 phases and 38 tasks of a fictional product, with every task kind,
+// a phase that is out of scope, long and short titles (a third of them wrap in the sidebar), and filler content. Deterministic. Generated (not checked in) so that its size
 // can change without a large file in the repository.
 //   make(dir) → the playbook folder (dir/playbook), with its methodology under dir/methodologies
 const fs = require('fs'), path = require('path');
 
 const WORDS = ['inventory', 'owners', 'access', 'naming rules', 'environments', 'sources', 'review', 'approvals', 'reports', 'handover'];
-const LONG = 'Agree the escalation path for exceptions that cross organizational boundaries and need several approvals';
+const LONG = ['Agree the escalation path for exceptions that cross organizational boundaries and need several approvals',
+  'Reconcile the naming conventions of every connected source with the agreed enterprise standard', 'Confirm ownership and stewardship for each shared reference area before go-live'];
 function methodology() {
-  const P = 'SC', phases = 8, per = 5, tasks = [], rows = [];
-  let lastMandatory = null;
+  const P = 'SC', phases = 8, tasks = [], rows = [];
+  let lastMandatory = null, n = 0;
   for (let p = 1; p <= phases; p++) {
+    const per = p >= 7 ? 4 : 5;
     const ph = { id: P + '-P' + p, cond: p === 6 ? 'GAMMA' : null, tasks: [] };
     for (let k = 1; k <= per; k++) {
-      const n = (p - 1) * per + k, id = P + '-T' + String(n).padStart(2, '0'), d = P + '-D' + String(n).padStart(2, '0');
+      n++; const id = P + '-T' + String(n).padStart(2, '0'), d = P + '-D' + String(n).padStart(2, '0');
       const kind = ph.cond ? 'mandatory' : n % 5 === 0 ? 'optional' : n % 4 === 0 ? 'conditional' : 'mandatory';
-      const title = n === 7 ? LONG : (['Prepare', 'Define', 'Configure', 'Validate', 'Document'][k - 1] + ' the ' + WORDS[n % WORDS.length]);
+      const title = n % 3 === 1 ? LONG[n % LONG.length] : (['Prepare', 'Define', 'Configure', 'Validate', 'Document'][k - 1] + ' the ' + WORDS[n % WORDS.length]);
       const t = { id, d, kind, title, cond: kind === 'conditional' ? (n % 8 === 0 ? 'BETA' : 'ALPHA') : null, input: lastMandatory };
       ph.tasks.push(t); tasks.push(t);
       if (kind === 'mandatory' && !ph.cond) lastMandatory = d;
@@ -47,17 +49,20 @@ function make(dir) {
   const PLAN = require('../../../playbooks/plan.js'), SK = require('../../../playbooks/skeleton.js');
   const sc = PLAN.resolveScope(pdir); if (sc.E.length) throw new Error('scale fixture plan: ' + sc.E.join('; '));
   const pb = SK.build(sc);
-  Object.assign(pb, { title: 'Scale rollout', subtitle: 'A synthetic playbook with 40 tasks in 8 phases, for navigation and performance tests.' });
+  Object.assign(pb, { title: 'Scale rollout', subtitle: 'A synthetic playbook with 38 tasks in 8 phases, for navigation and performance tests.' });
   pb.scenario = { organization: { name: 'Example Org', kind: 'Fictional organization', summary: 'A fictional organization for tests.' }, problem: 'Many tasks.', goal: 'All of them navigable.',
     example_label: 'Example Org example', cast: [{ id: 'a', name: 'Alex Doe', role: 'Project lead' }] };
   for (const p of pb.phases) p.purpose = 'Everything ' + p.title.toLowerCase() + ' needs.';
+  // deterministic, varied step titles (vendor-free)
+  const STEPS = ['Agree the scope', 'Name the owners', 'Prepare the environment', 'Configure the settings', 'Import the sample data', 'Review the results',
+    'Fix what the review found', 'Confirm with the owners', 'Record the decisions', 'Schedule the handover', 'Train the first users', 'Check the access rights', 'Publish the changes'];
   let i = 0;
   for (const t of Object.values(pb.tasks)) {
     if (t.kind !== 'mandatory') t.when = 'Needed when the area it covers is in scope; skip it otherwise.';
     if (!t.applicable) continue;
     const n = 2 + (i++ % 5), long = i % 7 === 0;
-    t.where = 'In the product'; t.people = ['a']; t.scene = { person: 'a', text: 'Let us get this one right.' };
-    t.steps = Array.from({ length: n }, (_, k) => ({ id: t.id + '.s' + (k + 1), title: 'Step ' + (k + 1) + (long ? ' with a deliberately long title that wraps across lines' : ''),
+    t.where = 'In the product'; t.minutes = 30 + (i % 4) * 30; t.people = ['a']; t.scene = { person: 'a', text: 'Let us get this one right.' };
+    t.steps = Array.from({ length: n }, (_, k) => ({ id: t.id + '.s' + (k + 1), title: STEPS[(i * 3 + k) % STEPS.length] + (long && k === 0 ? ', with every source owner who must agree before the change is made' : ''),
       kind: ['guidance', 'product', 'technical'][k % 3], optional: k === n - 1 && n > 3, instruction: (long ? 'A long instruction paragraph. '.repeat(30) : 'Do the step.'),
       actions: k % 2 ? ['First action.', 'Second action.'] : undefined, verify: 'It is done.' }));
     pb.deliverables[t.deliverables[0]].blocks = [{ type: 'list', title: 'Record', items: t.steps.map(s => ({ text: 'Result of ' + s.title.toLowerCase(), step: s.id })) },

@@ -1,30 +1,33 @@
 'use strict';
 /**
  * Implementation Playbook template: its own functional checks, run by factory/runtime/check.js on every folder with a
- * playbook.html (not part of the deliverable; the playbook build reads only shell.html, theme.css, theme.js).
+ * playbook.html (not part of the deliverable; the playbook build reads only look.js, shell.html, theme.css, theme.js).
  *
  *   quiet()      in the page: PlaybookRuntime.settled and no running finite animation, on three consecutive polls.
- *   layout()     in the page: the geometry of whatever is shown. Frame regions (top bar, plan, task header, scrolling
- *                body, footer) never intersect; canvas and sheet never intersect, nor the sticky sheet the header or the
- *                footer; every visible element of the band, strip, step track, footer and top bar lies inside its region
- *                (a state class that restyles a small item into a tall tile is caught here); nothing scrolls sideways;
- *                the "More below" cue shows exactly when the step continues below; open dialogs fit the window.
- *                Returns { issues, below, sheetScroll, navScroll, stuck }.
- *   walk(t, o)   every applicable task and step (o.light: the first, the longest, the longest-titled and the last task),
- *                at the page's window size. Each view settles, is inspected (step track, canvas title, the progressive
- *                deliverable against the data, the example stamp) and measured by layout() at the top and again
- *                scrolled to the bottom (the condensed header). Frame positions (top bar, plan, footer, sheet column; the
- *                condensed header and track) are identical across every view; reading and moving never completes
- *                anything. Returns { views, tasks, rects, below, sheetScroll, navScroll }.
- *   journey(t)   the interaction scenario, once: addressing, keys, back and forward, task completion and undo (in the
- *                header and on the wrap-up) with their effect on progress and on later tasks' inputs, the required
- *                forward path (optional and out-of-scope tasks never on it), learner-facing numbering, the More-below
- *                cue and "This step adds" links, persistence and resume, corrupted or unavailable storage, the Case
- *                File, the not-applicable page, the completion state; layout() after each interaction and a resize.
- *   practice(t)  Practice Mode, when the playbook offers practice: the card where (and only where) a step links a guide, entry
- *                at the linked activity, the bar and the worked example beside the simulation, leaving and resuming at the same
- *                place without reloading, completion recorded only after every part, never as task completion, the browser's
- *                Back, repeating, switching guides, reopening the playbook, the wrap-up and Case File; layout() in every state.
+ *   layout()     in the page: the geometry of whatever is shown. Nothing scrolls sideways; the header, the plan and the
+ *                reading column never intersect; header items stay inside the header; the sticky step bar sits under the
+ *                header; margin notes sit beside their anchor line (never above it, so never clipped under the sticky bar)
+ *                and never on each other or on the text; the practice strip and the practice bar keep their items inside;
+ *                plan rows are at least 28 px; buttons hold their content; open popovers and dialogs fit the window; no raw
+ *                instruction markup ({kind:…}, **) and no internal field reaches the page. Returns { issues, below, navScroll }.
+ *   inspect()    in the page: the task view against the data (title, steps, the open step, the outcome's criteria).
+ *   walk(t, o)   every in-scope task, each step open and the outcome (o.light: the first, the longest, the longest-titled and
+ *                the last task), at the page's window size: inspect() and layout() at the top of each view and scrolled to the
+ *                end of the open step (the sticky bar). The header and the plan never move between views; the selected task
+ *                stays in view in the plan; a small playbook (12 tasks or fewer) never scrolls the plan at 1366x768 or larger;
+ *                reading never completes anything. Returns { views, tasks, below, sheetScroll, navScroll }.
+ *   journey(t)   the interaction scenario, once (acceptance criteria A to F of P3.5): addressing (#welcome, #task=, #step=,
+ *                #step=<task>.wrap, &item=), history, required-only progress and "next", completion and undo, the
+ *                learner-answered step (unanswered, Yes, No, the scope notice across a reload, Reopen and Keep), repeat items
+ *                (tabs, arrows, address, resume, unknown item), notes lit both ways, the sidebar ([, reading place kept,
+ *                phases collapse), appearance (theme, accent, persistence, restore defaults, no flash), contrast of every
+ *                theme and accent, the menu (How to read, All deliverables, Reset), state v1 migration, corrupt and blocked
+ *                storage, the page outside the plan, the drawer at 700x900, key window sizes; then practice().
+ *   practice(t)  Practice Mode, when the playbook offers practice: the strip only where a step links a guide; entry at the
+ *                linked chapter; one history entry and one fresh frame per opening; Back, Escape (in the playbook and
+ *                forwarded from the simulation only when it used nothing) and the return button; skipped chapters, the
+ *                recovery ("Practise <chapter>") and practised only after every chapter from the linked one; seen chapters
+ *                persist; practice never completes a task; layout() in every state.
  *   t = { p, ev, key, click, settle(what), load(q), ok(name, pass, info), issue(text), open(viewport, init) }
  */
 function quiet() {
@@ -36,510 +39,481 @@ function quiet() {
 
 // in the page: geometry of the current view
 function layout() {
-  const out = [], $ = s => document.querySelector(s), E = 0.75;
+  const out = [], $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = 0.75;
   const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
-  const vis = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; } return true; };
+  const vis = e => { if (!e || !e.getClientRects().length) return false; for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; } return true; };
   const cut = (a, b) => a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > E && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > E;
   const fmt = r => r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : '-';
   const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase()) + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
-  if (document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1) out.push('the page itself scrolls (' + document.documentElement.scrollWidth + 'x' + document.documentElement.scrollHeight + ')');
-  // Practice Mode: the bar and the simulation fill the window; the bar's items stay inside it; the worked example beside it never covers the bar
-  const pm = $('#pmode');
-  if (pm && !pm.hidden) {
-    const bar = R($('#pmbar')), st = R($('#pmstage')), pn = vis($('#pmpanel')) ? R($('#pmpanel')) : null;
+  const inside = (box, n, sel) => { const r = R(box); if (!r || !vis(box)) return; let bad = 0;
+    for (const e of box.querySelectorAll(sel || '*')) { const q = R(e); if (!q || !vis(e) || (e.closest('svg') && e.tagName.toLowerCase() !== 'svg')) continue;
+      if (q.left < r.left - E || q.right > r.right + E || q.top < r.top - E || q.bottom > r.bottom + E) { if (!bad++) out.push(n + ': ' + name(e) + ' ' + fmt(q) + ' extends outside ' + fmt(r)); } }
+    if (bad > 1) out.push(n + ': ' + (bad - 1) + ' more element(s) outside'); };
+  const de = document.documentElement;
+  if (de.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways (' + de.scrollWidth + ' > ' + innerWidth + ')');
+  // the instruction language is always rendered; internal fields never reach the page
+  const txt = ($('#main') || document.body).innerText + ' ' + (($('#plan') || {}).innerText || '');
+  const raw = /\{(app|nav|btn|field|val|opt|see|v):[^{}]*\}|\*\*[^*]+\*\*/.exec(txt); if (raw) out.push('raw instruction markup on the page: "' + raw[0].slice(0, 40) + '"');
+  // Practice Mode: the bar and the simulation fill the window; the bar keeps its items
+  const px = $('#px');
+  if (px && !px.hidden) {
+    const bar = R($('#pxBar')), st = R($('#pxStage'));
     if (!bar || !st) out.push('Practice Mode without its bar or simulation');
     else {
-      if (bar.top > E || Math.abs(bar.width - innerWidth) > 1 || Math.abs(st.bottom - innerHeight) > 1 || st.top < bar.bottom - E) out.push('Practice Mode does not fill the window (bar ' + fmt(bar) + ', simulation ' + fmt(st) + ')');
-      for (const e of document.querySelectorAll('#pmbar > *, #pmbar .pmti, #pmbar .pmfor')) { const q = R(e); if (q && vis(e) && (q.left < bar.left - E || q.right > bar.right + E || q.top < bar.top - E || q.bottom > bar.bottom + E)) out.push('Practice Mode bar item ' + name(e) + ' ' + fmt(q) + ' outside the bar'); }
-      const ti = $('#pmbar .pmctx'), tr = R(ti), right = [...document.querySelectorAll('#pmbar .pmst, #pmbar .pmscn')].filter(vis).map(R).filter(Boolean);
-      for (const q of right) if (cut(tr, q)) out.push('the practice title overlaps the controls of the bar');
-      if (pn && (cut(pn, bar) || (pn.left < st.right - E && getComputedStyle($('#pmpanel')).position !== 'absolute'))) out.push('the worked example panel ' + fmt(pn) + ' covers the bar or the simulation');
-      const fr = R($('#pmstage iframe')); if (fr && (Math.abs(fr.width - st.width) > 1 || Math.abs(fr.height - st.height) > 1)) out.push('the simulation does not fill its area');
+      if (bar.top > E || Math.abs(bar.width - innerWidth) > 1 || st.top < bar.bottom - E || st.bottom > innerHeight + E || st.left < -E || st.right > innerWidth + E || st.width * st.height < 0.9 * innerWidth * (innerHeight - bar.bottom)) out.push('Practice Mode does not fill the window (bar ' + fmt(bar) + ', simulation ' + fmt(st) + ')');
+      inside($('#pxBar'), 'practice bar', ':scope > *, .btn, .px-t, .px-s');
+      const tx = R($('#pxBar .px-tx')), acts = R($('#pxA')); if (cut(tx, acts)) out.push('the practice text overlaps its buttons');
+      const fr = R($('#pxStage iframe')); if (fr && (Math.abs(fr.width - st.width) > 1 || Math.abs(fr.height - st.height) > 1)) out.push('the simulation does not fill its area');
     }
-    return { issues: out, below: 0, sheetScroll: 0, navScroll: 0, stuck: false };
+    return { issues: out, below: false, navScroll: false };
   }
-  const top = R($('#top')), side = vis($('#side')) ? R($('#side')) : null, scr = R($('#scroller')), foot = R($('#wfoot')), stage = R($('#stage'));
-  const head = R($('#head')), headVis = head && scr ? { left: head.left, right: head.right, top: Math.max(head.top, scr.top), bottom: Math.min(head.bottom, scr.bottom) } : null;
-  const frame = [['top bar', top], ['plan', side], ['task body', scr], ['footer', foot]].filter(x => x[1]);
-  if (!scr) frame.push(['stage', stage]);
-  for (let i = 0; i < frame.length; i++) for (let j = i + 1; j < frame.length; j++) if (cut(frame[i][1], frame[j][1])) out.push(frame[i][0] + ' ' + fmt(frame[i][1]) + ' overlaps ' + frame[j][0] + ' ' + fmt(frame[j][1]));
-  for (const [n, r] of frame) if (r.right > innerWidth + E || r.bottom > innerHeight + E || r.left < -E || r.top < -E) out.push(n + ' ' + fmt(r) + ' extends outside the window');
-  const canvas = R($('#canvas')), sheet = R($('#sheet')), more = $('#more'), moreR = more && !more.hidden ? R(more) : null;
-  if (cut(canvas, sheet)) out.push('canvas ' + fmt(canvas) + ' overlaps the sheet ' + fmt(sheet));
-  if (sheet && headVis && sheet.top < headVis.bottom - E && sheet.bottom > headVis.top) out.push('the sheet ' + fmt(sheet) + ' runs under the task header (bottom ' + Math.round(headVis.bottom) + ')');
-  // the sheet as painted: the scroller clips it; a sheet escaping the scroller would paint over the footer
-  const sheetEl = $('#sheet'), clipped = sheetEl && getComputedStyle($('#scroller') || document.body).overflowY !== 'visible';
-  if (sheet && foot && !clipped && sheet.bottom > foot.top + E) out.push('the sheet ' + fmt(sheet) + ' runs under the footer');
-  if (sheet && scr && head && $('#head.stuck') && sheet.bottom > scr.bottom + E && getComputedStyle(sheetEl).position === 'sticky') out.push('the sticky sheet ' + fmt(sheet) + ' is taller than the space under the condensed header');
-  if (sheet && scr && sheet.right > scr.right + E) out.push('the sheet ' + fmt(sheet) + ' extends past the task body');
-  // the cue lives in the footer and never covers content or another control
-  if (moreR) {
-    if (!foot || moreR.left < foot.left - E || moreR.right > foot.right + E || moreR.top < foot.top - E || moreR.bottom > foot.bottom + E) out.push('the More-below cue ' + fmt(moreR) + ' is not inside the footer');
-    const clip = q => scr && q ? { left: Math.max(q.left, scr.left), right: Math.min(q.right, scr.right), top: Math.max(q.top, scr.top), bottom: Math.min(q.bottom, scr.bottom) } : q;   // content as painted
-    for (const e of document.querySelectorAll('#wfoot button, #wfoot .ctx, #canvas, #sheet, #head, #canvas button, #canvas a, #canvas summary')) { if (e === more || e.contains(more)) continue; const q = R(e); if (q && vis(e) && cut(moreR, e.closest('#wfoot') ? q : clip(q))) { out.push('the More-below cue covers ' + name(e)); break; } }
+  const top = R($('#top')), navOn = vis($('#navw')) && getComputedStyle($('#navw')).visibility !== 'hidden', nav = navOn ? R($('#navw')) : null, col = R($('#main .col')) || R($('#main .home'));
+  if (!top || top.top < -E || top.left > E || Math.abs(top.right - innerWidth) > 1) out.push('the header ' + fmt(top) + ' does not span the top of the window');
+  inside($('#top'), 'header', 'button, a, .ttl, .prog, img');
+  const drawer = document.body.classList.contains('drawer');
+  if (nav && col && !drawer && cut(nav, col)) out.push('the plan ' + fmt(nav) + ' overlaps the reading column ' + fmt(col));
+  if (nav && top && !drawer && nav.top < top.bottom - E) out.push('the plan runs under the header');
+  if (col && (col.right > innerWidth + E || col.left < -E)) out.push('the reading column ' + fmt(col) + ' leaves the window');
+  // plan rows are comfortable targets
+  if (nav) { const small = $$('#plan .tk-a, #plan .pt, #plan .ph-b, #plan .ovl').filter(e => vis(e) && R(e) && R(e).height < 28 - E); if (small.length) out.push(small.length + ' plan row(s) lower than 28 px (' + name(small[0]) + ' ' + Math.round(R(small[0]).height) + ')'); }
+  // the sticky step bar: under the header, inside the window
+  const sb = $('#sbar.on'), sbr = sb && R(sb);
+  if (sbr && top && (sbr.top < top.bottom - 1.5 || sbr.right > innerWidth + E)) out.push('the sticky step bar ' + fmt(sbr) + ' is not under the header');
+  if (sbr) inside(sb, 'sticky step bar', 'button, .sb-n, .sb-t');
+  // margin notes: beside their line (never above it), apart from each other and from the text
+  const open = $('.si.open');
+  if (open) {
+    const notes = $$('.si.open .note').filter(vis), text = $$('.si.open .lead, .si.open .body-t, .si.open .acts > li > span, .si.open .ck, .si.open .tabs, .si.open .sim, .si.open .rec, .si.open .ng').filter(vis).map(R).filter(Boolean);
+    const abs = notes.length && getComputedStyle(notes[0]).position === 'absolute';
+    notes.forEach((n, i) => {
+      const r = R(n); if (!r) return;
+      if (r.right > innerWidth + E) out.push('a note ' + fmt(r) + ' leaves the window');
+      if (abs) {
+        const host = n._host || (n.parentElement.matches('.acts > li') ? n.parentElement : n.previousElementSibling), hr = R(host);
+        if (hr && r.top < hr.top - 4) out.push('a note starts above its anchor line (' + Math.round(r.top) + ' < ' + Math.round(hr.top) + ')');
+        for (const q of text) if (cut(r, q)) { out.push('a note ' + fmt(r) + ' covers the text ' + fmt(q)); break; }
+        for (let j = i + 1; j < notes.length; j++) if (cut(r, R(notes[j]))) out.push('two notes overlap');
+        const mk = $$('.si.open .nmk').find(m => m.dataset.for === n.id) || (host && $$('.si.open .nmk').find(m => { const mr = R(m); return mr && hr && mr.top >= hr.top - 2 && mr.bottom <= hr.bottom + 2; }));
+        if (hr && !mk) out.push('a note has no marker at its anchor line');
+      }
+    });
+    if (sbr) for (const n of notes) { const r = R(n), host = n.parentElement.matches('.acts > li') ? n.parentElement : n.previousElementSibling, hr = R(host); if (r && hr && hr.top >= sbr.bottom && r.top < sbr.bottom - E) out.push('a note is clipped under the sticky bar while its line is visible'); }
   }
-  // every visible descendant inside its region
-  for (const [sel, n] of [['#band', 'band'], ['#strip', 'strip'], ['#seq', 'step track'], ['#wfoot', 'footer'], ['#top', 'top bar']]) {
-    const box = $(sel), r = R(box); if (!r || !vis(box)) continue;
-    let bad = 0;
-    for (const e of box.querySelectorAll('*')) {
-      const q = R(e); if (!q || !vis(e) || e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;
-      if (q.left < r.left - E || q.right > r.right + E || q.top < r.top - E || q.bottom > r.bottom + E) { if (!bad++) out.push(n + ': ' + name(e) + ' ' + fmt(q) + ' extends outside its region ' + fmt(r)); }
-    }
-    if (bad > 1) out.push(n + ': ' + (bad - 1) + ' more element(s) outside the region');
-  }
-  // nothing sideways
-  for (const s of ['#scroller', '#canvas', '#seq', '#side', '.welcome', '.napage']) { const e = $(s); if (e && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden') out.push(s + ' scrolls sideways (' + e.scrollWidth + ' > ' + e.clientWidth + ')'); }
-  const cv = $('#canvas'); if (cv) for (const e of cv.querySelectorAll('h2, p, li, pre, table, .alt, .ver')) { const q = R(e); if (q && canvas && q.right > canvas.right + E) { out.push('canvas: ' + name(e) + ' extends past the canvas'); break; } }
-  // controls keep their content inside (a class restyled by an unrelated rule squeezes or overflows a button)
-  { let bad = 0; for (const b of document.querySelectorAll('#top button, #stage button, #side button, #drawer button, #dlg button')) { if (!R(b) || !vis(b)) continue;
-      if (b.scrollWidth > b.clientWidth + 2 || b.scrollHeight > b.clientHeight + 2 && getComputedStyle(b).overflow !== 'visible') { if (!bad++) out.push('button ' + name(b) + ' "' + b.textContent.trim().slice(0, 40) + '" ' + fmt(R(b)) + ' is too small for its content'); } }
+  for (const s of $$('.sim')) { if (vis(s)) inside(s, 'practice strip', ':scope > *, .btn'); }
+  // controls keep their content
+  { let bad = 0; for (const b of $$('#top button, #main button, #plan button, #look button, #menu button, dialog[open] button')) { if (!R(b) || !vis(b)) continue;
+      // its text as laid out stays inside it (decoration placed outside on purpose, and text clipped on purpose, are skipped)
+      const r = b.getBoundingClientRect(), tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), rg = document.createRange(); let over = false, n;
+      while (!over && (n = tw.nextNode())) { if (!n.data.trim()) continue; let skip = false; for (let x = n.parentElement; x && x !== b.parentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.position === 'absolute' || cs.position === 'fixed' || (x !== b && cs.overflow !== 'visible')) { skip = true; break; } } if (skip) continue;
+        rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width && (q.left < r.left - 2 || q.right > r.right + 2 || q.top < r.top - 2 || q.bottom > r.bottom + 2)) over = true; }
+      if (over) { if (!bad++) out.push('button ' + name(b) + ' "' + b.textContent.trim().slice(0, 40) + '" ' + fmt(R(b)) + ' is too small for its content'); } }
     if (bad > 1) out.push((bad - 1) + ' more button(s) too small for their content'); }
-  // More below shows exactly when the step continues below
-  const s = $('#scroller');
-  const below = !!s && s.scrollHeight - s.scrollTop - s.clientHeight > 8;
-  if (s && below !== !!moreR) out.push(below ? 'content continues below but there is no More-below cue' : 'a More-below cue with nothing below');
   // open layers fit the window
-  for (const [on, sel, n] of [['dlg-open', '#dlg', 'deliverable dialog'], ['cf-open', '#drawer', 'case file']]) {
-    if (!document.body.classList.contains(on)) continue; const r = R($(sel));
-    if (!r || r.top < -E || r.left < -E || r.bottom > innerHeight + E || r.right > innerWidth + E) out.push(n + ' does not fit the window (' + fmt(r) + ')');
-  }
-  const shb = $('#shb'), sd = $('#side');
-  return { issues: out, below: !!s && s.scrollHeight > s.clientHeight + 8, sheetScroll: !!shb && shb.scrollHeight > shb.clientHeight + 1, navScroll: !!sd && vis(sd) && sd.scrollHeight > sd.clientHeight + 1, stuck: !!$('#head.stuck') };
+  for (const e of $$('#look:not([hidden]), #menu:not([hidden]), dialog[open] .dlg')) { const r = R(e); if (!r || r.top < -E || r.left < -E || r.bottom > innerHeight + E || r.right > innerWidth + E) out.push(name(e) + ' does not fit the window (' + fmt(r) + ')'); }
+  const plan = $('#plan');
+  return { issues: out, below: de.scrollHeight > innerHeight + 8, navScroll: !!plan && !!nav && plan.scrollHeight > plan.clientHeight + 1 };
 }
 
 // in the page: the current task view against the data
 function inspect() {
-  // in the page: the first word that a cell's rendering breaks across two lines, or null
-  function midWord(cells) {
-    const rg = document.createRange();
-    for (const c of cells) {
-      const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let prev = null, n;
-      while ((n = tw.nextNode())) for (let i = 0; i < n.length; i++) {
-        rg.setStart(n, i); rg.setEnd(n, i + 1); const r = rg.getClientRects()[0], ch = n.data[i]; if (!r) { prev = null; continue; }
-        if (prev && /[\p{L}\p{N}]/u.test(ch) && /[\p{L}\p{N}]/u.test(prev.ch) && r.top > prev.top + r.height / 2) { const w = (n.data.slice(0, i).match(/[\p{L}\p{N}]*$/u) || [''])[0] + (n.data.slice(i).match(/^[\p{L}\p{N}]*/u) || [''])[0]; return w; }
-        prev = { ch, top: r.top };
-      }
-    }
-    return null;
-  }
-  const R = window.PlaybookRuntime, v = R.view(), P = window.PLAYBOOK, out = [];
-  if (v.kind !== 'task') return { issues: ['not a task view'] };
-  const t = P.tasks[v.id], steps = t.steps || [], n = steps.length, wrap = v.s >= n;
-  if (!document.getElementById('task')) out.push('task view missing');
-  const sq = document.querySelectorAll('#seq .sqi'), now = [...sq].findIndex(x => x.classList.contains('now'));
-  if (sq.length !== n + 1) out.push('step track shows ' + sq.length + ' entries for ' + n + ' steps and the wrap-up');
-  if (now !== v.s) out.push('step track marks entry ' + now + ' as current, not ' + v.s);
-  const cur = sq[now], lb = cur && cur.querySelector('.lb');
-  if (cur && (!lb || getComputedStyle(lb).display === 'none')) out.push('the current step has no visible name in the track');
-  for (const x of sq) { const l = x.querySelector('.lb'); if (l && getComputedStyle(l).display !== 'none' && x !== cur && l.scrollWidth > l.clientWidth + 1) out.push('step name cut short in the track: ' + l.textContent); }
-  const h2 = document.querySelector('#canvas h2'); if (!h2 || !h2.textContent.trim()) out.push('empty canvas title');
-  if (!wrap && h2 && h2.textContent.trim() !== String(steps[v.s].title).replace(/\*\*|`/g, '').trim()) out.push('canvas title is not the step title');
-  if (document.querySelector('#wfoot [data-complete]')) out.push('the footer carries task completion (it is step navigation only)');
-  if (!document.querySelector('#strip #tmark')) out.push('no task completion control in the task header');
-  if (!/Step \d+ of \d+|Wrap-up/.test((document.querySelector('#wfoot .ctx') || {}).textContent || '')) out.push('the footer does not say which step this is');
-  // progressive outcome: the elements whose step is this one or earlier; this step's highlighted; later parts as placeholders
-  const sb = document.getElementById('shb'), did = sb && sb.dataset.deliverable;
-  const ix = ref => { if (typeof ref === 'number') return Math.max(0, Math.min(n - 1, ref - 1)); const i = steps.findIndex(s => s.id === ref); if (i >= 0) return i; const m = /(?:^|[.\-_ ])s?(\d+)$/.exec(String(ref)); return m ? Math.max(0, Math.min(n - 1, +m[1] - 1)) : 0; };
-  const els = b => b.type === 'fields' ? (b.items || []) : b.type === 'table' ? (b.rows || []) : b.type === 'list' ? (b.items || []) : b.type === 'text' ? [b] : [];
-  const d = did && P.deliverables[did];
-  if ((t.deliverables || []).some(id => P.deliverables[id]) && !d) out.push('deliverable sheet shows no deliverable');
-  if (d) {
-    const all = (d.blocks || []).flatMap(els).map(e => ix(e.step));
-    const want = wrap ? all.length : all.filter(i => i <= v.s).length, hi = wrap ? 0 : all.filter(i => i === v.s).length;
-    const got = sb.querySelectorAll('[data-el]').length, gotHi = sb.querySelectorAll('[data-el].add').length;
-    if (got !== want) out.push('deliverable shows ' + got + ' elements, expected ' + want);
-    if (gotHi !== hi) out.push(gotHi + ' elements highlighted, expected ' + hi);
-    const blocks = (d.blocks || []).filter(b => els(b).length).length, secs = sb.querySelectorAll('.sec').length;
-    if (secs !== blocks) out.push('the sheet shows ' + secs + ' sections of ' + blocks + ' (the whole structure shows from step 1)');
-    if (!wrap && hi && !document.querySelector('#canvas [data-jump]')) out.push('this step adds to the deliverable but the canvas does not link to it');
-    const nw = sb.querySelector('.sec.new .bt'), r = nw && nw.getBoundingClientRect(), br = sb.getBoundingClientRect();
-    if (r && (r.top < br.top - 1 || r.bottom > br.bottom + 1)) out.push('the heading of the part this step adds is cut off or out of view in the sheet (' + Math.round(r.top - br.top) + 'px from its top)');
-    const ns = sb.querySelector('.sec.new'), nr = ns && ns.getBoundingClientRect();
-    if (nr && nr.height <= br.height && (nr.top < br.top - 1 || nr.bottom > br.bottom + 1)) out.push('the part this step adds fits in the sheet but is not shown whole');
-    // what this step adds is in view in the sheet (in a long block: under its pinned title), not only the block's top
-    const fa = sb.querySelector('.el.add'), stackedSheet = getComputedStyle(document.getElementById('sheet') || sb).position !== 'sticky';
-    if (fa && !stackedSheet) { const a = fa.getBoundingClientRect(), pt = fa.closest('.sec').querySelector('.bt'), ptb = pt ? pt.getBoundingClientRect().bottom : br.top;
-      if (a.top < Math.max(br.top, ptb) - 2 || a.top > br.bottom - 20) out.push('the first element this step adds is out of view in the sheet (' + Math.round(a.top - br.top) + 'px from its top)'); }
-    // placeholders for later steps name the right steps and counts ("+ 2 more values: 1 in step 2, 1 in step 3")
-    if (!wrap) (d.blocks || []).forEach((b, bi) => { const by = {}; els(b).map(e => ix(e.step)).filter(i => i > v.s).forEach(i => { by[i + 1] = (by[i + 1] || 0) + 1; });
-      const sec = document.getElementById('b-' + did + '-' + bi), ph = sec && sec.querySelector('.phm'), txt = ph ? ph.textContent : '';
-      if (!sec || sec.classList.contains('phd')) return;
-      const got = {}; const multi = /:\s/.test(txt);
-      if (multi) for (const m of txt.matchAll(/(\d+) in step (\d+)/g)) got[m[2]] = +m[1]; else { const m = /\+ (\d+) more .* in step (\d+)/.exec(txt); if (m) got[m[2]] = +m[1]; }
-      if (JSON.stringify(Object.entries(got).sort()) !== JSON.stringify(Object.entries(by).map(([k, n]) => [k, n]).sort())) out.push('block "' + (b.title || bi) + '" says "' + txt.trim() + '" but later steps add ' + (JSON.stringify(by) === '{}' ? 'nothing' : Object.entries(by).map(([k, n]) => n + ' in step ' + k).join(', '))); });
-    // the sheet's own (automatic) scroll never leaves a fragment of a block at its top edge
-    for (const s of sb.querySelectorAll('.sec')) { const q = s.getBoundingClientRect(), pt = s.querySelector('.bt'); if (pt && getComputedStyle(pt).position === 'sticky' && pt.getBoundingClientRect().top >= br.top - 2 && pt.getBoundingClientRect().top <= br.top + 6) continue;   /* its title is pinned whole at the top: context, not a fragment */ if (q.top < br.top - 1 && q.bottom > br.top + 1) { out.push('the sheet opens with a fragment of "' + ((s.querySelector('h4,.phl') || s).textContent.trim().slice(0, 40)) + '" at its top edge (scrollTop ' + Math.round(sb.scrollTop) + ')'); break; } }
-  }
-  // practice: a card exactly where the step links a guide of the practice guide; the band names the steps with practice
-  const PX = window.PLAYBOOK_PRACTICE, has = st => !!(st && st.practice && PX && PX.guides && PX.guides[st.practice.guide]);
-  const card = document.querySelector('#canvas .prx');
-  if (!wrap && has(steps[v.s]) !== !!card) out.push(card ? 'a practice card on a step without practice' : 'the step links practice but shows no practice card');
-  if (card && !card.querySelector('[data-practice]')) out.push('the practice card has no action');
-  if (card && /not available|missing|no guide/i.test(card.textContent)) out.push('the practice card talks about availability');
-  if (!!document.querySelector('#band .prw') !== steps.some(has)) out.push('the task header ' + (steps.some(has) ? 'does not name' : 'names') + ' guided practice');
-  // table cells wrap between words only
-  const mid = midWord(document.querySelectorAll('#shb td, #shb th')); if (mid) out.push('a table cell breaks a word across lines: "' + mid + '"');
-  // a short wrap-up: its main action is in view without scrolling
-  if (wrap && (t.done || []).length <= 2 && innerHeight >= 720) { const m = document.getElementById('wmark'), sc = document.getElementById('scroller'); if (m && sc && m.getBoundingClientRect().bottom > sc.getBoundingClientRect().bottom + 1) out.push('the wrap-up main action "Mark this task complete" is below the fold (' + Math.round(m.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom) + 'px)'); }
-  const st = document.querySelector('#sheet [data-stamp]'), ex = (P.scenario && P.scenario.example_label) || '';
-  if (!st || (ex && !st.textContent.includes(ex))) out.push('the sheet is not labelled as the example ("' + ex + '")');
-  if (st && /Completed by you/.test(st.textContent)) out.push('the sheet stamp mixes the learner\'s completion into the example label');
+  const out = [], P = window.PLAYBOOK, v = PlaybookRuntime.view(), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  if (v.view !== 'task') return { issues: out };
+  const t = P.tasks[v.task], h1 = $('#main h1');
+  if (!h1 || h1.textContent.trim() !== t.title) out.push('the heading is not the task title');
+  if (t.applicable === false || !PlaybookRuntime.inScope().includes(v.task)) { if (!$('#napage')) out.push('a task outside the plan without its notice'); if ($$('.si').length) out.push('a task outside the plan shows steps'); return { issues: out }; }
+  const rows = $$('.tl > .si');
+  if (rows.length !== t.steps.length) out.push(rows.length + ' step rows for ' + t.steps.length + ' steps');
+  rows.forEach((r, i) => { const s = t.steps[i], tt = r.querySelector('.si-title'); if (!tt || !tt.textContent.includes(s.title)) out.push('step ' + (i + 1) + ': the title is not "' + s.title + '"'); });
+  const open = $$('.tl > .si.open'); if (open.length > 1) out.push(open.length + ' steps open at once');
+  if (v.open && (!open[0] || open[0].dataset.step !== v.open)) out.push('the open step is not ' + v.open);
+  if (!$('#outcome')) out.push('no outcome');
+  const sims = $$('.tl .sim').length, links = t.steps.filter(s => s.practice && PlaybookRuntime.practice.available()).length;
+  if (sims !== links) out.push(sims + ' practice strips for ' + links + ' practice links');
+  // the outcome's criteria follow the learner's answers: unconditional always; tied to a step shown unless answered No
+  const st = PlaybookRuntime.state(), crit = (t.done || []).filter(c => typeof c === 'string' || !c.step || st.answers[c.step] !== false).length;
+  if ($$('#outcome .dw > li').length !== crit) out.push($$('#outcome .dw > li').length + ' criteria shown for ' + crit);
+  // the parts in the plan
+  const parts = $$('#plan .tk.cur .pt'); if (parts.length && parts.length < t.steps.length + 1) out.push('the plan lists ' + parts.length + ' parts for ' + t.steps.length + ' steps');
   return { issues: out };
 }
 
+const frameWait = ev => ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))).then(r)))));
+
 async function walk(t, o = {}) {
   const { ev, settle, issue } = t;
-  let list = await ev(() => { const P = window.PLAYBOOK; return P.phases.flatMap(p => p.applicable === false ? [] : p.tasks).filter(id => P.tasks[id] && P.tasks[id].applicable !== false).map(id => [id, (P.tasks[id].steps || []).length, String(P.tasks[id].title || '').length]); });
-  const ntasks = list.length;
-  if (o.light && list.length > 4) { const by = k => list.reduce((a, b) => b[k] > a[k] ? b : a); list = [...new Set([list[0], by(1), by(2), list[list.length - 1]])]; }
-  const frames = new Map(), stuckF = new Map(); let views = 0, below = 0, sheetScroll = 0, navScroll = 0;
-  const frameKey = () => ev(() => { const b = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return '-'; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(','); };
-    const sc = document.getElementById('sheetcol'), r = sc && sc.getBoundingClientRect(); return { f: ['#top', '#side', '#wfoot'].map(s => s + ':' + b(s)).join(' ') + ' #sheetcol:' + (r ? Math.round(r.x) + ',' + Math.round(r.width) : '-'), s: '#strip:' + b('#strip') + ' #seq:' + b('#seq') + ' #sheet.top:' + b('#sheet').split(',')[1] }; });
-  const frameWait = () => ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))).then(r)))));
-  (await ev(layout)).issues.forEach(x => issue('welcome page: ' + x));   // the walk opens on the welcome page
-  for (const [id, n] of list) {
-    for (let s = 0; s <= n; s++) {
-      await ev(([id, s]) => { PlaybookRuntime.go({ kind: 'task', id, s }); }, [id, s]);
-      const what = id + (s < n ? ' step ' + (s + 1) : ' wrap-up');
+  const D = await ev(() => ({ ids: PlaybookRuntime.inScope(), steps: PlaybookRuntime.inScope().map(id => window.PLAYBOOK.tasks[id].steps.map(s => s.id)), titles: PlaybookRuntime.inScope().map(id => window.PLAYBOOK.tasks[id].title.length), all: Object.keys(window.PLAYBOOK.tasks).length, w: innerWidth, h: innerHeight }));
+  let list = D.ids.map((id, i) => [id, D.steps[i], D.titles[i]]);
+  if (o.light && list.length > 4) { const by = f => list.reduce((a, b) => f(b) > f(a) ? b : a); list = [...new Set([list[0], by(x => x[1].length), by(x => x[2]), list[list.length - 1]])]; }
+  const small = D.all <= 12 && D.w >= 1366 && D.h >= 768;
+  const frames = new Map(); let views = 0, below = 0, navScroll = 0;
+  const frameKey = () => ev(() => ['#top', '#navw'].map(s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return s + ':' + (r && r.width ? [r.x, r.y, r.width, r.height].map(Math.round).join(',') : '-'); }).join(' '));
+  const look = async what => {
+    await frameWait(ev);
+    const r = await ev(inspect), l = await ev(layout); views++;
+    r.issues.forEach(x => issue(what + ': ' + x)); l.issues.forEach(x => issue(what + ' (top): ' + x));
+    below += l.below ? 1 : 0; navScroll += l.navScroll ? 1 : 0;
+    if (small && l.navScroll) issue(what + ': the plan of a small playbook scrolls at ' + D.w + 'x' + D.h);
+    const inView = await ev(() => { const c = document.querySelector('#plan .tk.cur'), p = document.getElementById('plan'); if (!c || !p.getClientRects().length) return true; const a = c.getBoundingClientRect(), b = p.getBoundingClientRect(); return a.top >= b.top - 1 && a.top + Math.min(a.height, 40) <= b.bottom + 1; });
+    if (!inView) issue(what + ': the selected task is not in view in the plan');
+    const k = await frameKey(); if (!frames.has(k)) frames.set(k, what);
+    return l;
+  };
+  (await ev(layout)).issues.forEach(x => issue('overview: ' + x));
+  for (const [id, steps] of list) {
+    for (const sid of [...steps, id + '.wrap']) {
+      await ev(h => { location.hash = h; }, '#step=' + encodeURIComponent(sid));
+      const what = sid.endsWith('.wrap') ? id + ' outcome' : sid;
       if (!(await settle(what))) continue;
-      await ev(() => { const s = document.getElementById('scroller'); if (s) s.scrollTop = 0; });
-      await frameWait();
-      const r = await ev(inspect), l = await ev(layout); views++;
-      r.issues.forEach(x => issue(what + ': ' + x)); l.issues.forEach(x => issue(what + ' (top): ' + x));
-      below += l.below ? 1 : 0; sheetScroll += l.sheetScroll ? 1 : 0; navScroll += l.navScroll ? 1 : 0;
-      const k = await frameKey(); if (!frames.has(k.f)) frames.set(k.f, what);
-      // scrolled to the bottom: the condensed header, the sticky sheet, the cue gone
-      if (l.below) {
-        await ev(() => { const s = document.getElementById('scroller'); s.scrollTop = s.scrollHeight; });
-        await frameWait();
-        const l2 = await ev(layout); l2.issues.forEach(x => issue(what + ' (scrolled): ' + x));
-        const full = await ev(() => { const s = document.getElementById('scroller'), b = document.getElementById('band'); return !!document.querySelector('#head.stuck') && s.scrollTop >= b.getBoundingClientRect().height; });
-        if (full) { const k2 = await frameKey(); if (!stuckF.has(k2.s)) stuckF.set(k2.s, what); }   // fully condensed (a scroll range ending inside the band is partial)
+      const l = await look(what);
+      // scrolled to the end of the open step: the sticky bar is on, notes and the bar stay apart
+      if (!sid.endsWith('.wrap') && l.below) {
+        await ev(sid => { const r = document.getElementById('row-' + sid); if (r) window.scrollBy(0, r.getBoundingClientRect().bottom - innerHeight * 0.7); }, sid);
+        await frameWait(ev); await settle(what + ' scrolled');
+        (await ev(layout)).issues.forEach(x => issue(what + ' (scrolled): ' + x));
       }
     }
   }
-  if (frames.size > 1) issue('the frame moves between views: ' + [...frames].slice(0, 3).map(([r, w]) => w + ' → ' + r).join(' | '));
-  if (stuckF.size > 1) issue('the condensed header or the sheet moves between views: ' + [...stuckF].slice(0, 3).map(([r, w]) => w + ' → ' + r).join(' | '));
+  if (frames.size > 1) issue('the header or the plan moves between views: ' + [...frames].slice(0, 3).map(([r, w]) => w + ' → ' + r).join(' | '));
   const done = await ev(() => Object.keys(PlaybookRuntime.state().complete).length);
   if (done) issue('walking the steps completed ' + done + ' task(s): moving and reading must never complete anything');
-  return { views, tasks: o.light ? list.length + ' of ' + ntasks : ntasks, rects: [...frames.keys()][0], below, sheetScroll, navScroll };
+  return { views, tasks: o.light ? list.length + ' of ' + D.ids.length : D.ids.length, below, sheetScroll: 0, navScroll };
+}
+
+// in the page: contrast of every theme and accent preset, measured on the rendered roles
+function contrastAll() {
+  const L = window.PBLOOK, root = document.documentElement, out = [], saved = { theme: L.look.theme, accent: L.look.accent };
+  const probe = document.createElement('i'); document.body.appendChild(probe);
+  const col = v => { probe.style.color = 'var(' + v + ')'; const c = getComputedStyle(probe).color, m = c.match(/[\d.]+/g).map(Number); return c.startsWith('color(') ? m.slice(0, 3).map(x => x * 255) : m.slice(0, 3); };
+  const hex = c => '#' + c.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+  const pairs = [['text', '--on-acc', '--acc', 4.5], ['text', '--acc-text', '--bg', 4.5], ['text', '--acc-text', '--acc-tint', 4.5], ['text', '--acc-text', '--acc-tint-2', 4.5],
+    ['text', '--ink-3', '--bg', 4.5], ['text', '--ink-3', '--nav-bg', 4.5], ['text', '--ink-3', '--surface-2', 4.5], ['text', '--ink-2', '--step-bg', 4.5],
+    ['UI', '--acc-ui', '--bg', 3], ['UI', '--acc-ui', '--nav-bg', 3], ['UI', '--ink-4', '--bg', 3]];
+  let n = 0;
+  for (const th of ['light', 'dark']) for (const pr of L.PRESETS) {
+    L.look.theme = th; L.look.accent = pr.id; L.apply();
+    for (const [k, a, b, min] of pairs) { const c = L.contrast(hex(col(a)), hex(col(b))); n++; if (c < min) out.push(th + ' · ' + pr.name + ': ' + k + ' ' + a + ' on ' + b + ' ' + c.toFixed(2) + ' < ' + min); }
+  }
+  Object.assign(L.look, saved); L.apply(); probe.remove();
+  return { out, n };
 }
 
 async function journey(t) {
-  const { p, ev, key, settle, ok, load } = t;
-  const KEY = await ev(() => 'peb-playbook:' + window.PLAYBOOK.id);
-  const clear = () => ev(k => { try { localStorage.removeItem(k); } catch (e) { /* none */ } }, KEY);
-  const view = () => ev(() => PlaybookRuntime.view()), state = () => ev(() => PlaybookRuntime.state()), prog = () => ev(() => PlaybookRuntime.progress());
+  const { ev, key, settle, ok, load, open } = t;
+  const D = await ev(() => ({ id: window.PLAYBOOK.id, req: PlaybookRuntime.required(), opt: PlaybookRuntime.optional(), ins: PlaybookRuntime.inScope(), lookKey: PBLOOK.KEY,
+    na: Object.keys(window.PLAYBOOK.tasks).filter(id => !PlaybookRuntime.inScope().includes(id)),
+    steps: Object.fromEntries(PlaybookRuntime.inScope().map(id => [id, window.PLAYBOOK.tasks[id].steps.map(s => ({ id: s.id, applies: !!s.applies, rep: s.repeat && s.repeat.items ? s.repeat.items.length : 0, light: !!s.repeat && !(s.actions || []).concat(s.verify || []).some(a => /\{v:/.test(a)), notes: !!(s.why || s.tip || (s.troubleshoot || []).length), pr: !!s.practice }))])) }));
+  const KEY = 'peb-playbook:' + D.id;
+  const clear = () => ev(k => { try { localStorage.removeItem(k); sessionStorage.clear(); } catch (e) { /* none */ } }, KEY);
+  const view = () => ev(() => PlaybookRuntime.view()), state = () => ev(() => PlaybookRuntime.state());
+  const go = async h => { await ev(h => { location.hash = h; }, h); await settle('go ' + h); return view(); };
   const lay = async what => { const l = await ev(layout); ok('layout holds after ' + what, !l.issues.length, l.issues.slice(0, 3).join(' | ')); };
-  const D = await ev(() => {
-    const P = window.PLAYBOOK, ord = P.phases.flatMap(ph => ph.tasks.map(id => ({ ...P.tasks[id], id, app: ph.applicable !== false && P.tasks[id].applicable !== false })));
-    const app = ord.filter(x => x.app), req = app.filter(x => x.kind !== 'optional'), opt = app.filter(x => x.kind === 'optional');
-    let pair = null;   // a required task whose deliverable is an input of a later applicable task
-    for (const a of req) for (const b of app) if (b !== a && (b.inputs || []).some(i => (a.deliverables || []).includes(i.deliverable))) { pair = pair || { a: a.id, b: b.id, d: (b.inputs.find(i => (a.deliverables || []).includes(i.deliverable))).deliverable }; }
-    const multi = app.find(x => x.steps.length >= 2);
-    // a required task followed in order by an optional one: the forward path skips it, the wrap-up offers it
-    const ri = app.findIndex((x, i) => x.kind !== 'optional' && app[i + 1] && app[i + 1].kind === 'optional');
-    const skip = ri >= 0 ? { a: app[ri].id, opt: app[ri + 1].id, next: (app.slice(ri + 1).find(x => x.kind !== 'optional') || {}).id || null } : null;
-    return { req: req.map(x => x.id), opt: opt.map(x => x.id), na: ord.filter(x => !x.app).map(x => x.id), naPh: P.phases.filter(x => x.applicable === false).length, pair, skip, multi: multi && { id: multi.id, s1: multi.steps[0].id, s2: multi.steps[1].id, n: multi.steps.length },
-      inPh: P.phases.filter(x => x.applicable !== false).map(x => x.tasks.filter(id => P.tasks[id] && P.tasks[id].applicable !== false)) };
-  });
-  const goHash = async h => { await load(h); return view(); };
+  const find = f => { for (const id of D.ins) for (const s of D.steps[id]) if (f(s)) return { task: id, ...s }; return null; };
+  const text = s => ev(s => { const e = document.querySelector(s); return e ? e.innerText : ''; }, s);
+  const has = s => ev(s => !!document.querySelector(s), s);
+  const count = s => ev(s => document.querySelectorAll(s).length, s);
 
-  // opening: no address and nothing saved → the welcome page; in-scope phases numbered 1..n, the others apart
+  // opening: nothing saved → the overview; the page carries no internal field
   await clear(); await load('');
-  ok('opens on the welcome page with the in-scope phases and a start action', await ev(n => !!document.getElementById('welcome') && document.querySelectorAll('.wph').length === n && !!document.querySelector('.wgo .btn.primary'), D.inPh.length), String(D.inPh.length));
-  ok('in-scope phases are numbered 1..n on the welcome page', await ev(() => [...document.querySelectorAll('.wph .wn')].every((e, i) => e.textContent.trim() === String(i + 1))));
-  if (D.naPh) ok('phases outside this implementation are listed apart, unnumbered', await ev(() => !!document.querySelector('.naph-row') && /Not part of this implementation/.test(document.querySelector('.naph-row').textContent)));
-  ok('task numbers follow the learner-facing phase numbers', await ev(ph => ph.every((ids, i) => ids.every((id, k) => PlaybookRuntime.number(id) === (i + 1) + '.' + (k + 1))), D.inPh), JSON.stringify(D.inPh.map(x => x[0])));
-  await lay('opening the welcome page');
+  let v = await view();
+  ok('opens on the overview with a start action', v.view === 'welcome' && await has('.home .go .btn'), JSON.stringify(v));
+  ok('no internal field (sources, "_"-fields) in the page data', await ev(() => !/"sources"|"_[A-Za-z]/.test(JSON.stringify(window.PLAYBOOK))));
+  ok('the appearance applies before the first paint (look.js in <head>)', await ev(() => !!window.PBLOOK && document.head.contains([...document.scripts].find(s => /peb-playbook-look:/.test(s.textContent))) && document.documentElement.hasAttribute('data-accent')));
+  await lay('opening the overview');
 
-  // addressing
-  let v = await goHash('#task=' + encodeURIComponent(D.req[0]));
-  ok('#task=<id> opens the task at its first step', v.kind === 'task' && v.id === D.req[0] && v.s === 0, JSON.stringify(v));
-  await lay('a deep link');
-  if (D.multi) {
-    v = await goHash('#step=' + encodeURIComponent(D.multi.s2)); ok('#step=<step id> opens that step', v.kind === 'task' && v.id === D.multi.id && v.s === 1, JSON.stringify(v));
-    v = await goHash('#step=' + encodeURIComponent(D.multi.id + '.wrap')); ok('#step=<task id>.wrap opens the wrap-up', v.kind === 'task' && v.s === D.multi.n, JSON.stringify(v));
-  }
-  v = await goHash('#task=no-such-task'); ok('an unknown task opens the welcome page', v.kind === 'welcome');
-  v = await goHash('#step=no-such-step'); ok('an unknown step opens the welcome page', v.kind === 'welcome');
-  v = await goHash('#welcome'); ok('#welcome opens the welcome page', v.kind === 'welcome');
-
-  // keys, Next/Previous, back and forward
-  if (D.multi) {
-    await load('#task=' + encodeURIComponent(D.multi.id));
-    ok('the breadcrumb says where the learner is', await ev(() => /Phase \d+ of \d+/.test(document.getElementById('crumb').textContent) && /Task \d+ of \d+/.test(document.getElementById('crumb').textContent)));
-    await key('ArrowRight'); await settle('ArrowRight'); v = await view(); ok('ArrowRight moves to the next step', v.s === 1, JSON.stringify(v));
-    await key('ArrowLeft'); await settle('ArrowLeft'); v = await view(); ok('ArrowLeft moves to the previous step', v.s === 0, JSON.stringify(v));
-    await t.click('#wfoot .btn.primary'); await settle('Next'); v = await view(); ok('Next moves to the next step', v.s === 1);
-    await p.goBack(); await settle('back'); v = await view(); ok('browser back returns to the previous step', v.s === 0, JSON.stringify(v));
-    await p.goForward(); await settle('forward'); v = await view(); ok('browser forward returns again', v.s === 1, JSON.stringify(v));
-    await t.click('#seq .sqi.wr'); await settle('wrap-up'); v = await view(); ok('the step track opens the wrap-up', v.s === D.multi.n);
-    ok('the wrap-up offers task completion as its primary action', await ev(() => !!document.querySelector('#canvas #wmark[data-complete]')));
-    ok('reading and moving completed nothing', !Object.keys((await state()).complete).length);
-  }
-  await key('Tab');
-  ok('keyboard focus is visible', await ev(() => { const b = document.activeElement; return !!b && b !== document.body && b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'; }));
-
-  // More below and "This step adds": both bring their target into view, whole
-  let found = null;
-  for (const id of D.req.concat(D.opt)) {
-    await load('#task=' + encodeURIComponent(id));
-    if (await ev(() => !document.getElementById('more').hidden)) { found = id; break; }
-  }
-  if (found) {
-    const before = await ev(() => document.getElementById('scroller').scrollTop);
-    await t.click('#more'); await settle('More below');
-    ok('More below scrolls the step down and its target section shows below the header', await ev(b => { const s = document.getElementById('scroller'), m = document.getElementById('more'), h = document.getElementById('head').getBoundingClientRect().bottom;
-      const tgt = m.dataset.target && [...document.querySelectorAll('#canvas [data-sec]')].find(x => x.dataset.sec === m.dataset.target);
-      return s.scrollTop > b && (!tgt || tgt.getBoundingClientRect().top >= h - 1) || s.scrollTop > b && s.scrollHeight - s.scrollTop - s.clientHeight <= 8; }, before));
-    await ev(() => { const s = document.getElementById('scroller'); s.scrollTop = s.scrollHeight; }); await ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    ok('scrolled to the bottom: the header condenses and the cue is gone', await ev(() => document.getElementById('more').hidden && (!!document.querySelector('#head.stuck') || document.getElementById('scroller').scrollTop < document.getElementById('band').offsetHeight)));
-    ok('the task completion control stays in view when condensed', await ev(() => { const r = document.getElementById('tmark').getBoundingClientRect(), s = document.getElementById('scroller').getBoundingClientRect(); return r.top >= s.top - 1 && r.bottom <= s.bottom; }));
-    await lay('scrolling to the bottom');
-  }
-  const jump = await ev(() => { const P = window.PLAYBOOK; for (const id of PlaybookRuntime.required()) { const t = P.tasks[id]; if ((t.steps || []).length >= 3) return t.steps[t.steps.length - 1].id; } return null; });
-  if (jump) {
-    await load('#step=' + encodeURIComponent(jump));
-    if (await ev(() => !!document.querySelector('#canvas [data-jump]'))) {
-      await t.click('#canvas [data-jump]'); await settle('This step adds');
-      ok('"This step adds" brings that part of the deliverable into view', await ev(() => { const [d, b] = document.querySelector('#canvas [data-jump]').dataset.jump.split('|'), e = document.getElementById('b-' + d + '-' + b), sb = document.getElementById('shb').getBoundingClientRect(), r = e.getBoundingClientRect();
-        return r.top >= sb.top - 2 && r.top < sb.bottom - 20 && r.top < innerHeight - 40; }));
-      await lay('a "This step adds" link');
-    }
-  }
-  // the step whose first new element sits deepest in its block (a long table or list): the link must show that element
-  // the deepest contribution in the playbook (a new row far down a long table or list), at the smallest laptop window:
-  // its "This step adds" link must show that element itself, not only the top of its block
-  const deep = await ev(() => { const P = window.PLAYBOOK; let best = null;
-    for (const id of PlaybookRuntime.required()) { const t = P.tasks[id]; for (const d of (t.deliverables || []).map(x => P.deliverables[x]).filter(Boolean)) (d.blocks || []).forEach((b, bi) => {
-      const es = b.type === 'fields' || b.type === 'list' ? (b.items || []) : b.type === 'table' ? (b.rows || []) : []; const k = es.findIndex((e, j) => j > 0 && es.slice(0, j).every(p => p.step !== e.step));
-      if (k > 0 && typeof es[k].step === 'string' && (!best || k > best.k)) best = { k, step: es[k].step, ref: d.id + '|' + bi }; }); }
-    return best; });
-  if (deep) {
-    const vp = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 });
-    await load('#step=' + encodeURIComponent(deep.step));
-    const sel = '#canvas [data-jump="' + deep.ref + '"]';
-    if (await ev(q => !!document.querySelector(q), sel)) {
-      await ev(() => { const s = document.getElementById('shb'); s.scrollTop = 0; });
-      await t.click(sel); await settle('This step adds (deep)');
-      ok('"This step adds" shows the new element itself, also deep in a long block (1280x720)', await ev(ref => { const [d, bi] = ref.split('|'), a = document.querySelector('#b-' + CSS.escape(d) + '-' + bi + ' .el.add'), sb = document.getElementById('shb').getBoundingClientRect(); if (!a) return false; const r = a.getBoundingClientRect();
-        return r.top >= sb.top - 2 && r.bottom <= sb.bottom + 2 && r.top < innerHeight - 40; }, deep.ref));
-      await lay('a "This step adds" link to a deep element');
-    } else ok('"This step adds" links to the block with the deepest contribution', false);
-    await p.setViewportSize(vp); await settle('resize back');
-  }
-
-  // task completion and undo: progress, the sheet, the inputs of a later task
-  if (D.pair) {
-    const before = await prog();
-    await load('#task=' + encodeURIComponent(D.pair.a));
-    await t.click('#tmark'); await settle('mark complete');
-    let s = await state(), pr = await prog();
-    ok('Mark this task complete records today\'s date', /^\d{4}-\d{2}-\d{2}$/.test(s.complete[D.pair.a] || ''), JSON.stringify(s.complete));
-    ok('completing a required task advances required progress by one', pr.req === before.req + 1 && pr.opt === before.opt, JSON.stringify(pr));
-    ok('the header says "Completed by you" with the date and an undo', await ev(() => /Completed by you/.test(document.getElementById('tmark').textContent) && /Undo/.test(document.getElementById('tmark').textContent)));
-    ok('the sheet stays the example; the learner\'s completion is a quiet line apart', await ev(() => { const st = document.querySelector('#sheet [data-stamp]').textContent; return st.includes(PLAYBOOK.scenario.example_label) && !/Completed by you/.test(st) && !!document.querySelector('#sheet .mine'); }));
-    await lay('marking a task complete');
-    await load('#task=' + encodeURIComponent(D.pair.b));
-    const chip = () => ev(d => { const c = document.querySelector('.bring [data-dlg="' + CSS.escape(d) + '"] [data-inp]'); return c ? c.dataset.inp : null; }, D.pair.d);
-    ok('a later task shows that input as completed by you', await chip() === 'you', String(await chip()));
-    ok('the sheet says what it builds on', await ev(d => !!document.querySelector('#sheet .bon [data-dlg="' + CSS.escape(d) + '"]'), D.pair.d));
-    await t.click('.bring [data-dlg="' + D.pair.d + '"]'); await settle('input dialog');
-    ok('an input opens its deliverable, read-only, with its provenance', await ev(() => document.body.classList.contains('dlg-open') && document.querySelectorAll('#dlg [data-el]').length > 0 && /You marked Task/.test(document.querySelector('#dlg .df').textContent) && !document.querySelector('#dlg input,#dlg textarea')));
-    await lay('opening a deliverable dialog');
-    await key('Escape'); await settle('dialog closed'); ok('Escape closes the deliverable dialog', await ev(() => !document.body.classList.contains('dlg-open')));
-    await lay('closing the dialog');
-    // persistence and resume
-    await load('');
-    v = await view(); s = await state();
-    ok('progress and place persist across a reload', !!s.complete[D.pair.a] && v.kind === 'task' && v.id === D.pair.b, JSON.stringify({ v, at: s.at }));
-    await lay('a reload');
-    await load('#welcome');
-    ok('the welcome page offers to resume', await ev(() => !!document.querySelector('[data-resume]')));
-    await t.click('[data-resume]'); await settle('resume'); v = await view(); ok('resume returns to the saved place', v.kind === 'task' && v.id === D.pair.b, JSON.stringify(v));
-    // undo, from the wrap-up's primary action
-    await load('#step=' + encodeURIComponent(D.pair.a + '.wrap'));
-    await t.click('#wmark'); await settle('undo');
-    ok('task completion can be undone', !(await state()).complete[D.pair.a] && (await prog()).req === before.req);
-    await lay('undoing a completion');
-    await load('#task=' + encodeURIComponent(D.pair.b));
-    ok('after the undo the input is the scenario\'s example again', await chip() === 'ex', String(await chip()));
-  } else ok('the playbook has a required task feeding a later task (needed for the input checks)', false);
-
-  // the forward path follows the required journey
-  ok('the forward path never leads to an optional task or one outside this implementation', await ev(() => { const opt = new Set(PlaybookRuntime.optional()), req = new Set(PlaybookRuntime.required());
-    return Object.keys(PLAYBOOK.tasks).every(id => { const n = PlaybookRuntime.nextRequired(id); return n === null || (req.has(n) && !opt.has(n)); }); }));
-  if (D.skip) {
-    await load('#step=' + encodeURIComponent(D.skip.a + '.wrap'));
-    ok('the wrap-up before an optional task leads to the next required task and offers the optional one apart', await ev(k => {
-      const prim = document.querySelector('.nextb .nx.req'), o = document.querySelector('.nextb .nx.opt[data-go="' + CSS.escape(k.opt) + '"]'), f = document.querySelector('#wfoot .r [data-go]');
-      return (!k.next || (prim && prim.dataset.go === k.next && f && f.dataset.go === k.next)) && !!o; }, D.skip), JSON.stringify(D.skip));
-    if (D.skip.next) ok('"Next up" names the next required task', await ev(() => /Next up/.test(document.querySelector('#wfoot .ctx').textContent)));
-  }
-
-  // optional tasks are counted apart and say so on entry
+  // A: progress, phase counts, the overview count and every "next" count required tasks only
+  const pr = await ev(() => PlaybookRuntime.progress());
+  ok('progress counts required tasks only', pr.of === D.req.length && pr.optOf === D.opt.length, JSON.stringify(pr));
+  ok('the header progress names the required tasks', new RegExp('0 of ' + D.req.length + ' ' + (D.opt.length ? 'required tasks' : 'tasks')).test(await text('#prog')), await text('#prog'));
+  ok('phase counts in the plan sum to the required tasks', await ev(n => [...document.querySelectorAll('#plan .ph-p')].reduce((a, e) => a + (+(e.textContent.split('/')[1] || 0)), 0) === n, D.req.length));
+  ok('the overview counts the required tasks', (await text('.journey .jr-h')).includes('0 of ' + D.req.length + ' required tasks'), await text('.journey .jr-h'));
+  ok('every "next" is a required task', await ev(() => PlaybookRuntime.inScope().every(id => { const n = PlaybookRuntime.nextRequired(id); return !n || PlaybookRuntime.required().includes(n); })));
   if (D.opt.length) {
-    const before = await prog();
-    await load('#task=' + encodeURIComponent(D.opt[0]));
-    ok('an optional task says it is optional on entry', await ev(() => !!document.querySelector('#crumb .tag.opt')));
-    await t.click('#tmark'); await settle('optional complete');
-    const pr = await prog(); ok('an optional task never counts toward required progress', pr.req === before.req && pr.opt === before.opt + 1, JSON.stringify(pr));
-    await t.click('#tmark'); await settle('optional undo');
+    ok('optional tasks are marked Optional in the plan and on the overview', await ev(o => o.every(id => /Optional/.test((document.querySelector('#plan .tk[data-task="' + id + '"]') || {}).innerText || '')), D.opt) && /Optional/.test(await text('.journey')));
+    await go('#task=' + encodeURIComponent(D.opt[0]));
+    ok('an optional task says it is optional and never blocks the required journey', /Optional/.test(await text('#main .th')));
+    const before = D.ins[D.ins.indexOf(D.opt[0]) - 1];
+    if (before && D.req.includes(before)) { await go('#step=' + encodeURIComponent(before + '.wrap')); ok('the outcome before an optional task offers it apart, and "next" goes to a required task', await has('#outcome .optn') && await ev(o => !(document.querySelector('#outcome .nextc .btn') || {}).href || !document.querySelector('#outcome .nextc .btn').href.includes(encodeURIComponent(o)), D.opt[0])); }
   }
 
-  // not applicable
-  if (D.na.length) {
-    const before = await prog();
-    await load('#task=' + encodeURIComponent(D.na[0]));
-    ok('a task outside this implementation opens its short page', await ev(() => !!document.getElementById('napage') && /Not part of this implementation/.test(document.getElementById('napage').textContent) && !document.querySelector('#tmark,.mark')));
-    ok('the plan shows it muted (in the group outside this implementation when its whole phase is)', await ev(id => { const ph = PLAYBOOK.phases.find(x => x.tasks.includes(id)), e = document.querySelector('#side .tk.na[data-go="' + CSS.escape(id) + '"]');
-      return !!e && (ph.applicable !== false || !!e.closest('.naph')); }, D.na[0]));
-    ok('it is never counted', JSON.stringify(await prog()) === JSON.stringify(before));
-    await lay('the not-applicable page');
+  // addressing and history (steps replace the address; opening a page adds one entry)
+  const first = D.ins[0], s0 = D.steps[first][0].id, s1 = (D.steps[first][1] || {}).id;
+  await go('#welcome'); v = await go('#task=' + encodeURIComponent(first));
+  ok('#task=<id> opens the task with a step open', v.view === 'task' && v.task === first && !!v.open, JSON.stringify(v));
+  await lay('a task page');
+  if (s1) {
+    v = await go('#step=' + encodeURIComponent(s1)); ok('#step=<id> opens that step', v.open === s1, JSON.stringify(v));
+    const h0 = await ev(() => history.length);
+    await ev(() => { const b = document.querySelector('.si.open .cont .btn[data-cont], .si.open .cont .btn[data-goto]'); if (b) b.click(); }); await settle('continue');
+    ok('Continue opens the next step and replaces the address (no history entry)', await ev(h => history.length === h, h0) && (await view()).open !== s1, JSON.stringify(await view()));
+  }
+  v = await go('#step=' + encodeURIComponent(first + '.wrap'));
+  ok('#step=<task>.wrap opens the outcome', v.view === 'task' && !v.open && await ev(() => { const o = document.getElementById('outcome').getBoundingClientRect(); return o.top < innerHeight / 2; }), JSON.stringify(v));
+  ok('an unknown address opens the overview', (await go('#step=no-such-step')).view === 'welcome' && (await go('#task=no-such')).view === 'welcome');
+  await go('#welcome'); await ev(id => { location.hash = '#task=' + encodeURIComponent(id); }, first); await settle('task link');
+  await ev(() => history.back()); await settle('back');
+  ok('Back returns to the previous page', (await view()).view === 'welcome', JSON.stringify(await view()));
+
+  // completion and undo; reading never completes
+  ok('reading never completes a task', !Object.keys((await state()).complete).length);
+  await go('#step=' + encodeURIComponent(first + '.wrap'));
+  await ev(() => document.querySelector('#outcome [data-complete="1"]').click()); await settle('complete');
+  let st = await state();
+  ok('Mark task complete records the task with today', !!st.complete[first] && /^\d{4}-\d{2}-\d{2}$/.test(st.complete[first]));
+  ok('completion shows in the header, the plan and the outcome', (await text('#prog')).startsWith(D.req.includes(first) ? '1 of' : '0 of') && await has('#plan .tk.done[data-task="' + first + '"]') && await has('#outcome .cmp.is-done'));
+  await lay('completing a task');
+  await ev(() => document.querySelector('#outcome [data-complete="0"]').click()); await settle('undo');
+  ok('Undo removes the completion', !(await state()).complete[first]);
+  await ev(r => r.forEach(id => PlaybookRuntime.complete(id, true)), D.req); await settle('all required');
+  await go('#welcome');
+  ok('every required task complete: the overview says the required journey is complete', /required journey is complete/i.test(await text('.home .go')) && (D.opt.length === 0 || (await state()).complete[D.opt[0]] === undefined));
+  await go('#step=' + encodeURIComponent(D.req[D.req.length - 1] + '.wrap'));
+  ok('the last outcome says the required journey is complete', /required journey is complete/i.test(await text('#outcome .nextc')));
+  await ev(r => r.forEach(id => PlaybookRuntime.complete(id, false)), D.req); await settle('reset completions');
+
+  // B: the learner-answered step
+  const ap = find(s => s.applies);
+  if (ap) {
+    const crit = () => ev(id => [...document.querySelectorAll('#outcome .dw > li')].length, ap.task);
+    await go('#step=' + encodeURIComponent(ap.id));
+    const n0 = await crit();
+    ok('unanswered: the question shows and the work stays hidden; its criterion is marked conditional', await has('.si.open .gate .yn') && !(await has('.si.open .acts')) && await has('#outcome .dw .cond'));
+    await lay('an unanswered question');
+    await ev(id => document.querySelector('[data-scope="' + id + '|yes"]').click(), ap.id); await settle('answer yes');
+    ok('Yes shows the work and makes its criterion unconditional', await has('.si.open .acts, .si.open .chain') && !(await has('#outcome .dw .cond')) && await crit() === n0 && (await state()).answers[ap.id] === true);
+    await ev(id => document.querySelector('[data-scope="' + id + '|"]').click(), ap.id); await settle('change');
+    await ev(id => document.querySelector('[data-scope="' + id + '|no"]').click(), ap.id); await settle('answer no');
+    ok('No hides the work and its criterion and marks the step', await has('.si.open .skipped') && await crit() === n0 - 1 && await has('#plan .pt.na') && (await state()).answers[ap.id] === false);
+    ok('an answer never counts as progress', !Object.keys((await state()).complete).length);
+    await lay('answering No');
+    // complete, then Yes: the notice at the question and the outcome, kept across a reload
+    await ev(id => PlaybookRuntime.complete(id, true), ap.task); await ev(id => PlaybookRuntime.answer(id, true), ap.id); await settle('yes after complete');
+    await load('#step=' + encodeURIComponent(ap.id));
+    ok('complete, then Yes, then reload: the notice is at the question and at the outcome', await count('.notice') === 2 && !!(await state()).pending[ap.task], String(await count('.notice')));
+    await ev(() => document.querySelector('.notice [data-keep]').click()); await settle('keep');
+    st = await state();
+    ok('Keep it complete clears only the notice', !(await count('.notice')) && !!st.complete[ap.task] && !st.pending[ap.task] && st.answers[ap.id] === true);
+    await ev(id => PlaybookRuntime.answer(id, false), ap.id); await ev(id => PlaybookRuntime.answer(id, true), ap.id); await settle('yes again');
+    await ev(() => document.querySelector('.notice [data-reopen]').click()); await settle('reopen');
+    st = await state();
+    ok('Reopen the task clears the completion and the notice', !st.complete[ap.task] && !st.pending[ap.task] && !(await count('.notice')));
+    await ev(id => PlaybookRuntime.complete(id, true), ap.task); await ev(id => PlaybookRuntime.answer(id, false), ap.id); await settle('no after complete');
+    ok('No on a completed task shows no notice', !(await count('.notice')) && !(await state()).pending[ap.task]);
+    await ev(id => PlaybookRuntime.complete(id, false), ap.task); await ev(id => PlaybookRuntime.answer(id, null), ap.id); await settle('clear');
+  } else ok('the playbook has a learner-answered step (FieldFlow covers it)', true, 'none in this playbook');
+
+  // C: repeat items in the address and on resume
+  const rp = find(s => s.rep >= 2 && !s.light);
+  if (rp) {
+    await go('#step=' + encodeURIComponent(rp.id) + '&item=2');
+    ok('#step=<id>&item=2 selects the second item', (await view()).item === 1 && await ev(() => document.querySelector('.si.open .tab[aria-selected="true"] .o').textContent.trim() === '2'));
+    ok('the address keeps the item', /&item=2$/.test(await ev(() => location.hash)));
+    await lay('a repeat item');
+    await load('');
+    v = await view(); ok('reopening without an address resumes the step and the item', v.open === rp.id && v.item === 1, JSON.stringify(v));
+    await go('#welcome'); await go('#step=' + encodeURIComponent(rp.id));
+    ok('a plain reopen of the step restores the item', (await view()).item === 1);
+    await ev(() => document.querySelector('.si.open .tab[aria-selected="true"]').focus()); await key('ArrowLeft'); await settle('arrow');
+    ok('arrow keys move between items', (await view()).item === 0 && !/&item=/.test(await ev(() => location.hash)));
+    await go('#step=' + encodeURIComponent(rp.id) + '&item=99');
+    ok('an unknown item falls back to the first', (await view()).item === 0);
   }
 
-  // the Case File
-  await load('#task=' + encodeURIComponent(D.req[0]));
-  await t.click('#tmark'); await settle('complete for case file');
-  await t.click('#cfb'); await settle('case file');
-  ok('the Case File opens with progress and explains the learner\'s ticks and the example', await ev(() => document.body.classList.contains('cf-open') && /required tasks complete/.test(document.querySelector('[data-cfprog]').textContent) && /confirmation/.test(document.querySelector('#drawer .legend').textContent)));
-  ok('it lists the completed task with its date', await ev(id => { const a = document.querySelector('#drawer [data-cftask="' + CSS.escape(id) + '"]'); return !!a && a.classList.contains('ok') && /you marked it complete on \d/.test(a.textContent); }, D.req[0]));
-  await lay('opening the case file');
-  const dl = await ev(() => !!document.querySelector('#drawer .dls [data-dlg]'));
-  if (dl) { await t.click('#drawer .dls [data-dlg]'); await settle('case file deliverable'); ok('a completed deliverable opens from the Case File', await ev(() => document.body.classList.contains('dlg-open'))); await lay('a deliverable over the case file'); await key('Escape'); await settle('dialog closed'); }
-  await key('Escape'); await settle('case file closed'); ok('Escape closes the Case File', await ev(() => !document.body.classList.contains('cf-open')));
-  await lay('closing the case file');
-  // a resize keeps the frame whole
-  const vp = p.viewportSize();
-  for (const [w, h] of [[1280, 720], [1024, 768], [vp.width, vp.height]]) {
-    await p.setViewportSize({ width: w, height: h }); await ev(() => new Promise(r => setTimeout(r, 200))); await settle('resize ' + w + 'x' + h);
-    await lay('a resize to ' + w + 'x' + h);
+  // notes lit both ways
+  const nt = find(s => s.notes);
+  if (nt) {
+    await go('#step=' + encodeURIComponent(nt.id));
+    const lit = await ev(() => { const n = document.querySelector('.si.open .note'); if (!n) return null; n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const a = n.classList.contains('lit') && !!(n._host && n._host.classList.contains('lit')); document.body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const h = n._host; if (h) h.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return a && n.classList.contains('lit'); });
+    ok('hovering a note lights its line, and hovering the line lights the note', lit === true, String(lit));
   }
-  await t.click('#cfb'); await settle('case file again');
-  await t.click('[data-askreset]'); await settle('confirm');
-  ok('Start over asks for confirmation inline', await ev(() => !!document.querySelector('[data-reset]')) && Object.keys((await state()).complete).length > 0);
-  await t.click('[data-reset]'); await settle('start over');
-  ok('Start over clears progress and returns to the welcome page', !Object.keys((await state()).complete).length && (await view()).kind === 'welcome');
 
-  // the end of the required journey
-  await ev(() => { for (const id of PlaybookRuntime.required()) PlaybookRuntime.complete(id, true); }); await settle('all complete');
-  const last = D.req[D.req.length - 1];
-  await load('#step=' + encodeURIComponent(last + '.wrap'));
-  ok('the wrap-up announces the completed journey', await ev(() => !!document.querySelector('#canvas .jdone')));
-  await lay('the completed journey');
-  await load('#welcome'); ok('the welcome page shows the completed state', await ev(() => !!document.querySelector('.wgo [data-casefile]')));
+  // the sidebar: [ hides and restores it, the reading place stays; phases collapse
+  await go('#step=' + encodeURIComponent(s0));
+  await ev(() => window.scrollBy(0, 160));
+  const anchor = () => ev(() => { const e = document.querySelector('.si.open .lead') || document.querySelector('#main h1'); return e.getBoundingClientRect().top; });
+  const y0 = await anchor(); await key('['); await settle('hide the plan');
+  ok('[ hides the plan and keeps the reading place (±2 px)', await ev(() => document.documentElement.dataset.nav === 'off') && Math.abs(await anchor() - y0) <= 2, Math.round(await anchor() - y0) + ' px');
+  await lay('hiding the plan');
+  await key('['); await settle('show the plan');
+  ok('[ restores the plan and keeps the reading place', await ev(() => document.documentElement.dataset.nav === 'on') && Math.abs(await anchor() - y0) <= 2, Math.round(await anchor() - y0) + ' px');
+  const ph = await ev(() => { const b = document.querySelector('#plan .ph:not(.open) .ph-b'); return b && b.dataset.phase; });
+  if (ph) { await ev(p => document.querySelector('[data-phase="' + p + '"]').click(), ph); await settle('phase');
+    ok('a phase expands and collapses', await ev(p => document.querySelector('[data-phase="' + p + '"]').getAttribute('aria-expanded') === 'true', ph)); await lay('expanding a phase'); }
 
-  // robustness: corrupted storage, unknown ids, storage unavailable
-  await ev(k => localStorage.setItem(k, '{not json'), KEY); await load('');
-  ok('corrupted saved state is ignored', (await view()).kind === 'welcome' && !Object.keys((await state()).complete).length);
-  await ev(k => localStorage.setItem(k, JSON.stringify({ v: 1, complete: { 'no-such-task': '2026-01-01' }, at: { task: 'no-such-task', step: 'x' } })), KEY); await load('');
-  ok('unknown task ids in the saved state are ignored', (await view()).kind === 'welcome' && !Object.keys((await state()).complete).length);
+  // appearance: theme and accent persist per installation brand; restore defaults; no flash
+  await go('#welcome');
+  await ev(() => document.getElementById('lookBtn').click()); await settle('appearance');
+  ok('the Appearance popover opens with the themes and the accents', await has('#look:not([hidden]) [data-theme-set="dark"]') && await count('#look [data-accent-set]') === await ev(() => PBLOOK.PRESETS.length));
+  await lay('opening Appearance');
+  const acc2 = await ev(() => PBLOOK.PRESETS[1].id);
+  await ev(a => { document.querySelector('[data-theme-set="dark"]').click(); document.querySelector('[data-accent-set="' + a + '"]').click(); }, acc2); await settle('dark');
+  await key('Escape'); await settle('close popover');
+  ok('Escape closes the popover', await has('#look[hidden]'));
+  await load('#welcome');
+  ok('theme and accent persist across a reload', await ev(a => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.accent === a && !!localStorage.getItem(PBLOOK.KEY), acc2));
+  await lay('the dark theme');
+  const t2 = await open({ width: 1366, height: 768 }, `(() => { try { localStorage.setItem(${JSON.stringify(D.lookKey)}, JSON.stringify({ theme: 'dark', accent: 'no-such', nav: true })); } catch (e) {} new MutationObserver((m, o) => { if (document.body) { window.__firstPaint = document.documentElement.dataset.theme; o.disconnect(); } }).observe(document, { childList: true, subtree: true }); })()`);
+  if (await t2.load('#welcome')) ok('no flash: the stored theme is set before the body exists; an unknown accent falls back to the default', await t2.ev(() => window.__firstPaint === 'dark' && document.documentElement.dataset.accent === PBLOOK.DEF.accent), await t2.ev(() => window.__firstPaint + ' ' + document.documentElement.dataset.accent));
+  await t2.close();
+  await ev(() => document.getElementById('lookBtn').click()); await ev(() => document.querySelector('[data-look-reset]').click()); await settle('restore');
+  ok('Restore defaults returns to the default theme and accent', await ev(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.accent === PBLOOK.DEF.accent));
+  await key('Escape');
+  const c = await ev(contrastAll);
+  ok('contrast: text 4.5:1 and UI 3:1 in every theme and accent (' + c.n + ' pairs)', !c.out.length, c.out.slice(0, 4).join(' | '));
+
+  // the menu: How to read (legend from the playbook's own tokens), All deliverables, Reset progress
+  await ev(() => document.getElementById('menuBtn').click()); await settle('menu');
+  const markup = await ev(() => /\{(app|nav|btn|field|val|opt|see|v):/.test(JSON.stringify(window.PLAYBOOK.tasks)));
+  ok('the Playbook menu offers How to read (only with instruction markup), All deliverables and Reset', await has('#menu [data-howto]') === markup && await has('#menu [data-alldel]') && await has('#menu [data-askreset]'));
+  if (markup) {
+    await ev(() => document.querySelector('#menu [data-howto]').click()); await settle('how to read');
+    ok('How to read shows the legend with the playbook\'s own examples', await count('#dlgHow[open] .legend dt') >= 1 && await ev(() => [...document.querySelectorAll('#dlgHow .legend dt')].every(e => JSON.stringify(window.PLAYBOOK).includes(e.innerText.trim().split(/\s*\n\s*/)[0]))));
+    await lay('How to read');
+  }
+  await key('Escape'); await settle('close');
+  await ev(id => PlaybookRuntime.complete(id, true), D.req[0]);
+  await ev(() => { document.getElementById('menuBtn').click(); document.querySelector('#menu [data-alldel]').click(); }); await settle('all deliverables');
+  ok('All deliverables lists every task\'s outcome as the worked example and marks completed tasks', (await view()).view === 'deliverables' && await count('.dv') >= 1 && await count('.dv .dv-s.on') === 1 && /worked example|illustration/i.test(await text('#main')));
+  await lay('All deliverables');
+  await ev(() => { document.getElementById('menuBtn').click(); document.querySelector('#menu [data-askreset]').click(); }); await settle('reset dialog');
+  ok('Reset progress asks first and says what is removed and kept', await has('#dlgReset[open] [data-dlg="reset"]') && /appearance/i.test(await text('#dlgReset')));
+  await lay('the reset dialog');
+  await ev(() => document.querySelector('[data-accent-set]') || 0);
+  await ev(() => localStorage.setItem(PBLOOK.KEY, JSON.stringify({ theme: 'dark', accent: PBLOOK.DEF.accent, nav: true })));
+  await ev(() => document.querySelector('#dlgReset [data-dlg="reset"]').click()); await settle('reset');
+  st = await state();
+  ok('Reset clears completion, answers, items, practice and place, and keeps the appearance', !Object.keys(st.complete).length && !Object.keys(st.answers).length && !Object.keys(st.items).length && !Object.keys(st.practice).length && !!(await ev(() => localStorage.getItem(PBLOOK.KEY))));
+  await ev(() => localStorage.removeItem(PBLOOK.KEY));
+
+  // the page of a task outside the plan
+  if (D.na.length) { await go('#task=' + encodeURIComponent(D.na[0])); ok('a task outside the plan says so and has no steps or completion', await has('#napage') && !(await count('.si')) && !(await has('[data-complete]'))); await lay('a task outside the plan'); }
+
+  // learner state: v1 migration, corrupt and unavailable storage
+  const t3 = await open({ width: 1366, height: 768 }, `(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify({ v: 1, complete: { ${JSON.stringify(D.req[0])}: '2026-01-02' }, practice: {}, at: { task: ${JSON.stringify(first)}, step: ${JSON.stringify(s0)} } })); } } catch (e) { /* about:blank */ } })()`);
+  if (await t3.load('')) { const s3 = await t3.ev(() => PlaybookRuntime.state()), v3 = await t3.ev(() => PlaybookRuntime.view());
+    ok('a v1 state migrates: completion and place are kept, the state becomes v2', s3.v === 2 && s3.complete[D.req[0]] === '2026-01-02' && v3.task === first, JSON.stringify(v3)); }
+  await t3.close();
+  const t4 = await open({ width: 1366, height: 768 }, `try { localStorage.setItem(${JSON.stringify(KEY)}, '{not json'); } catch (e) { /* about:blank */ }`);
+  if (await t4.load('#welcome')) ok('corrupt saved progress starts fresh', await t4.ev(() => Object.keys(PlaybookRuntime.state().complete).length === 0 && PlaybookRuntime.view().view === 'welcome'));
+  await t4.close();
+  const t5 = await open({ width: 1366, height: 768 }, `Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } })`);
+  if (await t5.load('#task=' + encodeURIComponent(first))) { await t5.ev(id => PlaybookRuntime.complete(id, true), first);
+    ok('without storage the playbook works in memory', await t5.ev(id => !PlaybookRuntime.storage() && !!PlaybookRuntime.state().complete[id], first)); }
+  await t5.close();
+
+  // F: key window sizes, the drawer at 700x900, root 16 px
+  for (const [w, h] of [[1920, 1080], [2560, 1440], [700, 900]]) {
+    const tw = await open({ width: w, height: h });
+    if (await tw.load('#step=' + encodeURIComponent((nt || { id: s0 }).id))) {
+      const l = await tw.ev(layout); ok(w + 'x' + h + ': a step with notes holds its layout', !l.issues.length, l.issues.slice(0, 3).join(' | '));
+      if (w <= 900) {
+        ok('700x900: notes fold inline', await tw.ev(() => [...document.querySelectorAll('.si.open .note')].every(n => getComputedStyle(n).position !== 'absolute')));
+        await tw.ev(() => document.getElementById('cbtn').click()); await tw.settle('drawer');
+        const l2 = await tw.ev(layout);
+        ok('700x900: Contents opens the plan as a drawer', await tw.ev(() => document.body.classList.contains('drawer')) && !l2.issues.length, l2.issues.slice(0, 2).join(' | '));
+        await tw.key('Escape'); await tw.settle('close drawer');
+        ok('700x900: Escape closes the drawer', await tw.ev(() => !document.body.classList.contains('drawer')));
+        // the drawer left open while the window widens past the narrow layout, twice: nothing stays inert, the wide
+        // layout's sidebar choice and the reading position are kept, and narrowing again starts with the drawer closed
+        const look0 = await tw.ev(() => JSON.stringify(PBLOOK.look));
+        let widenOk = true, info = ''; const view0 = await tw.ev(() => JSON.stringify(PlaybookRuntime.view()));
+        for (let i = 0; i < 2; i++) {
+          await tw.p.setViewportSize({ width: 700, height: 900 }); await tw.settle('narrow ' + i);
+          await tw.ev(() => document.getElementById('cbtn').click()); await tw.settle('drawer ' + i);
+          await tw.p.setViewportSize({ width: 1366, height: 768 }); await tw.settle('widen ' + i);
+          const s = await tw.ev(() => { const hit = (el) => { const r = el.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 20)); return !!x && el.contains(x) && !x.closest('[inert]'); };
+            const btn = document.querySelector('#top button:not([hidden])'), a = [...document.querySelectorAll('#main a, #main button')].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 4 && r.top > 80 && r.bottom < innerHeight - 10 && r.left >= 0 && r.right <= innerWidth; });
+            return { drawer: document.body.classList.contains('drawer'), inert: [...document.querySelectorAll('#main, #top, #main [inert]:not(.ph-body):not(.si-body)')].filter(e => e.inert && (e.id === 'main' || e.id === 'top')).map(e => e.id),
+              expanded: document.getElementById('cbtn').getAttribute('aria-expanded'), topHit: !!btn && hit(btn), mainHit: !!a && hit(a), focusHidden: !!document.activeElement && document.activeElement !== document.body && document.activeElement.offsetParent === null && getComputedStyle(document.activeElement).position !== 'fixed' }; });
+          if (s.drawer || s.inert.length || s.expanded !== 'false' || !s.topHit || !s.mainHit || s.focusHidden) { widenOk = false; info = JSON.stringify(s); }
+        }
+        ok('widening with the drawer open leaves the header and the page interactive (twice)', widenOk, info);
+        ok('widening keeps the view and the open step', (await tw.ev(() => JSON.stringify(PlaybookRuntime.view()))) === view0, view0);
+        ok('widening keeps the wide sidebar choice', (await tw.ev(() => JSON.stringify(PBLOOK.look))) === look0);
+        await tw.p.setViewportSize({ width: 700, height: 900 }); await tw.settle('narrow again');
+        ok('narrowing again starts with the drawer closed', await tw.ev(() => !document.body.classList.contains('drawer') && !document.getElementById('main').inert));
+        await tw.p.setViewportSize({ width: w, height: h }); await tw.settle('back to ' + w);
+      }
+      await tw.load('#welcome'); const l3 = await tw.ev(layout); ok(w + 'x' + h + ': the overview holds its layout', !l3.issues.length, l3.issues.slice(0, 3).join(' | '));
+    }
+    await tw.close();
+  }
+  if (Object.keys(D.steps).length && (await ev(() => Object.keys(window.PLAYBOOK.tasks).length)) <= 12) {
+    const t6 = await open({ width: 1366, height: 768 }, `document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '16px'; })`);
+    let worst = 0;
+    if (await t6.load('#welcome')) for (const id of D.ins) { await t6.ev(h => { location.hash = h; }, '#task=' + encodeURIComponent(id)); await t6.settle('16px ' + id); if ((await t6.ev(layout)).navScroll) worst++; }
+    ok('1366x768 at a 16 px root: the plan of a small playbook never scrolls', !worst, worst + ' task(s)');
+    await t6.close();
+  }
   await clear();
-  if (t.open) {
-    const u = await t.open(null, () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage unavailable'); } }); });
-    if (u && await u.load('#task=' + encodeURIComponent(D.req[0]))) {
-      await u.click('#tmark'); await u.settle('complete without storage');
-      ok('without storage the playbook works in memory', await u.ev(() => !PlaybookRuntime.storage() && PlaybookRuntime.progress().req === 1));
-    } else ok('without storage the playbook opens', false);
-    if (u) await u.close();
-  }
-  await practice(t);
+  if (await ev(() => PlaybookRuntime.practice.available())) await practice(t);
 }
 
-// ---- Practice Mode (only when the playbook offers practice) ----
 async function practice(t) {
-  const { p, ev, settle, ok, load } = t;
-  const L = await ev(() => PlaybookRuntime.practice && PlaybookRuntime.practice.available() ? PlaybookRuntime.practice.links() : []);
-  if (!L.length) return;
-  const KEY = await ev(() => 'peb-playbook:' + window.PLAYBOOK.id);
-  await ev(k => localStorage.removeItem(k), KEY);
+  const { p, ev, key, settle, ok, load } = t;
+  const L = await ev(() => PlaybookRuntime.practice.links());
   const lay = async what => { const l = await ev(layout); ok('layout holds in ' + what, !l.issues.length, l.issues.slice(0, 3).join(' | ')); };
-  const info = () => ev(() => PlaybookRuntime.practice.info()), rec = g => ev(g => PlaybookRuntime.state().practice[g] || null, g);
-  const frame = () => p.frames().find(f => f !== p.mainFrame() && /guide=/.test(f.url()));
-  const R = (f, a) => frame().evaluate(f, a);
-  const ready = async what => { const okk = await p.waitForFunction(() => { const i = PlaybookRuntime.practice.info(); return i && (i.failed || (i.ready && PlaybookRuntime.settled)); }, null, { timeout: 60000 }).then(() => true, () => false); ok(what, okk && !(await info()).failed); await settle(what); };
-  const closed = async what => { await p.waitForFunction(() => !PlaybookRuntime.practice.info().open, null, { timeout: 8000 }).catch(() => {}); await settle(what); };
-  const step = async () => (await ev(() => PlaybookRuntime.state().practice))[L[0].guide] || {};
-  const settledIn = () => p.waitForTimeout(700);
-  const a = L[0], b = L.find(x => x.guide !== a.guide);
-
-  await load('#step=' + encodeURIComponent(a.step));
-  ok('the step that links practice offers it beside the instruction, with what, why and how long', await ev(() => { const c = document.querySelector('#canvas .prx'); return !!c && !!c.querySelector('.prx-t').textContent.trim() && !!c.querySelector('.prx-w').textContent.trim() && /Start practice/.test(c.textContent); }));
-  const before = { hash: await ev(() => location.hash), top: await ev(() => document.getElementById('scroller').scrollTop), prog: await ev(() => PlaybookRuntime.progress()) };
-  await t.click('#canvas [data-practice]');
-  await ready('Practice Mode opens the linked guide');
-  before.top = await ev(() => document.getElementById('scroller').scrollTop);   // after the click brought the card into view
-  const i1 = await info(), g1 = await ev(() => PlaybookRuntime.practice.links()[0]);
-  ok('it opens directly at the linked activity\'s first learner step (no collection to choose from)', i1.guide === a.guide && new RegExp('guide=' + a.guide + '&step=').test(i1.src) && await R(() => !GuideRuntime.active.isPage(GuideRuntime.active.cur())), i1.src);
-  ok('the playbook stays underneath, inert', await ev(() => document.getElementById('app').inert && document.getElementById('top').inert && !!document.querySelector('#pmode:not([hidden])')));
-  ok('one bar: back to the playbook, what is practised for which step, the worked example on demand', await ev(() => /Back to the playbook/.test(document.querySelector('#pmbar [data-pclose]').textContent) && /For Task .+ Step \d+/.test(document.getElementById('pmfor').textContent) && !!document.querySelector('#pmbar [data-pscn]')));
+  const info = () => ev(() => PlaybookRuntime.practice.info()), state = () => ev(() => PlaybookRuntime.state());
+  const frame = () => p.frames().find(f => /#guide=/.test(f.url()));
+  const ready = async what => { await settle(what); return (await info()).ready; };
+  const lk = L[0], g = lk.guide;
+  await load('#step=' + encodeURIComponent(lk.step));
+  ok('a practice strip shows in the step that links a guide', await ev(() => !!document.querySelector('.si.open .sim .btn')));
+  const h0 = await ev(() => history.length);
+  await ev(() => document.querySelector('.si.open .sim .btn').click());
+  ok('the simulation opens and becomes ready', await ready('practice open'), JSON.stringify(await info()));
+  let i = await info();
+  ok('one history entry and one fresh frame per opening', await ev(h => history.length === h + 1, h0) && i.frames === 1);
+  const at = await ev(([g, c]) => PlaybookRuntime.practice.links() && window.PLAYBOOK_PRACTICE.guides[g].chapters[c - 1].at, [g, lk.chapter]);
+  ok('the simulation opens at the linked chapter', (i.src || '').includes(encodeURIComponent(at)), i.src);
   await lay('Practice Mode');
-  await t.click('#pmbar [data-pscn]'); await settle('worked example beside the simulation');
-  ok('the worked example opens beside the simulation with the simulation\'s values told apart', await ev(g => { const pn = document.getElementById('pmpanel'), ex = window.PLAYBOOK_PRACTICE.guides[g].examples; return !pn.hidden && pn.querySelectorAll('.ppv li').length === ex.length && !!pn.querySelector('[data-el]'); }, a.guide));
-  await lay('Practice Mode with the worked example');
-  await p.keyboard.press('Escape'); await settle('escape closes the panel');
-  ok('Escape closes the worked example first', await ev(() => document.getElementById('pmpanel').hidden && !!document.querySelector('#pmode:not([hidden])')));
-  // the learner moves in the simulation, leaves before the end, and comes back to the same place
-  await R(() => GuideRuntime.active.go(GuideRuntime.active.S.k + 2)); await settledIn();
-  const mid = await step();
-  ok('the learner\'s place in the simulation is recorded', !!mid.at && mid.num > 1 && !mid.done, JSON.stringify(mid));
-  await t.click('#pmbar [data-pclose]'); await closed('leave practice');
-  ok('leaving returns to the same step and scroll position, and takes its history entry with it', await ev(() => location.hash) === before.hash && Math.abs(await ev(() => document.getElementById('scroller').scrollTop) - before.top) < 2 && await ev(() => !(history.state && history.state.pebPractice)));
-  ok('opening and leaving practice completes nothing', JSON.stringify(await ev(() => PlaybookRuntime.progress())) === JSON.stringify(before.prog) && !Object.keys((await ev(() => PlaybookRuntime.state())).complete).length);
-  ok('the card offers to resume, with the place', await ev(() => /Resume practice/.test(document.querySelector('#canvas .prx').textContent) && /In progress · step \d+ of \d+/.test(document.querySelector('#canvas .prx').textContent)));
+  // skip to the end: not practised; recovery offers the first missing chapter
+  const f = frame(); await f.evaluate(() => window.__mark = 1);
+  await f.evaluate(() => { const R = GuideRuntime.active; R.go(R.L.length - 1); }); await settle('skip to the end');
+  i = await info(); let st = await state();
+  ok('skipping chapters never records practised; the bar offers the first missing chapter', /skip/.test(i.bar) && !(st.practice[g] || {}).done && await ev(() => !document.getElementById('pxGo').hidden && /^Practise /.test(document.getElementById('pxGo').textContent)), i.bar);
+  ok('the recovery never blocks returning', await ev(() => !!document.getElementById('pxClose').offsetParent));
+  await lay('the skipped state');
+  await ev(() => document.getElementById('pxGo').click()); await settle('go to the chapter');
+  ok('"Practise <chapter>" opens that chapter in the simulation', !/skip/.test((await info()).bar));
+  // walk every step from there to the end: practised
+  await f.evaluate(async () => { const R = GuideRuntime.active; for (let k = R.S.k; k < R.L.length; k++) { R.go(k); await new Promise(r => setTimeout(r, 260)); } });
+  await settle('to the end');
+  i = await info(); st = await state();
+  ok('practised only after every chapter from the linked one was seen', /done/.test(i.bar) && !!(st.practice[g] || {}).done, i.bar);
+  ok('practice never completes a task', !Object.keys(st.complete).length);
+  await lay('the practised state');
+  await ev(() => document.getElementById('pxClose').click()); await settle('return');
+  i = await info();
+  ok('returning closes the simulation and removes its frame', !i.open && i.frames === 0 && await ev(() => !(history.state && history.state.pebPractice)));
+  ok('the strip says practised', /Practised on/.test(await ev(() => document.querySelector('.si.open .sim').innerText)));
   await lay('the step after practice');
-  const n0 = await ev(() => PlaybookRuntime.practice.times().length);
-  await t.click('#canvas [data-pm="resume"]'); await ready('resume');
-  await p.waitForFunction(n => PlaybookRuntime.practice.times().length > n, n0, { timeout: 10000 }).catch(() => {});   // the resumed simulation has reported
-  const i2 = await info(), k2 = await R(() => GuideRuntime.active.S.k), times = await ev(() => PlaybookRuntime.practice.times());
-  ok('resuming shows the same simulation at the same place, without reloading it', i2.frames === 1 && times[times.length - 1].how === 'reuse' && await R(id => DemoPlayer.steps[GuideRuntime.active.cur().i].id === id, mid.at), 'k ' + k2);
-  // the end without every part is not practice; every part then the end is
-  const parts = await R(() => CHAPTERS.length), seenNow = (await step()).seen || [];
-  await R(() => GuideRuntime.active.go(GuideRuntime.active.L.length - 1)); await settledIn();
-  if (seenNow.length < parts) ok('jumping to the end without the other parts is not recorded as practised', !(await step()).done);
-  await R(async () => { const r = GuideRuntime.active; for (let k = 0; k < r.L.length; k++) { r.go(k); await new Promise(x => setTimeout(x, 120)); } }); await settledIn();
-  const fin = await step();
-  ok('finishing every part records the guide as practised, with the date', /^\d{4}-\d{2}-\d{2}$/.test(fin.done || '') && !fin.at, JSON.stringify(fin));
-  ok('the bar says so and leads back to the step', await ev(() => document.getElementById('pmode').classList.contains('fin') && /Continue with step/.test(document.querySelector('#pmbar [data-pclose]').textContent)));
-  ok('practice never completes the task or changes progress', JSON.stringify(await ev(() => PlaybookRuntime.progress())) === JSON.stringify(before.prog) && !Object.keys((await ev(() => PlaybookRuntime.state())).complete).length);
-  await lay('Practice Mode after completion');
-  await p.goBack(); await closed('browser back');
-  ok('the browser\'s Back leaves Practice Mode on the same step', !(await info()).open && await ev(() => location.hash) === before.hash);
-  ok('the card shows the practice date and offers to practise again', await ev(() => /Practised on/.test(document.querySelector('#canvas .prx').textContent) && !!document.querySelector('#canvas [data-pm="again"]')));
-  await t.click('#canvas [data-pm="again"]'); await ready('practise again');
-  ok('practising again starts at the activity and keeps the earlier date', await R(() => { const r = GuideRuntime.active; return r.L.findIndex(s => !r.isPage(s)) === r.S.k; }) && !!(await step()).done);
-  await t.click('#pmbar [data-pclose]'); await closed('leave again');
-  // another activity: another guide of the same practice guide
-  if (b) {
-    await load('#step=' + encodeURIComponent(b.step));
-    await t.click('#canvas [data-practice]'); await ready('another practice activity');
-    const i3 = await info();
-    ok('another step opens its own guide, in one simulation frame', i3.guide === b.guide && i3.frames === 1 && new RegExp('guide=' + b.guide).test(i3.src) && await R(g => (/guide=([^&]*)/.exec(location.hash) || [])[1] === g, b.guide));
-    await lay('a second practice activity');
-    await t.click('#pmbar [data-pclose]'); await closed('leave the second activity');
-  }
-  // the wrap-up and the Case File keep practice apart from completion
-  const task = a.task;
-  await load('#step=' + encodeURIComponent(task + '.wrap'));
-  ok('the wrap-up lists the task\'s practice with its state, apart from completion', await ev(() => { const s = document.querySelector('#canvas .prw2'); return !!s && /practised on/.test(s.textContent) && /does not complete the task/.test(s.textContent); }));
-  await t.click('#cfb'); await settle('case file');
-  ok('the Case File shows the practice beside the task, not as completion', await ev(id => { const a = document.querySelector('#drawer [data-cftask="' + CSS.escape(id) + '"]'); return !!a && !!a.querySelector('.prd') && !a.classList.contains('ok'); }, task));
-  // reopening the playbook keeps practice and the place
-  await load('#step=' + encodeURIComponent(a.step));
-  ok('reopening the playbook keeps the practice record', !!(await step()).done);
-  // narrow window
-  const vp = p.viewportSize();
-  await t.click('#canvas [data-practice]'); await ready('practice at a narrower window');
-  for (const [w, h] of [[1280, 720], [1024, 768]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300); await settle('practice resize'); await lay('Practice Mode at ' + w + 'x' + h);
-    await t.click('#pmbar [data-pscn]'); await settle('panel narrow'); await lay('Practice Mode with the worked example at ' + w + 'x' + h); await t.click('#pmbar [data-pscn]'); await settle('panel closed'); }
-  await p.setViewportSize(vp); await t.click('#pmbar [data-pclose]'); await closed('leave');
-  // a saved place in a guide that is not part of this playbook's practice is ignored
-  await ev(k => { const o = JSON.parse(localStorage.getItem(k)); o.practice['no-such-guide'] = { done: '2026-01-01' }; localStorage.setItem(k, JSON.stringify(o)); }, KEY);
-  await load('#welcome');
-  ok('unknown practice guides in the saved state are ignored', !(await ev(() => PlaybookRuntime.state().practice))['no-such-guide']);
-  await ev(k => localStorage.removeItem(k), KEY);
+  // Back closes practice; a fresh frame per opening
+  await ev(() => document.querySelector('.si.open .sim .btn').click()); await ready('reopen');
+  ok('reopening uses a fresh frame', !(await frame().evaluate(() => window.__mark)));
+  await p.goBack(); await settle('back');
+  ok('the browser\'s Back closes the simulation and stays on the step', !(await info()).open && (await ev(() => PlaybookRuntime.view().open)) === lk.step);
+  // seen chapters persist across a reload; a partial run is resumable
+  await ev(() => document.querySelector('.si.open .sim .btn').click()); await ready('partial');
+  await frame().evaluate(async () => { const R = GuideRuntime.active; const k = R.L.findIndex((s, j) => j > R.S.k && R.chapterOf(j) > R.chapterOf(R.S.k)); if (k > 0) R.go(k); await new Promise(r => setTimeout(r, 300)); });
+  await settle('partway');
+  await key('Escape'); await settle('escape in the playbook');
+  ok('Escape in the playbook closes the simulation', !(await info()).open);
+  await load('#step=' + encodeURIComponent(lk.step));
+  st = await state();
+  ok('seen chapters persist across a reload and the strip offers to continue', (st.practice[g].seen || []).length >= 1 && await ev(() => /Continue/.test(document.querySelector('.si.open .sim').innerText)));
+  // D: Escape inside the simulation: forwarded only when the simulation used nothing
+  await ev(() => document.querySelector('.si.open .sim .btn').click()); await ready('escape test');
+  const fr = frame();
+  await fr.evaluate(() => { const m = document.createElement('div'); m.className = 'open'; m.id = '__menu'; document.body.appendChild(m);
+    addEventListener('keydown', e => { if (e.key === 'Escape') { const x = document.getElementById('__menu'); if (x) x.remove(); } }); document.body.tabIndex = -1; document.body.focus(); });
+  await fr.focus('body'); await key('Escape'); await p.waitForTimeout(250); await settle('escape closes the menu');
+  ok('Escape in the simulation with a menu open only closes that menu', (await info()).open && !(await fr.evaluate(() => !!document.getElementById('__menu'))));
+  await fr.focus('body'); await key('Escape'); await p.waitForTimeout(250); await settle('escape returns');
+  ok('Escape in the simulation with nothing open returns to the playbook', !(await info()).open);
+  ok('practice never completed a task', !Object.keys((await state()).complete).length);
+  await lay('closing practice');
 }
 
 module.exports = { quiet, walk, journey, inspect, layout, practice };

@@ -31,9 +31,10 @@ An Implementation Playbook output is one folder. Its authored content is data, i
 - `practice` (optional): the playbook's practice guide (section 5), as a logical id or a folder relative to request.json. Without it, no step may link practice.
 - `package` (optional): `single` (default) or `folder`; `--package` on the build overrides it.
 
-## 3. playbook.json (schema `playbook` v1)
+## 3. playbook.json (schema `playbook` v2)
 ```
-{ schema_name, schema_version: "1", id, title, subtitle,
+{ schema_name, schema_version: "2", id, title, subtitle,
+  product,                                                           // optional: the product, in plain words, shown above the title
   methodology: { id, version, status, title },                       // copied from the methodology by the skeleton
   scenario: { organization: { name, kind, summary }, problem, goal, example_label,   // example_label: "Northgate example"
               cast: [ { id, name, role } ] },
@@ -41,7 +42,7 @@ An Implementation Playbook output is one folder. Its authored content is data, i
   tasks: { "<task id>": task },
   deliverables: { "<deliverable id>": deliverable } }
 ```
-**Methodology fields** (id, phase, title, kind, condition, applicable, inputs, deliverable ids, done) come from the methodology through the skeleton. They are checked against it and never edited by hand.
+**Methodology fields** (id, phase, kind, condition, applicable, inputs, deliverable ids) come from the methodology through the skeleton. They are checked against it and never edited by hand. The skeleton also fills `title` and `external`: the methodology's outside inputs one by one (its "Inputs" text split at semicolons), which Before you start lists under Bring. Schema v1 files are refused: there are no v1 outputs to migrate.
 
 **task**
 ```
@@ -49,55 +50,79 @@ An Implementation Playbook output is one folder. Its authored content is data, i
   inputs: [ { deliverable, if_available } ], external: [ "<external input in words>" ], deliverables: [ ids ],
   when,            // required for optional and conditional tasks: when and why it is needed (one or two sentences)
   objective,       // one sentence: what the learner achieves
-  where,           // where the work happens, for example "In the product: Administrator"
+  where,           // optional: where the work happens when no application is named in the steps ("Design workshops …")
+  minutes,         // optional: a positive whole number; the overview shows a total only when every required task has one
   people: [ cast ids ],
-  scene: { person: cast id, text },                       // one story line
+  scene: { person: cast id, text, at },                   // one story line; at: the action of the first step it stands beside
+  prerequisites: [ prerequisite ],                        // optional: what must already be in place (Before you start)
   steps: [ step ],                                        // 2 to 6 for an applicable task; none when not applicable
-  done: [ "<observable condition>" ],                     // Done when, in the playbook's words
-  sources: [ { title, ref|url } ] }
+  done: [ "<observable condition>" | { text, step } ],    // { text, step }: holds only when the learner answers Yes in that step
+  sources: [ { title, ref|url } ] }                       // for the author; never in the page
 ```
+At least one `done` condition is unconditional. Fields whose name starts with `_` are the author's notes: allowed anywhere, never in the page.
+
 **step**
 ```
-{ id: "<task id>.s<n>", title, kind: "guidance"|"product"|"technical", optional: false,
-  instruction,                       // what to do: short paragraphs (inline **bold** and `code`)
-  why,                               // why it matters
-  actions: [ "<numbered action>" ],  // how: concrete actions, in order
-  alternatives: [ { title, text } ], // configuration decisions and when to choose each
-  verify,                            // how to confirm the result
-  troubleshoot: [ { problem, fix } ],
-  tip,
-  practice }                         // optional: { guide, why, chapter } (section 5)
+{ id: "<task id>.s<n>", title, short, kind: "guidance"|"product"|"technical", optional: false,
+  instruction,                       // paragraphs: the first is the lead, the others explain (PLAYBOOK-16 markup)
+  why,                               // why it matters (a margin note)
+  actions: [ "<numbered action>" ],  // how: concrete actions, in order (PLAYBOOK-16 markup)
+  alternatives: [ { title, text, recommended } ],   // the approaches and when to choose each
+  decision: { question, choice, by },// optional: the scenario's choice among the alternatives (choice: 1-based; by: a cast id)
+  verify,                            // how to confirm the result ("You should see", "Agreed when", "Decided when")
+  troubleshoot: [ { problem, fix, at } ],
+  tip,                               // a string, or { text, at }
+  repeat,                            // optional: the actions for each item of a list (below)
+  prerequisites: [ prerequisite ],   // optional: what this step needs first, in order
+  applies,                           // optional: the learner's own question whether this step is part of their work (below)
+  practice }                         // optional: { guide, why, chapter, note } (section 5)
 ```
-Only `id`, `title`, `kind` and `instruction` are required. The other fields appear when they help (PLAYBOOK-3).
+- Only `id`, `title`, `kind` and `instruction` are required. The other fields appear when they help (PLAYBOOK-3).
+- `short`: at most six plain words, for the plan, the step bar and "next" lines.
+- **Note anchors.** `at` (1-based action number) places a note beside that action. Without it, `why` and `tip` stand beside the lead (in a decision without actions, the tip beside the question), troubleshooting beside the check, and the scene beside the first step's lead.
+- How the step reads is derived: a `decision` makes it a decision; guidance with two or more people a workshop; product or technical work the procedure.
 
-**deliverable**: the task's outcome as typed blocks. Each element names the step that adds it, so every step's progressive outcome is derived and never written twice.
+**The instruction language (PLAYBOOK-16)** in instruction, actions, verify, prerequisite and setup texts: `{app:X}` an application, `{nav:A > B}` a place, `{btn:X}` a button or link, `{field:X}` a field or section, `{val:X}` a value to enter (the learner can copy it), `{opt:X}` an option to choose, `{see:X}` what the product shows, `{v:key}` the current repeat item's value, `**concept**` and ``code``. A leading `?key:` shows an action only for the repeat items that have `key`. Unknown kinds, unbalanced braces, markup in titles and `{v:}` outside a repeated step are refused; `**X**` that looks like a control is a warning.
+
+**repeat**: `{ noun, from, key, items: [ { <key>: value, … } ], order, sub, lead, done }`. The step's actions are shown once per item, as tabs, with `{v:…}` filled from the item (a value may be a list). `key` (default `name`) is unique per item and should appear in the task's or its inputs' deliverables (warning). `sub` is a short subtitle with `{key}` placeholders; `lead` and `done` replace the derived "Do this for each …" and "All done?" lines. A repeat whose actions use no `{v:}` is shown as one line naming the items.
+
+**prerequisite**: `{ id, title, check, note, missing | setup }`. `check` says how the learner can tell it is in place; `missing` what to ask for, or `setup`: `{ title, who, minutes, parts: [ { title, actions, check, note } ] }` a short procedure of its own (part titles required when there are several parts). Ids are unique across the playbook. Task prerequisites show in Before you start beside what to bring (derived from `inputs` and `external`); step prerequisites show in the step, in order.
+
+**applies**: `{ question, means, unsure, label, example: { answer, text } }`. The learner answers Yes or No (decision 22). The answer only shows or hides the step's work and the `done` conditions tied to it; it never counts as progress and never completes or blocks anything. Task applicability stays decided by the plan. `example` is the scenario's own answer; `label` is shown with a Yes answer. The task keeps at least one other step without `applies`.
+
+**deliverable**: the task's outcome as typed blocks. Each element names the step that adds it.
 ```
 { id, title, task, final: false,
   blocks: [
     { type: "fields", title, items: [ { label, value, step } ] },
     { type: "table",  title, columns: [..], rows: [ { cells: [..], step } ] },
     { type: "list",   title, items: [ { text, step } ] },
-    { type: "text",   title, text, step } ] }
+    { type: "text",   title, text, step },
+    { type: "tree",   title, items: [ { id, label, kind, parent, step, attrs: [ { label, value, step } ] } ] } ] }
 ```
-- The outcome after step *k* is every element whose step is *k* or earlier, and the elements of step *k* are highlighted.
-- The outcome after the last step is the whole deliverable.
-- Every step adds at least one element. A step that adds nothing is a warning.
+- A step shows the elements it adds as the scenario's result; a decision step shows its text elements as the scenario's decision. The outcome shows the whole deliverable.
+- An element (or a tree attribute) of a step the learner answered No is marked as the scenario's only.
+- Every step adds at least one element. A step that adds nothing is a warning. A tree's parents exist and never loop.
 
 ## 4. The built page
 `playbook.html` is self-contained and offline: no network requests, no tracking, no credentials.
-- It embeds `window.PLAYBOOK` (the data above, without the internal fields), `window.PLAYBOOK_BRAND` (the methodology's ecosystem brand, or null) and the template `factory/runtime/themes/playbook/`.
-- **Addressing:** `#task=<task id>` opens a task, `#step=<step id>` a step, `#step=<task id>.wrap` the task's wrap-up, and `#welcome` the opening page. An unknown id opens the welcome page.
-- **Learner state:** `localStorage` key `peb-playbook:<playbook id>`, value `{ v: 1, complete: { <task id>: "YYYY-MM-DD" }, practice: { <guide id>: { at, num, total, seen, done, last } }, at: { task, step } }`. Unknown task and guide ids are ignored. The learner sets nothing but completion; practice is recorded by Practice Mode (section 5, PLAYBOOK-8).
+- It embeds, in `<head>`, `window.PLAYBOOK_BRAND` (`{ id, title, accent, logo, height, ground }` of the methodology's ecosystem, or null) and the appearance script (`look.js`, before the first paint); in `<body>` the template, `window.PLAYBOOK` (the data above without `sources` and `_`-fields) and `window.PLAYBOOK_PRACTICE`.
+- **Addressing:** `#welcome` the overview, `#task=<task id>` a task, `#step=<step id>` a step (`&item=<n>`: the n-th repeat item), `#step=<task id>.wrap` the task's outcome, `#deliverables` All deliverables. An unknown id opens the overview. Opening a page adds a history entry; moving between steps replaces it.
+- **Progress counts the required journey only** (PLAYBOOK-9): progress, phase counts, the overview and every "next" use the required in-scope tasks. Optional tasks stay visible, marked Optional and offered apart.
+- **Learner state:** `localStorage` key `peb-playbook:<playbook id>`, value `{ v: 2, complete: { <task id>: "YYYY-MM-DD" }, answers: { <step id>: true|false }, pending: { <task id>: <step id> }, items: { <step id>: <item key value> }, practice: { <guide id>: { at, num, total, seen, done, last } }, at: { task, step, item } }`. A v1 value keeps its completion, practice and place. Unknown ids are ignored. The learner sets completion and the answers to step questions (PLAYBOOK-8); practice is recorded by Practice Mode (section 5). `pending` holds the notice shown when an answer adds work to a completed task: "Reopen the task" clears the completion and the notice, "Keep it complete" only the notice. Reset progress clears everything but the appearance.
+- **Appearance:** `localStorage` key `peb-playbook-look:<brand id|none>`, value `{ theme: light|dark|system, accent: <preset id>, nav: true|false }`. The accent presets are the brand's own accent (named by the brand) and four neutral presets, each corrected for contrast in both themes; without a brand the first neutral preset is the default.
+- **All deliverables** (Playbook menu): every task's outcome, labelled as the scenario's worked example, with the tasks the learner marked complete (decision 21).
 - `window.PLAYBOOK_PRACTICE`: `null`, or `{ package, src, guides: { <guide id>: { title, minutes, steps, goal, outcome, chapters: [ { title, at } ], examples } } }` for the guides the steps link.
 - **Settle signal for the browser check:** `PlaybookRuntime.settled`.
 
 ## 5. Guided practice
 A playbook has at most one **practice guide**: an ordinary guide output built as a collection (`factory.js guide compose`, request `"mode": "collection"`), named by request.json `practice`. The collection build writes its index `_internal/compose/collection.json` (schema `guide-collection-index` v1): per guide its id, title, minutes, learner steps, chapters with the flow step id each starts at, and the example values its steps show. The guide page itself is unchanged by it.
 
-**The link.** A step offers practice with `practice: { guide, why, chapter }`:
+**The link.** A step offers practice with `practice: { guide, why, chapter, note }`:
 - `guide`: the id of a guide in the practice guide's index;
 - `why`: one or two sentences, at most 45 words: what the learner rehearses and how it prepares this step;
-- `chapter` (optional): the 1-based chapter to start at, when the step matches only a later part of the guide.
+- `chapter` (optional): the 1-based chapter to start at, when the step matches only a later part of the guide;
+- `note` (optional, at most 30 words): what differs in the simulation. The strip derives the values line from the index (the same values as the worked example, shared values, or the simulation's own); a link whose guide shows values the scenario does not, without a note, is a warning.
 
 The check refuses a link to an unknown guide, a missing or long `why`, a chapter out of range, a link on a task that is not applicable, and a link without a practice guide in the plan. It warns about a link on a step that is not a product step, a guide in the practice guide that no step links, and a practice guide that no step uses. Which guide a step links is the author's judgment of relevance (PLAYBOOK-13).
 
@@ -109,9 +134,11 @@ The check refuses a link to an unknown guide, a missing or long `why`, a chapter
 - `folder`: the copy is written to `practice/practice.html` beside playbook.html, which opens it in place. Both files travel together.
 - Practice Mode opens `<practice page>#guide=<id>&step=<flow step id>` in one frame over the playbook: at the linked chapter's first learner step, or at the learner's saved place when resuming.
 
-**The bridge** (guide → playbook, `postMessage`): `{ peb: "practice", type: "step", guide, k, kind, num, total, chapter, chapters, at, settled }` on every learner step. Playbook → guide: `{ peb: "practice", type: "go", guide, at }` moves the open guide to a flow step. It reads the guide page's read-only runtime handle (`GuideRuntime.active`), its flow step ids (`DemoPlayer.steps`) and `CHAPTERS`; it works whether the page is a file beside the playbook or opened from memory.
+**The bridge** (guide → playbook, `postMessage`): `{ peb: "practice", type: "step", guide, k, kind, num, total, chapter, chapters, at, settled }` on every learner step, and `{ peb: "practice", type: "key", guide, key: "Escape" }` when Escape was pressed in the guide page and it used nothing (no open menu, drawer or dialog closed, its mode and focus unchanged). Playbook → guide: `{ peb: "practice", type: "go", guide, at }` moves the open guide to a flow step. It reads the guide page's read-only runtime handle (`GuideRuntime.active`), its flow step ids (`DemoPlayer.steps`) and `CHAPTERS`; it works whether the page is a file beside the playbook or opened from memory.
 
-**Practice record.** The learner's place is kept per guide. A guide counts as practised (`done`, a date) when its completion page is reached after every chapter from the linked one was seen. Practising again keeps that date. Practice never completes a task or changes progress (PLAYBOOK-8, PLAYBOOK-15).
+**Practice Mode.** One fresh frame per opening, removed on close, and one history entry: the return button, the browser's Back and Escape (in the playbook, or forwarded by the bridge) each close it in one action and return to the step. The playbook accepts messages only from that frame.
+
+**Practice record.** The learner's place and the chapters seen are kept per guide. A guide counts as practised (`done`, a date) when its completion page is reached after every chapter from the linked one was seen, across sessions. Reaching it with chapters missing offers "Practise <first missing chapter>" (a `go` message); returning is never blocked. Practising again keeps that date. Practice never completes a task or changes progress (PLAYBOOK-8, PLAYBOOK-15).
 
 ## 6. External sources in the plan
 `request.json` may name `"external_sources": { "<deliverable id>": "<where it comes from>" }`. It covers an input of a required task whose producer is not part of this scope (PLAYBOOK-10). A plan without a producer, an "(if available)" marking or an external source for such an input is refused.

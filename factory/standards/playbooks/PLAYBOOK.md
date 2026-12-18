@@ -67,7 +67,8 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
   - Moving to another task never completes anything, and neither does reading a task or opening a practice guide.
   - There are no other learner-set states: no "skipped", "in progress" or "already in place" selectors.
   - The learner keeps one more fact, apart from completion and never counted as it: a practice guide finished in simulation (Practice Mode).
-  - "Not applicable" is not a learner state. The plan decides it from the scope (PLAYBOOK-6).
+  - "Not applicable" is not a learner state for a task. The plan decides it from the scope (PLAYBOOK-6).
+  - **Amendment (decision 22):** a step may ask the learner whether it is part of their work (`applies`: one plain question, what Yes means, help when unsure, the scenario's own answer). The answer only shows or hides that step's work and the "done when" conditions tied to it. It never counts as progress, never completes or blocks anything, and never changes a task's applicability. Use it only for work that depends on a fact of the learner's organization the plan cannot decide (for example, whether part of the content is restricted); the task keeps at least one step that always applies. When an answer adds work to a completed task, the learner chooses: reopen it, or keep it complete.
 - **PLAYBOOK-9** **Progress counts the required journey only.**
   - The required journey is the mandatory tasks plus the conditional tasks that apply.
   - Optional tasks are counted apart and never block the journey or its completion.
@@ -78,7 +79,31 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
   - The playbook holds no data of the learner's own: there is no data entry in this version.
   - It never claims that anything happened in the product. Practice in simulation is named as practice.
 
-## 5. Guided practice
+## 5. How a task reads
+- **PLAYBOOK-16** **The instruction language: name what the learner meets in the product, the same way everywhere.**
+  - Mark each thing by its kind: `{app:}` an application, `{nav:A > B}` a place to go, `{btn:}` a button or link, `{field:}` a field or section, `{val:}` a value to enter, `{opt:}` an option to choose, `{see:}` what the product shows when it worked, `{v:key}` the current item's value in a repeated step. `**bold**` is for a concept worth emphasis, never for a control.
+  - Titles carry no markup. The template draws each kind consistently and derives the legend (How to read instructions) from the playbook's own first example of each kind.
+  - The lead is the first paragraph of the instruction: one or two sentences on what the step achieves. Later paragraphs explain.
+- **PLAYBOOK-17** **Before you start: what to bring and what must be in place.**
+  - What to bring is derived from the task's inputs and outside inputs; it is never written twice.
+  - A prerequisite is a fact the learner can check ("You can create domains"), with how to tell, and either what to ask for or a short setup of its own (who can do it, minutes, parts). Put a prerequisite on the step that needs it when only that step does; list several in the order they must be done.
+  - Product facts in prerequisites and setups follow PLAYBOOK-4.
+- **PLAYBOOK-18** **Repeated work is written once.**
+  - When the same actions apply to several items of the worked example (domains, territories), write them once with `repeat` and `{v:}` values; the learner moves through the items as tabs. The items are the worked example's, so their values appear in the task's deliverables.
+  - Actions that differ per item are guarded with `?key:`; work that does not need per-item values is a single line naming the items.
+- **PLAYBOOK-19** **Notes stand beside the line they explain.**
+  - Why it matters, tips, troubleshooting and the scenario's voice are margin notes. Anchor a note to the action it explains (`at`); without an anchor it stands beside the lead (troubleshooting beside the check).
+  - Keep a note to a few sentences; a note never carries a step the learner must do.
+- **PLAYBOOK-20** **Time and the worked example in one place.**
+  - `minutes` on a task is an honest estimate of the work, including workshops. The overview totals it only when every required task has one.
+  - All deliverables (Playbook menu) shows every task's outcome as the scenario's worked example, beside which tasks the learner marked complete (decision 21). It is not a record of the learner's own work (PLAYBOOK-11).
+- **PLAYBOOK-21** **Unconditional text holds for every answer.**
+  - A task's `objective`, the outcome text and every `done` item without a `step` stay true whatever the learner answers to the task's applicability questions (`applies`). Write "…, and access restricted where your organization needs it", not "…, and customer records restricted".
+  - Conditional requirements belong only in the conditional step's instructions and in `done` items tied to that step (`{ text, step }`); the page shows or hides them with the answer.
+  - The scenario's worked example may still show the scenario's own answer (for example a restricted domain): it is marked as the scenario's and never stated as the learner's outcome.
+  - The check cannot judge meaning; the author (P4) and the review verify it for every task with an `applies` step.
+
+## 6. Guided practice
 - **PLAYBOOK-12** **Practice rehearses a step; the step stays complete without it.**
   - A product step may link one guide of the playbook's practice guide (contract section 5), with one or two sentences on what the learner rehearses and how it prepares the step.
   - The instruction never mentions guides, simulations or practice: the template presents practice, and the written instruction is complete enough to do the work without it (PLAYBOOK-5).
@@ -88,7 +113,7 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
   - Practice coverage (links, product touchpoints, product steps without practice) is for the author, in the check and the build. The learner never sees a missing guide.
 - **PLAYBOOK-14** **One practice guide per playbook, built by guide composition.**
   - The practice guide is a collection of the linked guides, from approved Guide References, with no guide that no step links.
-  - When the playbook's scenario differs from the guides' sample values, the existing guide business context can personalize the practice guide; no other personalization mechanism is used. Otherwise the template tells the learner which values are the simulation's own and which match the worked example.
+  - When the playbook's scenario differs from the guides' sample values, the existing guide business context can personalize the practice guide; no other personalization mechanism is used. Otherwise the template tells the learner which values are the simulation's own and which match the worked example, and the link's `note` (at most 30 words) says what else differs, such as the simulated environment's own users or roles.
 - **PLAYBOOK-15** **Practice is a separate record.**
-  - Opening a guide records nothing but the learner's place. A guide counts as practised when its completion page is reached after every part was seen.
+  - Opening a guide records nothing but the learner's place and the parts seen. A guide counts as practised when its completion page is reached after every part from the linked one was seen; a learner who skipped parts is offered the first missing one and can always return.
   - Practice never completes a task and never changes progress; practising again never undoes completion.

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Implementation Playbook: the skeleton of playbook.json (docs/contracts/playbook.md section 3) from the plan's resolved scope.
- * It writes the methodology fields (ids, phases, kinds, applicability, conditions, inputs, deliverable ids) and leaves every
+ * Schema `playbook` v2. It writes the methodology fields (ids, phases, kinds, applicability, conditions, inputs, deliverable ids) and leaves every
  * authored field empty. Authors fill the authored fields; the methodology fields are checked against the methodology.
  *
  *   build(scope)   the skeleton object (scope: plan.js resolveScope() without errors)
@@ -15,10 +15,11 @@ function titles(text, prefix) {
   for (const x of String(text || '').matchAll(re)) { const t = x[2].trim(); out[x[1]] = t.charAt(0).toUpperCase() + t.slice(1); }
   return out;
 }
-// the inputs a methodology states in words (anything left once the deliverable ids are removed)
+// the inputs a methodology states in words (anything left once the deliverable ids are removed), one per "; "
 function external(text, prefix) {
   const s = clean(String(text || '').replace(new RegExp(prefix + '-D\\d{2}(\\s*\\(if available\\))?', 'g'), '')).replace(/^[\s,;.]+|[\s,;.]+$/g, '').replace(/\s*,\s*(,\s*)+/g, ', ');
-  return s && !/^(none|nothing)$/i.test(s) ? [s.charAt(0).toUpperCase() + s.slice(1)] : [];
+  if (!s || /^(none|nothing)$/i.test(s)) return [];
+  return s.split(/\s*;\s*/).map(x => x.replace(/^[\s,.]+|[\s,.]+$/g, '')).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1));
 }
 
 function build(sc) {
@@ -34,7 +35,7 @@ function build(sc) {
   const names = {}; for (const t of Object.values(m.tasks)) Object.assign(names, titles(t.f.Deliverables, P));
   const words = s => clean(s).replace(new RegExp(P + '-D\\d{2}', 'g'), id => names[id] ? names[id].toLowerCase() : id).replace(/\s*\(if produced\)/g, ' (when part of the implementation)').replace(/^./, c => c.toUpperCase());
   const pb = {
-    schema_name: 'playbook', schema_version: '1', id: request.id, title: '', subtitle: '',
+    schema_name: 'playbook', schema_version: '2', id: request.id, title: '', subtitle: '',
     methodology: { id: m.meta.id, version: m.meta.version, status: m.meta.status, title: m.meta.title },
     scenario: { organization: { name: '', kind: '', summary: '' }, problem: '', goal: '', example_label: '', cast: [] },
     phases: [], tasks: {}, deliverables: {} };

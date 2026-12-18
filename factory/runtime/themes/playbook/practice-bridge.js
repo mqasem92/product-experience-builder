@@ -4,7 +4,9 @@
    (GuideRuntime.active: L, S.k, isPage, num, TOTAL, chapterOf, go, settled) and the flow's step ids (DemoPlayer.steps).
    Messages travel by postMessage, so they work whether the page is a file beside the playbook or opened from memory.
    guide → playbook  { peb: 'practice', type: 'step', guide, k, kind, num, total, chapter, chapters, at, settled }
-   playbook → guide  { peb: 'practice', type: 'go', guide, at }   (at: a flow step id, or null for the first learner step) */
+   playbook → guide  { peb: 'practice', type: 'go', guide, at }   (at: a flow step id, or null for the first learner step)
+   guide → playbook  { peb: 'practice', type: 'key', guide, key: 'Escape' }   only when the guide page did not use Escape itself
+   (nothing it shows closed, its mode and focus unchanged): Escape with nothing open returns to the playbook. */
 (function () {
   'use strict';
   if (window.parent === window) return;
@@ -20,6 +22,15 @@
     post({ type: 'step', k, kind: c.kind, num: r.num[k] || 0, total: r.TOTAL, chapter: ch, chapters: n, at: idOf(r, k), settled });
   }
   setInterval(tick, 200);
+  // Escape: the guide closes its own menus, drawers and dialogs first; only an Escape it did not use returns to the playbook
+  const snap = d => { try { return d.querySelectorAll('.open').length + '|' + d.documentElement.className + '|' + !!d.fullscreenElement + '|' + (d.activeElement ? d.activeElement.tagName + '#' + d.activeElement.id : ''); } catch (e) { return ''; } };
+  function onKey(e) {
+    if (e.key !== 'Escape' || e._pebSeen) return; e._pebSeen = true;
+    const d = e.target && e.target.ownerDocument || document, before = snap(document) + '/' + snap(d);
+    setTimeout(() => { if (snap(document) + '/' + snap(d) === before) post({ type: 'key', key: 'Escape' }); }, 0);
+  }
+  addEventListener('keydown', onKey, true);
+  if (window.DemoPlayer && typeof DemoPlayer.onFrame === 'function') { const hook = doc => { try { if (doc && !doc._pebEsc) { doc._pebEsc = 1; doc.addEventListener('keydown', onKey, true); } } catch (e) { /* not reachable */ } }; DemoPlayer.onFrame(hook); hook(DemoPlayer.frameDoc); }
   addEventListener('message', e => {
     const d = e.data; if (e.source !== window.parent || !d || d.peb !== 'practice' || d.type !== 'go') return;
     const r = R(); if (!r) return;

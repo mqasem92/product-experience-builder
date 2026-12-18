@@ -36,6 +36,13 @@ function load(scope) {
   return { ref, dir, html, index, E: [] };
 }
 
+// the scenario's words a practice link is compared with: the task's deliverables and the step (its text and repeat values)
+function scenarioText(pb, t, s) {
+  const all = []; const walk = v => { if (typeof v === 'string') all.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk((t.deliverables || []).map(d => (pb.deliverables || {})[d])); walk(s);
+  return all.join('\n').toLowerCase();
+}
+
 function check(pb, scope, src) {
   const E = [], W = [], byId = new Map(((src && src.index && src.index.guides) || []).map(g => [g.id, g]));
   const links = [], productSteps = [];
@@ -52,7 +59,10 @@ function check(pb, scope, src) {
       if (x.chapter != null && !(Number.isInteger(x.chapter) && x.chapter >= 1 && x.chapter <= g.chapters.length)) E.push(w + '.chapter: a chapter of "' + g.title + '", 1 to ' + g.chapters.length);
       else if (x.chapter != null && !(g.chapters[x.chapter - 1] || {}).at) E.push(w + '.chapter: chapter ' + x.chapter + ' of "' + g.title + '" has no learner step to open');
       if (!g.chapters.length || !g.chapters[0].at) E.push(w + ': "' + g.title + '" has no learner step to open');
-      for (const k of Object.keys(x)) if (!['guide', 'why', 'chapter'].includes(k)) W.push(w + ': unknown field "' + k + '"');
+      for (const k of Object.keys(x)) if (!['guide', 'why', 'chapter', 'note'].includes(k)) W.push(w + ': unknown field "' + k + '"');
+      // the simulation's own values (absent from the scenario) need a note, unless the step's worked values cover them
+      const hay = scenarioText(pb, t, s), absent = (g.examples || []).filter(v => String(v).trim().length > 1 && !hay.includes(String(v).toLowerCase().trim()));
+      if (absent.length && !str(x.note)) W.push(w + ': the simulation uses values the scenario does not (' + absent.slice(0, 3).map(v => '"' + v + '"').join(', ') + (absent.length > 3 ? ', …' : '') + '); say what differs in practice.note');
       if (s.kind !== 'product') W.push(w + ': a practice link on a ' + s.kind + ' step; practice rehearses work in the product');
       if (!t.applicable) E.push(w + ': the task is not applicable in this scope');
       links.push({ task: tid, step: s.id, guide: g.id, title: g.title });

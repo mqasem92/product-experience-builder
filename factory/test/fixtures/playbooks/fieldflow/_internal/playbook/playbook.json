@@ -1,6 +1,6 @@
 {
   "schema_name": "playbook",
-  "schema_version": "1",
+  "schema_version": "2",
   "id": "fieldflow-rollout",
   "title": "FieldFlow service rollout",
   "subtitle": "Move field service from paper and spreadsheets to scheduled, mobile work orders, from the first scope workshop to a live service.",
@@ -113,7 +113,8 @@
       ],
       "scene": {
         "person": "priya",
-        "text": "Before we configure anything, I want one page that says what we are switching over first, and how we will know it worked."
+        "text": "Before we configure anything, I want one page that says what we are switching over first, and how we will know it worked.",
+        "at": 1
       },
       "steps": [
         {
@@ -129,7 +130,10 @@
             "Mark each type as \"in the first wave\" or \"later\"."
           ],
           "verify": "Every service type in the catalogue appears once, marked in or out.",
-          "tip": "Keep emergency work in the first wave if dispatchers schedule it today: it is where the old process hurts most."
+          "tip": {
+            "text": "Keep emergency work in the first wave if dispatchers schedule it today: it is where the old process hurts most.",
+            "at": 3
+          }
         },
         {
           "id": "FF-T01.s2",
@@ -141,14 +145,20 @@
           "alternatives": [
             {
               "title": "One pilot region first",
-              "text": "Choose this when processes differ between regions or the team is new to the product. Slower, but problems stay small."
+              "text": "Choose this when processes differ between regions or the team is new to the product. Slower, but problems stay small.",
+              "recommended": true
             },
             {
               "title": "All regions at once",
               "text": "Choose this when the regions work the same way and the service owner needs one switch-over date."
             }
           ],
-          "verify": "Each region in scope lists its technician groups and a field supervisor."
+          "verify": "Each region in scope lists its technician groups and a field supervisor.",
+          "decision": {
+            "question": "How will the regions switch over?",
+            "choice": 1,
+            "by": "priya"
+          }
         },
         {
           "id": "FF-T01.s3",
@@ -174,7 +184,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 01"
         }
-      ]
+      ],
+      "minutes": 120
     },
     "FF-T02": {
       "id": "FF-T02",
@@ -240,7 +251,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 02"
         }
-      ]
+      ],
+      "minutes": 180
     },
     "FF-T03": {
       "id": "FF-T03",
@@ -295,15 +307,16 @@
           "kind": "product",
           "instruction": "Create each role and give it the permissions you defined.",
           "actions": [
-            "Open **Administration › Users and roles**.",
-            "Select **New role** and enter its name.",
-            "Select the permissions for the role, then **Save**."
+            "Open {app:FieldFlow Admin} and go to {nav:Administration > Users and roles}.",
+            "Click {btn:New role} and enter the role in {field:Role name}, for example {val:Technician}.",
+            "Select the permissions for the role, then click {btn:Save}."
           ],
           "verify": "The role list shows each role with the permissions you chose.",
           "troubleshoot": [
             {
               "problem": "The permission you need is not listed.",
-              "fix": "Some permissions appear only after the matching feature is enabled. Enable the feature first, then edit the role."
+              "fix": "Some permissions appear only after the matching feature is enabled. Enable the feature first, then edit the role.",
+              "at": 3
             }
           ],
           "practice": {
@@ -319,14 +332,15 @@
           "instruction": "Import the people in scope from a file instead of creating them one by one. Each row has the e-mail address, the name, the role and the region.",
           "actions": [
             "Export the people in scope from the HR system as CSV.",
-            "Check that every row has a role named exactly as in the product, for example `technician`.",
-            "Import the file in **Administration › Users › Import**."
+            "Check that every row has a role named exactly as in the product, for example {val:technician}.",
+            "Import the file in {nav:Administration > Users > Import}."
           ],
           "verify": "The number of users in the product equals the number of rows in the file.",
           "troubleshoot": [
             {
               "problem": "Rows are rejected with \"unknown role\".",
-              "fix": "The role name in the file must match the product exactly, including capitals. Correct the file and import the rejected rows again."
+              "fix": "The role name in the file must match the product exactly, including capitals. Correct the file and import the rejected rows again.",
+              "at": 2
             },
             {
               "problem": "People do not receive the invitation.",
@@ -342,6 +356,44 @@
         {
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 03"
+        }
+      ],
+      "minutes": 90,
+      "prerequisites": [
+        {
+          "id": "ff-admin",
+          "title": "You can manage users and roles",
+          "check": "In {app:FieldFlow Admin}, the side menu shows {nav:Administration > Users and roles}.",
+          "missing": "Ask the FieldFlow account owner for the {opt:User administrator} permission."
+        },
+        {
+          "id": "ff-signin",
+          "title": "People sign in with their company account",
+          "check": "The FieldFlow sign-in page shows {see:Sign in with your company account}.",
+          "note": "Without it, every technician needs a separate FieldFlow password.",
+          "setup": {
+            "title": "Turn on company sign-in",
+            "who": "The FieldFlow account owner",
+            "minutes": 10,
+            "parts": [
+              {
+                "title": "Connect the identity provider",
+                "actions": [
+                  "Open {app:FieldFlow Admin} and go to {nav:Administration > Security > Sign-in}.",
+                  "Select {opt:Company account} and paste the metadata address your IT team gives you.",
+                  "Click {btn:Save}."
+                ],
+                "check": "A test user signs in with their company account."
+              },
+              {
+                "title": "Tell the people in scope",
+                "actions": [
+                  "Send the sign-in address to the field supervisors."
+                ],
+                "note": "Supervisors pass it on in the morning briefing."
+              }
+            ]
+          }
         }
       ]
     },
@@ -391,37 +443,114 @@
           "optional": false,
           "title": "Create the territories in the product",
           "kind": "product",
-          "instruction": "Create each territory with its boundary and assign the technician groups that cover it.",
+          "instruction": "Create each territory of the design with its boundary, and assign the technician groups that cover it.",
           "actions": [
-            "Open **Scheduling › Territories** and select **New territory**.",
-            "Draw the boundary or import it, then name the territory.",
-            "Add the technician groups, then **Save**."
+            "Open {app:FieldFlow Scheduling} and go to {nav:Scheduling > Territories}.",
+            "Click {btn:New territory}.",
+            "In {field:Name}, enter {v:name}.",
+            "Draw the boundary around the {v:area} area, or click {btn:Import} to load it.",
+            "In {field:Technician groups}, add {v:groups}, then click {btn:Save}."
           ],
-          "verify": "The territory map shows no gaps and no overlaps in the pilot region.",
+          "verify": "{v:name} appears on the territory map with its groups, with no gap or overlap beside it.",
           "practice": {
             "guide": "ff-create-territory",
-            "why": "You rehearse creating one territory end to end before you create the regions of your rollout."
-          }
+            "why": "You rehearse creating one territory end to end before you create the regions of your rollout.",
+            "note": "The simulation creates one territory called North region, with its own crew, Valley crews."
+          },
+          "repeat": {
+            "noun": "territory",
+            "from": "the territory design",
+            "key": "name",
+            "sub": "{area}",
+            "items": [
+              {
+                "name": "North-Coast",
+                "area": "Coastal towns",
+                "groups": "NC-1, NC-2"
+              },
+              {
+                "name": "North-Valley",
+                "area": "Valley and farms",
+                "groups": "NV-1"
+              }
+            ]
+          },
+          "troubleshoot": [
+            {
+              "problem": "The boundary will not close.",
+              "fix": "Click the first point again to close the shape, or import the boundary from the region map.",
+              "at": 4
+            }
+          ]
         },
         {
           "id": "FF-T04.s3",
-          "optional": true,
+          "optional": false,
           "title": "Set travel limits",
           "kind": "product",
-          "instruction": "Optionally set a maximum travel time per territory, so that the scheduler never sends a technician too far.",
-          "why": "Useful in large rural territories; in dense urban ones the default is usually fine."
+          "instruction": "Set a maximum travel time on each long-distance territory, so that the scheduler never sends a technician too far.\n\nThe scheduler then leaves a job unassigned rather than send it beyond the limit, and the dispatcher decides.",
+          "why": "In large rural territories the nearest free technician can still be an hour away; a limit keeps the schedule realistic.",
+          "applies": {
+            "question": "Do your technicians drive long distances inside one territory?",
+            "means": "If yes, you set a maximum travel time on the long-distance territories.",
+            "unsure": "Look at the longest drive between two jobs in one territory today. Over 45 minutes: answer Yes. You can change your answer at any time.",
+            "example": {
+              "answer": true,
+              "text": "North-Valley covers farms up to an hour apart."
+            }
+          },
+          "prerequisites": [
+            {
+              "id": "ff-roads",
+              "title": "Travel times come from road distances",
+              "check": "{nav:Scheduling > Settings} shows {see:Road network: loaded}.",
+              "setup": {
+                "title": "Load the road network",
+                "who": "A scheduling administrator",
+                "minutes": 15,
+                "parts": [
+                  {
+                    "title": "Load it",
+                    "actions": [
+                      "Go to {nav:Scheduling > Settings}.",
+                      "Under {field:Travel times}, select {opt:Road distances}.",
+                      "Click {btn:Load road network} and wait for the job to finish."
+                    ],
+                    "check": "{see:Road network: loaded} shows with today's date."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "ff-territories",
+              "title": "The territories exist",
+              "check": "Every territory of the design is on the map.",
+              "missing": "Create them in step 2 first."
+            }
+          ],
+          "actions": [
+            "Open {nav:Scheduling > Territories} and click the territory.",
+            "In {field:Maximum travel time}, enter {val:60} minutes.",
+            "Click {btn:Save}."
+          ],
+          "verify": "The territory shows {see:Max travel 60 min} on the map."
         }
       ],
       "done": [
         "Every address in the pilot region falls in exactly one territory.",
-        "Each territory has at least one technician group."
+        "Each territory has at least one technician group.",
+        {
+          "text": "Each long-distance territory has a maximum travel time.",
+          "step": "FF-T04.s3"
+        }
       ],
       "sources": [
         {
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 04"
         }
-      ]
+      ],
+      "minutes": 120
     },
     "FF-T05": {
       "id": "FF-T05",
@@ -459,11 +588,11 @@
           "kind": "product",
           "instruction": "Enable offline mode for the technician role only. Dispatchers and supervisors work online.",
           "actions": [
-            "Open **Mobile › Offline settings**.",
-            "Turn on **Offline mode** for the role `technician`.",
-            "Save, then ask one technician to sign in again."
+            "Open {app:FieldFlow Admin} and go to {nav:Mobile > Offline settings}.",
+            "Turn on {opt:Offline mode} for the role {val:technician}.",
+            "Click {btn:Save}, then ask one technician to sign in again."
           ],
-          "verify": "The technician's app shows the offline indicator after the airplane mode test."
+          "verify": "In airplane mode, the technician's app shows {see:Working offline}."
         },
         {
           "id": "FF-T05.s2",
@@ -506,7 +635,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 05"
         }
-      ]
+      ],
+      "minutes": 60
     },
     "FF-T06": {
       "id": "FF-T06",
@@ -557,9 +687,9 @@
           "kind": "product",
           "instruction": "Build each form and attach it to its service type.",
           "actions": [
-            "Open **Mobile › Forms** and select **New form**.",
+            "Open {nav:Mobile > Forms} and click {btn:New form}.",
             "Add the fields in the order the technician works.",
-            "Attach the form to the service type, then **Publish**."
+            "Attach the form to the service type, then click {btn:Publish}."
           ],
           "verify": "Opening a test job of each type on a device shows its form."
         },
@@ -580,7 +710,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 06"
         }
-      ]
+      ],
+      "minutes": 150
     },
     "FF-T07": {
       "id": "FF-T07",
@@ -723,7 +854,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 09"
         }
-      ]
+      ],
+      "minutes": 240
     },
     "FF-T10": {
       "id": "FF-T10",
@@ -792,7 +924,8 @@
           "title": "FieldFlow administration guide (fictional)",
           "ref": "chapter 10"
         }
-      ]
+      ],
+      "minutes": 120
     }
   },
   "deliverables": {
@@ -865,6 +998,12 @@
               "step": "FF-T01.s2"
             }
           ]
+        },
+        {
+          "type": "text",
+          "title": "Rollout decision",
+          "text": "North goes first. It has the most emergency work and a supervisor who asked to pilot; the other three regions follow once North has run for a month.",
+          "step": "FF-T01.s2"
         },
         {
           "type": "table",
@@ -1051,7 +1190,7 @@
       "blocks": [
         {
           "type": "table",
-          "title": "Territories",
+          "title": "Territory design",
           "columns": [
             "Territory",
             "Area",
@@ -1077,29 +1216,62 @@
           ]
         },
         {
-          "type": "fields",
-          "title": "In the product",
+          "type": "tree",
+          "title": "Territories in the product",
           "items": [
             {
-              "label": "Territories created",
-              "value": "2",
-              "step": "FF-T04.s2"
+              "id": "north",
+              "label": "North",
+              "kind": "Region",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Supervisor",
+                  "value": "Grace Okafor"
+                }
+              ]
             },
             {
-              "label": "Gaps or overlaps",
-              "value": "None",
-              "step": "FF-T04.s2"
+              "id": "nc",
+              "label": "North-Coast",
+              "kind": "Territory",
+              "parent": "north",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Groups",
+                  "value": "NC-1, NC-2"
+                }
+              ]
+            },
+            {
+              "id": "nv",
+              "label": "North-Valley",
+              "kind": "Territory",
+              "parent": "north",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Groups",
+                  "value": "NV-1"
+                },
+                {
+                  "label": "Max travel",
+                  "value": "60 min",
+                  "step": "FF-T04.s3"
+                }
+              ]
             }
           ]
         },
         {
           "type": "fields",
-          "title": "Travel limits",
+          "title": "Check",
           "items": [
             {
-              "label": "North-Valley",
-              "value": "60 minutes",
-              "step": "FF-T04.s3"
+              "label": "Gaps or overlaps",
+              "value": "None",
+              "step": "FF-T04.s2"
             }
           ]
         }

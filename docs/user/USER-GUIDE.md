@@ -1008,14 +1008,14 @@ node --test factory/test/docs.test.js    documentation lint
 ```
 Knowledge: `knowledge` (install what waits, show what is installed) | `knowledge rollback <id> [--to N]` | `knowledge search "<words>" --for <item>` | `knowledge read <ref> --for <item>`. Setup after cloning or updating: `setup`.
 Methodologies (for maintainers, read-only): `methodology` (the installed implementation methodologies, their version and status) | `methodology show <id>` | `methodology check [<id>]`.
-Playbooks (for maintainers, in development): `playbook skeleton <dir>` | `playbook check <dir>` | `playbook build <dir> [--package single|folder]` (from a hand-written plan and content; guided practice from a collection guide output; see docs/contracts/playbook.md) | `check <dir>` walks the built playbook in a browser.
+Playbooks (for maintainers, in development): `playbook skeleton <dir>` | `playbook check <dir>` | `playbook build <dir> [--package single|folder]` (from a hand-written plan and content, schema `playbook` v2; guided practice from a collection guide output; see docs/contracts/playbook.md) | `check <dir>` walks the built playbook in a browser. The page: an overview, one page per task (Before you start, the steps, the outcome), the plan beside it (`[` hides it), Appearance (light, dark or system; the brand's accent or a neutral one) and the Playbook menu (How to read instructions, All deliverables, Reset progress); progress counts required tasks only.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/bundle-management`.
 
 ---
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
-- **Implementation Playbooks** (the third experience type): in development. The methodologies, the playbook template, its build and Practice Mode (guided practice from a collection guide) exist (`methodology`, `playbook` above); creating a playbook from a request and refinement do not yet.
+- **Implementation Playbooks** (the third experience type): in development. The methodologies, the playbook template (the accepted A3 design), its build and Practice Mode (guided practice from a collection guide) exist (`methodology`, `playbook` above); creating a playbook from a request, authoring its content with AI, and refinement do not yet.
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;

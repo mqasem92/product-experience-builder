@@ -7,7 +7,8 @@
  *   build(dir, { package })    { file, bytes, ms, files, E, W, stats, coverage }   refuses (E) without writing when anything is
  *                              wrong. package (practice only): "single" (default) embeds the practice guide in playbook.html,
  *                              opened from memory on first use; "folder" writes practice/practice.html beside it
- *   assemble(pb, brand, practice)   the page as a string (the template, its runtime and the data)
+ *   assemble(pb, brand, practice)   the page as a string: look.js (appearance before the first paint), the template, its
+ *                              runtime and the data without its internal fields (sources and "_"-fields)
  */
 const fs = require('fs'), path = require('path');
 const PLAN = require('./plan.js'), { validate } = require('./validate.js'), PR = require('./practice.js');
@@ -30,12 +31,19 @@ function check(dir) {
   return { scope, pb, practice: src, E: v.E.concat(p.E), W: scope.W.concat(v.W, p.W), stats: v.stats, coverage: p.coverage };
 }
 
+// what the learner's page carries: the content without its internal fields (sources, "_"-prefixed notes; contract section 4)
+const pageData = pb => JSON.parse(JSON.stringify(pb, (k, v) => k === 'sources' || k.startsWith('_') ? undefined : v));
+// the brand as the page needs it (the logo, its accent, the plate it stands on in the dark theme)
+const pageBrand = b => b ? { id: b.id, title: b.title, accent: b.accent, logo: b.logo, height: b.height, ground: b.ground } : null;
+
 function assemble(pb, brand, practice) {
   const read = f => fs.readFileSync(path.join(THEME, f), 'utf8');
-  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  // the appearance (theme, accent, sidebar) applies before the first paint: the brand and look.js come first, in <head>
+  return '<!DOCTYPE html>\n<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="generator" content="Product Experience Builder">' +
-    '<title>' + esc(pb.title) + '</title><style>' + read('theme.css') + '</style></head><body>' + read('shell.html') +
-    '<script>window.PLAYBOOK=' + safe(pb) + ';window.PLAYBOOK_BRAND=' + safe(brand || null) + ';window.PLAYBOOK_PRACTICE=' + safe((practice && practice.data) || null) + ';</script>' +
+    '<title>' + esc(pb.title) + '</title><script>window.PLAYBOOK_BRAND=' + safe(pageBrand(brand)) + ';</script><script>' + read('look.js') + '</script>' +
+    '<style>' + read('theme.css') + '</style></head><body>' + read('shell.html') +
+    '<script>window.PLAYBOOK=' + safe(pageData(pb)) + ';window.PLAYBOOK_PRACTICE=' + safe((practice && practice.data) || null) + ';</script>' +
     // the practice guide (single file): gzip, base64; not parsed as script, read once when Practice Mode first opens
     (practice && practice.payload ? '<script type="application/octet-stream" id="pebpx" data-encoding="gzip-base64">' + practice.payload + '</script>' : '') +
     '<script>' + read('theme.js') + '</script></body></html>\n';
@@ -61,4 +69,4 @@ function build(dir, opts = {}) {
   return out;
 }
 
-module.exports = { check, build, assemble, THEME };
+module.exports = { check, build, assemble, pageData, THEME };
