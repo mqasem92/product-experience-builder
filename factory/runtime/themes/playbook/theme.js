@@ -570,7 +570,7 @@
   const recOf = g => ST.practice[g] || null;
   const pState = g => { const r = recOf(g); return r && r.at ? 'progress' : r && r.done ? 'done' : 'new'; };
   const normV = s => plain(s).toLowerCase().replace(/\s+/g, ' ').trim();
-  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\  /* ---------- render and navigate ---------- */');
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // the simulation's example values against the task's worked example: shared, or the simulation's own
   function valuesOf(t, g) {
     const ex = [];
