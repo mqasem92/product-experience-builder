@@ -249,5 +249,6 @@ module.exports = {
   inbox, knowledgeInbox, bundleInbox, bundles, within, keepTo, retainedOf, RETAINED, recordings, references, outputs, customers, customerSlugs, worlds, organizations,
   cache: (...p) => process.env.FACTORY_CACHE_DIR ? path.join(process.env.FACTORY_CACHE_DIR, ...p) : W('.cache', ...p),
   knowledge, conceptProducts, ids, worldIds, home, forget, CROSS, UNPLACED,
+  methodologies: (...p) => path.join(ENGINE, 'knowledge', 'methodologies', ...p),   // implementation methodologies: installation only (METHODOLOGY-1)
   ecosystems: () => W('library', 'ecosystems.json'),   // private applications of this workspace (same format as knowledge/ecosystems.json)
 };

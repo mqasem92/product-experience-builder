@@ -1007,12 +1007,14 @@ npm test                                 Factory Engine tests (no browser for mo
 node --test factory/test/docs.test.js    documentation lint
 ```
 Knowledge: `knowledge` (install what waits, show what is installed) | `knowledge rollback <id> [--to N]` | `knowledge search "<words>" --for <item>` | `knowledge read <ref> --for <item>`. Setup after cloning or updating: `setup`.
+Methodologies (for maintainers, read-only): `methodology` (the installed implementation methodologies, their version and status) | `methodology show <id>` | `methodology check [<id>]`.
 Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/bundle-management`.
 
 ---
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
+- **Implementation Playbooks** (the third experience type): in development. Only the implementation methodologies they will be generated from exist today (`methodology` above).
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;

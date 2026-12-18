@@ -26,6 +26,7 @@ The user owns product decisions and visual acceptance. Read only what the task n
 | Workspace, installation, portability | docs/contracts/workspace.md, docs/user/INSTALL.md |
 | Reference Bundles, the Hub | docs/user/BUNDLE-GUIDE.md, docs/contracts/bundle.md |
 | Using the Factory (journeys, prompts, commands) | docs/user/USER-GUIDE.md, QUICK-START.md |
+| Implementation methodologies (Implementation Playbook phase) | factory/standards/playbooks/METHODOLOGY.md, PLAYBOOK.md; docs/project/PLAYBOOK-PLAN.md |
 | Product intent and principles | docs/product/PRODUCT-VISION.md, PRINCIPLES.md, REQUIREMENTS.md, CAPABILITY-CATALOG.md; docs/project/ROADMAP.md |
 | User feedback (improvement workflow) | docs/project/LESSONS-LEARNED.md (format in docs/project/DOCS.md); decisions only when asked: docs/project/DECISIONS.md |
 

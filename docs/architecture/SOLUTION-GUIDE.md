@@ -341,6 +341,8 @@ guides as cited **product concepts** per product (`knowledge/products/<product>/
 and read by every guide brief, world, validation and composition), for demos as `product-docs.md` in the reference's or customer
 demo's `_internal/`. Customer facts stay in `experiences/<c>/profile/customer.json`.
 
+**Implementation methodologies** (since 2026-12-18, the first part of the Implementation Playbook phase; standards `factory/standards/playbooks/`). One editable Markdown file per implementation journey is the single source of truth, in the installation only: `knowledge/methodologies/<ecosystem>/<id>.md` with its research file `<id>.research.md`. It holds the phases, tasks (mandatory, conditional, optional), inputs, deliverables, scope conditions and SME questions, with a status (draft, in-review, approved; only SMEs approve) and a version. `factory/knowledge/methodology.js` discovers, parses and checks them: ids, front matter against the ecosystem registry, markers, one producer per deliverable, inputs and cycles, phase exit criteria, optional activities, and a scope simulation that shows where a skipped or inapplicable task would break a required one. `factory.js methodology [list] | show <id> | check [<id>|<file>]` (read-only). A new product's methodology is data only: a synthetic non-Informatica methodology in the tests passes with no engine change. The playbook itself (generation, template, runtime) is not built yet (section 2.2).
+
 #### 2.1.8 Knowledge Bases: prepared elsewhere, searched here
 Three independent parts:
 
@@ -411,7 +413,7 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   supporting documents are not read (save them as DOCX or PDF).
 
 ### 2.2 Planned (not built)
-Presales Demo validation and calibration; multi-product validation
+The Implementation Playbook (in development on a feature branch; only its methodologies exist, section 2.1.7); Presales Demo validation and calibration; multi-product validation
 (Salesforce and MuleSoft candidates); a production library; Learning Paths; Knowledge Assessment; reference packages; shared
 libraries; an MCP server for the builder; a web application; additional capture providers. They are listed with their status in
 section 8 and the [roadmap](../project/ROADMAP.md); none is described as available anywhere else in this guide.
@@ -478,8 +480,8 @@ only the documented commands and the standards.
 | Guides | `guides/tasks.js`, `guide.js`, `build-guide.js`, `compose.js`, `build-composed.js`, `context.js`, `outputs.js`, `guide-refine.js`, `auto.js` | Task discovery, Guide References, composition, business context, output lifecycle |
 | Library | `library/library.js`, `catalog.js`, `manifest.js` | The Reference Library and item manifests |
 | Runtime | `runtime/player/` (core, assemble; demo-runtime, demo-stops, demo-parts, anchor; guide-runtime), `runtime/themes/` (presenter for demos, coach for guides), `runtime/check.js`, `runtime/edits.js` | The presentation runtimes inside every deliverable, the shared edit model, the browser check |
-| Knowledge | `factory/knowledge/concepts.js`, `factory/knowledge/guard.js`, `platform/ecosystems.js`, `platform/knowledge.js`, `cli/knowledge.js`, `knowledge/runtime/` (the pinned retrieval runtime) | Product concepts, the ecosystem registry, the optional Knowledge Bases |
-| AI instructions | `factory/standards/{shared,guides,demos}/` | The standards the AI follows, with stable rule ids |
+| Knowledge | `factory/knowledge/concepts.js`, `factory/knowledge/guard.js`, `factory/knowledge/methodology.js`, `platform/ecosystems.js`, `platform/knowledge.js`, `cli/knowledge.js`, `knowledge/runtime/` (the pinned retrieval runtime) | Product concepts, the ecosystem registry, the optional Knowledge Bases |
+| AI instructions | `factory/standards/{shared,guides,demos,playbooks}/` | The standards the AI follows, with stable rule ids |
 | Validation | `runtime/check.js`, rules inside generate, customize and the guide build | Technical checks of stories, navigation, personalization and built deliverables |
 
 **Separation that keeps things safe.**

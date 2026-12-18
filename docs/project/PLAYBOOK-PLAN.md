@@ -1,0 +1,145 @@
+# Implementation Playbook phase plan
+
+Type: state (the active phase plan; moves to the history folder on acceptance)
+
+The owner authorized the phase on 2026-12-18 as a scoped exception to the Feature Freeze. Each milestone needs the owner's acceptance
+before the next one starts. Work happens on the branch `feature/implementation-playbook`.
+- It merges into `main` only after P4 is accepted, and then after each accepted milestone.
+- Nothing is committed, pushed or merged without the owner's explicit authorization.
+
+## Goal
+The Implementation Playbook is the third experience type, beside Presales Demos and Interactive Guides. It is generated from an approved
+implementation **methodology**, with these features:
+- progressive outcomes;
+- connected deliverables;
+- a Case File;
+- guided practice from the Guide library.
+
+It is product-agnostic and data-driven: a new product's methodology is a data addition, never engine code.
+
+## Accepted foundations
+Since P1, the methodology standard and both methodologies are in the installation. The rest stays outside the repository.
+Kept in `C:\dev\peb-playbook-prototype\`:
+- **UI/UX baseline:** Concept C3, `playbook-concept-c3.html` (provisional).
+- **Foundations:** `foundations/`:
+  - PLAYBOOK-FRAMEWORK.md;
+  - CREATION-WORKFLOW.md;
+  - METHODOLOGY-STANDARD.md;
+  - ARCHITECTURE-PROPOSAL.md;
+  - the CDGC and Customer 360 methodologies (draft 0.2) with their research files;
+  - `tools/check-methodology.js`.
+
+## Decisions (owner, 2026-12-18)
+1. **Methodologies live in the installation only:** `knowledge/methodologies/<ecosystem>/<id>.md` and `<id>.research.md`, versioned in git.
+   - Drafts and approved methodologies sit together. Their status is in the front matter, and git history is the SME audit trail.
+   - There is no workspace methodology library.
+   - Adding or changing a methodology is a data change, never engine code.
+2. **Practice uses one composed practice guide per playbook.** The existing guide composition builds it (collection mode, shared assets, optional business context), and it loads only when Practice Mode first opens. Guides as built are never embedded one by one.
+3. **Branch policy:** `feature/implementation-playbook`, merged into `main` after P4 is accepted.
+4. **The first validation is a general CDGC playbook covering the full first wave,** with nearly every conditional task included.
+5. **Defaults:**
+   - one authoring subagent per phase, at most four in parallel;
+   - the CDGC scenario aligned with its Guide References (Northgate Bank) where it fits; alignment is preferred, not mandatory;
+   - a guide runtime completion event only if the folder package wins in P3;
+   - packaging stays open until the P3 measurements.
+6. **Draft methodologies** may be used for development and testing, with their status shown.
+7. **Missing product knowledge** goes through the existing knowledge ecosystem.
+8. **Customer playbooks are private project experiences,** never on the Hub or in bundles.
+
+## Decisions added at P1 (owner, 2026-12-18)
+9. **A comprehensive implementation coach for a beginner, by default.**
+   - It covers prerequisites and environment readiness, configuration, validation, go-live and operations.
+   - The intake asks nothing about experience level, depth or readiness.
+   - Experienced users open tasks directly, skip optional work, or confirm an existing configuration as verified (PLAYBOOK-1, PLAYBOOK-2).
+10. **Depth by kind of work** (PLAYBOOK-3 to PLAYBOOK-5):
+    - external prerequisites: requirements, dependencies, responsibilities and readiness checks;
+    - platform foundation: actionable setup;
+    - product implementation: detailed instructions, decisions, alternatives, validation and troubleshooting.
+
+    Every task covers what, why, how, when and how to verify, backed by evidence. Guide availability never decides coverage or depth. These rules live in the authoring standard, not in methodology files.
+11. **Optional means optional to execute, not optional to include** (METHODOLOGY-8, METHODOLOGY-9, METHODOLOGY-14, PLAYBOOK-6 to PLAYBOOK-9).
+    - Mandatory tasks form the required journey.
+    - Conditional tasks state their applicability and join the required journey when it holds.
+    - Optional tasks and optional activities are always included, can be skipped, and never block the required journey.
+    - Progress counts the required journey only.
+    - Not started, in progress, completed, already in place, skipped and not applicable are distinct states.
+12. **Regression scope.** The engine tests, plus focused rebuilds and checks of representative healthy Demo, Guide and Composed Guide outputs.
+    - The existing customer demos and other historical test outputs are not repaired or revalidated in this phase.
+    - The P0 findings are recorded as L-141 to L-144.
+
+## Requirements recorded at the P1 closure (owner, 2026-12-18)
+- **R1. Resolved scope validation (P2 plan check, used by P4).**
+  - The plan's resolved scope is validated before generation (PLAYBOOK-10).
+  - Every input of a required task needs one of these: a producer that is required in that scope, an "(if available)" marking, or an explicitly defined external source.
+  - It is built on `methodology.js` `resolve()`.
+  - The methodology check's scope warnings stay visible. They are recorded as SME questions: CDGC Q18 and Q19, Customer 360 question 17. Genuine dependencies are never weakened to remove a warning.
+- **R2. Methodology-scoped Knowledge Base search (P4).**
+  - `factory.js knowledge search "<words>" --for methodology:<id>` and `knowledge read <ref> --for methodology:<id>`.
+  - Only the Knowledge Bases of the methodology's products are searched, as `--for <item>` does today for recordings, references and outputs.
+  - Playbook authors and the playbook pack use it. Approved at the P1 closure; not implemented yet.
+
+## Architecture
+**Reused unchanged:**
+- intake (INTENT.md), context profiles, document extraction;
+- Knowledge Bases and `knowledge search --for`, product concepts;
+- the library and its coverage search;
+- guide composition (collection mode and business context);
+- the writing, business-content and privacy checks;
+- the ecosystem registry and branding;
+- revisions, memo and metrics;
+- `runtime/check.js` with a theme `check.js`.
+
+**Extended (additive only):**
+- `platform/layers.js`: a `playbooks` domain at the guides and demos level, so the layers test keeps the three domains apart.
+- `platform/paths.js`: the logical ids `playbook-output:` and `methodology:<id>@<version>`.
+- `library/manifest.js`: the `playbook-output` kind.
+- `cli/approve.js`: the playbook plan.
+- `bundle`: refuses playbook outputs.
+- `doctor`: understands the new kinds.
+
+**New:**
+- factory/knowledge/methodology.js: the parser and check.
+- factory/playbooks/: plan, skeleton, pack, build, outputs and refine.
+- factory/runtime/themes/playbook/ and a light playbook runtime, from C3.
+- factory/cli/playbooks.js.
+- factory/standards/playbooks/: METHODOLOGY.md and PLAYBOOK.md.
+- the skill implementation-playbook.
+- a playbook contract in docs/contracts.
+
+**How the domains meet.** The playbook domain never calls guide code. The CLI orchestrates the practice guide as an ordinary guide output, and the playbook pins the built output by its logical id.
+
+**Generation:**
+1. intake;
+2. plan (code: scope conditions and coverage; AI: scenario and brief);
+3. approval;
+4. `playbook pack` (code: skeleton, Knowledge Base passages fetched once);
+5. shared names (main session), with the practice composition built beside them;
+6. phase authors, in parallel;
+7. `build --check`;
+8. one review and browser-check round, then one correction batch.
+
+**Progressive outcomes** are typed deliverable blocks: table, list, fields and text. Each step's stage is a cumulative change set.
+
+**Targets, to measure:**
+- about 30–40 minutes of generation after approval for the general CDGC playbook;
+- a main file of about 2 MB at most, without practice.
+
+## Milestones
+| # | Scope | Acceptance |
+|---|---|---|
+| P0 | Branch; production baseline recorded and validated | **Accepted 2026-12-18** |
+| P1 | Methodology Library: parser and check in the engine, `methodology list\|show\|check`, the standards METHODOLOGY.md and PLAYBOOK.md in `standards/playbooks/`, both drafts installed | Both check OK; negative fixtures; a synthetic non-Informatica methodology works with no code change. **Accepted 2026-12-18** |
+| P2 | Playbook schema, skeleton, C3 theme and runtime, Case File, stages, build and browser checks, on a hand-authored synthetic fixture | Owner's visual acceptance of C3 parity; tests for conditional scope, dependencies and persistence |
+| P3 | Practice: coverage, the composed practice guide, the Practice Mode host, completion, packaging measured both ways in Chrome, Edge and Firefox | Packaging decided from the measurements; guide outputs unchanged against the baseline |
+| P4 | Creation workflow skill, plan and approval, pack, authors, review, refinement, output lifecycle; **general CDGC playbook** | Owner's acceptance; performance report; then merge into `main` |
+| P5 | **MDM Customer 360 healthcare** industry playbook; registry entries for its services | No engine change needed; acceptance; performance report |
+| P6 | Project (customer) playbooks: optional documents, confidentiality statement, "From your project" provenance, privacy, D-P30 exception record, Hub and bundle refusal | Tests and acceptance |
+| Close | SOLUTION-GUIDE, USER-GUIDE, CURRENT-STATE, contract, ROADMAP, CLAUDE.md task table | Full regression |
+
+**Regression in every milestone:**
+- `npm test`, including the layers test;
+- a rebuild of the P0 representative guides and demos in a temporary workspace copy (`FACTORY_WORKSPACE`), compared by hash with the baseline;
+- `factory.js check` on them.
+
+## P0 baseline
+The P0 baseline is in `C:\dev\peb-playbook-prototype\baseline\p0-2026-12-18\`, outside the repository and the workspace.

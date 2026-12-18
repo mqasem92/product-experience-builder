@@ -21,7 +21,7 @@ How the Product Experience Builder's documentation is organized and kept current
 | `docs/history/` | records, read only when asked | accepted plans, reports, validation records, earlier states of documents, `design/` |
 
 Outside `docs/`: `README.md` and `QUICK-START.md` at the root, `CLAUDE.md` (principles, permanent rules, routing table),
-`factory/standards/{shared,guides,demos}/` (the normative standards) and `.claude/` (skills and the authoring agent).
+`factory/standards/{shared,guides,demos,playbooks}/` (the normative standards) and `.claude/` (skills and the authoring agent).
 
 ## Four document types
 
@@ -30,7 +30,7 @@ line near the top. Documents moved to `docs/history/` are records.
 
 | Type | Examples | Contains | Never contains | Read by agents |
 |---|---|---|---|---|
-| **standard** (normative) | `factory/standards/{shared,guides,demos}/*.md` | Scope; numbered rules with stable ids (`**WRITING-4**`); the check that enforces a rule, where one exists; short examples | History, dates, milestone stories; a rule stated twice (cite its id instead) | Yes: the standard the task names, whole |
+| **standard** (normative) | `factory/standards/{shared,guides,demos,playbooks}/*.md` | Scope; numbered rules with stable ids (`**WRITING-4**`); the check that enforces a rule, where one exists; short examples | History, dates, milestone stories; a rule stated twice (cite its id instead) | Yes: the standard the task names, whole |
 | **reference** (descriptive, current) | SOLUTION-GUIDE, CAPABILITY-CATALOG, PRODUCT-VISION, USER-GUIDE, INSTALL, `contracts/`, the documentation map, this file | What exists and how to use it, as of now | Plans; dated "measured on …" narratives (those are records) | Only when the task needs it |
 | **state** (short, overwritten) | CURRENT-STATE (about one page), ROADMAP (active table and the next phase's scope), the active phase plan | Checkpoint, open decisions, next step, open lessons | Completed narratives | Yes, at session start |
 | **record** (append-only) | DECISIONS, LESSONS-LEARNED, `docs/history/` (accepted plans, reports, earlier states) | Why and when | Active instructions | No, unless asked |
