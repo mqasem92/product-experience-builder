@@ -1,0 +1,1 @@
+{ "family": "playbook", "name": "Playbook", "note": "Implementation Playbook template (design baseline: Concept C3 \"Coach\"): plan sidebar of phases, task band with the scene and the inputs, step track, step canvas beside the progressive deliverable sheet, footer; welcome page and Case File. Data-driven from playbook.json (the playbook contract)." }

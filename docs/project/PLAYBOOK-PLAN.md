@@ -62,10 +62,23 @@ Kept in `C:\dev\peb-playbook-prototype\`:
     - Conditional tasks state their applicability and join the required journey when it holds.
     - Optional tasks and optional activities are always included, can be skipped, and never block the required journey.
     - Progress counts the required journey only.
-    - Not started, in progress, completed, already in place, skipped and not applicable are distinct states.
+    - The six progress states of P1 were replaced at P2 (decision 14).
 12. **Regression scope.** The engine tests, plus focused rebuilds and checks of representative healthy Demo, Guide and Composed Guide outputs.
     - The existing customer demos and other historical test outputs are not repaired or revalidated in this phase.
     - The P0 findings are recorded as L-141 to L-144.
+
+## Decisions added at P2 (owner, 2026-12-18)
+13. **A personal implementation coach.** A beginner follows the playbook alone, from prerequisites through implementation and verification. The experience is intuitive, self-explanatory and lightweight, with no project-management complexity (PLAYBOOK-1).
+14. **The simplest progress model** (PLAYBOOK-2, PLAYBOOK-8, PLAYBOOK-9, PLAYBOOK-11).
+    - The learner sets one fact per task: complete, or not. One "Mark as complete" action covers work done now and configuration already in place, and it can be undone.
+    - Moving past a task leaves it incomplete. Navigation, reading and opening a practice guide never complete anything.
+    - Optional tasks stay visible and documented, each with a short explanation of when and why it is needed, and never block the required journey.
+    - "Not applicable" comes from the plan's scope, not from the learner.
+    - Practice in simulation is a separate record (P3) and never counts as completion.
+    - There are no status selectors, readiness questionnaires, verification forms or extra decision points.
+15. **Personalization happens at generation time** (requirement R3).
+16. **Deferred:** runtime data entry and an interactive implementation workbook.
+17. **The P2 design direction is approved** (refinement round). Completion is task-level (the task header and the wrap-up; the footer only moves between steps); a labelled plan sidebar; only in-scope phases are numbered; Next follows the required tasks; the worked example shows the whole deliverable from step 1 and says exactly which step adds what. Preserve it; no further design round.
 
 ## Requirements recorded at the P1 closure (owner, 2026-12-18)
 - **R1. Resolved scope validation (P2 plan check, used by P4).**
@@ -77,6 +90,16 @@ Kept in `C:\dev\peb-playbook-prototype\`:
   - `factory.js knowledge search "<words>" --for methodology:<id>` and `knowledge read <ref> --for methodology:<id>`.
   - Only the Knowledge Bases of the methodology's products are searched, as `--for <item>` does today for recordings, references and outputs.
   - Playbook authors and the playbook pack use it. Approved at the P1 closure; not implemented yet.
+
+- **R3. Generation-time discovery and personalization (P4, customer playbooks in P6).**
+  - One natural-language request produces a comprehensive playbook, and Claude takes responsibility for discovery and personalization.
+  - Claude reuses customer profiles and existing context, and offers the optional project-document folder as agreed (CREATION-WORKFLOW 4).
+  - It analyses what is supplied before asking anything.
+  - It researches and proposes business domains, organizational context, technology landscapes and implementation scenarios when they help.
+  - It keeps supplied information, researched facts, illustrative scenarios and assumptions apart.
+  - It asks only essential questions that materially change the implementation and that the available context cannot resolve. There is no mandatory questionnaire and no separate discovery-question framework, unless a genuine architectural need appears.
+  - The user reviews and approves one consolidated plan.
+  - The technology landscape shapes the instructions, prerequisites, configuration procedures and verification guidance, based on reliable product knowledge.
 
 ## Architecture
 **Reused unchanged:**
@@ -129,7 +152,7 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 |---|---|---|
 | P0 | Branch; production baseline recorded and validated | **Accepted 2026-12-18** |
 | P1 | Methodology Library: parser and check in the engine, `methodology list\|show\|check`, the standards METHODOLOGY.md and PLAYBOOK.md in `standards/playbooks/`, both drafts installed | Both check OK; negative fixtures; a synthetic non-Informatica methodology works with no code change. **Accepted 2026-12-18** |
-| P2 | Playbook schema, skeleton, C3 theme and runtime, Case File, stages, build and browser checks, on a hand-authored synthetic fixture | Owner's visual acceptance of C3 parity; tests for conditional scope, dependencies and persistence |
+| P2 | Playbook schema, skeleton, C3 theme and runtime, Case File, stages, build and browser checks, on a hand-authored synthetic fixture | Owner's visual acceptance of C3 parity; tests for conditional scope, dependencies and persistence. **Accepted 2026-12-18** (with the refinement round and two corrections) |
 | P3 | Practice: coverage, the composed practice guide, the Practice Mode host, completion, packaging measured both ways in Chrome, Edge and Firefox | Packaging decided from the measurements; guide outputs unchanged against the baseline |
 | P4 | Creation workflow skill, plan and approval, pack, authors, review, refinement, output lifecycle; **general CDGC playbook** | Owner's acceptance; performance report; then merge into `main` |
 | P5 | **MDM Customer 360 healthcare** industry playbook; registry entries for its services | No engine change needed; acceptance; performance report |

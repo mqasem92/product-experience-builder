@@ -107,10 +107,10 @@ function tidy() {
   if (!opt.apply) console.log('\nDry run. Nothing moved; run with --apply to archive (nothing is deleted).');
 }
 
-// a check target: a folder with demo.html or guide.html, a Guide Reference id, or a demo name
+// a check target: a folder with demo.html, guide.html or playbook.html, a Guide Reference id, or a demo name
 function checkTarget(name) {
   const p = PATHS.isId(name || '') ? PATHS.resolveStored(name) : path.resolve(ROOT, name || '');
-  if (name && ['demo.html', 'guide.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
+  if (name && ['demo.html', 'guide.html', 'playbook.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
   if (name && fs.existsSync(PATHS.references('guides', name, 'guide.html'))) return PATHS.references('guides', name);
   return resolve(name).dir;
 }

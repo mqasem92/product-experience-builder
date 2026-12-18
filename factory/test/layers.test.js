@@ -1,5 +1,5 @@
 'use strict';
-// Engine layering (Phase 2A): dependencies point downward only, the Demo and Guide domains never use each other.
+// Engine layering (Phase 2A): dependencies point downward only, the Demo, Guide and Playbook domains never use each other.
 // Covers require()/require.resolve() and child scripts named by path ('<folder>/<file>.js').
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const F = path.join(__dirname, '..');
@@ -16,7 +16,7 @@ function edges() {
       const to = path.relative(F, path.resolve(path.dirname(p), m[2])).split(path.sep).join('/');
       if (!to.startsWith('..')) out.push({ from, to, how: 'require' });
     }
-    for (const m of t.matchAll(/['"]((?:platform|capture|evidence|content|knowledge|library|guides|demos|runtime)\/[a-z0-9\/-]+\.js)['"]/g)) out.push({ from, to: m[1], how: 'script path' });
+    for (const m of t.matchAll(/['"]((?:platform|capture|evidence|content|knowledge|library|guides|demos|playbooks|runtime)\/[a-z0-9\/-]+\.js)['"]/g)) out.push({ from, to: m[1], how: 'script path' });
   } };
   walk(F);
   return out;

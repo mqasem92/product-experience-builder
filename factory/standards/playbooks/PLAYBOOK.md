@@ -7,14 +7,16 @@ An Implementation Playbook coaches a person who may have **no prior experience w
 It is generated from a methodology (METHODOLOGY.md). The methodology decides the phases, tasks, inputs and deliverables. This standard decides how the playbook teaches them. Generation, the template and the creation workflow are added in later milestones of the phase plan. These rules apply to them from the start.
 
 ## 1. Purpose and default
-- **PLAYBOOK-1** **Beginner-friendly and comprehensive by default.**
+- **PLAYBOOK-1** **A personal implementation coach: beginner-friendly and comprehensive by default.**
   - Every playbook assumes a learner new to the product, and a complete implementation within the methodology's scope.
+  - A beginner can follow it alone, from the prerequisites through implementation to verification.
   - The intake never asks about experience level, implementation depth or environment readiness.
+  - The experience stays intuitive, self-explanatory and lightweight.
+  - It has no project-management features: no assignments, due dates, status workflows, sign-off forms, readiness questionnaires or verification forms.
 - **PLAYBOOK-2** **Experienced users move freely.**
-  - Any task can be opened directly.
-  - An optional task or activity can be skipped.
-  - An existing configuration can be confirmed as already in place and verified.
-  - None of these needs a different playbook.
+  - Any task can be opened directly, and the learner can move past a task without completing it.
+  - Something already configured is simply marked complete.
+  - None of these needs a different playbook or an extra question.
 
 ## 2. Depth: what, why, how, when, and how to verify
 - **PLAYBOOK-3** **Every task tells the learner five things:**
@@ -47,7 +49,7 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
 - **PLAYBOOK-6** **What a playbook contains** (METHODOLOGY-8):
   - every mandatory task, as part of the required journey;
   - every conditional task with its applicability criterion stated. It belongs to the required journey when its condition holds for the scope, and is shown as not applicable otherwise;
-  - every optional task and optional activity, documented so that the learner can discover it, skip it or return to it later. A plan may recommend skipping it for its context; it is never left out.
+  - every optional task and optional activity, fully documented so that the learner can discover it, skip it or return to it later. Each optional task says in one or two sentences when and why someone needs it. A plan may recommend skipping it for its context; it is never left out.
 - **PLAYBOOK-7** **Optional work never blocks the required journey.**
   - Completing a phase, a task or the implementation never requires an optional task or activity.
   - Inputs from optional work are used when available (METHODOLOGY-9).
@@ -59,20 +61,19 @@ It is generated from a methodology (METHODOLOGY.md). The methodology decides the
   - An input without one of these stops the plan. It is never left to a warning.
   - The methodology check's scope warnings (METHODOLOGY-9) are the open questions that this validation settles for one concrete scope.
 
-## 4. Progress states
-- **PLAYBOOK-8** **Each task and activity has one state.** The states are never confused with each other:
-
-  | State | Meaning | Applies to |
-  |---|---|---|
-  | Not started | nothing done yet | all |
-  | In progress | started, not finished | all |
-  | Completed | carried out in this implementation, confirmed by the learner | all |
-  | Already in place | existed before, and the learner confirms that they verified it | all |
-  | Skipped | the learner chose not to do it | optional tasks and activities only |
-  | Not applicable | its condition does not hold for this scope | conditional tasks and phases only |
-
-  Practising in simulation is recorded apart from these states. It never counts as completed or in place.
+## 4. Progress: one action, no status selectors
+- **PLAYBOOK-8** **The learner completes a task with one action.**
+  - "Mark as complete" is available on every task, whether the learner did the work now or it was already in place, and can be undone.
+  - Moving to another task never completes anything, and neither does reading a task or opening a practice guide.
+  - There are no other learner-set states: no "skipped", "in progress" or "already in place" selectors.
+  - The learner keeps one more fact, apart from completion and never counted as it: a practice guide finished in simulation (Practice Mode).
+  - "Not applicable" is not a learner state. The plan decides it from the scope (PLAYBOOK-6).
 - **PLAYBOOK-9** **Progress counts the required journey only.**
   - The required journey is the mandatory tasks plus the conditional tasks that apply.
-  - Completed and already in place count as done. Skipped and not applicable never count, and never block.
-  - Optional work is reported separately, as done, skipped or open.
+  - Optional tasks are counted apart and never block the journey or its completion.
+  - Progress and the learner's place are kept in the browser and restored when the playbook is opened again.
+- **PLAYBOOK-11** **Examples and the learner's own results are never confused.**
+  - Worked examples and deliverables are labelled as the scenario organization's example.
+  - A completed task says that the learner completed it, and when.
+  - The playbook holds no data of the learner's own: there is no data entry in this version.
+  - It never claims that anything happened in the product. Practice in simulation is named as practice.

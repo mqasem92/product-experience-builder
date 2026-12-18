@@ -28,6 +28,14 @@
  *   - the Guide Template's own step checks (factory/runtime/themes/<template>/check.js step(): panel and semantic rendering),
  *   then the template's interaction journey (journey(): keys, drawer, appearance, persistence, task and completion
  *   pages, narrow widths). The whole technical and functional guide suite is this one command.
+ * Implementation Playbook (playbook.html, a folder with neither demo.html nor guide.html): the template's checks
+ *   (factory/runtime/themes/playbook/check.js): walk() over every applicable task and step at the window size and at 1280x720,
+ *   and over four tasks at 1366x768, 1440x900, 1512x860, 1920x940 and 1024x768 (each view settles on PlaybookRuntime.settled;
+ *   track, title, progressive deliverable, example stamp; layout() at the top and scrolled to the bottom: no two regions
+ *   intersecting, no element outside its region, the More-below cue exactly when content continues; identical frame
+ *   positions; nothing completed by moving), then journey() once at the check window (addressing, keys, back and forward,
+ *   task completion and undo, inputs, the required forward path, numbering, optional tasks, persistence and resume, Case
+ *   File, not-applicable page, completion, corrupted or unavailable storage; layout() after each interaction and a resize).
  * Both: no private value replaced for privacy (private-map.json) is left anywhere in the built file, visible or hidden.
  * Exit code 1 when any target has an issue.
  */
@@ -219,6 +227,53 @@ async function checkDemo(browser, dir, T) {
   } else T.lines.push('Studio: no studio.html');
 }
 
+// An Implementation Playbook: the template's walk at two window sizes, then its journey (themes/playbook/check.js)
+async function checkPlaybook(browser, dir, T) {
+  const TC = require('./themes/playbook/check.js'), url = pathToFileURL(path.join(dir, 'playbook.html')).href, opened = [];
+  const open = async (vp, init) => {
+    const ctx = await browser.newContext({ viewport: vp || WINDOW }); opened.push(ctx);
+    const p = await ctx.newPage();
+    p.on('pageerror', e => T.errs.push(e.message));
+    await ctx.route(/^(https?|wss?):/, r => { T.net.add(r.request().url().slice(0, 80)); r.abort(); });
+    if (init) await p.addInitScript(init);
+    const t = { p, ev: (f, a) => p.evaluate(f, a), key: k => p.keyboard.press(k), click: s => p.click(s), close: () => ctx.close() };
+    t.settle = async what => {
+      const a = await arm(p, START_MS); T.blockedMs += a.ms;
+      if (!a.ok) { T.issues.push(what + ': the page did not answer within ' + START_MS / 1000 + ' s'); T.timeouts++; return false; }
+      const t0 = Date.now(), ok = await p.waitForFunction(TC.quiet, null, { polling: 50, timeout: SETTLE_MS }).then(() => true, () => false), ms = Date.now() - t0;
+      T.settleMs += ms; T.settles++; T.slow.push([what, ms]);
+      if (!ok) { T.issues.push(what + ': did not settle within ' + SETTLE_MS / 1000 + ' s (settle timeout)'); T.timeouts++; }
+      return ok;
+    };
+    t.load = async q => {
+      await p.goto('about:blank'); await p.goto(url + q);
+      if (!(await p.waitForFunction(() => window.PlaybookRuntime, null, { timeout: START_MS }).then(() => true, () => false))) { T.issues.push('playbook.html did not start within ' + START_MS / 1000 + ' s'); return false; }
+      return t.settle('open ' + (q || '(no address)'));
+    };
+    return t;
+  };
+  try {
+    const w0 = Date.now();
+    // every view at the check window and at 1280x720; a lighter walk (four tasks) at the other common laptop and desktop sizes
+    const sizes = [[W, H, 0], [1280, 720, 0], [1366, 768, 1], [1440, 900, 1], [1512, 860, 1], [1920, 940, 1], [1024, 768, 1]].filter((x, i, a) => a.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i);
+    for (const [w, h, light] of sizes) {
+      const t = await open({ width: w, height: h });
+      if (await t.load('#welcome')) {
+        const r = await TC.walk({ ...t, issue: x => T.issues.push(w + 'x' + h + ' ' + x) }, { light: !!light });
+        T.steps += r.views; T.lines.push('Playbook ' + w + 'x' + h + ': ' + r.tasks + ' tasks, ' + r.views + ' views · ' + r.below + ' with content below · sheet scrolls in ' + r.sheetScroll + ' · plan scrolls in ' + r.navScroll);
+      }
+      await t.close();
+    }
+    T.phases.walk = Date.now() - w0;
+    const j0 = Date.now(), res = [], t = await open(WINDOW);
+    if (await t.load('#welcome')) await TC.journey({ ...t, load: t.load, open, ok: (name, pass, info) => res.push({ name, pass: !!pass, info }) });
+    T.phases.journey = Date.now() - j0;
+    const bad = res.filter(r => !r.pass);
+    T.lines.push('Template journey: ' + (res.length - bad.length) + '/' + res.length + ' passed');
+    bad.forEach(r => T.issues.push('journey: ' + r.name + (r.info ? ' (' + r.info + ')' : '')));
+  } finally { for (const c of opened) await c.close().catch(() => {}); }
+}
+
 (async () => {
   let launched = null;   // launched on first need: a run whose targets are all reused starts no browser
   const getBrowser = () => launched || (launched = BROWSER.launch());
@@ -227,13 +282,14 @@ async function checkDemo(browser, dir, T) {
   const worker = async () => {
     for (let i = next++; i < results.length; i = next++) {
       const T = results[i], t0 = Date.now(), GUIDE = !fs.existsSync(path.join(T.dir, 'demo.html')) && fs.existsSync(path.join(T.dir, 'guide.html'));
-      const built = ['demo.html', 'studio.html', 'guide.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]), kept = [...PRIVACY.survivors(T.dir), ...CLEAN.leftovers(T.dir)];
+      const built = ['demo.html', 'studio.html', 'guide.html', 'playbook.html'].filter(f => fs.existsSync(path.join(T.dir, f))).map(f => [f, MEMO.fileHash(path.join(T.dir, f))]), kept = [...PRIVACY.survivors(T.dir), ...CLEAN.leftovers(T.dir)];
       const sk = built.length ? MEMO.key('check', built, W, H, FOCUS, process.env.CHROME || 'playwright-default') : null, prev = sk && !FORCE && !kept.length && MEMO.get('check', sk);
       if (prev) { T.reused = prev; T.ms = Date.now() - t0; M.count('check.reused'); continue; }
       try {
         if (GUIDE) await checkGuide(await getBrowser(), T.dir, T);
         else if (fs.existsSync(path.join(T.dir, 'demo.html'))) await checkDemo(await getBrowser(), T.dir, T);
-        else T.issues.push('no demo.html or guide.html');
+        else if (fs.existsSync(path.join(T.dir, 'playbook.html'))) await checkPlaybook(await getBrowser(), T.dir, T);
+        else T.issues.push('no demo.html, guide.html or playbook.html');
       } catch (e) { T.issues.push('check stopped: ' + e.message.split('\n')[0]); }
       T.issues.push(...kept);
       [...new Set(T.errs)].forEach(e => T.issues.push('script error: ' + e));
