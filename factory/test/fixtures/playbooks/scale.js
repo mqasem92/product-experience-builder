@@ -49,7 +49,7 @@ function make(dir) {
   const PLAN = require('../../../playbooks/plan.js'), SK = require('../../../playbooks/skeleton.js');
   const sc = PLAN.resolveScope(pdir); if (sc.E.length) throw new Error('scale fixture plan: ' + sc.E.join('; '));
   const pb = SK.build(sc);
-  Object.assign(pb, { title: 'Scale rollout', subtitle: 'A synthetic playbook with 38 tasks in 8 phases, for navigation and performance tests.' });
+  Object.assign(pb, { title: 'Scale rollout', subtitle: 'A synthetic playbook with 38 tasks in 8 phases, for navigation and performance tests, on a draft methodology.' });
   pb.scenario = { organization: { name: 'Example Org', kind: 'Fictional organization', summary: 'A fictional organization for tests.' }, problem: 'Many tasks.', goal: 'All of them navigable.',
     example_label: 'Example Org example', cast: [{ id: 'a', name: 'Alex Doe', role: 'Project lead' }] };
   for (const p of pb.phases) p.purpose = 'Everything ' + p.title.toLowerCase() + ' needs.';
@@ -61,7 +61,7 @@ function make(dir) {
     if (t.kind !== 'mandatory') t.when = 'Needed when the area it covers is in scope; skip it otherwise.';
     if (!t.applicable) continue;
     const n = 2 + (i++ % 5), long = i % 7 === 0;
-    t.where = 'In the product'; t.minutes = 30 + (i % 4) * 30; t.people = ['a']; t.scene = { person: 'a', text: 'Let us get this one right.' };
+    t.where = 'In the product'; t.minutes = 30 + (i % 4) * 30; t.people = ['a']; t.sources = [{ title: 'Scale rollout guide (synthetic)', ref: 'chapter ' + i }]; t.scene = { person: 'a', text: 'Let us get this one right.' };
     t.steps = Array.from({ length: n }, (_, k) => ({ id: t.id + '.s' + (k + 1), title: STEPS[(i * 3 + k) % STEPS.length] + (long && k === 0 ? ', with every source owner who must agree before the change is made' : ''),
       kind: ['guidance', 'product', 'technical'][k % 3], optional: k === n - 1 && n > 3, instruction: (long ? 'A long instruction paragraph. '.repeat(30) : 'Do the step.'),
       actions: k % 2 ? ['First action.', 'Second action.'] : undefined, verify: 'It is done.' }));

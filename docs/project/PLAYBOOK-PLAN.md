@@ -38,13 +38,13 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 3. **Branch policy:** `feature/implementation-playbook`, merged into `main` after P4 is accepted.
 4. **The first validation is a general CDGC playbook covering the full first wave,** with nearly every conditional task included.
 5. **Defaults:**
-   - one authoring subagent per phase, at most four in parallel;
+   - one authoring subagent per phase, at most four in parallel (amended by decision 26: up to seven phase authors plus the practice context author, concurrency chosen by size, complexity, capacity and cost);
    - the CDGC scenario aligned with its Guide References (Northgate Bank) where it fits; alignment is preferred, not mandatory;
    - no guide runtime change: a practice bridge added by the playbook build to its copy of the practice page reports the place and completion for both packages (P3);
    - packaging measured in P3: one file by default, a folder package on request. Confirmed at the P3 closure (decision 18).
 6. **Draft methodologies** may be used for development and testing, with their status shown.
 7. **Missing product knowledge** goes through the existing knowledge ecosystem.
-8. **Customer playbooks are private project experiences,** never on the Hub or in bundles.
+8. **Customer playbooks are private project experiences,** never on the Hub or in bundles. (Amended by decision 24: customer-inspired playbooks, fictional organizations, no project documents.)
 
 ## Decisions added at P1 (owner, 2026-12-18)
 9. **A comprehensive implementation coach for a beginner, by default.**
@@ -101,9 +101,9 @@ Kept in `C:\dev\peb-playbook-prototype\`:
   - Only the Knowledge Bases of the methodology's products are searched, as `--for <item>` does today for recordings, references and outputs.
   - Playbook authors and the playbook pack use it. Approved at the P1 closure; not implemented yet.
 
-- **R3. Generation-time discovery and personalization (P4, customer playbooks in P6).**
+- **R3. Generation-time discovery and personalization (P4; amended by decision 24).**
   - One natural-language request produces a comprehensive playbook, and Claude takes responsibility for discovery and personalization.
-  - Claude reuses customer profiles and existing context, and offers the optional project-document folder as agreed (CREATION-WORKFLOW 4).
+  - Claude reuses customer profiles and existing context. There is no project-document intake (decision 24): context comes from the conversation and from research.
   - It analyses what is supplied before asking anything.
   - It researches and proposes business domains, organizational context, technology landscapes and implementation scenarios when they help.
   - It keeps supplied information, researched facts, illustrative scenarios and assumptions apart.
@@ -157,6 +157,18 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 - about 30–40 minutes of generation after approval for the general CDGC playbook;
 - a main file of about 2 MB at most, without practice.
 
+## Decisions added at the P4 approval (owner, 2026-12-19)
+24. **P6 is removed in its former form; general, industry and customer-inspired creation are one P4 workflow** (CREATION.md 1). Project-document intake is removed. Customer research, anonymization (customer-inspired, never customer-represented), privacy enforcement and the Hub and bundle refusal are kept. P5 stays (MDM Customer 360 healthcare and cross-product portability).
+25. **COMMUNICATION.md** is a shared standard, applied to playbook creation first; its adoption by the other workflows is a separate later milestone.
+26. **Concurrency** (amends decision 5): up to seven phase authors plus the practice context author; the number is chosen by size, complexity, capacity and cost, not fixed.
+27. **The research file may record verified factual findings and their sources** (informatica-cdgc.research.md); the methodology stays a draft; subjective SME questions are never resolved as facts; conflicts are recorded.
+28. **P4 validation: two playbooks.** A general CDGC playbook (Northgate Bank, fictional; Oracle, SQL Server, Snowflake, Power BI and an integration layer for lineage) and a customer-inspired telecom-infrastructure playbook (a fictional organization, the customer never named), both in an isolated review workspace.
+29. **Material and editorial changes.** A refinement reports per task whether what the learner configures changed (material: the learner's completion is asked again) or only the wording (editorial: progress kept), by a fingerprint of the instruction markup (PLAYBOOK-35).
+
+## Decisions added at the P4 acceptance (owner, 2026-12-19)
+29. **P4 accepted as Implementation Playbook V1:** design, experience, architecture and creation workflow. Merged into `main` after the full regression; non-critical improvements and the remaining knowledge gaps go to the backlog.
+30. **A preview capability that the documentation says is not supported in production stays out of production scope** until production support is confirmed; its guidance stays available for evaluation on its own implementation path (Najmat: `erp-scope`, example `defer`).
+
 ## Milestones
 | # | Scope | Acceptance |
 |---|---|---|
@@ -165,9 +177,8 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 | P2 | Playbook schema, skeleton, C3 theme and runtime, Case File, stages, build and browser checks, on a hand-authored synthetic fixture | Owner's visual acceptance of C3 parity; tests for conditional scope, dependencies and persistence. **Accepted 2026-12-18** (with the refinement round and two corrections) |
 | P3 | Practice: coverage, the composed practice guide, the Practice Mode host, completion, packaging measured both ways in Chrome, Edge and Firefox | Packaging decided from the measurements; guide outputs unchanged against the baseline. **Accepted 2026-12-18** (one file by default, decision 18) |
 | P3.5 | A3 production integration: the accepted A3 experience in the playbook template, runtime, contract, checks and standards (rendering and validation only; authoring and generation stay in P4) | A3 parity on Northgate content, the FieldFlow fixture and a large methodology fixture; review findings A–F; P0 regression unchanged; owner's visual and functional acceptance. **Accepted 2026-12-18** (the experience; Northgate review content is not a P4 deliverable) |
-| P4 | Creation workflow skill, plan and approval, pack, authors, review, refinement, output lifecycle; **general CDGC playbook**. Authors and the review follow PLAYBOOK-16 to PLAYBOOK-21, including scope-neutral unconditional text (PLAYBOOK-21: objectives and outcomes hold for every applicability answer; conditional requirements only in the conditional step and its criteria) | Owner's acceptance; performance report; then merge into `main` |
+| P4 | General, industry and customer-inspired creation in one workflow (decision 24); COMMUNICATION.md; creation workflow skill, plan and approval, pack, authors, review, refinement, output lifecycle; **general CDGC playbook**. Authors and the review follow PLAYBOOK-16 to PLAYBOOK-21, including scope-neutral unconditional text (PLAYBOOK-21: objectives and outcomes hold for every applicability answer; conditional requirements only in the conditional step and its criteria) | Owner's acceptance; performance report; then merge into `main` |
 | P5 | **MDM Customer 360 healthcare** industry playbook; registry entries for its services | No engine change needed; acceptance; performance report |
-| P6 | Project (customer) playbooks: optional documents, confidentiality statement, "From your project" provenance, privacy, D-P30 exception record, Hub and bundle refusal | Tests and acceptance |
 | Close | SOLUTION-GUIDE, USER-GUIDE, CURRENT-STATE, contract, ROADMAP, CLAUDE.md task table | Full regression |
 
 **Regression in every milestone:**

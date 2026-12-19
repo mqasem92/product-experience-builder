@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Shared cache manager (factory/platform/cache.js): budgets, least-recently-used eviction, active-operation protection
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const D = fs.mkdtempSync(path.join(os.tmpdir(), 'cache-')), S = path.join(D, 'settings.json');

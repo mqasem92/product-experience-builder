@@ -10,7 +10,9 @@
  *
  *   list(root?)                every methodology file: [{ id, ecosystem, file, research }] (sorted by id)
  *   find(id, root?)            one of them, or null
- *   parse(text, file?)         the model: { meta, conditions, phases, order, tasks, questions, words, problems }
+ *   parse(text, file?)         the model: { meta, conditions, phases, order, tasks, retired, questions, words, problems }
+ *                              retired: { tasks: { id: { title, line } }, deliverables: [id] } (METHODOLOGY-5: a removed task keeps
+ *                              its id under a "#### <id> Title · retired" heading; its deliverables retire with it)
  *   load(id | file, root?)     parse() of a methodology by id or path
  *   check(model, opts?)        { E, W }: METHODOLOGY-1 to 9, 13 and 14, ids and markers. opts: { registry: ecosystems module,
  *                              research: text of the research file, file: path (id and ecosystem folder must match) }
@@ -64,7 +66,7 @@ function parse(text, file = null) {
     if (m) { phases[m[1]] = { id: m[1], name: m[2].trim(), purpose: m[3].trim(), exit: m[4].trim(), condition: null, tasks: [] }; order.push(m[1]); }
   }
 
-  const tasks = {}; let phase = null, t = null, inAct = false;
+  const tasks = {}, retired = { tasks: {}, deliverables: [] }; let phase = null, t = null, inAct = false;
   for (const [l, n] of sec[4] || []) {
     let m;
     if ((m = new RegExp('^### (' + P + '-P\\d+)\\b').exec(l))) { phase = m[1]; if (!phases[phase]) problems.push('line ' + n + ': phase ' + phase + ' is not in the section 3 table'); t = null; continue; }
@@ -72,6 +74,12 @@ function parse(text, file = null) {
       if (tasks[m[1]]) problems.push('line ' + n + ': task ' + m[1] + ' is defined twice');
       t = tasks[m[1]] = { id: m[1], title: m[2].trim(), kind: m[3], phase, line: n, f: {}, activities: [] }; inAct = false;
       if (phases[phase]) phases[phase].tasks.push(m[1]);
+      continue;
+    }
+    if ((m = new RegExp('^#### (' + P + '-T\\d{2}) (.+?)\\s*·\\s*retired\\s*$').exec(l))) {
+      if (tasks[m[1]] || retired.tasks[m[1]]) problems.push('line ' + n + ': task ' + m[1] + ' is defined twice');
+      retired.tasks[m[1]] = { id: m[1], title: m[2].trim(), line: n, f: {} }; t = null; inAct = false;
+      const rt = retired.tasks[m[1]]; t = { f: rt.f, activities: [], retired: true };
       continue;
     }
     if (/^####/.test(l)) { problems.push('line ' + n + ': task heading not in the form "#### ' + (meta.prefix || '<PREFIX>') + '-Tnn Title · mandatory|conditional|optional"'); t = null; continue; }
@@ -84,6 +92,7 @@ function parse(text, file = null) {
 
   // structured fields
   const idsIn = (s, k) => [...String(s || '').matchAll(new RegExp(P + '-' + k + '\\d+', 'g'))].map(m => m[0]);
+  for (const r of Object.values(retired.tasks)) { r.deliverables = idsIn(r.f.Deliverables, 'D'); retired.deliverables.push(...r.deliverables); delete r.f; }
   for (const x of Object.values(tasks)) {
     x.objective = x.f.Objective || null; x.condition = x.f.Condition || null; x.done = x.f['Done when'] || null;
     x.touchpoints = String(x.f['Product touchpoints'] || '').split(/;\s*/).map(s => s.trim().replace(/\.$/, '')).filter(Boolean);
@@ -94,7 +103,7 @@ function parse(text, file = null) {
   }
   const questions = (sec[6] || []).filter(([l]) => /^\s*(\d+\.|-\s+\*\*Q\d+)/.test(l)).length;
   const words = text.replace(/^---[\s\S]*?---/, '').replace(new RegExp(P + '-[PTD]\\d+', 'g'), '').split(/\s+/).filter(w => /[A-Za-z]/.test(w) && !/^\[(DOC|PRACTICE|SME)\]/.test(w)).length;
-  return { file, meta, sections: Object.keys(sec).map(Number), conditions, phases, order, tasks, questions, words, problems, text };
+  return { file, meta, sections: Object.keys(sec).map(Number), conditions, phases, order, tasks, retired, questions, words, problems, text };
 }
 
 function load(idOrFile, root) {
@@ -167,6 +176,12 @@ function check(m, { registry = null, research = null, file = m.file } = {}) {
     }
   }
   for (const d of Object.keys(producer)) if (!consumed.has(d) && !finals.has(d)) W.push(d + ' (' + producer[d] + '): never used and not marked (final)');
+  // retired ids are never reused, and nothing still needs a retired deliverable (METHODOLOGY-5)
+  const rt = m.retired || { tasks: {}, deliverables: [] };
+  for (const d of rt.deliverables) { if (producer[d]) E.push(d + ': retired, but ' + producer[d] + ' produces it (ids are never reused; METHODOLOGY-5)'); }
+  for (const t of Object.values(tasks)) for (const i of t.inputs) if (rt.deliverables.includes(i.id)) E.push(t.id + ': input ' + i.id + ' is retired (METHODOLOGY-5)');
+  for (const t of Object.values(tasks)) for (const a of t.after) if (rt.tasks[a]) E.push(t.id + ': After names the retired task ' + a + ' (METHODOLOGY-5)');
+  for (const pid of order) for (const x of String(phases[pid].exit).matchAll(new RegExp(meta.prefix + '-D\\d{2}', 'g'))) if (rt.deliverables.includes(x[0])) E.push(pid + ' exit criteria name the retired ' + x[0] + ' (METHODOLOGY-5)');
 
   const state = {};
   const visit = (id, trail) => { if (state[id] === 1) { E.push('dependency cycle: ' + [...trail, id].join(' → ') + ' (METHODOLOGY-9)'); return; } if (state[id]) return; state[id] = 1; for (const d of deps[id] || []) visit(d, [...trail, id]); state[id] = 2; };
@@ -189,7 +204,7 @@ function check(m, { registry = null, research = null, file = m.file } = {}) {
   if (!E.length) W.push(...scopes(m).E);   // verbal conditions may imply each other: the maintainer and SMEs confirm
 
   if (research == null) W.push('no research file ' + (meta.id || '<id>') + '.research.md (METHODOLOGY-1)');
-  else { const unknown = [...new Set([...String(research).matchAll(new RegExp('\\b' + meta.prefix + '-T\\d{2}\\b', 'g'))].map(x => x[0]))].filter(x => !tasks[x]); if (unknown.length) W.push('the research file names unknown tasks: ' + unknown.join(', ')); }
+  else { const unknown = [...new Set([...String(research).matchAll(new RegExp('\\b' + meta.prefix + '-T\\d{2}\\b', 'g'))].map(x => x[0]))].filter(x => !tasks[x] && !(m.retired && m.retired.tasks[x])); if (unknown.length) W.push('the research file names unknown tasks: ' + unknown.join(', ')); }
   return { E, W };
 }
 

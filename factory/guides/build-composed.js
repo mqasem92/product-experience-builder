@@ -239,7 +239,7 @@ function checkComposition(c, seq) {
   const packed = PACK.pack(require('../content/clean.js').deliverable(captures));
   const parts = guideParts('// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + json(GD) + ';\n');
   const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.slug } });   // the guide's name only: its folder names a customer, whom a guide never shows (COMPOSITION-50)
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', built, tasks: tasks.length, chapters: chapters.length, nLearn });
 })().catch(e => die(e.stack || e.message));
@@ -312,7 +312,7 @@ function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OU
   };
   const parts = guideParts('// ---- interactive guides (a collection; learner layers only) ----\nconst GUIDE = GUIDE_NOW.guide;\nDemoPlayer.title = GUIDE_NOW.title;\n(' + choose.toString() + ')();\n', before);
   const built = assembleDemo(parts, { title, flow: { ...segs[0].inp.flow, id: 'collection-' + v.at.slug, title, steps: flowSteps }, chapters: set[0].chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.slug } });   // the guide's name only: its folder names a customer, whom a guide never shows (COMPOSITION-50)
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks: set.length, chapters: nCh, nLearn });
 }

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // A context's demos share one mapping of a recording's screens (world.js recordScreens), and the quick check says which names no
 // screen shows (demos/content.js unmatched). Synthetic data only.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

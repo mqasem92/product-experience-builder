@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Phase 2B: Presales Demo capabilities on temporary folders: experience contexts, content intelligence, chapter identity,
 // own packed screens, managed outputs. No browser, no user content. Run: npm test
 const test = require('node:test'), assert = require('node:assert');

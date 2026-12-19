@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Customer Demo Generation Intelligence (demos/generation.js): modes, inherited words, the plan, data findings, continuity and the
 // review's scope. Synthetic references; no files, no browser.
 const test = require('node:test'), assert = require('node:assert');

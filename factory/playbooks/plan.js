@@ -62,4 +62,17 @@ function resolveScope(dir) {
   return { request: q, file: got.file, m, tasks: r.tasks, phases, E, W };
 }
 
-module.exports = { load, resolveScope, conditionsOf, nameOf, fileOf };
+// an approval names the methodology, scope and practice it was given for (factory.js approve): what differs now, or null.
+// Approvals recorded before these fields existed name nothing and are not judged.
+function staleApproval(q) {
+  const a = q.approval; if (!a || !a.approved) return null;
+  const same = (x, y) => JSON.stringify(sorted(x)) === JSON.stringify(sorted(y));
+  const out = [];
+  if (a.methodology != null && a.methodology !== q.methodology) out.push('methodology ' + a.methodology + ', now ' + q.methodology);
+  if (a.scope != null && !same(a.scope, q.scope || {})) out.push('its scope decisions changed');
+  if (a.practice != null && !same(a.practice, q.practice)) out.push('its practice guides changed');
+  return out.length ? out.join('; ') : null;
+}
+const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+
+module.exports = { load, resolveScope, conditionsOf, nameOf, fileOf, staleApproval };

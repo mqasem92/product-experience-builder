@@ -114,7 +114,7 @@ Each task was tested against three scopes: a small first-use-case catalog, gloss
 | T32 Bulk curation | optional | optional | Unchanged. |
 | T33 Enablement | mandatory | mandatory | The outcome includes users working with the catalog. |
 | T34 Measure | mandatory | mandatory, SME Q14 | It closes the success criteria of T01. Whether a pilot can skip it is delivery-dependent. |
-| T35 Data Marketplace | conditional | conditional | Unchanged. |
+| T35 Data Marketplace | conditional | retired (0.5) | Retired: Data Marketplace is a separate implementation (METHODOLOGY-15). |
 | T36 Next wave | mandatory | conditional | Applies only when the program continues beyond the first wave. |
 
 Consequence: CDGC-P3 has no mandatory task, because it applies only when sources are in scope. The checker warns about this, and the warning is accurate.
@@ -237,6 +237,9 @@ No tasks were merged or split in 0.2. Four activity lines were folded or dropped
 - [DOC] Stakeholders of the source or target catalog source curate the links. Rule-based links are auto-accepted. Non-stakeholders see only accepted links. [DGC Asset Discovery p.152-153]
 - [DOC] Lineage flows: data flow, control flow, orchestration flow. [DGC Asset Discovery p.142-143] Manual lineage is available for manual data elements. [DGC Asset Discovery p.133]
 - [PRACTICE] Connection assignment [W3].
+- [DOC] Verified 2026-12-19 (P4): lineage is available for File System assets that connect to Informatica PowerCenter, Informatica Cloud Data Integration and Microsoft SQL Server Integration Services. [DGC Understanding Technical Assets p.21-22]
+- [DOC] Verified 2026-12-19 (P4): Databricks catalog sources can retrieve the lineage captured by Unity Catalog, which retains lineage data for 90 days; to improve wildcard lineage to files, perform connection assignment and run the Databricks catalog source again. [DGC Understanding Technical Assets p.16-17]
+- Fact, not a methodology decision: scanning each database alone catalogs it; cross-system lineage needs the integration or reporting layer scanned as well (above). Whether a first wave must include such a source stays the SME question it is.
 
 ### CDGC-T17 Discover relationships between data sets
 - [PRACTICE] Relationship discovery finds similar columns and table relationships [W3]. Accept or reject inferred relationships [W5].
@@ -318,6 +321,9 @@ No tasks were merged or split in 0.2. Four activity lines were folded or dropped
 - [DOC] The administrator adds the user role as a stakeholder in the workflow. [DGC Asset Management p.110]
 - [DOC] Configure workflow events. [DGC Data Access Mgmt p.12-13]
 - [PRACTICE] Create workflow events [W2]. An initial intake and approval workflow [W10].
+- [DOC] Verified 2026-12-19 (official help): the End of a Reject or Discard action is Discard Draft, which deletes the draft; a previously published copy remains, so a rejected change keeps the published version. An End of Draft keeps the ticket open (rework, not rejection). [MCC help, Configuring_a_workflow_event: https://onlinehelp.informatica.com/IICS/prod/MCC/en/metadata-command-center-administration/Configuring_a_workflow_event.html]
+- [DOC] Verified 2026-12-19 (official help): the End of a periodic review is Discard Draft, Obsolete or Published; of a lifecycle change, Obsolete or Published. Task owners list only roles with Participate in Change Approvals; Assign to requestor is not allowed for a periodic review; a due date is at most 14 days. [same page]
+- [DOC] Verified 2026-12-19 (official help): the predefined workflows (Single, Two and Three Step Approval) cannot be modified. Managing workflows needs Manage Workflows plus an access policy such as the predefined Governance Administrator Stakeholder. [MCC help, Predefined_workflows and Privileges_for_workflows]
 
 ### CDGC-T30 Run the stewardship routines
 - [DOC] Ticket Manager, Workflow Inbox and Job Monitoring are in the header. [DGC Intro p.9-10] Manage Workflow Tasks and Manage Tickets. [DGC Asset Management p.14]
@@ -326,11 +332,14 @@ No tasks were merged or split in 0.2. Four activity lines were folded or dropped
 - [DOC] Comments and ratings. [CDGC concepts, feature:comments]
 - [PRACTICE] Collaboration and audit through the History tab [W6]. Stakeholder notifications [W5].
 - Gap: the Knowledge Base does not say how a periodic review interval is configured. See Q12.
+- [DOC] Verified 2026-12-19 (official help, not in the Knowledge Base): a periodic review event schedules its tickets with Repeat Monthly or Never, and "Ticket should be triggered prior to days" from 0 to 27. This answers the configuration part of Q12; the expert question (which review interval a first wave should use) stays open. [MCC help, Configuring_a_workflow_event: https://onlinehelp.informatica.com/IICS/prod/MCC/en/metadata-command-center-administration/Configuring_a_workflow_event.html]
 
 ### CDGC-T31 Operate the catalog
 - [DOC] Deleting a catalog source removes its technical assets. Purging one keeps the source visible but loses enrichment. Purging also deletes the associated rule occurrences. [DGC Asset Reference p.117; DGC Data Quality p.17-18]
 - [DOC] Change Secure Agent service properties only when Global Customer Support instructs it. [IICS Agent Services p.10-11]
 - [PRACTICE] Conduct regular role reviews. [DGC Access Handbook p.21]
+- [DOC] Verified 2026-12-19 (official help): a catalog source's Metadata Change Option is Retain, Deprecate (objects become Obsolete until a Purge Obsolete Objects job) or Delete. [MCC help, Creating_a_catalog_source]
+- [DOC] Verified 2026-12-19 (official help): with IDMC metadata enabled, the catalog reads the mappings, mapping tasks and taskflows of the same organization without configuring an IDMC catalog source; that catalog source is the alternative for another organization. [MCC help, IDMC_metadata]
 
 ### CDGC-T32 Curate assets in bulk
 - [DOC] Export search results, modify them and re-import. Removals count as updates. [DGC Bulk Import p.6, p.154-155]
@@ -347,7 +356,8 @@ No tasks were merged or split in 0.2. Four activity lines were folded or dropped
 - [DOC] View Usage Metrics and View Restricted Metrics. [DGC Asset Management p.14]
 - [PRACTICE] Monitor Usage and Measure Business Impact [W7].
 
-### CDGC-T35 Publish governed assets to Data Marketplace
+### CDGC-T35 Publish governed assets to Data Marketplace (retired in 0.5)
+Kept for the record and for a future Data Marketplace methodology; no playbook uses it.
 - [DOC] Connecting needs the Technical Administrator or Data Marketplace Administrator role; the View Set up page and Configure and Manage Data Marketplace privileges; and Read on the Custom Catalog Source asset type. Toggle the integration in Setup > Integration. [DMP Setup p.6-7]
 - [DOC] Activate asset types. Newly scanned custom catalog source types appear disabled. The configuration persists between scans. [DMP Setup p.7-8]
 - [DOC] Once added to a data collection, the asset page in Data Governance and Catalog shows that it is published. [DMP Setup p.8]

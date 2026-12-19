@@ -38,13 +38,13 @@ research behind a methodology sits beside it, in a companion file.
   - A playbook pins `methodology:<id>@<version>`.
 - **METHODOLOGY-5** **Stable ids.**
   - Formats: `<PREFIX>-P<n>` for phases, `<PREFIX>-T<nn>` for tasks, `<PREFIX>-D<nn>` for deliverables.
-  - Ids are never reused. A removed item keeps its id, marked "(retired)".
+  - Ids are never reused. A removed item keeps its id, marked "(retired)". A removed task keeps its heading as `#### <PREFIX>-Tnn Title · retired`, followed by one line saying when and why, and `Deliverables:` naming its deliverables "(retired)"; it is no longer a task, and no input, After line or exit criterion may name it or its deliverables. A playbook plan pinned to the earlier version is re-pinned and approved again.
 
 ## 3. Structure
 ```
 --- front matter: id, title, ecosystem, products, prefix, version, status, approved_by, approved_on ---
 # <Title> implementation methodology
-## 1. Scope            outcome · products and services · scope conditions · assumptions · out of scope
+## 1. Scope            outcome · products and services · scope assessment · scope conditions · assumptions · out of scope
 ## 2. Principles        at most 8 short lines
 ## 3. Phases            table: id · phase · purpose · exit criteria
 ## 4. Tasks             one ### per phase (optional Condition: line), one #### per task
@@ -58,7 +58,7 @@ The id is the file name. The first `<PREFIX>` segment is the methodology's own.
 
   ```
   #### CDGC-T19 Create domains and subdomains with their stakeholders · mandatory
-  Objective: the result in one sentence.
+  Objective: the result as one complete sentence ("Access policies are published, so that …"): playbooks show it on its own.
   Condition: (conditional tasks only) a condition checkable from the project context.
   Inputs: CDGC-D18, CDGC-D07, CDGC-D05 (if available); external inputs in words.
   After: (only for an ordering that no input expresses) task ids.
@@ -94,6 +94,10 @@ The id is the file name. The first `<PREFIX>` segment is the methodology's own.
   - Section 1 may list the conditions that decide scope, as `` - `SOURCES` source systems are in scope ``.
   - A task's or a phase's `Condition:` line names one of them (`` Condition: `SOURCES` ``) or states its own condition in words.
   - A phase with a `Condition:` line is a **conditional phase**: all its tasks apply only when the condition holds, and inside it their own kind still applies.
+- **METHODOLOGY-15** **Scope assessment: are we using another capability, or implementing another solution?** (owner direction, 2026-12-19)
+  - Section 1 classifies what the methodology touches. **Core**: the capabilities that achieve the primary implementation objectives. **Supporting**: capabilities of other products or services needed for a specific objective of this implementation, with only the configuration and integration that objective needs. **Separate implementations**: adjacent products or solutions with their own substantial objectives, configuration lifecycle, operating model, deliverables or adoption journey; they get their own methodology and playbook, and a playbook may recommend them in What's next (PLAYBOOK-50).
+  - Decide with judgment and evidence, never by product names, licensing boundaries or the number of services involved. A methodology may cover several products when its requested scope explicitly requires that.
+  - The same question applies when planning, authoring and reviewing a playbook: work that starts implementing a separate solution is moved out, keeping only the integration the current objective needs.
 - **METHODOLOGY-14** **Optional activities.**
   - An activity that is safe to skip starts with `Optional:`.
   - A task keeps at least one activity that is not optional.

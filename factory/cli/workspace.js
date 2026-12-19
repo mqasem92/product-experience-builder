@@ -130,7 +130,7 @@ function evidence() {
 }
 function metrics() {
   if (pos[0] === 'note') { try { const r = M.note(opt); console.log('Recorded: ' + r.agent + ' · ' + r.tokens + ' tokens · ' + r.seconds + ' s'); } catch (e) { die(e.message); } return; }
-  console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0 }));
+  console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0, purpose: opt.purpose && opt.purpose !== true ? opt.purpose : null }));
 }
 
 const library = () => { if (pos[0] === 'remove' || pos[0] === 'restore') return require('./bundles.js').reference(pos[0], pos[1]);   // D-P29

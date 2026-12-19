@@ -8,7 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --require ./factory/test/env.js --test factory/test/*.test.js"
+    "test": "node --require ./factory/test/env.js --test factory/test/*.test.js",
+    "test:log": "node factory/test/run-logged.js"
   },
   "devDependencies": {
     "playwright": "1.65.1"

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Reference bundles (docs/contracts/bundle.md): package safety, masking, identity, import outcomes, replacement that keeps experiences,
 // approval of plans. Synthetic workspaces only; building real references is covered by the acceptance run of the milestone.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');

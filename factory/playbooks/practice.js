@@ -62,7 +62,7 @@ function check(pb, scope, src) {
       for (const k of Object.keys(x)) if (!['guide', 'why', 'chapter', 'note'].includes(k)) W.push(w + ': unknown field "' + k + '"');
       // the simulation's own values (absent from the scenario) need a note, unless the step's worked values cover them
       const hay = scenarioText(pb, t, s), absent = (g.examples || []).filter(v => String(v).trim().length > 1 && !hay.includes(String(v).toLowerCase().trim()));
-      if (absent.length && !str(x.note)) W.push(w + ': the simulation uses values the scenario does not (' + absent.slice(0, 3).map(v => '"' + v + '"').join(', ') + (absent.length > 3 ? ', …' : '') + '); say what differs in practice.note');
+      if (absent.length && !(Array.isArray(x.note) ? x.note.some(str) : str(x.note))) W.push(w + ': the simulation uses values the scenario does not (' + absent.slice(0, 3).map(v => '"' + v + '"').join(', ') + (absent.length > 3 ? ', …' : '') + '); say what differs in practice.note');
       if (s.kind !== 'product') W.push(w + ': a practice link on a ' + s.kind + ' step; practice rehearses work in the product');
       if (!t.applicable) E.push(w + ': the task is not applicable in this scope');
       links.push({ task: tid, step: s.id, guide: g.id, title: g.title });
@@ -92,7 +92,8 @@ function coverageText(c) {
 
 // the practice page as the playbook ships it: the guide output's page with the bridge before </body>
 function practiceHtml(src) {
-  const html = fs.readFileSync(src.html, 'utf8'), bridge = fs.readFileSync(path.join(THEME, 'practice-bridge.js'), 'utf8');
+  // the guide's source identifier names its workspace folder (a customer-inspired playbook's customer): the shipped page drops it
+  const html = fs.readFileSync(src.html, 'utf8').replace(/<meta name="demo-source"[^>]*>\n?/, ''), bridge = fs.readFileSync(path.join(THEME, 'practice-bridge.js'), 'utf8');
   const at = html.lastIndexOf('</body>'), tag = '<script id="' + MARK + '">' + bridge.replace(/<\/script/gi, '<\\/script') + '</script>';
   return at < 0 ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }

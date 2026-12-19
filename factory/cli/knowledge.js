@@ -8,7 +8,9 @@
  *   knowledge rollback <id> [--to N]           an earlier installed version of one Knowledge Base
  *   knowledge search "<words>" --for <item> [--k N] [--max-tokens N] [--mode keyword] [--collection x] [--document x]
  *   knowledge read <reference> --for <item> [--neighbors N]
- *       for an author or reviewer: only the Knowledge Bases of the item's own products are searched
+ *       for an author or reviewer: only the Knowledge Bases of the item's own products are searched. <item> is a workspace
+ *       item (its id or folder) or methodology:<id> (an Implementation Playbook's methodology: the products its front matter
+ *       names; requirement R2)
  */
 const { fs, path, PATHS, rel, die, archive, pos, opt } = require('./common.js');
 const RT = require('../platform/knowledge.js');
@@ -43,11 +45,22 @@ function rollback(id) {
   console.log(r.out.trim());
 }
 // the Knowledge Bases of an item (a logical id, or a path in it): never another product's
+function methodologyBases(f) {
+  const MD = require('../knowledge/methodology.js'), id = f.slice('methodology:'.length).replace(/@.*$/, ''), m = MD.load(id);
+  if (!m) die('--for ' + f + ': no installed methodology ' + id + ' (factory.js methodology list)');
+  const ids = RT.bases([{ id: m.meta.ecosystem, services: m.meta.products }]);
+  if (!ids.length) die('no Knowledge Base for the products of ' + id + ' (' + m.meta.products.join(', ') + '): use the web and the other sources (PRODUCT-DOCS-15)');
+  return ids;
+}
 function itemBases() {
-  const f = opt.for; if (!f || f === true) die('say what it is for: --for <a recording, reference, demo or guide> (its id or folder)');
+  const f = opt.for; if (!f || f === true) die('say what it is for: --for <a recording, reference, demo, guide or playbook, or methodology:<id>> (its id or folder)');
+  if (/^methodology:/.test(f)) return methodologyBases(f);
   const id = PATHS.isId(f) ? f.replace(/[@#].*$/, '') : PATHS.idOf(path.resolve(f));
   let dir = null; try { dir = id && PATHS.resolveId(id); } catch (e) { /* not an item */ }
-  if (!dir || !fs.existsSync(dir)) die('--for ' + f + ' is not a recording, reference, demo or guide of this workspace');
+  if (!dir || !fs.existsSync(dir)) die('--for ' + f + ' is not a recording, reference, demo, guide or playbook of this workspace');
+  // a playbook: the products of the methodology its plan pins (never another product's Knowledge Base)
+  const plan = path.join(dir, '_internal', 'playbook', 'request.json');
+  if (fs.existsSync(plan)) { const q = JSON.parse(fs.readFileSync(plan, 'utf8')); if (q.methodology) return methodologyBases('methodology:' + q.methodology); }
   const PR = require('../library/products.js'), products = PR.of(dir), ids = RT.bases(products);
   if (!ids.length) die('no Knowledge Base for ' + (products.length ? PR.label(products) : id) + ': use the web and the other sources (PRODUCT-DOCS-15)');
   return ids;
@@ -71,4 +84,4 @@ function knowledge() {
   else die('usage: factory.js knowledge | knowledge rollback <id> [--to N] | knowledge search "<words>" --for <item> | knowledge read <reference> --for <item>');
 }
 
-module.exports = { commands: { knowledge }, kbState, waiting, install };
+module.exports = { commands: { knowledge }, kbState, waiting, install, methodologyBases };

@@ -2,9 +2,9 @@
 id: informatica-cdgc
 title: Data Governance and Catalog
 ecosystem: informatica
-products: [cdgc, administrator, data-marketplace]
+products: [cdgc, administrator]
 prefix: CDGC
-version: 0.3
+version: 0.5
 status: draft
 approved_by:
 approved_on:
@@ -16,13 +16,18 @@ approved_on:
 **Outcome.** The first use cases are governed: an owned business glossary; where sources are in scope, scanned technical metadata linked to it, with classification, lineage and quality as needed; working stewardship; users onboarded; success measured.
 
 **Products and services.**
-Data Governance and Catalog (`cdgc`) with Metadata Command Center; Administrator (`administrator`) with Secure Agents and connections; Data Marketplace (`data-marketplace`) for CDGC-T35; an integrated data quality application for CDGC-T27.
+Data Governance and Catalog (`cdgc`) with Metadata Command Center; Administrator (`administrator`) with Secure Agents and connections; an integrated data quality application for CDGC-T27.
+
+**Scope assessment** (METHODOLOGY-15).
+- Core: Data Governance and Catalog with Metadata Command Center: the catalog, the glossary, stewardship and access control.
+- Supporting: Administrator for users, roles, runtime environments and connections; a data quality application only to bring its scores into the catalog (CDGC-T27).
+- Separate implementations, each with its own methodology: Data Marketplace (publishing governed data to consumers as data collections), Data Access Management, AI governance, data quality rule design, master data management. A playbook may recommend them in What's next.
 
 **Scopes.** Tasks are classified across three scopes: a small first-use-case catalog (a few sources, one use case); glossary-only (no scanned sources); a full governance program (several use cases, sources and domains, with approval workflows).
 
 **Assumptions.** IDMC cloud service with an active licence and an organization administrator; a named sponsor and data governance lead; source owners can grant access where sources are in scope.
 
-**Out of scope.** Data Access Management; AI governance; building data quality rule specifications; catalog source accelerators and custom metadata models; migration from other tools beyond bulk loading glossary content.
+**Out of scope.** Data Marketplace implementation; Data Access Management; AI governance; building data quality rule specifications; catalog source accelerators and custom metadata models; migration from other tools beyond bulk loading glossary content.
 
 ## 2. Principles
 1. Start from a few use cases with measurable success criteria, and grow in waves. [PRACTICE]
@@ -51,7 +56,7 @@ CDGC-P3 and CDGC-P4 both start after CDGC-P2. In a glossary-only scope, CDGC-P3 
 ### CDGC-P1 Mobilize and scope
 
 #### CDGC-T01 Define the use cases and success criteria · mandatory
-Objective: prioritized use cases with measurable success criteria and a declared scope.
+Objective: Use cases are prioritized, each with measurable success criteria and an accepting owner, and the scope is declared.
 Inputs: business drivers, pain points and regulatory obligations.
 Activities:
 - Prioritized use cases with the business questions the catalog must answer. [PRACTICE]
@@ -62,7 +67,7 @@ Deliverables: CDGC-D01 use case charter: use cases, business questions, scope, s
 Done when: the sponsor has approved the charter. [PRACTICE]
 
 #### CDGC-T02 Establish the governance operating model · mandatory
-Objective: agreed governance roles, decision rights and lifecycle conventions that the configuration will reflect.
+Objective: Governance roles, decision rights and lifecycle conventions are agreed, so that the configuration can reflect them.
 Inputs: CDGC-D01; existing governance policies and committees.
 Activities:
 - Governance roles such as data owner and data steward, which the product does not predefine, with decision rights. [DOC]
@@ -73,7 +78,7 @@ Deliverables: CDGC-D02 governance operating model: roles, role mapping, lifecycl
 Done when: the sponsor and the data governance lead have approved it. [PRACTICE]
 
 #### CDGC-T03 Inventory the sources and select the first wave · conditional
-Objective: an agreed first wave of supported sources, each with owner and scope.
+Objective: The first wave of supported sources is agreed, each source with an owner and a scope.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D01; architecture documentation.
 Activities:
@@ -84,21 +89,20 @@ Activities:
 Deliverables: CDGC-D03 source inventory and first-wave selection.
 Done when: each first-wave source has a supported type, a consenting owner and a scope. [PRACTICE]
 
-#### CDGC-T04 Decide the organization and environment strategy · conditional
-Objective: an agreed set of IDMC organizations, and the way configuration moves between them.
-Condition: the change policy requires testing outside production, or sandbox, additional or sub-organizations are licensed.
+#### CDGC-T04 Confirm the organization and environment readiness · mandatory
+Objective: The one designated IDMC organization is ready for the implementation, and every change follows an agreed, safe change practice.
 Inputs: CDGC-D03 (if available); licence entitlements; the change management policy.
 Activities:
-- A decision on separate organizations for development, test and production. [PRACTICE]
-- Accepted that sandbox organizations share no assets, connections, runtime environments or users. [DOC]
-- A decision on what is built outside production and how it is promoted. [SME]
-- A decision on sub-organizations for departments. [DOC]
-Deliverables: CDGC-D04 organization and environment plan.
-Done when: the platform owner and the data governance architect have approved the plan. [PRACTICE]
-Product touchpoints: Create a Sandbox Organization; Create a Sub-organization.
+- The designated organization confirmed, with the administrator access the implementation team needs. [PRACTICE]
+- Licences and services confirmed for the scope: Data Governance and Catalog with Metadata Command Center, and the applications the scope needs, such as data quality. [DOC]
+- A safe change practice agreed inside the organization: who approves configuration changes, how a change is first tried on a small scope, and how it is reversed. [PRACTICE]
+- Optional: separate organizations only where the change policy requires testing outside production or the approved scope requires them; sandbox organizations share no assets, connections, runtime environments or users. [DOC]
+Deliverables: CDGC-D04 environment readiness record: the designated organization, access, licences and services, the change practice, and the organization plan where separate organizations are used.
+Done when: the platform owner has confirmed the readiness and the data governance lead has agreed the change practice. [PRACTICE]
+Product touchpoints: Organization licences and services in Administrator; Create a Sandbox Organization and Create a Sub-organization, only where separate organizations are used.
 
 #### CDGC-T05 Assess readiness · optional
-Objective: known gaps in skills, access, sponsorship and infrastructure, each with an action.
+Objective: Gaps in skills, access, sponsorship and infrastructure are known, and each one has an action.
 Inputs: CDGC-D01.
 Activities:
 - Preparedness assessed with Informatica's readiness guideline. [PRACTICE]
@@ -110,7 +114,7 @@ Done when: the data governance lead has assigned an action to every gap. [PRACTI
 ### CDGC-P2 Set up the platform and access
 
 #### CDGC-T06 Provision users, user groups and user roles · mandatory
-Objective: every participant has an account, the right groups and at least one role.
+Objective: Every participant has an account, the right user groups and at least one role.
 Inputs: CDGC-D02; participant list; identity provider details where single sign-on is used.
 Activities:
 - Users (or single sign-on) and user groups for people who need the same access. [DOC]
@@ -122,7 +126,7 @@ Done when: a sample user of each role opens Data Governance and Catalog. [DOC]
 Product touchpoints: Add a User; Create a User Group; Create a Custom Role.
 
 #### CDGC-T07 Design and publish metadata access control · mandatory
-Objective: published access policies and stakeholder roles giving each role exactly the access it needs.
+Objective: Access policies and stakeholder roles are published, so that each role has exactly the access it needs.
 Inputs: CDGC-D02, CDGC-D06.
 Activities:
 - Stakeholder roles created from user roles and linked to the asset types they govern. [DOC]
@@ -134,12 +138,12 @@ Done when: test users can do their planned tasks and see nothing outside their s
 Product touchpoints: Create a Stakeholder Role; Create an Access Policy.
 
 #### CDGC-T08 Install and configure the runtime environment · conditional
-Objective: a running Secure Agent group with the metadata services the first wave needs.
+Objective: A Secure Agent group, newly installed or an existing one, runs the metadata services the first wave needs and reaches every first-wave source.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D03, CDGC-D04 (if available); machines and network routes to the sources.
 Activities:
 - Secure Agent machines placed where they can reach the sources. [SME]
-- Secure Agents installed and registered in a Secure Agent group. [DOC]
+- Secure Agents installed and registered in a new Secure Agent group, or an existing group reused where it reaches the sources, with its readiness verified instead of a new installation. [DOC]
 - The metadata extraction service running, plus profiling where in scope. [DOC]
 - A decision on separate agent groups per environment or workload. [PRACTICE]
 Deliverables: CDGC-D08 runtime environment with its services running.
@@ -147,7 +151,7 @@ Done when: the group runs the required services and reaches every first-wave sou
 Product touchpoints: Install a Secure Agent; Create a Secure Agent Group.
 
 #### CDGC-T09 Prepare source connectivity · conditional
-Objective: tested connections and credentials for every first-wave source.
+Objective: Every first-wave source has a tested connection with suitable credentials.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D03, CDGC-D08; service accounts from the source owners.
 Activities:
@@ -159,7 +163,7 @@ Done when: every first-wave connection tests successfully. [PRACTICE]
 Product touchpoints: Create a Connection; Test a Connection.
 
 #### CDGC-T10 Configure custom attributes and layouts · conditional
-Objective: asset types that carry the extra properties the operating model needs.
+Objective: The asset types carry the extra properties that the operating model needs.
 Condition: CDGC-D02 needs asset properties beyond the system attributes, or role-specific layouts.
 Inputs: CDGC-D02, CDGC-D07.
 Activities:
@@ -171,7 +175,7 @@ Done when: the attributes appear on the asset types and in the import templates.
 Product touchpoints: Create a Custom Attribute; Customize an Asset Page Layout.
 
 #### CDGC-T11 Enable CLAIRE generative AI services · optional
-Objective: a recorded decision on CLAIRE generative AI, and the services enabled if approved.
+Objective: A decision on CLAIRE generative AI is recorded, and its services are enabled if the decision is to use them.
 Inputs: CDGC-D02; the organization's AI usage policy.
 Activities:
 - The dependent features reviewed, such as generated descriptions and lineage. [DOC]
@@ -185,7 +189,7 @@ Product touchpoints: Enable CLAIRE Generative AI Services.
 Condition: source systems are in scope (CDGC-D01).
 
 #### CDGC-T12 Define data classifications · conditional
-Objective: classifications and sensitivity levels for the data the use cases must protect or find.
+Objective: Classifications and sensitivity levels exist for the data that the use cases must protect or find.
 Condition: CDGC-D01 includes identifying sensitive or regulated data in scanned sources.
 Inputs: CDGC-D01, CDGC-D02; the data protection policy.
 Activities:
@@ -197,7 +201,7 @@ Done when: the compliance officer has approved the set. [PRACTICE]
 Product touchpoints: Create a Data Element Classification; Create a Data Classification Rule.
 
 #### CDGC-T13 Register and scan the first-wave catalog sources · mandatory
-Objective: each first-wave source scanned as a catalog source, with its capabilities, stakeholders and schedule.
+Objective: Each first-wave source is scanned as a catalog source, with its capabilities, stakeholders and schedule.
 Inputs: CDGC-D03, CDGC-D08, CDGC-D09, CDGC-D12 (if available).
 Activities:
 - A catalog source per first-wave source, with scope filters and the agreed capabilities. [DOC]
@@ -209,7 +213,7 @@ Done when: every first-wave job completed and its technical assets appear in the
 Product touchpoints: Create a Catalog Source; Run a Catalog Source Job.
 
 #### CDGC-T14 Validate the extracted technical metadata · mandatory
-Objective: confirmed coverage of the technical metadata against the agreed scope.
+Objective: The scanned technical metadata is confirmed to cover the agreed scope.
 Inputs: CDGC-D03, CDGC-D13.
 Activities:
 - Extracted data sets and data elements compared with the scope in CDGC-D03. [PRACTICE]
@@ -221,7 +225,7 @@ Done when: the source owners confirm coverage or accept the gaps. [PRACTICE]
 Product touchpoints: Browse the Data Catalog; View a Technical Asset.
 
 #### CDGC-T15 Profile the first-wave sources · conditional
-Objective: profiling statistics for the data elements the use cases need.
+Objective: Profiling statistics are available for the data elements that the use cases need.
 Condition: CDGC-D01 needs content statistics or data quality, and the source owners allow reading data.
 Inputs: CDGC-D13.
 Activities:
@@ -234,7 +238,7 @@ Done when: authorized users see profiling statistics on the in-scope data elemen
 Product touchpoints: Configure Data Profiling for a Catalog Source; Create a Data Profile.
 
 #### CDGC-T16 Establish cross-source lineage · conditional
-Objective: lineage across the first wave that answers the use cases' traceability questions.
+Objective: Lineage across the first wave answers the traceability questions of the use cases.
 Condition: CDGC-D01 needs lineage or impact analysis, and the first wave includes integration or BI sources.
 Inputs: CDGC-D01, CDGC-D09, CDGC-D13.
 Activities:
@@ -247,7 +251,7 @@ Done when: the data owner has reviewed lineage for each traceability question. [
 Product touchpoints: Link Catalog Sources for Lineage; Curate Catalog Source Links.
 
 #### CDGC-T17 Discover relationships between data sets · optional
-Objective: curated inferred relationships that help impact analysis and reuse.
+Objective: Inferred relationships are curated, so that they help impact analysis and reuse.
 Inputs: CDGC-D13.
 Activities:
 - Relationship discovery enabled where similar or related data sets matter. [SME]
@@ -260,7 +264,7 @@ Product touchpoints: Accept or Reject an Inferred Relationship.
 ### CDGC-P4 Build the business glossary and ownership model
 
 #### CDGC-T18 Design the glossary structure and naming conventions · mandatory
-Objective: an agreed glossary taxonomy, naming conventions and content standard.
+Objective: The glossary taxonomy, naming conventions and content standard are agreed.
 Inputs: CDGC-D01, CDGC-D02; existing glossaries, data dictionaries and KPI catalogs.
 Activities:
 - A domain and subdomain taxonomy aligned with business functions and owners. [PRACTICE]
@@ -271,7 +275,7 @@ Deliverables: CDGC-D18 glossary design.
 Done when: the data governance lead and the domain owners have approved it. [PRACTICE]
 
 #### CDGC-T19 Create domains and subdomains with their stakeholders · mandatory
-Objective: the domain hierarchy of the first use cases, each node with owners and stewards.
+Objective: The domain hierarchy of the first use cases exists, and each node has owners and stewards.
 Inputs: CDGC-D07, CDGC-D18.
 Activities:
 - Domains and subdomains created according to CDGC-D18. [DOC]
@@ -283,7 +287,7 @@ Done when: every first-wave domain and subdomain has an owner and a steward. [PR
 Product touchpoints: Create a Business Domain; Create a Subdomain; Assign Stakeholders to an Asset.
 
 #### CDGC-T20 Define business terms and metrics for the first use cases · mandatory
-Objective: published business terms and metrics that answer the use cases' business questions.
+Objective: Business terms and metrics that answer the business questions of the use cases are published.
 Inputs: CDGC-D01, CDGC-D18, CDGC-D19.
 Activities:
 - A term and metric list derived from the business questions and reports. [PRACTICE]
@@ -295,7 +299,7 @@ Done when: every business question maps to a published, findable term or metric.
 Product touchpoints: Create a Business Term; Create a Metric; Find a Business Term with filters.
 
 #### CDGC-T21 Bulk load existing glossary content · conditional
-Objective: existing approved glossary content loaded into the hierarchy in a controlled import.
+Objective: Existing approved glossary content is loaded into the hierarchy in a controlled import.
 Condition: approved glossary content exists outside the product.
 Inputs: CDGC-D18, CDGC-D19, CDGC-D10 (if available); existing glossary files.
 Activities:
@@ -308,7 +312,7 @@ Done when: the imported counts reconcile and the stewards have spot-checked the 
 Product touchpoints: Bulk Import Business Terms; Download an Import Template.
 
 #### CDGC-T22 Document policies and regulations · conditional
-Objective: the policies and regulations that govern the in-scope data, linked to what they regulate.
+Objective: The policies and regulations that govern the in-scope data are recorded and linked to what they regulate.
 Condition: CDGC-D01 has a regulatory or policy compliance objective.
 Inputs: CDGC-D01, CDGC-D19; policy and regulation texts.
 Activities:
@@ -321,7 +325,7 @@ Done when: the compliance officer can trace each objective from regulation to go
 Product touchpoints: Create a Regulation; Create a Policy.
 
 #### CDGC-T23 Model the organizational context · optional
-Objective: business context assets that show who uses the data, where, and in which processes.
+Objective: Business context assets show who uses the data, where, and in which processes.
 Inputs: CDGC-D18, CDGC-D19.
 Activities:
 - Optional: business areas as a hierarchy. [DOC]
@@ -335,7 +339,7 @@ Product touchpoints: Create a Business Area hierarchy; Create a Legal Entity; Cr
 ### CDGC-P5 Connect and validate
 
 #### CDGC-T24 Represent source systems and data sets in business terms · conditional
-Objective: Systems and Data Sets that give scanned sources and tables a business layer.
+Objective: Systems and Data Sets give the scanned sources and tables a business layer.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D14, CDGC-D19.
 Activities:
@@ -348,7 +352,7 @@ Done when: every first-wave source has a System and every use-case table a Data 
 Product touchpoints: Create a System; Create a Data Set.
 
 #### CDGC-T25 Link business terms to technical assets · conditional
-Objective: curated associations between the published terms and the data elements that hold the data.
+Objective: The published terms are linked to the data elements that hold their data, and the links are curated.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D13, CDGC-D14, CDGC-D20.
 Activities:
@@ -361,7 +365,7 @@ Done when: every critical term is linked and no recommendation in scope is pendi
 Product touchpoints: Accept CLAIRE Glossary Recommendations; Associate a Business Term with a Data Element.
 
 #### CDGC-T26 Curate data classifications · conditional
-Objective: reviewed classifications and sensitivity on the in-scope data elements.
+Objective: The classifications and sensitivity of the in-scope data elements are reviewed.
 Condition: CDGC-T12 applies.
 Inputs: CDGC-D12, CDGC-D14.
 Activities:
@@ -374,7 +378,7 @@ Done when: the compliance officer has signed off a sample check. [PRACTICE]
 Product touchpoints: Curate Data Classifications of a Data Element.
 
 #### CDGC-T27 Bring data quality scores into the catalog · conditional
-Objective: data quality scores on the critical terms and their data elements.
+Objective: Data quality scores are shown on the critical terms and their data elements.
 Condition: CDGC-D01 includes data quality, and an integrated data quality application holds the rule specifications.
 Inputs: CDGC-D20, CDGC-D25; rule specifications in the data quality application.
 Activities:
@@ -387,7 +391,7 @@ Done when: scores show against target and threshold on the critical terms. [DOC]
 Product touchpoints: Create a Data Quality Rule Template; View Data Quality Scores of a Business Term.
 
 #### CDGC-T28 Validate the end-to-end use cases · mandatory
-Objective: the accepting owners confirm that each first use case works in the catalog.
+Objective: The accepting owners confirm that each first use case works in the catalog.
 Inputs: CDGC-D01, CDGC-D20, CDGC-D24 (if available), CDGC-D25 (if available), CDGC-D16 (if available), CDGC-D22 (if available), CDGC-D26 (if available), CDGC-D27 (if available).
 Activities:
 - Each business question walked through with its owner, from term to data as far as in scope. [PRACTICE]
@@ -400,7 +404,7 @@ Product touchpoints: Find a Business Term with filters; View the Lineage of a Da
 ### CDGC-P6 Operationalize stewardship
 
 #### CDGC-T29 Configure approval workflows · conditional
-Objective: live workflows that route the creation and change of governed assets to their stakeholders.
+Objective: Live workflows route the creation and change of governed assets to their stakeholders.
 Condition: CDGC-D02 requires approval before assets of a given type are published or changed.
 Inputs: CDGC-D02, CDGC-D07, CDGC-D19.
 Activities:
@@ -413,7 +417,7 @@ Done when: a test change per governed type reached Published, and a rejection be
 Product touchpoints: Create a Workflow; Approve a Workflow Ticket.
 
 #### CDGC-T30 Run the stewardship routines · mandatory
-Objective: a working stewardship routine with owners for requests, tickets, reviews and feedback.
+Objective: A stewardship routine runs, with owners for requests, tickets, reviews and feedback.
 Inputs: CDGC-D02, CDGC-D20, CDGC-D29 (if available).
 Activities:
 - An intake and change routine for glossary content, using tickets where workflows exist. [PRACTICE]
@@ -425,7 +429,7 @@ Done when: one full cycle has run with no request left unowned. [SME]
 Product touchpoints: Work a Ticket in the Workflow Inbox; Comment on an Asset.
 
 #### CDGC-T31 Operate the catalog · conditional
-Objective: a catalog operations routine that keeps metadata current and jobs healthy.
+Objective: A catalog operations routine keeps the metadata current and the jobs healthy.
 Condition: source systems are in scope (CDGC-D01).
 Inputs: CDGC-D07, CDGC-D13.
 Activities:
@@ -438,7 +442,7 @@ Done when: the runbook has an owner and one cycle has run. [PRACTICE]
 Product touchpoints: Monitor Catalog Source Jobs; Monitor an Import Job.
 
 #### CDGC-T32 Curate assets in bulk · optional
-Objective: efficient large-scale enrichment through export, edit and re-import.
+Objective: Large-scale enrichment runs efficiently through export, editing and re-import.
 Inputs: CDGC-D25.
 Activities:
 - Search results exported and enriched in the file. [DOC]
@@ -451,7 +455,7 @@ Product touchpoints: Export Assets from Search; Re-import Exported Assets.
 ### CDGC-P7 Adopt, measure and expand
 
 #### CDGC-T33 Enable and onboard users · mandatory
-Objective: the target users can find and understand governed data for their tasks.
+Objective: The target users can find and understand governed data for their tasks.
 Inputs: CDGC-D01, CDGC-D06, CDGC-D28.
 Activities:
 - Role-based enablement for business users, stewards and administrators. [PRACTICE]
@@ -463,7 +467,7 @@ Done when: the target groups are onboarded and their members have signed in. [PR
 Product touchpoints: Create a Dashboard; Save and Share a Search.
 
 #### CDGC-T34 Measure adoption and value · mandatory
-Objective: a scorecard against the success criteria of CDGC-D01.
+Objective: A scorecard measures the implementation against the success criteria of CDGC-D01.
 Inputs: CDGC-D01, CDGC-D33.
 Activities:
 - Usage analytics activated early, since data is collected only from activation. [DOC]
@@ -474,21 +478,12 @@ Deliverables: CDGC-D34 adoption and value scorecard.
 Done when: the sponsor has reviewed the scorecard against every success criterion. [SME]
 Product touchpoints: Enable Usage Analytics; View the User Adoption Dashboard.
 
-#### CDGC-T35 Publish governed assets to Data Marketplace · conditional
-Objective: governed data offered to consumers as data collections.
-Condition: Data Marketplace is licensed, and CDGC-D01 includes self-service data access.
-Inputs: CDGC-D24, CDGC-D25, CDGC-D28.
-Activities:
-- Data Marketplace connected to Data Governance and Catalog. [DOC]
-- The governed asset types activated for data collections. [DOC]
-- Categories, terms of use and delivery options set up. [DOC]
-- First data collections created from governed assets. [PRACTICE]
-Deliverables: CDGC-D35 published data collections (final).
-Done when: a consumer can find and order a first collection. [DOC]
-Product touchpoints: Connect Data Marketplace to Data Governance and Catalog; Create a Data Collection.
+#### CDGC-T35 Publish governed assets to Data Marketplace · retired
+Retired in 0.5: Data Marketplace is a separate implementation with its own configuration, operating model and adoption journey (METHODOLOGY-15). Its deliverable retires with it; neither id is reused.
+Deliverables: CDGC-D35 published data collections (retired).
 
 #### CDGC-T36 Plan the next wave · conditional
-Objective: an approved plan for the next use cases, sources and domains.
+Objective: The next use cases, sources and domains are planned and approved.
 Condition: the program continues beyond the first wave.
 Inputs: CDGC-D03 (if available), CDGC-D28, CDGC-D34.
 Activities:
@@ -507,7 +502,7 @@ Beyond the general rules:
 
 ## 6. Open questions for SME review
 - **Q1 (CDGC-T02)** What forum and responsibility matrix suit a small first wave versus a full program?
-- **Q2 (CDGC-T04)** Build in a sandbox and promote, or configure in production? Which artifacts can be promoted?
+- **Q2 (CDGC-T04)** When does a first wave need separate organizations rather than a change practice inside one organization? Which artifacts can be promoted between organizations?
 - **Q3 (CDGC-T08)** Is a Secure Agent needed for every catalog source type, or only for on-premises sources? This sets CDGC-T08's condition.
 - **Q4 (CDGC-T09)** Do all catalog source types use Administrator connections? Which read permissions do you request?
 - **Q5 (CDGC-T13)** Recommended scan schedules and first-scan limits per source type?
@@ -524,9 +519,11 @@ Beyond the general rules:
 - **Q16 (order)** The Success Portal sets glossary, workflows and owners before scanning; here they run in parallel or later. Right?
 - **Q17 (structure)** Should profiling and data quality be a phase of their own?
 - **Q18 (CDGC-T27, scope check)** Bringing data quality scores into the catalog uses the term links of CDGC-T25, which applies only when source systems are in scope. Does a data quality scope always imply source systems in scope? If not, is CDGC-D25 an "(if available)" input of CDGC-T27, or does the task need another source of links?
-- **Q19 (CDGC-T35, scope check)** Publishing to Data Marketplace uses the systems and data sets of CDGC-T24 and the term links of CDGC-T25, which apply only when source systems are in scope. Does self-service data access always imply source systems in scope? If not, which of CDGC-D24 and CDGC-D25 are "(if available)" inputs of CDGC-T35?
+- **Q19 (withdrawn in 0.5)** CDGC-T35 was retired, so the question about its inputs no longer applies.
 
 ## 7. Change log
+- 0.5 CDGC-T35 (Data Marketplace) retired with CDGC-D35: Data Marketplace is a separate implementation (owner decision, P4 final refinement round, 2026-12-19); Data Marketplace left the products and the licence activity of CDGC-T04, and the scope section gained a scope assessment (METHODOLOGY-15). Every objective is now a complete sentence, which a playbook can show on its own. CDGC-T08 may reuse an existing Secure Agent group. Removing a task is a major change (METHODOLOGY-4); the file stays draft (never in review) and the version moves within 0.x. Q19 withdrawn. No other id changed
+- 0.4 CDGC-T04 changed from a conditional organization and environment strategy into a mandatory readiness task: one designated organization by default, with access, licences, services and a safe change practice confirmed; separate organizations became an optional activity (owner decision, P4 correction round, 2026-12-19). A mandatory task changed, which METHODOLOGY-4 counts as a major change; the file stays draft (it was never in review) and the version moves within 0.x. The condition "the change policy requires testing outside production, or sandbox, additional or sub-organizations are licensed" is gone; plans pinned to 0.3 must drop it. Q2 reworded and still open; no other task, input or deliverable id changed
 - 0.3 installed in the Product Experience Builder installation (METHODOLOGY-1); optional tasks are optional to execute and always included (METHODOLOGY-8); two activities marked optional (METHODOLOGY-14); no requirement added, no SME question resolved; SME questions added for the dependencies the scope check reports as warnings (the warnings stay until SMEs answer)
 - 0.2 simplified to standard 0.2; research moved to informatica-cdgc.research.md
 - 0.1 draft, created by AI from official documentation, awaiting SME review

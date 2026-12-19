@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Engine-recorded approvals (factory/cli/approve.js). Works on temporary copies only; the real outputs are never written.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');

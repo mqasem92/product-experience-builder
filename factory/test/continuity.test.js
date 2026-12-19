@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // GLC closure C: business continuity of a composed guide (factory/guides/context.js): task-scoped values, the entity
 // plan, duplicate display and continuity checks. Synthetic data and the fixed fixtures only (no screens, no outputs).
 // Run: npm test

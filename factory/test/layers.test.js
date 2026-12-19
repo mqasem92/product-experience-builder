@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Engine layering (Phase 2A): dependencies point downward only, the Demo, Guide and Playbook domains never use each other.
 // Covers require()/require.resolve() and child scripts named by path ('<folder>/<file>.js').
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

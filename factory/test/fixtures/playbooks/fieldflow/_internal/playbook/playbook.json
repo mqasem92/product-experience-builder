@@ -3,7 +3,7 @@
   "schema_version": "2",
   "id": "fieldflow-rollout",
   "title": "FieldFlow service rollout",
-  "subtitle": "Move field service from paper and spreadsheets to scheduled, mobile work orders, from the first scope workshop to a live service.",
+  "subtitle": "Move field service from paper and spreadsheets to scheduled, mobile work orders, from the first scope workshop to a live service. Based on the draft FieldFlow service rollout methodology, version 1.0.",
   "methodology": {
     "id": "fieldflow-service-rollout",
     "version": "1.0",
@@ -586,13 +586,21 @@
           "optional": false,
           "title": "Enable offline mode for technicians",
           "kind": "product",
-          "instruction": "Enable offline mode for the technician role only. Dispatchers and supervisors work online.",
+          "instruction": "Enable offline mode for the technician role only. Dispatchers and supervisors work online.\n\n?devices=personal: Set {field:Retention} to {val:1 day}.\n\n?devices=company: Keep the default {field:Retention} of {val:7 days}.",
           "actions": [
             "Open {app:FieldFlow Admin} and go to {nav:Mobile > Offline settings}.",
             "Turn on {opt:Offline mode} for the role {val:technician}.",
             "Click {btn:Save}, then ask one technician to sign in again."
           ],
-          "verify": "In airplane mode, the technician's app shows {see:Working offline}."
+          "verify": "In airplane mode, the technician's app shows {see:Working offline}.",
+          "activity": "configure",
+          "place": "{app:FieldFlow Admin} > Mobile > Offline settings",
+          "more": [
+            {
+              "title": "How offline synchronization works",
+              "text": "The device keeps a queue of changes and sends them in order when it reconnects."
+            }
+          ]
         },
         {
           "id": "FF-T05.s2",
@@ -610,21 +618,24 @@
               "title": "Whole territory",
               "text": "Only when technicians routinely pick up each other's jobs without the dispatcher."
             }
-          ]
+          ],
+          "when": "devices=personal",
+          "activity": "configure"
         },
         {
           "id": "FF-T05.s3",
           "optional": false,
           "title": "Test synchronization",
           "kind": "technical",
-          "instruction": "Close a test job in airplane mode, reconnect, and check that the office sees it.",
+          "instruction": "Close a test job in airplane mode, reconnect, and check that the office sees it.\n\nUse the territories of {ref:FF-T04.s2}.",
           "verify": "The test job shows as completed in the dispatcher's view within five minutes of reconnecting.",
           "troubleshoot": [
             {
               "problem": "The job stays \"waiting to synchronize\".",
               "fix": "Check that the device clock is correct and that the user is still active; then pull down to synchronize again."
             }
-          ]
+          ],
+          "activity": "validate"
         }
       ],
       "done": [
@@ -636,7 +647,28 @@
           "ref": "chapter 05"
         }
       ],
-      "minutes": 60
+      "minutes": 60,
+      "intro": "Offline work lets technicians finish a job where the network drops, then send their results when they reconnect.\n\nIn this task you turn it on for the technician role, limit what the device keeps, and prove a full round trip. Skip it if every territory has reliable coverage.",
+      "choices": [
+        {
+          "id": "devices",
+          "question": "Who owns the technicians’ devices?",
+          "options": [
+            {
+              "id": "company",
+              "label": "Company devices",
+              "text": "The company issues and manages every device."
+            },
+            {
+              "id": "personal",
+              "label": "Personal devices",
+              "text": "Technicians use their own phones, so less may stay on them."
+            }
+          ],
+          "example": "company",
+          "why": "Personal devices keep less data and need a shorter retention."
+        }
+      ]
     },
     "FF-T06": {
       "id": "FF-T06",
@@ -678,6 +710,27 @@
             "Start from the paper form in use today.",
             "Remove fields that nobody reads.",
             "Mark readings, photos and signatures as required where the office depends on them."
+          ],
+          "activity": "design",
+          "blocks": [
+            {
+              "type": "table",
+              "title": "Fields per service type",
+              "columns": [
+                "Service type",
+                "Required fields"
+              ],
+              "rows": [
+                [
+                  "Meter reading",
+                  "Reading, photo"
+                ],
+                [
+                  "Leak repair",
+                  "Cause, signature"
+                ]
+              ]
+            }
           ]
         },
         {
@@ -689,7 +742,9 @@
           "actions": [
             "Open {nav:Mobile > Forms} and click {btn:New form}.",
             "Add the fields in the order the technician works.",
-            "Attach the form to the service type, then click {btn:Publish}."
+            "Attach the form to the service type, then click {btn:Publish}.",
+            "?form-devices=company: Add a photo field where the office needs one.",
+            "?form-devices=personal: Keep photos out of the form to save space."
           ],
           "verify": "Opening a test job of each type on a device shows its form."
         },
@@ -711,7 +766,27 @@
           "ref": "chapter 06"
         }
       ],
-      "minutes": 150
+      "minutes": 150,
+      "choices": [
+        {
+          "id": "form-devices",
+          "question": "Who owns the devices that show the forms?",
+          "inherits": "devices",
+          "options": [
+            {
+              "id": "company",
+              "label": "Company devices",
+              "text": "The same company devices."
+            },
+            {
+              "id": "personal",
+              "label": "Personal devices",
+              "text": "Personal phones of the technicians."
+            }
+          ],
+          "example": "company"
+        }
+      ]
     },
     "FF-T07": {
       "id": "FF-T07",
@@ -1504,5 +1579,12 @@
         }
       ]
     }
-  }
+  },
+  "next": [
+    {
+      "title": "Customer self-service booking",
+      "text": "Let customers book visits online once {ref:FF-T04|the territories} are stable.",
+      "first": "List the service types customers may book."
+    }
+  ]
 }

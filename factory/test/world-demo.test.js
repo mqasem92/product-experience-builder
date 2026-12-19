@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // The business world of a demo recording (content/world.js, kind "demo") and the customer content map written by identity
 // (demos/content.js expand, gate, sortOrder): L-122. No browser, no user content. Run: npm test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

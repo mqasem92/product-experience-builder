@@ -8,7 +8,7 @@ Decide from the request; don't ask unless it is truly unclear. A request that on
 
 | Workflow | Requests such as | How to work |
 |---|---|---|
-| **1. Using the product** (everybody) | "Create a demo / guide", "refine it", "sync my inbox", "what can I make?", "check the installation" | Use the matching skill at once and follow it; it says what to read and which approvals to ask for. Don't read docs/project/. Never change the engine, the standards or the documentation: when something is missing or wrong, say so and suggest telling the maintainer |
+| **1. Using the product** (everybody) | "Create a demo / guide / implementation playbook", "refine it", "sync my inbox", "what can I make?", "check the installation" | Use the matching skill at once and follow it; it says what to read and which approvals to ask for. Don't read docs/project/. Never change the engine, the standards or the documentation: when something is missing or wrong, say so and suggest telling the maintainer |
 | **2. Designing content** (recordings, references, bundles) | "Process the recording", "create a reference", "refine the reference", "create / publish a bundle", "install a Knowledge Package" | The matching skill, and the rows below. Read `workspace/NOTES.md` first if it exists (this workspace's own notes and open decisions). Never regenerate an approved reference without the user's go-ahead. Never change the engine |
 | **3. Developing the engine** (code, standards, documentation) | "Add …", "fix the engine", "change the standard", a milestone | Read docs/project/CURRENT-STATE.md first, then `workspace/NOTES.md` if it exists. Start with assessment only; do not begin implementation before approval. Commit or push only when the user asks |
 
@@ -26,6 +26,7 @@ The user owns product decisions and visual acceptance. Read only what the task n
 | Workspace, installation, portability | docs/contracts/workspace.md, docs/user/INSTALL.md |
 | Reference Bundles, the Hub | docs/user/BUNDLE-GUIDE.md, docs/contracts/bundle.md |
 | Using the Factory (journeys, prompts, commands) | docs/user/USER-GUIDE.md, QUICK-START.md |
+| Implementation Playbook creation, refinement and lifecycle | factory/standards/playbooks/CREATION.md, PLAYBOOK.md; factory/standards/shared/COMMUNICATION.md, INTENT.md; docs/contracts/playbook.md |
 | Implementation methodologies (Implementation Playbook phase) | factory/standards/playbooks/METHODOLOGY.md, PLAYBOOK.md; docs/project/PLAYBOOK-PLAN.md |
 | Product intent and principles | docs/product/PRODUCT-VISION.md, PRINCIPLES.md, REQUIREMENTS.md, CAPABILITY-CATALOG.md; docs/project/ROADMAP.md |
 | User feedback (improvement workflow) | docs/project/LESSONS-LEARNED.md (format in docs/project/DOCS.md); decisions only when asked: docs/project/DECISIONS.md |

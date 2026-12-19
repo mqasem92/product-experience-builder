@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Business worlds (factory/content/world.js): effective map, customer world, technical-name shape; product concepts
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const WD = require('../content/world.js'), PATHS = require('../platform/paths.js'), T = require('../content/text.js');

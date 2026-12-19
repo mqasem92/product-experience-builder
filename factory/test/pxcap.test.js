@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // The .pxcap provider (factory/capture/pxcap): reading a package safely and writing a valid recording. Synthetic packages only.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const P = require('../capture/pxcap/package.js'), { importPackage } = require('../capture/pxcap/import.js'), { zip, el, txt, make } = require('./package.js'), STORE = require('../platform/store.js');

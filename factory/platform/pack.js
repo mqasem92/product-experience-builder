@@ -64,22 +64,34 @@ function pack(captureData, parts = {}) {
   for (const [node, b64] of Object.entries(captureData)) {
     stats.screens++; stats.before += b64.length;
     const key = path.join(CACHE, sha(VERSION + '|' + MIN + '|' + b64).slice(0, 32) + '.json');
-    let entry = null;
-    try { entry = JSON.parse(fs.readFileSync(key, 'utf8')); if (!entry.uses.every(h => fs.existsSync(path.join(CACHE, 'parts', h)))) entry = null; } catch {}
-    if (entry) stats.cached++;
-    else {
-      const html = gunzip(b64);
-      if (html.slice(0, 4) === HEAD) {   // already a skeleton (packed screen store): its parts come from the store
-        const ST = require('./parts.js'), uses = ST.usesOf(html);
-        for (const h of uses) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, ST.partB64(h)); }
-        entry = { screen: b64, uses };
+    // the cache is derived and may be cleared by another process at any moment (a cleanup, a parallel test): a part that
+    // disappears between the check and the read rebuilds the entry instead of failing the build
+    for (let attempt = 0; ; attempt++) {
+      let entry = null, cached = false;
+      try { entry = JSON.parse(fs.readFileSync(key, 'utf8')); if (!entry.uses.every(h => fs.existsSync(path.join(CACHE, 'parts', h)))) entry = null; else cached = true; } catch {}
+      try {
+        if (!entry) {
+          fs.mkdirSync(path.join(CACHE, 'parts'), { recursive: true });
+          const html = gunzip(b64);
+          if (html.slice(0, 4) === HEAD) {   // already a skeleton (packed screen store): its parts come from the store
+            const ST = require('./parts.js'), uses = ST.usesOf(html);
+            for (const h of uses) { const f = path.join(CACHE, 'parts', h); if (!fs.existsSync(f)) fs.writeFileSync(f, ST.partB64(h)); }
+            entry = { screen: b64, uses };
+          }
+          else { entry = screen(html, node); if (!entry.uses.length && html.includes('\u0000')) entry.screen = b64; }
+          fs.writeFileSync(key, JSON.stringify(entry));
+        }
+        const got = {}; for (const h of entry.uses) if (!parts[h]) got[h] = fs.readFileSync(path.join(CACHE, 'parts', h), 'utf8');
+        Object.assign(parts, got);
+        if (cached) stats.cached++;
+        if (!entry.uses.length) stats.raw++;
+        captures[node] = entry.screen; uses[node] = entry.uses;
+        break;
+      } catch (e) {
+        if (e.code !== 'ENOENT' || attempt >= 2) throw e;
+        try { fs.unlinkSync(key); } catch {}
       }
-      else { entry = screen(html, node); if (!entry.uses.length && html.includes('\u0000')) entry.screen = b64; }
-      fs.writeFileSync(key, JSON.stringify(entry));
     }
-    if (!entry.uses.length) stats.raw++;
-    captures[node] = entry.screen; uses[node] = entry.uses;
-    for (const h of entry.uses) if (!parts[h]) parts[h] = fs.readFileSync(path.join(CACHE, 'parts', h), 'utf8');
   }
   return { captures, parts, uses, stats };
 }

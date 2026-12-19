@@ -9,6 +9,8 @@
  *   - a customer demo request (<folder>/_internal/customer/request.json): selection { approved, approved_on,
  *     references, revisions (edits revisions), mode (when the request names one), note, statement }; with several references also composition_approved
  *     (one question approves both, CUSTOMER-DEMO.md 3a)
+ *   - an Implementation Playbook plan (<folder>/_internal/playbook/request.json): approval { approved, on, methodology, scope,
+ *     practice, statement } for exactly the current, valid plan (CREATION.md); the plan's resolved scope must be valid
  * The statement is required: the user's answer in their words. Nothing is written when the check fails.
  */
 const { fs, path, PATHS, ROOT, rel, die, pos, opt, readJSON, today } = require('./common.js');
@@ -47,15 +49,25 @@ function approveSelection(dir, file, statement) {
   return { kind: 'demo selection', file: rel(file), approval: q.selection, composition_approved: !!q.references, next: 'factory.js customer pack ' + PATHS.store(dir) };
 }
 
+function approvePlaybook(dir, file, statement) {
+  const PLAN = require('../playbooks/plan.js'), CTX = require('../playbooks/context.js'), sc = PLAN.resolveScope(dir), q = readJSON(file);
+  const E = [...sc.E, ...CTX.check(q).E];
+  if (!String(q.request || '').trim()) E.push('request.json: "request" holds the user\'s words');
+  if (E.length) die('the plan is not valid, nothing recorded (factory.js playbook plan ' + rel(dir) + '):\n- ' + E.join('\n- '));
+  q.approval = { approved: true, on: today(), methodology: q.methodology, scope: q.scope, ...(q.practice ? { practice: q.practice } : {}), statement, recorded_by: 'factory.js approve' };
+  write(file, q);
+  return { kind: 'playbook plan', file: rel(file), approval: { ...q.approval, references: [q.methodology] }, next: 'write the shared scenario, then factory.js playbook pack ' + PATHS.store(dir) };
+}
+
 function approve() {
   const dir = pos[0] ? PATHS.isId(pos[0]) ? PATHS.resolveStored(pos[0]) : path.resolve(pos[0]) : null, statement = typeof opt.statement === 'string' ? opt.statement.trim() : '';
   if (!dir || !statement) die('usage: factory.js approve <folder> --statement "<the user\'s answer, in their words>" [--json]   (a guide output plan or a demo request)');
-  const plan = PATHS.internal(dir, 'compose', 'request.json'), sel = PATHS.internal(dir, 'customer', 'request.json');
-  const r = fs.existsSync(plan) ? approvePlan(dir, plan, statement) : fs.existsSync(sel) ? approveSelection(dir, sel, statement)
-    : die('nothing to approve in ' + rel(dir) + ': no ' + rel(plan) + ' or ' + rel(sel));
+  const plan = PATHS.internal(dir, 'compose', 'request.json'), sel = PATHS.internal(dir, 'customer', 'request.json'), pbp = PATHS.internal(dir, 'playbook', 'request.json');
+  const r = fs.existsSync(plan) ? approvePlan(dir, plan, statement) : fs.existsSync(sel) ? approveSelection(dir, sel, statement) : fs.existsSync(pbp) ? approvePlaybook(dir, pbp, statement)
+    : die('nothing to approve in ' + rel(dir) + ': no ' + rel(plan) + ', ' + rel(sel) + ' or ' + rel(pbp));
   if (opt.json) { console.log(JSON.stringify({ ok: true, ...r }, null, 2)); return; }
   console.log('Approved (' + r.kind + ') on ' + (r.approval.on || r.approval.approved_on) + ': ' + r.approval.references.join(' → '));
-  console.log('Revisions: ' + JSON.stringify(r.approval.revisions) + (r.composition_approved ? '\nComposition approved (one question approves both).' : ''));
+  if (r.approval.revisions) console.log('Revisions: ' + JSON.stringify(r.approval.revisions) + (r.composition_approved ? '\nComposition approved (one question approves both).' : ''));
   if (r.changes && r.changes.length) console.log(r.changes.join('\n'));
   console.log('Recorded in ' + r.file + '. Next: ' + r.next);
 }

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // The workspace (docs/contracts/workspace.md): roots, layouts, logical ids, init, doctor, migration. Synthetic workspaces
 // in temporary folders only; every check runs in a child process with its own FACTORY_WORKSPACE.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');
@@ -112,7 +113,8 @@ test('library uses: a workspace path and the logical id find the same dependents
 
 test('workspace: without FACTORY_WORKSPACE or factory.local.json the workspace is <installation>/workspace/', () => {
   if (fs.existsSync(path.join(ENGINE, 'factory.local.json')) || !fs.existsSync(path.join(ENGINE, 'workspace'))) return;   // a configured installation
-  const env = { ...process.env }; delete env.FACTORY_WORKSPACE;
+  // the child stands for a user's run (it only prints the path): not a test process, so the test-isolation guard does not apply
+  const env = { ...process.env }; delete env.FACTORY_WORKSPACE; delete env.NODE_TEST_CONTEXT;
   const w = execFileSync(process.execPath, ['-e', 'console.log(require(' + JSON.stringify(PATHS_JS) + ').WORKSPACE)'], { env, encoding: 'utf8' }).trim();
   assert.strictEqual(w, path.join(ENGINE, 'workspace'));
 });

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Customer demo identity (Phase 2A lesson: flow ids were derived from the folder path, so a re-build after a move or a
 // layout migration re-keyed the steps and orphaned Studio edits). The id is kept once it exists (demos/identity.js).
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

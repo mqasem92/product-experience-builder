@@ -308,9 +308,16 @@ async function checkPlaybook(browser, dir, T) {
     console.log('\n== ' + path.relative(process.cwd(), T.dir) + ' · ' + (T.ms / 1000).toFixed(1) + ' s' + (T.settles ? ' · ' + T.settles + ' settles, ' + (T.settleMs / 1000).toFixed(1) + ' s waiting' + (T.blockedMs > 2000 ? ', ' + (T.blockedMs / 1000).toFixed(1) + ' s pages busy' : '') : '') + legacy);
     if (T.settles) console.log('Slowest settles: ' + T.slow.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, ms]) => w + ' ' + (ms / 1000).toFixed(1) + ' s').join(' · '));
     T.lines.forEach(l => console.log(l));
-    if (T.issues.length) { failed++; console.log('Issues (' + T.issues.length + '):'); T.issues.slice(0, 40).forEach(x => console.log('  - ' + x)); if (T.issues.length > 40) console.log('  … ' + (T.issues.length - 40) + ' more'); }
+    if (T.issues.length) { failed++; const G = groups(T.issues); console.log('Issues (' + T.issues.length + (G.length < T.issues.length ? ', ' + G.length + ' kinds' : '') + '):'); G.slice(0, 40).forEach(x => console.log('  - ' + x)); if (G.length > 40) console.log('  … ' + (G.length - 40) + ' more kinds'); }
     else console.log('No issues found.');
   }
   console.log('\n' + (failed ? 'Issues in ' + failed + ' of ' + results.length + ' target(s)' : 'All ' + results.length + ' target(s) passed') + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s wall-clock, ' + JOBS + ' in parallel (technical check only; the visual review is still yours).');
   if (failed) process.exitCode = 1;
 })().catch(e => { console.error('ERROR: ' + e.message); process.exit(1); });
+
+// one line per kind of issue: the same message at many views ("1512x860 T01.s1 (top): …") is reported once, with its count and first view
+function groups(issues) {
+  const by = new Map();
+  for (const x of issues) { const m = /^(\d+x\d+ [^:]*?): (.*)$/.exec(x), k = m ? m[2] : x, g = by.get(k); if (g) g.n++; else by.set(k, { n: 1, at: m ? m[1] : '' }); }
+  return [...by].map(([k, g]) => g.n > 1 ? k + ' (' + g.n + ' views, first ' + g.at + ')' : (g.at ? g.at + ': ' : '') + k);
+}

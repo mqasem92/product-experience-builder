@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Implementation Playbooks (factory/playbooks/, docs/contracts/playbook.md): the plan's resolved scope and its input validation
 // (PLAYBOOK-10), the skeleton, the content validation and the build. The synthetic FieldFlow playbook (fixtures/playbooks/fieldflow/)
 // covers mandatory, conditional, optional and not-applicable tasks; the generated scale fixture covers 38 tasks in 8 phases.

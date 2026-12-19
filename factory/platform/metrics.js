@@ -68,9 +68,11 @@ function note(o) {
 function read() { try { return fs.readFileSync(FILE, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } }
 const sec = ms => ms >= 60000 ? (ms / 60000).toFixed(1) + ' min' : (ms / 1000).toFixed(1) + ' s';
 
-function summary({ since, last } = {}) {
+function summary({ since, last, purpose } = {}) {
   let all = read();
   if (since) all = all.filter(r => r.at >= since);
+  // --purpose: only the AI subagents whose description contains these words (an agent's description names its playbook or item)
+  if (purpose) { const w = String(purpose).toLowerCase(); all = all.filter(r => r.type === 'ai' && String(r.purpose || '').toLowerCase().includes(w)); if (!all.length) return 'No AI subagent recorded whose purpose contains "' + purpose + '".'; }
   const runs0 = all.filter(r => r.type === 'run'), keep = last ? new Set(runs0.slice(-last).map(r => r.id)) : null;
   if (keep) all = all.filter(r => r.type === 'ai' ? r.at >= (runs0.slice(-last)[0] || {}).at : keep.has(r.type === 'run' ? r.id : r.run));
   const runs = all.filter(r => r.type === 'run'), parts = all.filter(r => r.type === 'part'), ai = [...new Map(all.filter(r => r.type === 'ai').map((r, i) => [r.agent_id || i, r])).values()];   // a subagent that stops again (resumed) is recorded again, cumulatively: its last line counts
@@ -78,7 +80,7 @@ function summary({ since, last } = {}) {
   const o = ['Telemetry' + (since ? ' since ' + since : '') + (last ? ' (last ' + last + ' commands)' : '') + ': ' + runs.length + ' commands, ' + sec(runs.reduce((s, r) => s + (r.ms || 0), 0)) + ' in total', ''];
   const by = {};
   for (const r of runs) { const b = by[r.cmd] = by[r.cmd] || { n: 0, fail: 0, ms: 0, max: 0 }; b.n++; b.fail += r.exit ? 1 : 0; b.ms += r.ms || 0; b.max = Math.max(b.max, r.ms || 0); }
-  o.push('| command | runs | failed | total | average | slowest |', '|---|---|---|---|---|---|');
+  if (runs.length) o.push('| command | runs | failed | total | average | slowest |', '|---|---|---|---|---|---|');
   for (const [k, b] of Object.entries(by).sort((a, b) => b[1].ms - a[1].ms)) o.push('| ' + k + ' | ' + b.n + ' | ' + b.fail + ' | ' + sec(b.ms) + ' | ' + sec(b.ms / b.n) + ' | ' + sec(b.max) + ' |');
   // the same check repeated on the same target: iterations (including the subagents' own checks)
   const rep = {};

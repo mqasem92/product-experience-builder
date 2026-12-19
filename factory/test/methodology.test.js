@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Implementation methodologies (factory/knowledge/methodology.js, factory/standards/playbooks/METHODOLOGY.md): the Markdown is the single
 // source of truth; discovery, parsing, the consistency check, scope resolution and the CLI. A synthetic methodology of a fictional,
 // non-Informatica product (fixtures/methodologies/fieldflow/) proves that a new product's methodology needs data only, no engine change.

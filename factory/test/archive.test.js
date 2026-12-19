@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Packed folders (factory/platform/archive.js): lossless pack, in-memory verification, corruption detected, restore
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const AR = require('../platform/archive.js'), ST = require('../platform/store.js');

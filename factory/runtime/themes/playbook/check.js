@@ -6,8 +6,7 @@
  *   quiet()      in the page: PlaybookRuntime.settled and no running finite animation, on three consecutive polls.
  *   layout()     in the page: the geometry of whatever is shown. Nothing scrolls sideways; the header, the plan and the
  *                reading column never intersect; header items stay inside the header; the sticky step bar sits under the
- *                header; margin notes sit beside their anchor line (never above it, so never clipped under the sticky bar)
- *                and never on each other or on the text; the practice strip and the practice bar keep their items inside;
+ *                header; a step with notes has its step notes panel (V3), inside the window and never on the step's text; the practice strip and the practice bar keep their items inside;
  *                plan rows are at least 28 px; buttons hold their content; open popovers and dialogs fit the window; no raw
  *                instruction markup ({kind:…}, **) and no internal field reaches the page. Returns { issues, below, navScroll }.
  *   inspect()    in the page: the task view against the data (title, steps, the open step, the outcome's criteria).
@@ -19,7 +18,9 @@
  *   journey(t)   the interaction scenario, once (acceptance criteria A to F of P3.5): addressing (#welcome, #task=, #step=,
  *                #step=<task>.wrap, &item=), history, required-only progress and "next", completion and undo, the
  *                learner-answered step (unanswered, Yes, No, the scope notice across a reload, Reopen and Keep), repeat items
- *                (tabs, arrows, address, resume, unknown item), notes lit both ways, the sidebar ([, reading place kept,
+ *                (tabs, arrows, address, resume, unknown item), an action note lights its action, Before you start open on
+ *                first entry and the open section remembered per task, implementation paths (the pick shows only its lines,
+ *                persists, and every option has a line), command blocks (copy text, placeholders), the sidebar ([, reading place kept,
  *                phases collapse), appearance (theme, accent, persistence, restore defaults, no flash), contrast of every
  *                theme and accent, the menu (How to read, All deliverables, Reset), state v1 migration, corrupt and blocked
  *                storage, the page outside the plan, the drawer at 700x900, key window sizes; then practice().
@@ -50,10 +51,14 @@ function layout() {
       if (q.left < r.left - E || q.right > r.right + E || q.top < r.top - E || q.bottom > r.bottom + E) { if (!bad++) out.push(n + ': ' + name(e) + ' ' + fmt(q) + ' extends outside ' + fmt(r)); } }
     if (bad > 1) out.push(n + ': ' + (bad - 1) + ' more element(s) outside'); };
   const de = document.documentElement;
+  // the layout width: the window less the scrollbar gutter V3 keeps stable (html { scrollbar-gutter: stable }); the root still
+  // reports the whole window, the body the width the page lays out in
+  const innerWidth = Math.min(de.clientWidth, Math.round(document.body.getBoundingClientRect().right) || de.clientWidth);
   if (de.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways (' + de.scrollWidth + ' > ' + innerWidth + ')');
   // the instruction language is always rendered; internal fields never reach the page
-  const txt = ($('#main') || document.body).innerText + ' ' + (($('#plan') || {}).innerText || '');
-  const raw = /\{(app|nav|btn|field|val|opt|see|v):[^{}]*\}|\*\*[^*]+\*\*/.exec(txt); if (raw) out.push('raw instruction markup on the page: "' + raw[0].slice(0, 40) + '"');
+  // (textContent: also what a closed explanation holds; a path or item guard is markup too)
+  const txt = ($('#main') || document.body).textContent + ' ' + (($('#plan') || {}).innerText || '');
+  const raw = /\{(app|svc|ref|nav|btn|field|val|opt|see|v):[^{}]*\}|\*\*[^*]+\*\*|(?:^|\s)\?[a-z][a-z0-9-]*=[a-z][a-z0-9-]*:/i.exec(txt); if (raw) out.push('raw instruction markup on the page: "' + raw[0].slice(0, 40) + '"');
   // Practice Mode: the bar and the simulation fill the window; the bar keeps its items
   const px = $('#px');
   if (px && !px.hidden) {
@@ -80,31 +85,25 @@ function layout() {
   const sb = $('#sbar.on'), sbr = sb && R(sb);
   if (sbr && top && (sbr.top < top.bottom - 1.5 || sbr.right > innerWidth + E)) out.push('the sticky step bar ' + fmt(sbr) + ' is not under the header');
   if (sbr) inside(sb, 'sticky step bar', 'button, .sb-n, .sb-t');
-  // margin notes: beside their line (never above it), apart from each other and from the text
+  // the step notes panel (V3): one per open step with notes, one card per note, inside the window, never on the step's text
   const open = $('.si.open');
   if (open) {
-    const notes = $$('.si.open .note').filter(vis), text = $$('.si.open .lead, .si.open .body-t, .si.open .acts > li > span, .si.open .ck, .si.open .tabs, .si.open .sim, .si.open .rec, .si.open .ng').filter(vis).map(R).filter(Boolean);
-    const abs = notes.length && getComputedStyle(notes[0]).position === 'absolute';
-    notes.forEach((n, i) => {
-      const r = R(n); if (!r) return;
-      if (r.right > innerWidth + E) out.push('a note ' + fmt(r) + ' leaves the window');
-      if (abs) {
-        const host = n._host || (n.parentElement.matches('.acts > li') ? n.parentElement : n.previousElementSibling), hr = R(host);
-        if (hr && r.top < hr.top - 4) out.push('a note starts above its anchor line (' + Math.round(r.top) + ' < ' + Math.round(hr.top) + ')');
-        for (const q of text) if (cut(r, q)) { out.push('a note ' + fmt(r) + ' covers the text ' + fmt(q)); break; }
-        for (let j = i + 1; j < notes.length; j++) if (cut(r, R(notes[j]))) out.push('two notes overlap');
-        const mk = $$('.si.open .nmk').find(m => m.dataset.for === n.id) || (host && $$('.si.open .nmk').find(m => { const mr = R(m); return mr && hr && mr.top >= hr.top - 2 && mr.bottom <= hr.bottom + 2; }));
-        if (hr && !mk) out.push('a note has no marker at its anchor line');
-      }
-    });
-    if (sbr) for (const n of notes) { const r = R(n), host = n.parentElement.matches('.acts > li') ? n.parentElement : n.previousElementSibling, hr = R(host); if (r && hr && hr.top >= sbr.bottom && r.top < sbr.bottom - E) out.push('a note is clipped under the sticky bar while its line is visible'); }
+    const notes = $$('.si.open .si-pad .note'), g = $('.si.open .step-guide'), gr = g && R(g);
+    if (notes.length && !g) out.push('a step with ' + notes.length + ' note(s) has no step notes panel');
+    if (g) {
+      const cards = $$('.si.open .step-guide .guide-card').length, want = notes.reduce((n, x) => n + (x.dataset.k === 'w' ? Math.max(1, x.querySelectorAll(':scope > p:not(.nk)').length) : 1), 0);
+      if (cards !== want) out.push('the step notes panel has ' + cards + ' card(s) for ' + want + ' note(s)');
+      if (gr && (gr.right > innerWidth + E || gr.left < -E)) out.push('the step notes panel ' + fmt(gr) + ' leaves the window');
+      const text = $$('.si.open .lead, .si.open .body-t, .si.open .acts > li > span, .si.open .ck, .si.open .tabs, .si.open .sim, .si.open .rec, .si.open .ng, .si.open .paths').filter(vis).map(R).filter(Boolean);
+      if (gr) for (const q of text) if (cut(gr, q)) { out.push('the step notes panel ' + fmt(gr) + ' covers the text ' + fmt(q)); break; }
+    }
   }
   for (const s of $$('.sim')) { if (vis(s)) inside(s, 'practice strip', ':scope > *, .btn'); }
   // controls keep their content
   { let bad = 0; for (const b of $$('#top button, #main button, #plan button, #look button, #menu button, dialog[open] button')) { if (!R(b) || !vis(b)) continue;
       // its text as laid out stays inside it (decoration placed outside on purpose, and text clipped on purpose, are skipped)
       const r = b.getBoundingClientRect(), tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), rg = document.createRange(); let over = false, n;
-      while (!over && (n = tw.nextNode())) { if (!n.data.trim()) continue; let skip = false; for (let x = n.parentElement; x && x !== b.parentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.position === 'absolute' || cs.position === 'fixed' || (x !== b && cs.overflow !== 'visible')) { skip = true; break; } } if (skip) continue;
+      while (!over && (n = tw.nextNode())) { if (!n.data.trim()) continue; let skip = false; for (let x = n.parentElement; x && x !== b.parentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.position === 'absolute' || cs.position === 'fixed' || (x !== b && cs.overflow !== 'visible') || (x === b && cs.textOverflow === 'ellipsis' && cs.overflow !== 'visible')) { skip = true; break; } } if (skip) continue;
         rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width && (q.left < r.left - 2 || q.right > r.right + 2 || q.top < r.top - 2 || q.bottom > r.bottom + 2)) over = true; }
       if (over) { if (!bad++) out.push('button ' + name(b) + ' "' + b.textContent.trim().slice(0, 40) + '" ' + fmt(R(b)) + ' is too small for its content'); } }
     if (bad > 1) out.push((bad - 1) + ' more button(s) too small for their content'); }
@@ -201,7 +200,14 @@ async function journey(t) {
   const { ev, key, settle, ok, load, open } = t;
   const D = await ev(() => ({ id: window.PLAYBOOK.id, req: PlaybookRuntime.required(), opt: PlaybookRuntime.optional(), ins: PlaybookRuntime.inScope(), lookKey: PBLOOK.KEY,
     na: Object.keys(window.PLAYBOOK.tasks).filter(id => !PlaybookRuntime.inScope().includes(id)),
-    steps: Object.fromEntries(PlaybookRuntime.inScope().map(id => [id, window.PLAYBOOK.tasks[id].steps.map(s => ({ id: s.id, applies: !!s.applies, rep: s.repeat && s.repeat.items ? s.repeat.items.length : 0, light: !!s.repeat && !(s.actions || []).concat(s.verify || []).some(a => /\{v:/.test(a)), notes: !!(s.why || s.tip || (s.troubleshoot || []).length), pr: !!s.practice }))])) }));
+    steps: Object.fromEntries(PlaybookRuntime.inScope().map(id => [id, window.PLAYBOOK.tasks[id].steps.map(s => ({ id: s.id, applies: !!s.applies, rep: s.repeat && s.repeat.items ? s.repeat.items.length : 0, light: !!s.repeat && !(s.actions || []).concat(s.verify || []).some(a => /\{v:/.test(a)), notes: !!(s.why || s.tip || (s.troubleshoot || []).length), pr: !!s.practice,
+      paths: [...new Set([s.instruction, ...(s.actions || []).map(a => typeof a === 'string' ? a : (a && a.do) || ''), ...[].concat(s.verify || [])].flatMap(x => { const o = [], re = /^\?([a-z][a-z0-9-]*)=[a-z][a-z0-9-]*:\s*/i; let r = String(x || ''), m; while ((m = re.exec(r))) { o.push(m[1]); r = r.slice(m[0].length); } return o; }))],
+      cmds: (s.actions || []).filter(a => a && typeof a === 'object' && a.cmd).length, pre: !!((window.PLAYBOOK.tasks[id].prerequisites || []).length) }))])),
+    inh: (() => { for (const id of PlaybookRuntime.inScope()) for (const c of window.PLAYBOOK.tasks[id].choices || []) if (c.inherits) return [c.id, c.inherits]; return null; })(),
+    whenStep: (() => { for (const id of PlaybookRuntime.inScope()) for (const s of window.PLAYBOOK.tasks[id].steps) if (s.when) { const [c, o] = s.when.split('='), ch = Object.values(window.PLAYBOOK.tasks).flatMap(t => t.choices || []).find(x => x.id === c); const other = ch && ch.options.find(x => x.id !== o); if (other) return { id: s.id, c, other: other.id }; } return null; })(),
+    multi: (() => { const all = {}; Object.values(window.PLAYBOOK.tasks).forEach(t => (t.choices || []).forEach(c => { all[c.id] = c.options.map(o => o.id); })); for (const id of PlaybookRuntime.inScope()) for (const s of window.PLAYBOOK.tasks[id].steps) for (const a of [s.instruction, ...(s.actions || []).map(a => typeof a === 'string' ? a : (a && a.do) || '')]) { const m = /^\?([a-z][a-z0-9-]*)=[a-z][a-z0-9-]*:\s*\?([a-z][a-z0-9-]*)=[a-z][a-z0-9-]*:/im.exec(String(a || '')); if (m && all[m[1]] && all[m[2]] && m[1] !== m[2]) return { id: s.id, c: [m[1], m[2]], o: [all[m[1]], all[m[2]]] }; } return null; })(),
+    xref: (() => { for (const id of PlaybookRuntime.inScope()) for (const s of window.PLAYBOOK.tasks[id].steps) if (/\{ref:/.test(JSON.stringify([s.instruction, s.actions]))) return { from: '#step=' + s.id }; return null; })(),
+    next: (window.PLAYBOOK.next || []).length }));
   const KEY = 'peb-playbook:' + D.id;
   const clear = () => ev(k => { try { localStorage.removeItem(k); sessionStorage.clear(); } catch (e) { /* none */ } }, KEY);
   const view = () => ev(() => PlaybookRuntime.view()), state = () => ev(() => PlaybookRuntime.state());
@@ -238,13 +244,14 @@ async function journey(t) {
   // addressing and history (steps replace the address; opening a page adds one entry)
   const first = D.ins[0], s0 = D.steps[first][0].id, s1 = (D.steps[first][1] || {}).id;
   await go('#welcome'); v = await go('#task=' + encodeURIComponent(first));
-  ok('#task=<id> opens the task with a step open', v.view === 'task' && v.task === first && !!v.open, JSON.stringify(v));
+  ok('#task=<id> opens the task with a part open (Before you start on the first entry, V3)', v.view === 'task' && v.task === first && (!!v.open || await has('#main .stage.open, #stage-before.open')), JSON.stringify(v));
   await lay('a task page');
   if (s1) {
     v = await go('#step=' + encodeURIComponent(s1)); ok('#step=<id> opens that step', v.open === s1, JSON.stringify(v));
-    const h0 = await ev(() => history.length);
+    // history.length stops at 50 in Chromium: the current entry is marked instead, and a new entry would not carry the mark
+    await ev(() => history.replaceState({ ...(history.state || {}), chkMark: 1 }, '', location.hash));
     await ev(() => { const b = document.querySelector('.si.open .cont .btn[data-cont], .si.open .cont .btn[data-goto]'); if (b) b.click(); }); await settle('continue');
-    ok('Continue opens the next step and replaces the address (no history entry)', await ev(h => history.length === h, h0) && (await view()).open !== s1, JSON.stringify(await view()));
+    ok('Continue opens the next step and replaces the address (no history entry)', await ev(() => !!(history.state && history.state.chkMark)) && (await view()).open !== s1, JSON.stringify(await view()));
   }
   v = await go('#step=' + encodeURIComponent(first + '.wrap'));
   ok('#step=<task>.wrap opens the outcome', v.view === 'task' && !v.open && await ev(() => { const o = document.getElementById('outcome').getBoundingClientRect(); return o.top < innerHeight / 2; }), JSON.stringify(v));
@@ -276,10 +283,12 @@ async function journey(t) {
     const crit = () => ev(id => [...document.querySelectorAll('#outcome .dw > li')].length, ap.task);
     await go('#step=' + encodeURIComponent(ap.id));
     const n0 = await crit();
+    // the criterion of this step (a task may ask several questions: each criterion names its step)
+    const mine = () => ev(id => { const k = [...document.querySelectorAll('.tl > li.si')].findIndex(li => li.id === 'row-' + id) + 1; return [...document.querySelectorAll('#outcome .dw .cond')].filter(e => new RegExp('step ' + k + '$').test(e.textContent.trim())).length; }, ap.id);
     ok('unanswered: the question shows and the work stays hidden; its criterion is marked conditional', await has('.si.open .gate .yn') && !(await has('.si.open .acts')) && await has('#outcome .dw .cond'));
     await lay('an unanswered question');
     await ev(id => document.querySelector('[data-scope="' + id + '|yes"]').click(), ap.id); await settle('answer yes');
-    ok('Yes shows the work and makes its criterion unconditional', await has('.si.open .acts, .si.open .chain') && !(await has('#outcome .dw .cond')) && await crit() === n0 && (await state()).answers[ap.id] === true);
+    ok('Yes shows the work and makes its criterion unconditional', await has('.si.open .acts, .si.open .chain') && !(await mine()) && await crit() === n0 && (await state()).answers[ap.id] === true);
     await ev(id => document.querySelector('[data-scope="' + id + '|"]').click(), ap.id); await settle('change');
     await ev(id => document.querySelector('[data-scope="' + id + '|no"]').click(), ap.id); await settle('answer no');
     ok('No hides the work and its criterion and marks the step', await has('.si.open .skipped') && await crit() === n0 - 1 && await has('#plan .pt.na') && (await state()).answers[ap.id] === false);
@@ -318,20 +327,123 @@ async function journey(t) {
     ok('an unknown item falls back to the first', (await view()).item === 0);
   }
 
-  // notes lit both ways
+  // the step notes panel: opening an action's note lights that action, and only one action note is open at a time
   const nt = find(s => s.notes);
   if (nt) {
     await go('#step=' + encodeURIComponent(nt.id));
-    const lit = await ev(() => { const n = document.querySelector('.si.open .note'); if (!n) return null; n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      const a = n.classList.contains('lit') && !!(n._host && n._host.classList.contains('lit')); document.body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      const h = n._host; if (h) h.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return a && n.classList.contains('lit'); });
-    ok('hovering a note lights its line, and hovering the line lights the note', lit === true, String(lit));
+    ok('a step with notes shows its step notes panel', await has('.si.open .step-guide .guide-card'));
+    const an = await ev(() => [...document.querySelectorAll('.si.open .step-guide .guide-card')].filter(c => +c.dataset.at > 0 && +c.dataset.at < 1e5).length);
+    if (an) {
+      await ev(() => { const c = [...document.querySelectorAll('.si.open .step-guide .guide-card')].find(x => +x.dataset.at > 0 && +x.dataset.at < 1e5); c.open = true; }); await settle('open a note');
+      ok('opening an action note lights its action', await ev(() => { const l = document.querySelector('.si.open .is-lit'); return !!l && l.matches('.acts > li'); }));
+      ok('one action note is open at a time', await ev(() => [...document.querySelectorAll('.si.open .step-guide .guide-card[open]')].filter(c => +c.dataset.at > 0 && +c.dataset.at < 1e5).length <= 1));
+    }
+  }
+
+  // Before you start opens on first entry; the open section is remembered per task (V3)
+  // a task the walk has not entered yet (an entered task keeps the section it was left with)
+  const seen = (await state()).sections || {};
+  const bt = D.ins.find(id => !(id in seen) && D.steps[id].length && D.steps[id][0] && D.steps[id][0].pre);
+  if (bt) {
+    await go('#task=' + encodeURIComponent(bt));
+    ok('Before you start is open on the first entry to a task', await has('#stage-before.open'));
+    await ev(() => document.querySelector('[data-fold="outcome"]').click()); await settle('open the outcome');
+    await go('#welcome'); await go('#task=' + encodeURIComponent(bt));
+    ok('returning to the task reopens the section the learner left open', await has('#stage-outcome.open'), JSON.stringify((await state()).sections || {}));
+  }
+
+  // implementation paths (PLAYBOOK-41): the learner chooses in Before you start; a step shows a read-only line with Change; the pick
+  // shows only its lines and persists; an inherited choice follows its parent until chosen, and choosing it never changes the parent
+  // a step that depends on one choice only (with two, the other still shows the example and says so)
+  const pt = find(s => (s.paths || []).length === 1) || find(s => (s.paths || []).length);
+  if (pt) {
+    const cid = pt.paths[0], stepText = () => ev(() => document.querySelector('.si.open .si-pad').textContent.replace(/\s+/g, ' ').length);
+    await clear(); await load(''); await go('#step=' + encodeURIComponent(pt.id));
+    ok('a step on a choice shows the example with a way to choose, and no selector', await has('.si.open .pathnote [data-chchange]') && !(await has('.si.open [data-path]')), await text('.si.open .pathnote'));
+    await ev(() => document.querySelector('.si.open .pathnote [data-chchange]').click()); await settle('choose from the step');
+    ok('Choose yours opens Before you start at the choice', await has('#stage-before.open #ch-' + cid + ' [data-path]'));
+    const opts = await ev(c => [...document.querySelectorAll('#ch-' + c + ' [data-path]')].map(b => b.dataset.path), cid);
+    ok('the choice offers its options, each saying when it fits', opts.length >= 2 && await ev(c => [...document.querySelectorAll('#ch-' + c + ' [data-path]')].every(b => !!b.querySelector('small')), cid), JSON.stringify(opts));
+    const seen = {};
+    for (const o of opts) {
+      await go('#task=' + encodeURIComponent(pt.task)); if (!(await has('#ch-' + cid + ' [data-path]'))) { await ev(c => { const b = document.querySelector('#ch-' + c + ' [data-chopen]'); if (b) b.click(); }, cid); await settle('reopen choice'); }
+      await ev(p => document.querySelector('[data-path="' + p + '"]').click(), o); await settle('path ' + o);
+      ok('choosing ' + o + ' records it and the choice reads as a line with Change', (await state()).paths[cid] === o.split('|')[1] && await has('#ch-' + cid + ' [data-chopen]'));
+      ok('after choosing ' + o + ' every step keeps its activity icon', await ev(() => [...document.querySelectorAll('.flow .si .flow-meta')].every(m => !m.textContent.trim() || !!m.querySelector('svg'))));
+      await go('#step=' + encodeURIComponent(pt.id)); seen[o] = await stepText();
+      ok('the step follows ' + o + ' read-only', /Following your choice/.test(await text('.si.open .pathnote')));
+      await lay('path ' + o);
+    }
+    ok('each path shows its own lines', new Set(Object.values(seen)).size === opts.length, JSON.stringify(seen));
+    await load(''); ok('the pick survives a reload', (await state()).paths[cid] === opts[opts.length - 1].split('|')[1]);
+    // completed with one option, then changed: the task asks to keep or reopen (it stays complete until the learner decides)
+    await ev(t => PlaybookRuntime.complete(t, true), pt.task); await settle('complete on a path');
+    await go('#task=' + encodeURIComponent(pt.task)); await ev(c => { const b = document.querySelector('#ch-' + c + ' [data-chopen]'); if (b) b.click(); }, cid); await settle('reopen choice');
+    await ev(p => document.querySelector('[data-path="' + p + '"]').click(), opts[0]); await settle('change after completion');
+    ok('a changed choice on a completed task asks to keep or reopen', await has('[data-pathkeep]') && await has('[data-pathreopen]') && !!(await state()).complete[pt.task]);
+    await ev(() => document.querySelector('[data-pathkeep]').click()); await settle('keep');
+    ok('Keep records the new choice and the task stays complete', !(await has('[data-pathkeep]')) && !!(await state()).complete[pt.task] && ((await state()).donePaths || {})[pt.task][cid] === opts[0].split('|')[1]);
+    await ev(t => PlaybookRuntime.complete(t, false), pt.task); await settle('undo path completion');
+  }
+  if (D.inh) {
+    await clear(); await load(''); const [child, parent] = D.inh, po = await ev(p => window.PLAYBOOK.tasks[Object.keys(window.PLAYBOOK.tasks).find(k => (window.PLAYBOOK.tasks[k].choices || []).some(c => c.id === p))].choices.find(c => c.id === p).options.map(o => o.id), parent);
+    await ev(([p, o]) => PlaybookRuntime.pick(p, o), [parent, po[1]]); await settle('parent pick');
+    ok('an inherited choice follows its parent until chosen', await ev(c => PlaybookRuntime.pickOf(c), child) === po[1] && !(await state()).paths[child]);
+    await ev(([c, o]) => PlaybookRuntime.pick(c, o), [child, po[0]]); await settle('child pick');
+    ok('choosing the inherited choice never changes its parent', (await state()).paths[parent] === po[1] && await ev(c => PlaybookRuntime.pickOf(c), child) === po[0]);
+  }
+  // a line on two paths ("?a=x: ?b=y: …") shows only when both hold: every combination is clean and the lines differ
+  if (D.multi) {
+    await clear(); await load(''); const seen = new Set(); let n = 0;
+    for (const x of D.multi.o[0]) for (const y of D.multi.o[1]) {
+      await ev(([c, a, b]) => { PlaybookRuntime.pick(c[0], a); PlaybookRuntime.pick(c[1], b); }, [D.multi.c, x, y]); await settle('combination ' + x + '+' + y);
+      await go('#step=' + encodeURIComponent(D.multi.id)); n++;
+      if (!(await has('.si.open .skipped'))) seen.add(await ev(() => document.querySelector('.si.open .si-pad').textContent.replace(/\s+/g, ' ')));
+      await lay('the combination ' + x + ' + ' + y);
+    }
+    ok('a line on two paths shows only when both hold (each combination its own lines)', seen.size >= 2, seen.size + ' distinct of ' + n);
+  }
+  // a step on one path only reads "Not on your path" on the other
+  if (D.whenStep) { await clear(); await load(''); await ev(([c, o]) => PlaybookRuntime.pick(c, o), [D.whenStep.c, D.whenStep.other]); await settle('other path'); await go('#step=' + encodeURIComponent(D.whenStep.id)); ok('a step of another path says so and offers Change', /Not on your path/i.test(await text('.si.open')) && await has('.si.open [data-chchange]')); }
+  // cross-references (PLAYBOOK-48): a link to the precise place, and a way back to the reading place
+  const xr = D.xref;
+  if (xr) {
+    await clear(); await load(''); await go(xr.from);
+    const opened = await ev(() => { const d = document.querySelector('#main details.more:not([open])'); if (!d) return -1; d.open = true; return [...document.querySelectorAll('#main details')].indexOf(d); });
+    const href = await ev(() => { const a = [...document.querySelectorAll('.xref')].find(a => a.offsetParent); return a ? a.getAttribute('href') : null; });
+    ok('a cross-reference shows as a link with a readable label, never an id', !!href && await ev(() => [...document.querySelectorAll('.xref')].every(a => !/^[A-Z][A-Z0-9]{1,9}-[PTDQ]\d{2}/.test(a.textContent))), href);
+    if (href) {
+      await ev(() => [...document.querySelectorAll('.xref')].find(a => a.offsetParent).click()); await settle('follow ref');
+      ok('following it opens the target and offers the way back', decodeURIComponent((await ev(() => location.hash))) === decodeURIComponent(href) && await has('#xback:not([hidden])'));
+      await ev(() => document.querySelector('#xback').click()); await settle('back from ref');
+      ok('Back returns to the reading place', decodeURIComponent(await ev(() => location.hash)) === decodeURIComponent(xr.from) && !(await has('#xback:not([hidden])')));
+      if (opened >= 0) ok('Back keeps open the explanation the learner was reading', await ev(k => !!(document.querySelectorAll('#main details')[k] || {}).open, opened));
+    }
+  }
+  // What's next (PLAYBOOK-50): after the plan, never counted
+  if (D.next) {
+    const before = await text('#prog'); await go('#next');
+    ok('What\'s next lists the recommendations and leaves progress alone', (await view()).view === 'next' && await count('.wns .wn') === D.next && await text('#prog') === before);
+    await lay('What\'s next');
+  }
+
+  // command actions (PLAYBOOK-42): a block with the exact command to copy, its placeholders highlighted
+  const cm = find(s => s.cmds > 0 && !(s.paths || []).length) || find(s => s.cmds > 0);
+  if (cm) {
+    await go('#step=' + encodeURIComponent(cm.id));
+    const c = await ev(() => { const b = document.querySelector('.si.open .cmd'); if (!b) return null; const code = b.querySelector('code.t-v'), btn = b.querySelector('.cmd-copy'); return { same: !!btn && btn.dataset.copy === code.textContent, em: code.querySelectorAll('em').length }; });
+    ok('a command action shows the exact command with a copy button', !!c && c.same, JSON.stringify(c));
+    await lay('a command block');
   }
 
   // the sidebar: [ hides and restores it, the reading place stays; phases collapse
   await go('#step=' + encodeURIComponent(s0));
   await ev(() => window.scrollBy(0, 160));
-  const anchor = () => ev(() => { const e = document.querySelector('.si.open .lead') || document.querySelector('#main h1'); return e.getBoundingClientRect().top; });
+  // the reading place is the first line the reader sees below the header and the sticky bar (a line scrolled under them may reflow)
+  let ax = null;
+  const anchor = () => ev(i => { const bar = document.querySelector('.sbar'), lim = Math.max(document.getElementById('top').getBoundingClientRect().bottom, bar ? bar.getBoundingClientRect().bottom : 0);
+    const all = [...document.querySelectorAll('.si.open .lead, .si.open .body-t, .si.open .acts > li, #main h1')];
+    const e = i != null ? all[i] : all.find(x => x.getBoundingClientRect().top >= lim); return e ? [all.indexOf(e), e.getBoundingClientRect().top] : [-1, 0]; }, ax).then(([i, t]) => { if (ax == null) ax = i; return t; });
   const y0 = await anchor(); await key('['); await settle('hide the plan');
   ok('[ hides the plan and keeps the reading place (±2 px)', await ev(() => document.documentElement.dataset.nav === 'off') && Math.abs(await anchor() - y0) <= 2, Math.round(await anchor() - y0) + ' px');
   await lay('hiding the plan');
@@ -408,7 +520,7 @@ async function journey(t) {
     if (await tw.load('#step=' + encodeURIComponent((nt || { id: s0 }).id))) {
       const l = await tw.ev(layout); ok(w + 'x' + h + ': a step with notes holds its layout', !l.issues.length, l.issues.slice(0, 3).join(' | '));
       if (w <= 900) {
-        ok('700x900: notes fold inline', await tw.ev(() => [...document.querySelectorAll('.si.open .note')].every(n => getComputedStyle(n).position !== 'absolute')));
+        ok('700x900: the step notes follow the step, with a shortcut to them', await tw.ev(() => { const g = document.querySelector('.si.open .step-guide'), b = document.querySelector('.si.open .guide-shortcut'); return !g || (getComputedStyle(g).position !== 'sticky' && !!b && getComputedStyle(b).display !== 'none'); }));
         await tw.ev(() => document.getElementById('cbtn').click()); await tw.settle('drawer');
         const l2 = await tw.ev(layout);
         ok('700x900: Contents opens the plan as a drawer', await tw.ev(() => document.body.classList.contains('drawer')) && !l2.issues.length, l2.issues.slice(0, 2).join(' | '));
@@ -460,11 +572,12 @@ async function practice(t) {
   const lk = L[0], g = lk.guide;
   await load('#step=' + encodeURIComponent(lk.step));
   ok('a practice strip shows in the step that links a guide', await ev(() => !!document.querySelector('.si.open .sim .btn')));
-  const h0 = await ev(() => history.length);
+  // history.length stops at 50 in Chromium (a long journey reaches it): count the entries the opening adds instead
+  await ev(() => { const P = history.pushState.bind(history); window.chkPush = 0; history.pushState = (...a) => { window.chkPush++; return P(...a); }; history.replaceState({ ...(history.state || {}), chkMark: 1 }, '', location.hash); });
   await ev(() => document.querySelector('.si.open .sim .btn').click());
   ok('the simulation opens and becomes ready', await ready('practice open'), JSON.stringify(await info()));
   let i = await info();
-  ok('one history entry and one fresh frame per opening', await ev(h => history.length === h + 1, h0) && i.frames === 1);
+  ok('one history entry and one fresh frame per opening', await ev(() => window.chkPush === 1 && !(history.state && history.state.chkMark)) && i.frames === 1, JSON.stringify({ pushes: await ev(() => window.chkPush), frames: i.frames }));
   const at = await ev(([g, c]) => PlaybookRuntime.practice.links() && window.PLAYBOOK_PRACTICE.guides[g].chapters[c - 1].at, [g, lk.chapter]);
   ok('the simulation opens at the linked chapter', (i.src || '').includes(encodeURIComponent(at)), i.src);
   await lay('Practice Mode');

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Native product labels (factory/content/native.js): the strict and the broad strength of the one rule.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const N = require('../content/native.js'), PATHS = require('../platform/paths.js');
