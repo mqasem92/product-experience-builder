@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Knowledge Bases (docs/contracts/ecosystems.md): an item reaches those of its own products only, the search server is asked by id,
 // and findings from another product are reported. Synthetic workspace and Knowledge Bases; the retrieval runtime is never started.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');

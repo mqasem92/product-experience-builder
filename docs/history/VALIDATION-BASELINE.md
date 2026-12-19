@@ -797,3 +797,12 @@ The same request ("a demo for Aramco") on the same reference (`cdgc-ai-governanc
 - Above the L-122 target of 15 to 20 min for a first demo of a context; most of the remaining time is cause 1 of the backlog row "Industry portfolio follow-ups" (identifier stems).
 
 **Engine telemetry (this run, approval → report):** 144 commands on the demo; `customer pack` 8.6 s; `--check` 16 runs; full builds about 1 to 1.5 min; review pictures 51 s; browser check 84 s (slowest step transitions ArrowRight 6.1 s and 6.0 s). Output: demo.html 30.4 MB, r003.
+
+## Implementation Playbook V1: final regression baseline (2026-12-19/20, P4 closure)
+Engine of the merge into `main`; a copy of the real workspace (`FACTORY_WORKSPACE`, `.cache` excluded), every output rebuilt and compared by bytes with the copy taken before.
+- `npm test`: 304/304 (including the new line-ending test).
+- **Demos:** 10/10 rebuilt byte-identical (3 references, 7 customer demos).
+- **Guide References:** 15/18 byte-identical; 3 (`cdgc-create-geography`, `cdgc-create-business-area-hierarchy`, `cdgc-find-business-term-filters`) differ only by the L-139 naming of a captured breadcrumb (`salesPerformance` → `Sales Performance`): `main`'s engine builds the same bytes, so it is not a P4 change (the workspace copies were built on 2026-12-13, before L-139).
+- **Composed guides:** 3/3 differ only in the `demo-source` meta (the guide's name without its customer folder; COMPOSITION-50, intended).
+- **Browser checks (31 targets, one at a time):** 23 pass. Known, unchanged (byte-identical files): the C360 reference and its two CVS demos (journey 16/19, 3 issues); Aramco glossary guide (private data in 22 parts); Banco demo and `governed-data-sharing-v2` (settle timeout under load). Found pre-existing, also with `main`'s engine: `admin-create-custom-role` and the guide composed from it (`set-up-user-access`): "learner step 14: panel 6309 jumped back to the top" (ROADMAP backlog).
+- **Playbooks:** Northgate r015 check OK (1 warning), scan 65 task-choice combinations 0 issues, browser check passed; Najmat r011 check OK (2 warnings), scan 93 combinations 0 issues, browser check passed (template journey 141/141).

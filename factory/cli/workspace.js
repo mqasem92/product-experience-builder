@@ -107,10 +107,10 @@ function tidy() {
   if (!opt.apply) console.log('\nDry run. Nothing moved; run with --apply to archive (nothing is deleted).');
 }
 
-// a check target: a folder with demo.html or guide.html, a Guide Reference id, or a demo name
+// a check target: a folder with demo.html, guide.html or playbook.html, a Guide Reference id, or a demo name
 function checkTarget(name) {
   const p = PATHS.isId(name || '') ? PATHS.resolveStored(name) : path.resolve(ROOT, name || '');
-  if (name && ['demo.html', 'guide.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
+  if (name && ['demo.html', 'guide.html', 'playbook.html'].some(f => fs.existsSync(path.join(p, f)))) return p;
   if (name && fs.existsSync(PATHS.references('guides', name, 'guide.html'))) return PATHS.references('guides', name);
   return resolve(name).dir;
 }
@@ -130,7 +130,7 @@ function evidence() {
 }
 function metrics() {
   if (pos[0] === 'note') { try { const r = M.note(opt); console.log('Recorded: ' + r.agent + ' · ' + r.tokens + ' tokens · ' + r.seconds + ' s'); } catch (e) { die(e.message); } return; }
-  console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0 }));
+  console.log(M.summary({ since: opt.since, last: opt.last ? +opt.last : 0, purpose: opt.purpose && opt.purpose !== true ? opt.purpose : null }));
 }
 
 const library = () => { if (pos[0] === 'remove' || pos[0] === 'restore') return require('./bundles.js').reference(pos[0], pos[1]);   // D-P29

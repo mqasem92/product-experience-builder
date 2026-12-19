@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // The Presales Demo's presentation model (runtime/player/demo-stops.js) and its built parts: flows of different shapes, no product.
 const test = require('node:test'), assert = require('node:assert'), zlib = require('zlib');
 const { demoStops } = require('../runtime/player/demo-stops.js');

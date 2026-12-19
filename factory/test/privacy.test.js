@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Privacy sanitization shared by Demos and Guides (content/privacy.js). Synthetic data only.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), os = require('os');
 const PV = require('../content/privacy.js'), T = require('../content/text.js'), PATHS = require('../platform/paths.js');

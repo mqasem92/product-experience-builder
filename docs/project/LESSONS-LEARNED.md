@@ -803,3 +803,239 @@ Then, approved by the owner (2026-12-14): the naming class is semantic (`naming`
 **Cause:** reusable. (1) The industry portfolio renamed the marketplace categories "Product" and "Customer" by their bare words. The engine applies a word-level entry to every text, so it also changed "Product 360", "Data Product Summary" and "Show Preview" (read "Materials 360", "Data Materials Summary", "Show Materials"), and no check compared a replacement with the product's own text. (2) The context's world only grew: the wrong mappings of the first build were remembered and reused by every later build, so removing them from the request changed nothing. (3) A data image entry with `"screens": []` applied to no screen and its "not found" notice was one warning among 50; the pictures of a TV and a dashboard of the retail recording stayed in an energy demo, and the standard gave the decision to nobody before review.
 **Resolution:** CUSTOMER-DEMO-89 (new) and CUSTOMER-DEMO-86: a word-level entry never reaches the product's own text, decided by the element's role and by who owns the text (`content/native.js` `productText`: a UI element of the evidence or a native concept label that no record of the business world owns), not by a word list; `--check` and the build refuse it with the entry, the text and its screens. Scoped entries (`asset` and `field`, `match: exact`) and `class: configured` with a basis stay the way to change a name or a configurable label. The context world keeps only what the building demo's latest build produces (`world.js` `recordCustomer` and `recordScreens`, option `prune`): its own earlier entries it no longer uses are removed, another demo's entries and the user's `adopt` are never touched. PERSONALIZATION-9: a picture of a record of the source world is decided (`empty` or `keep` with a reason); the build refuses an undecided record picture, an entry of another shape, an empty `screens` list and an `empty` entry that matched no picture (`text.js` `imageRuleErrors`); the reviewer looks at the rendered pictures (CUSTOMER-DEMO-70).
 **Absorbed in:** CUSTOMER-DEMO-86, CUSTOMER-DEMO-89, CUSTOMER-DEMO-70, PERSONALIZATION-9; `factory/content/native.js` (`productText`), `factory/content/text.js` (`imageRuleErrors`), `factory/content/world.js` (`prune`), `factory/demos/customize.js` (`productTextErrors`, image decisions); `factory/test/product-text-guard.test.js`. Not changed here and still open (backlog): a rename that keeps the recorded length cuts a title mid-word without a warning; `--check --part` needs the story file.
+
+### L-141: No existing customer demo can be rebuilt since L-140 (2026-12-18)
+**Cause:** process: found by the P0 regression baseline of the Implementation Playbook phase, on a temporary copy of the workspace. L-140's new build errors became errors at once, without the library sweep that a new validation rule needs first (SOLUTION-GUIDE 6.1, "a new validation rule starts as a warning"). Every one of the seven customer demos built before 2026-12-15 is refused by `customer build`: five by CUSTOMER-DEMO-89 (four by the same entry, `sales_forecast_model`, which also changes the heading "sales_forecast_model - Version 34" of the shared reference; one by a record name inside a product message), the two others by the picture decisions of PERSONALIZATION-9 (`--check` passes; the full build stops). Their built pages are intact; only a rebuild, refinement or `rebuild all` fails. The owner regards these demos as historical test outputs; they are not repaired in the playbook phase.
+**Status:** open
+
+### L-142: A refined Guide Reference keeps an out-of-date manifest (2026-12-18)
+**Cause:** engine gap: found by the P0 baseline. The four Guide References refined for L-139 (business domain, business term, metric, subdomain) have a `manifest.json` whose `entry_sha256` predates the rebuilt `guide.html`; the refinement path rebuilds the page without rewriting the manifest. Manifests also keep the hashes of required worlds, customer worlds and concepts from their last build, so later changes to those show as drift although the pages are unchanged. `doctor --fix` rewrites them; nothing was changed.
+**Status:** open
+
+### L-143: The browser check reports private data in an approved composed guide (2026-12-18)
+**Cause:** to be classified: found by the P0 baseline. `factory.js check` on the Aramco composed guide `business-glossary` (byte-identical to the approved output) reports "private data still in 22 part(s)", one 16-character value. Not investigated, as the content is a historical test output; the privacy rule and the guide composition path are the places to look.
+**Status:** open
+
+### L-144: The C360 Foundation Reference Demo fails three journey checks (2026-12-18)
+**Cause:** to be classified: found by the P0 baseline. `factory.js check` on `c360-foundation-readiness` (installed from a bundle; rebuilt byte-identical) passes every step but 16 of 19 journey checks: a click on the control does not lead on, Previous does not return to the last explanation, Next does not carry out the click (stop 2). It reproduces alone. The EU AI Act Reference Demo passes all 20.
+**Status:** open
+
+### L-145: One style name for two meanings broke the layout after an interaction (2026-12-18)
+**Cause:** reusable, found in the owner's review of the P2 playbook. The state class that marked a completed step in the step track was also the name of the "journey complete" box, so "Mark as complete" turned the track's Wrap up item into a tall tile over the content. The same collision appeared twice more while validating (the Case File legend collapsed the start button; a fit routine shrank the current step to 16px). The browser check only looked at freshly opened views, never after an interaction.
+**Resolution:** state classes are namespaced in the playbook theme. The playbook browser check (`runtime/themes/playbook/check.js`) checks the layout of every view at the top and scrolled to the bottom, and again after each interaction of the journey (mark complete, undo, reload, dialogs, the Case File, resizing): no overlapping regions, nothing outside its region, no sideways scroll, no control smaller than its content, a stable frame.
+**Absorbed in:** `factory/runtime/themes/playbook/` (theme and check). A check of a runtime looks at states after interactions as well as at first render.
+
+### L-146: Progressive outcomes pointed at the container, not the contribution (2026-12-18)
+**Cause:** reusable, found in the owner's review of the P2 playbook. The worked example summarized the later parts of a block by its earliest later step ("+ 2 more values in step 2" when steps 2 and 3 each add one), and "This step adds" brought the top of a block into view, so a new row deep in a long table stayed out of sight. Both described the block instead of the elements and the step that adds them.
+**Resolution:** the placeholder is derived per element and lists every step ("+ 2 more values: 1 in step 2, 1 in step 3"; origins as "Steps 1 and 3"); opening a step and "This step adds" bring the step's first new element into view, under the block's title, which stays pinned at the top of the sheet. The browser check compares every placeholder with the data, requires the first new element of each step to be in view, and follows "This step adds" to the deepest contribution in the playbook.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.js` (`laterText`, `stepsText`, `showAdds`), `theme.css` (pinned block titles) and `check.js`.
+
+### L-147: A simulation hidden while it loads never settles (2026-12-18)
+**Cause:** reusable, found while building Practice Mode (P3). The practice guide's frame was kept invisible (`visibility: hidden`) until the guide reported that it was ready. Browsers throttle the rendering of a hidden cross-origin frame, so the guide's cursor animation never finished and its settle signal never came: Practice Mode waited until its timeout.
+**Resolution:** the frame is always visible and a loading layer covers it until the guide is ready. The browser check opens practice in every playbook that offers it and fails when it does not become ready.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.css` (`.pmframe`, `.pmload`) and `check.js` (`practice()`).
+
+### L-148: A new authoring field reached the author before its contract (2026-12-18)
+**Cause:** process, found by the P3 authoring subagent. The engine began to require request.json `practice` for practice links while docs/contracts/playbook.md did not yet describe the field or the step's `practice` object, so the author could only learn them from the check's error messages.
+**Resolution:** the contract (section 5) and PLAYBOOK-12 to PLAYBOOK-15 now describe guided practice. An authoring brief for a field the engine is adding names the field and points to the contract section in the same change.
+**Absorbed in:** `docs/contracts/playbook.md` section 5, `factory/standards/playbooks/PLAYBOOK.md` section 5.
+
+### L-149: The sheet measured a row while it was still sliding in (2026-12-18)
+**Cause:** reusable, found by the browser check on the first real CDGC playbook (P3). On a step change the rows a step adds enter with a short animation that starts 4 px lower. The sheet computed where to scroll from the rows' on-screen position at that moment, so after the animation the first new row sat 4 px under the block's pinned title. Opening the step directly has no animation and was right, so the synthetic fixtures never showed it.
+**Resolution:** positions in the sheet are measured where an element rests, without its own entrance translation. Measurements that drive scrolling never read an element mid-animation.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.js` (`secTop`, `shiftY`); the browser check's walk (step by step at several window sizes) already detects it.
+
+### L-150: Seven authors each invented their own access design (2026-12-19)
+**Cause:** reusable, found by the Northgate technical review (P4). The scenario named groups and people but no access model, so the phase authors assigned stakeholders, cloned roles and granted permissions independently: two owner stakeholder roles, a person assigned under a role they did not hold, rejection permissions and the cloned owner policy missing.
+**Resolution:** the scenario carries one `access` model (groups, stakeholder roles, policies, assignments). The check refuses an assignment to someone who does not hold the user role behind the stakeholder role, or on an asset type the role does not cover, and the brief tells authors to follow it.
+**Absorbed in:** `factory/playbooks/scenario.js` (`access`), `factory/playbooks/pack.js` (brief line), `docs/contracts/playbook.md` section 3, CREATION-10; `factory/test/playbook-creation.test.js`.
+
+### L-151: A global practice value rewrote a kept text in other tasks (2026-12-19)
+**Cause:** reusable, found by the Northgate practice review. A guide context `values` entry ("Branch") is replaced as a whole word in every task, including inside a kept text of another task that contains the same word.
+**Resolution:** the context check warns when a global value is part of a kept text and says to scope it with `task_values`.
+**Absorbed in:** `factory/guides/context.js` (check); `factory/test/context.test.js`.
+
+### L-152: Margin notes overlapped after a note followed a note (2026-12-19)
+**Cause:** reusable, found by the browser check on the full Northgate playbook. A note anchored to the element before it, which could be another note, and a note that grew after placement (fonts, wrapping) did not move the next one down.
+**Resolution:** a note anchors to the text before it, skipping notes; every note is observed for size changes. The journey check reads the conditional criterion of the step it answers, since a task may ask several questions.
+**Absorbed in:** `factory/runtime/themes/playbook/theme.js` (`hostOf`, `observe`), `factory/runtime/themes/playbook/check.js` (journey B).
+
+### L-153: The shipped practice page named the customer's workspace folder (2026-12-19)
+**Cause:** reusable, caught by the build's customer-name guard on the first customer-inspired playbook. The practice guide page carries a source identifier (`demo-source`) built from its workspace path, which contains the customer's slug. Nothing downstream reads that part.
+**Resolution:** the practice page as the playbook ships it drops the source identifier. The guard stays as the safety net.
+**Absorbed in:** `factory/playbooks/practice.js` (`practiceHtml`); the build guard in `factory/playbooks/build.js`.
+
+### L-154: A short customer alias matched inside encoded data (2026-12-19)
+**Cause:** reusable, found by the same build. The name guard matched a four-letter alias by chance inside base64 images and captures, and a regular expression over a several-megabyte run overflowed the stack.
+**Resolution:** the guard skips encoded data runs (120 base64 characters or more) with a linear scan; a name beside such data is still found.
+**Absorbed in:** `factory/content/inspired.js` (`plainText`); `factory/test/inspired.test.js`.
+
+### L-155: `--task A B C` silently refined only the first task (2026-12-19)
+**Cause:** reusable, found while validating refinement. The skill writes `--task <id>…`, but the CLI took only the value right after each flag and ignored the rest, so a refinement could silently miss tasks.
+**Resolution:** `--task` takes every value up to the next option, as well as repeated flags.
+**Absorbed in:** `factory/cli/playbooks.js` (`many`).
+
+### L-156: Contracts and briefs drifted from the scenario during correction (2026-12-19)
+**Cause:** process, found by authors in both playbooks. Contract texts written early (D01 "all 20 critical data elements" against nine defined, D28's sign-off, an env-roles name) and briefs packed before a scenario change sent authors conflicting facts; a group membership change silently changed who received privileges in later tasks; one correction brief of the coordinator stated a customer choice as a product rule.
+**Resolution:** after a scenario change, the coordinator re-reads the contracts it touches and tells every affected author in one message; correction briefs state product facts only with their source. A check comparing the people a task names with the members of the group it grants through would catch the membership case.
+**Status:** open (process; the membership check is not implemented).
+
+### L-157: Scenario wording the product cannot do reached the authors (2026-12-19)
+**Cause:** knowledge, found by the telecom authors. The scenario said "Deny Read" (no deny rule exists; policies intersect) and assigned an asset group to columns (columns inherit their table's), and the consistency check flags technical names such as SITE_ID as near-misses of business terms.
+**Resolution:** fixed in both scenarios. Open: a scenario check against known product constraints, and a near-match rule that ignores technical identifiers.
+**Status:** open.
+
+### L-158: The Knowledge Base lacks the Metadata Command Center administration guides (2026-12-19)
+**Cause:** knowledge. Workflow designer and event labels, per-source grants and connection properties, filter syntax, job monitoring and usage analytics are only in the online help, so every connector and workflow task needed web fetches, and early drafts guessed labels.
+**Resolution:** authors used the official online help and cited it; verified findings are recorded in the methodology's research file. Adding those guides to the Knowledge Base (an independent project) would remove the fetches.
+**Status:** open (for the maintainer of the Knowledge Bases).
+
+### L-159: A scenario rename left the old name in tasks outside the refinement (2026-12-19)
+**Cause:** reusable, found while validating refinement (Oracle to SQL Server, in an isolated copy). The request named three tasks; twelve others still used the old catalog source name, and the check flagged only one repeat item.
+**Resolution:** with a scenario change, `--apply --check` warns about every task outside the scope that still uses a name the scenario no longer has, and the skill prepares the refinement again with those tasks.
+**Absorbed in:** `factory/playbooks/outputs.js` (`stale`), `docs/contracts/playbook.md` section 8, the implementation-playbook skill; `factory/test/playbook-creation.test.js`.
+
+### L-161: A test file run alone wrote fixtures into the real workspace (2026-12-19)
+**Cause:** reusable, found during P4 regression. `npm test` preloads `factory/test/env.js` (a temporary workspace), but `node --test <file>` does not, so one direct run wrote the FieldFlow fixtures into `workspace/experiences/general`, `workspace/experiences/acme-ventures` and `workspace/archive/2026-12-19`. They were removed; nothing else was touched.
+**Resolution:** every test file loads `./env.js` itself (idempotent: the runner's root is inherited), so a test never reads or writes the real workspace however it is started.
+**Absorbed in:** `factory/test/*.test.js` (first line after `'use strict'`).
+
+### L-162: The default playbook built and tested in a second organization (2026-12-19)
+**Cause:** reusable (methodology and standard). CDGC-T04 was a conditional environment-strategy task, and the scenarios turned it on by default: a sandbox organization with a copy of the users, groups, policies and workflow tests. The user's review: most implementations have one designated organization, and duplicating the set-up confuses a beginner without testing the real sources.
+**Resolution:** PLAYBOOK-36 (one designated organization by default; multi-environment only on request or when the approved scope requires it; no environment questionnaire); CREATION-7, CREATION-10 and CREATION-10a; methodology informatica-cdgc 0.4 makes CDGC-T04 a mandatory readiness task (organization, access, licences, services, a safe change practice), with separate organizations as an optional activity. Safe testing inside one organization: test events limited to a test domain (Hierarchy condition), reversible organization settings, read-only source accounts.
+**Absorbed in:** `factory/standards/playbooks/PLAYBOOK.md`, `CREATION.md`, `knowledge/methodologies/informatica/informatica-cdgc.md` 0.4.
+
+### L-163: Instructions were correct but hard to read (2026-12-19)
+**Cause:** reusable (standard). Long numbered actions held several actions, lists of values ran inside sentences, and exceptions, examples and explanations were mixed in one paragraph.
+**Resolution:** PLAYBOOK-37: one action per numbered action; more than three values become a repeat, a table or a list; one purpose per paragraph; an exception is its own sentence; say a thing once; keep the substance of the business preparation.
+**Absorbed in:** `factory/standards/playbooks/PLAYBOOK.md` (PLAYBOOK-37); the consistency reviewer of PLAYBOOK-33.
+
+### L-164: "Your task is done when" named the example's people, hosts and schedules (2026-12-19)
+**Cause:** reusable (standard and check). Completion criteria copied the worked example ("Sofia Marin ran the script", "NGB_Agents_Prod", "03:00"), so a learner could not apply them to their own organization.
+**Resolution:** PLAYBOOK-38: done items are role- and plan-based; example values stay in the instructions and the worked example. `playbook check` refuses a scenario person or the organization in a done item, and warns on another distinctive scenario name or a clock time.
+**Absorbed in:** `factory/playbooks/quality.js` (doneCriteria), PLAYBOOK-38, a test in `factory/test/playbook-creation.test.js`.
+
+### L-165: A learner's No at one step contradicted later required work (2026-12-19)
+**Cause:** reusable (standard and check). Plan-essential work (a restricted asset group, a sandbox trial) was a step-level `applies` question, and later unconditional steps and done items still required what the learner had skipped.
+**Resolution:** PLAYBOOK-39: plan-level applicability decides tasks; essential work and prerequisites are never `applies` questions; dependent later work gets its own `applies` question that refers back; unconditional text holds for Yes, No and unanswered. `playbook check` warns when unconditional later text names something only a conditional step introduces.
+**Absorbed in:** `factory/playbooks/quality.js` (conditionalUse), PLAYBOOK-39, the scenario decision pattern (`restricted-access`).
+
+### L-166: A fact that evolves across phases was stated differently in different deliverables (2026-12-19)
+**Cause:** reusable (scenario and standard). The Power BI hop was resolved in one deliverable, a condition in the next and traced in a third; an element associated at column level in one was counted as unassociated in another. Each author reasoned about the fact alone.
+**Resolution:** PLAYBOOK-40 and the scenario's `outcomes` ledger (one current result per fact, with the task that settles it and what it replaces); deliverables state the actual result and alternatives go to troubleshooting; table association, column association and end-to-end lineage are tracked separately. `playbook check` warns on two results for one fact without `replaces`.
+**Absorbed in:** `factory/playbooks/scenario.js`, `docs/contracts/playbook.md` section 7, PLAYBOOK-40, CREATION-10.
+
+### L-167: Access and privilege steps were checked against role names, not the default policy and privilege tables (2026-12-19)
+**Cause:** reusable (authoring and knowledge). The technical verification found an account holding Admin and Governance Administrator (predicted Read only by the intersection rule), asset groups without parent groups or rules for the groups that keep access, connection assignment without Super Admin, a schema where the documented endpoint object is the database, no rerun after assignment, and two playbooks disagreeing on Submit versus Publish. The Knowledge Base holds no Metadata Command Center guide (L-158).
+**Resolution:** the scenario carries the access model (custom catalog administrator role with Super Admin, the predefined Admin policy disabled, one policy per user role, two-level asset groups with rules for every group); CREATION-10a reviews product-documented claims in the scenario before authoring; the verification file is the authors' fact list. Recommended follow-up (not done here): enrich the Informatica knowledge package with the Metadata Command Center guides.
+**Absorbed in:** CREATION-10a; the two scenarios; follow-up for the knowledge package maintainer.
+
+### L-168: A shell-quoted code edit silently dropped backslashes (2026-12-19)
+**Cause:** process. A regular expression edited through a quoted shell command lost its backslash (`/\s/` became `/s/`), which changed the check's behaviour without an error.
+**Resolution:** edit engine code only with the editor tool; shell scripts may generate data files, never code.
+**Absorbed in:** working practice (this entry).
+
+### L-169: Tests could still reach the real workspace, and one test failed intermittently (2026-12-19)
+**Cause:** reusable (engine). Per-file `require('./env.js')` (L-161) depends on every new test remembering it. Separately, `generation.test.js` clears the shared pack cache while `store.test.js` reads from it in a parallel process, so `pack()` failed with ENOENT about one run in four.
+**Resolution:** `factory/platform/paths.js` refuses, in any test process, a workspace outside the system temporary folder or `FACTORY_TEST_ROOT` (demonstrated with disposable workspaces; no destructive test). `pack()` rebuilds a cache entry whose part disappeared. `npm run test:log` keeps the spec output and a JUnit file per run. The practice test removes its guide copy (`tmp-practice-<n>`) after itself; one such copy from the L-161 incident, `workspace/tmp-practice-13`, was found in the real workspace in this round and is left for the owner to remove (the round may not change the real workspace). Scans for leftovers must include ignored folders (`fd -HI`). Before the fix, five logged runs each had one or two failures; the three runs after it passed 298/298.
+**Absorbed in:** `factory/platform/paths.js`, `factory/platform/pack.js`, `factory/test/run-logged.js`, `package.json`.
+
+### L-170: A changed plan stayed "approved", and a new methodology version had no way into the playbook (2026-12-19)
+**Cause:** reusable (engine). The plan approval records the methodology and scope it was given for, but nothing compared them afterwards; and the methodology fields of an existing playbook could not follow a new methodology version (refinement refuses header changes, merge never re-stamped).
+**Resolution:** `plan.staleApproval` (pack refuses an approval for another plan; `playbook plan` shows "outdated: approve again"); `skeleton.restamp` copies only the methodology fields into authored content, used by `playbook check --part` and `playbook merge`.
+**Absorbed in:** `factory/playbooks/plan.js`, `pack.js`, `skeleton.js`, `parts.js`, `factory/cli/playbooks.js`, tests in `playbook-creation.test.js`.
+
+### L-171: A wait loop waited for every node process on the machine (2026-12-19)
+**Cause:** process. A shell loop waited until no `node.exe` was running, so it never ended while unrelated processes ran, and its idle time was counted as generation time.
+**Resolution:** wait only for the processes of the current operation (their own process ids or the background-task notification); report active, idle and elapsed time separately. No repository script contained such a loop.
+**Absorbed in:** working practice (this entry); the performance report of the correction round.
+
+### L-172: The brief told authors to retire step ids; the engine numbers steps by position (2026-12-19)
+**Cause:** reusable (standard). PLAYBOOK-35 said "new steps at the end, never renumbered", but the contract and check require `<task>.s<N>` at position N and at most six steps. Three parallel authors met the conflict when a middle step was deleted (T04) or a full task needed new work (T13), and each resolved it differently.
+**Resolution:** PLAYBOOK-35 now states the positional rule, the six-step limit, what to do when a step is removed (prefer the last step, or rewrite it on the same subject; the material fingerprint asks completed learners to review), and the guard rule for one-off actions in a `repeat` step. Learner progress is protected by the task fingerprint, not by retired ids.
+**Absorbed in:** `factory/standards/playbooks/PLAYBOOK.md` (PLAYBOOK-35).
+
+### L-173: The playbook's cast froze at the first pack (2026-12-19)
+**Cause:** reusable (engine). `pack` copied the scenario's people into `playbook.json` once; people added to the scenario later (a test user from an earlier correction) never reached the cast, and the part check rejected them in a task's `people`.
+**Resolution:** the cast is derived data: `skeleton.recast` refreshes it from the scenario (people with `cast: false` stay out) at `playbook check --part` and `playbook merge`, which reports "scenario.cast" among the updated fields.
+**Absorbed in:** `factory/playbooks/skeleton.js`, `parts.js`, `pack.js`; test in `playbook-creation.test.js`.
+
+### L-174: `knowledge search --for <playbook>` failed although the help offered it (2026-12-19)
+**Cause:** reusable (engine). The item lookup derives products from recordings and references; a playbook's products come from its pinned methodology, so authors had to fall back to `--for methodology:<id>`.
+**Resolution:** a playbook resolves through the methodology its plan pins (still only that methodology's products' Knowledge Bases).
+**Absorbed in:** `factory/cli/knowledge.js`.
+
+### L-175: Sandbox assumptions and hard-to-read actions passed every check (2026-12-19)
+**Cause:** reusable (checks). The review found second-organization assumptions in done items, prerequisites and deliverables, and long chained actions; the checks enforced neither PLAYBOOK-36 nor PLAYBOOK-37, so they rested on authors alone. The cross-part PLAYBOOK-39 warning also confused parallel authors, who could not clear a warning caused by another part.
+**Resolution:** new warnings: a done item, prerequisite or deliverable that assumes a second organization when the scenario has one (it found 14 places in the pre-round Northgate content and none after the round), and an action over 40 words or one that chains two actions. The PLAYBOOK-39 warning says when the conditional step is in another part. Measured on the merged playbooks after the fix batch: words per action 19.4 → 13.1 (Northgate) and 19.5 → 13.2 (Najmat); actions over 30 words 93 → 16 and 102 → 36; chained actions 146 → 19 and 151 → 23; sandbox mentions 163 → 9 and 184 → 7 (the rest explain when more organizations are needed, or name a schema). L-168 recurred twice during this work (backslashes lost in regexes written through a shell heredoc); the retest on the old content and the new tests caught it before use.
+**Absorbed in:** `factory/playbooks/quality.js`, `factory/standards/playbooks/PLAYBOOK.md` (PLAYBOOK-36, -37); tests in `playbook-creation.test.js`.
+
+### L-176: Cross-phase review found sets that silently lost members, and position-based anchors (2026-12-19)
+**Cause:** reusable (standard, checks), found by the cross-phase reviewers after parallel correction. (1) "Each group is tested" while T13 tested five of six groups and T14 checked four: a set stated in the scenario (`access.groups`) was copied incompletely. (2) An outcome restated in other words ("recommendation accepted" for "assigned") is consistent in meaning but hard to verify. (3) Splitting an action shifts later note anchors (`at`) and "actions N to M" references by hand; check messages count actions from 1 while parts store arrays from 0, and one fixer edited the wrong steps before rechecking. (4) A reference can resolve and still point at the wrong task (D36 named the task that creates stakeholder roles, not the one that assigns them). (5) Parallel agents shared a scratch folder name and overwrote each other's backups.
+**Resolution:** fixed in content (all six groups tested in T13, T14 and D13; D16 uses the ledger's verb; D36 points at T19). The readability warnings now quote the first words of the flagged action. Recommended, not yet implemented: a warning when text says "each/every group" and names fewer than the scenario's groups. PLAYBOOK-37 now says that splitting an action shifts later anchors. Process: briefs give each agent a scratch folder named after its playbook and phase, and tell outcome cells to reuse the ledger's key verb.
+**Absorbed in:** the two playbooks (fix batch); this entry for the follow-up.
+
+### L-177: The worked example's environment was taught as the learner's, and commands were written as prose (2026-12-19)
+**Cause:** reusable (content model, standard, checks, planning). The owner found Northgate T08 written for Linux only, and its registration command described in words ("run consoleAgentManager with your user name and the token"). Systemic causes: (1) the content model had no way to state an alternative the learner's own organization decides, so authors taught the scenario's option as the procedure; (2) no rule asked for the exact command, its execution context and its placeholders; (3) the scenario fixed environment facts (operating system, authentication, network) without asking whether they were the learner's choice; (4) the reviewers read as one learner, on one path.
+**Resolution:** task `choices` with `?choice=option:` lines and `when` notes, and command actions `{ do, cmd, where, params }` (contract section 3); PLAYBOOK-41 (implementation choices), -42 (executable instructions, complete commands), -43 (the worked example stays an example); the scenario declares `choices` with the earliest task they affect and `pack` seeds them into that task's part and every later brief; checks warn on a command in prose, an undeclared placeholder, a title, lead, check, prerequisite or done item that names one option, and an option without its own line; the reviewers walk each path and each command (PLAYBOOK-33, CREATION-10a, -12). The page shows a path selector and command blocks with copy.
+**Absorbed in:** `factory/playbooks/steps.js`, `validate.js`, `quality.js`, `scenario.js`, `pack.js`; `runtime/themes/playbook/theme.js`, `theme.css`, `check.js`; PLAYBOOK.md, CREATION.md, the contract, the skill; tests in `playbook-creation.test.js`.
+
+### L-178: A design reference was ported by copying its scenario-specific code (2026-12-19)
+**Cause:** reusable (process). The V3 reference runtime held Northgate strings, fixed role counts and a hard-coded command map (`displayCommands`, `noteItems`, a subtitle fix-up). Copying it would have made the engine render one playbook correctly and every other one wrongly.
+**Resolution:** each scenario-specific behaviour became data in the content model (command actions, troubleshoot `items`, the subtitle check) and generic rendering (tab columns from the item count, "the following" for long check lists). The side-by-side comparison with the reference is the acceptance evidence, not shared code.
+**Absorbed in:** the V3 port; this entry.
+
+### L-179: Checks written for one design misread the next one, and parallel authors could not see each other's choices (2026-12-19)
+**Cause:** reusable (checks, tools). (1) After the V3 port the browser check reported 951 issues: it compared the header with the whole window although V3 reserves a stable scrollbar gutter, measured the reading place on a line scrolled under the header (which reflows), and expected a step open where V3 opens Before you start; the report printed 40 lines, so one systematic cause hid every other kind. (2) The part check validated paths against the last merged playbook, so a later phase could not follow a choice its parallel author had just declared. (3) Cross-phase reviewers found what no check flagged: another task's step named by number, notes on repeat steps without `items`, the scenario's organization in `where` and decision questions, "In the Najmat example" not recognised as an example marker.
+**Resolution:** the layout width is the body's; the reading place is the first line the reader sees; Before you start counts as an open part; issues are grouped by kind with their count and first view. The part check reads every part's current `choices`. New warnings: step numbers of another task (PLAYBOOK-37), a repeat-step note that names some items without `items`, the scenario's people or organization in `where`, objectives, step titles and shorts, prerequisites and decision questions (PLAYBOOK-43). PLAYBOOK-41 says how one choice covers every task it touches and when a second machine group needs its own choice.
+**Absorbed in:** `factory/runtime/themes/playbook/check.js`, `factory/runtime/check.js`, `factory/playbooks/parts.js`, `quality.js`; PLAYBOOK.md (PLAYBOOK-37, -41); tests in `playbook-creation.test.js`.
+
+### L-180: Accurate playbooks still read as walls of text, with internal ids and choices inside the steps (2026-12-19)
+**Cause:** reusable (content model, standards, checks, runtime). The owner's round-4 review: a task began with its first step (no introduction); T07 put 351, 162, 206, 199 and 86 words before the first action of its five steps; design steps were prose where a table decides; 473 internal identifiers (CDGC-T16, CDGC-D07) were visible; services were written as options; the operating-system choice was a selector inside a step. Nothing in the content model could express an introduction, an activity, a place, a collapsed explanation, a step table or a cross-reference, so no author or check could get it right.
+**Resolution:** PLAYBOOK-44 to -51 (section 7b): task `intro`, step `activity` and `place`, titled `more`, step `blocks`, `{ref:}`, `{svc:}`, What's next (`next`), applicability and reuse; choices made in Before you start with option `text`, the step showing a read-only line with Change. `quality.js` `editorial()` warns on each missing or overlong element and on internal identifiers (also in repeat items) and services written as options; editorial targets are targets, never limits. Two reader perspectives in PLAYBOOK-33. Measured: see the round-4 readability report.
+**Absorbed in:** PLAYBOOK.md 7b, -16, -33, -41; contract section 3 and 4; `validate.js`, `quality.js`, `steps.js`, `pack.js` briefs; the runtime; tests in `playbook-creation.test.js` and the FieldFlow fixture; the browser check.
+
+### L-181: One choice governed two independent environments, and completion ignored a later change of choice (2026-12-19)
+**Cause:** reusable (content model, runtime). Choosing Linux for the Data Integration agents in T13 changed the catalog agent's operating system in T08 and T31, because the playbook had one `agent-os` choice and told the learner to switch it for one step and back. A task completed on Windows stayed silently complete after the learner moved to Linux.
+**Resolution:** a choice may `inherits` another: it follows the other until the learner chooses, and choosing it never changes the other (PLAYBOOK-41). The learner state records the options each task was completed with (`donePaths`); a change shows which steps differ with Reopen and Keep. A step of one path has `when` and reads "Not on your path" elsewhere. No text may ask the learner to switch a choice temporarily.
+**Absorbed in:** PLAYBOOK-41; contract; `validate.js`, `scenario.js`; the runtime and its browser check; the FieldFlow fixture.
+
+### L-182: A separate product implementation sat inside the core methodology (2026-12-19)
+**Cause:** reusable (methodology). The CDGC methodology held a Data Marketplace implementation task, which pulled roles, policies, access reviews and deliverable content into tasks that do not need them. Removing a task had no defined form, so a removal would have broken pinned plans silently.
+**Resolution:** METHODOLOGY-15 (scope assessment: core, supporting, separate implementations, and the separate ones are recommendations in What's next) and a retired-task form (METHODOLOGY-5: `#### <id> Title · retired`, its deliverables retired with it, checked). The methodology moved to 0.5; both plans were re-pinned and re-approved with a statement. Objectives became complete sentences at the methodology level.
+**Absorbed in:** METHODOLOGY.md; `knowledge/methodology.js`; `informatica-cdgc.md` 0.5.
+
+### L-183: Engine regular expressions lost their backslashes on the way through a shell (2026-12-19)
+**Cause:** reusable (process). Patches written through shell heredocs and inline scripts dropped backslashes: the step-reference resolver (`/^(.+)\.s(\d+)$/`) became `/^(.+).s(d+)$/`, so every `{ref:<step>}` was refused while eight authors were writing. The new regression test found it on its first run; the authors were told at once.
+**Resolution:** engine edits are written as files and applied by an exact-match patcher, never through heredocs or inline code; every new resolver or parser gets its regression test before authors depend on it.
+**Absorbed in:** this entry; the test in `playbook-creation.test.js`.
+
+### L-184: Parallel authors were blocked by choices declared only in the brief, and a phase brief listed the wrong task range (2026-12-19)
+**Cause:** reusable (process, checks). (1) Two new choices (`runtime`, `di-agent-os`) were decided in the shared author brief instead of the scenario, so later phases' checks refused `?runtime=` lines until the owning author had written them. (2) The main session's brief scoped the P1-P2 authors to T01-T09 by hand; CDGC-P2 also holds T10-T11, which were found unrefined only in the authors' reports. (3) A practice note written as one line per path raised "the simulation uses values the scenario does not" (only a string note was recognised); internal identifiers in repeat items were not scanned.
+**Resolution:** shared choices are declared in the scenario before `playbook pack` (CREATION-10), which seeds them on their task; a phase's tasks come from its part or brief, never from a hand-written range. The practice check accepts a note per path; the identifier check reads repeat items. Open: a choice is declared on the earliest task it affects (CREATION-10); T05 prepares the agent server before the runtime choice declared on T08, so it covers both options in words until the choice moves to T05 (a plan decision for the owner).
+**Absorbed in:** CREATION.md; `practice.js`, `quality.js`; this entry.
+
+### L-185: Round-4 features were specified and tested in isolation; combinations failed in the owner's review (2026-12-19)
+**Cause:** reusable (runtime, checks). (1) The contract allowed two paths on one line (`?runtime=new: ?agent-os=linux:`), but the runtime and the checks read only the first, so both operating systems showed with raw markup (Najmat T08, Northgate T05). (2) Several prose fields were escaped instead of rendered (task `when`, the example answer of `applies`, done items, deliverable texts), so `{ref:…}` showed in T25 and T26. (3) A choice change re-rendered the step header from its text, dropping the activity icon. (4) Back restored the scroll but not the open explanation. The browser check's raw-markup pattern did not know `{ref:}`, `{svc:}` or guards, and the fixture had no combined path.
+**Resolution:** `steps.js` and the runtime read every leading guard (`pathsOf`); a guard anywhere else is a validation error; every prose field renders through the markup; the header copies markup; Back records and reopens open explanations. The browser check knows every markup kind (also in closed explanations), walks the combinations of a line on two paths, checks icons after a choice and Back with an open explanation; a unit test covers combined paths, the misplaced guard, the declaration order and the subtitle length. A whole-page scan over every in-scope task with every choice combination found nothing left.
+**Absorbed in:** `steps.js`, `validate.js`, `runtime/themes/playbook/theme.js`, `check.js`; `playbook-creation.test.js`; contract section 3; PLAYBOOK-41.
+
+### L-186: The introduction made the header a section, and counts crowded the step headers (2026-12-19)
+**Cause:** reusable (design). PLAYBOOK-44 put the 50-90-word introduction in the task banner; the step header showed the activity beside a count ("5 actions", "6 custom roles"), Before you start showed input and check counts, so labels did not align and the page read as text-heavy.
+**Resolution:** the header is the title and the objective (one sentence, at most about 160 characters: a check warning); the introduction is the first collapsed explanation, "About this task"; the step header shows only the activity, in a fixed column; Before you start shows no count and the outcome only its status.
+**Absorbed in:** PLAYBOOK-44, -46; `theme.js`, `theme.css`, `quality.js`; USER-GUIDE.
+
+### L-187: The same choice was asked at different points in two playbooks, and a scope decision was hard-wired as required work (2026-12-19)
+**Cause:** reusable (content model, checks). Northgate's T05 depended on choices declared on T08 (validated, since only the existence of the choice was checked); Najmat's T05 described both cases in words. The Data Integration work in T13 and later tasks was required although many first waves have no integration jobs; alternatives and decisions could not follow a path. The "words before the first action" count added the paragraphs of every path, so path pairs raised false warnings.
+**Resolution:** a warning when a task depends on a choice declared on a later task (declare it where the learner first meets it); both playbooks declare `runtime` and `agent-os` on T05 and a `di-jobs` scope choice on T03 that the Data Integration work and its downstream lines follow; `when` on a decision (with its alternatives) and on single alternatives; the count reads one path. Open: a repeat step's example items cannot follow a path; a plain `merge` refuses tasks whose methodology fields the last merge re-stamped (refinement uses `merge --replace`, as the skill says).
+**Absorbed in:** `validate.js`, `quality.js`, `theme.js`; contract section 3; PLAYBOOK-41; both playbooks' content.
+
+### L-188: Missing evidence was read as a product limitation, and general references outranked the source guides (2026-12-19)
+**Cause:** reusable (standards, review, check). With Knowledge Base v3 (no Metadata Command Center source guides) the Najmat playbook told learners that Databricks "is not a Tableau lineage target" and that IDMC metadata "does not support" Databricks or SAP objects, because a reference list (Understanding Technical Assets) did not name them; the round-5 gap assessment repeated the error and called the Tableau hop a likely limitation. The November 2025 release notes and the October 2026 Tableau Sources guide document it. The opposite error happened too: the SAP S/4HANA Cloud catalog source's preview notice ("not supported in production", in the guide's introduction) was missed and the status called unsettled. Northgate's serverless caution, Oracle sampling, profiling runtime, Power BI service principal settings and the SAML treatment of existing native accounts came from the same habit: general references and the connection pages lag or leave out what the source-specific guide and the release notes say.
+**Resolution:** PRODUCT-DOCS-22 (missing evidence is unverified, not unsupported; a limitation needs a positive source; check the release notes since the guide's edition and the source-specific guide, including its introduction's preview notice) and PRODUCT-DOCS-23 (decide conflicts by the release and edition each source applies to); PLAYBOOK-25 and CREATION-12 make the technical-accuracy review verify every listed limitation and gap against the current release. `playbook check` lists every product limitation stated to the learner (informational, not a warning: a documented limitation is right), so the review sees each one. Both playbooks corrected against Knowledge Base v4 and the official online help.
+**Absorbed in:** PRODUCT-DOCS.md, PLAYBOOK.md, CREATION.md; `quality.js` (`limitsOf`), `build.js`, `cli/playbooks.js`; a unit test; both playbooks' content and the Najmat scenario.
+
+### L-189: A product correction reached one playbook only, and Windows line endings nearly entered the merge (2026-12-19)
+**Cause:** reusable (workflow, repository hygiene). The round-6 SAML correction (existing native accounts) was found by the Northgate review and applied there; Najmat's T06 has the same methodology task and the same choice, and kept the gap until the owner's final review. Separately, the line endings drifted: files edited during P4 were written with CRLF (`paths.js`, `quality.js`, the playbook theme and others), and five project documents on `main` were already mostly CRLF with a few LF lines. `.gitattributes` keeps every file byte-exact (`* -text`), so a switch carries a whole-file diff (`paths.js`: 550 changed lines for 50 real ones), and a first normalization of the documents to LF did the same in reverse.
+**Resolution:** CREATION-12: a product finding about a methodology task (not about one example) is checked in every playbook of the same methodology before the correction batch. Each file keeps its convention on `main`: the code back to LF, the five documents (and two older CRLF files) wholly CRLF. A docs test fails on mixed line endings and on CRLF in any file not listed as a known CRLF file.
+**Absorbed in:** CREATION.md; `factory/test/docs.test.js`.

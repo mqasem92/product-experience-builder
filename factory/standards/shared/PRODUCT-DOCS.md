@@ -38,6 +38,15 @@ The local documentation is usually the first stop for official product facts, be
 - **PRODUCT-DOCS-4** **No unsupported claims.** Every product statement in narration must be supported by the screens or by an
   authoritative source, and must stay within NARRATION.md "Claims and figures" (NARRATION-12 to NARRATION-18). If you can't verify something, leave
   it out or frame it generically.
+- **PRODUCT-DOCS-22** **Missing evidence is not a limitation.** A capability that a list, a guide or the Knowledge Base does not mention is
+  unverified, not unsupported. State a limitation ("not supported", "only X", "cannot", "not documented" as a verdict) only with a positive
+  authoritative statement: a sentence of the current guide, a product availability matrix, a release note. Reference lists (the source systems of a
+  lineage, the supported versions) often lag the release notes: before concluding, search the release notes since the guide's edition and the
+  source-specific guide. Unverified stays unverified: say what to test and how to tell, and record it as a gap (PLAYBOOK-25), never as a fact either way.
+- **PRODUCT-DOCS-23** **Decide conflicts by version and edition.** When sources disagree, establish which product release and which edition or
+  variant each one applies to (an older guide edition, a release note that adds a capability, a cloud edition against a private one, a server against a
+  cloud service). Follow the newest authoritative statement for the release the work covers, and only where its edition applies; name the conflict and
+  the source followed in the findings (`product-docs.md`, a playbook's `sources` or `_gaps`).
 - **PRODUCT-DOCS-5** **Evidence wins for the demo.** Sources explain what the screens show. They never add screens, steps, elements,
   navigation, figures or integrations the recording doesn't show. When a source differs from the screens (names,
   labels, layout), follow the screens. A capability that sources describe but no recording shows may be mentioned in

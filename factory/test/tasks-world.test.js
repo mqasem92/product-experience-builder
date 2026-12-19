@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // GLC closure group B: private-data contexts and organization scope (guides/tasks.js), world coverage of entered values,
 // organization names, product hints (content/world.js). Synthetic data only; temporary recordings/worlds are removed.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

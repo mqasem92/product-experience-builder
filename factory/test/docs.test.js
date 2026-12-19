@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Documentation lint (Phase 2A-6; docs/DOCS.md). Structure plus one automatic check, no approval steps:
 //   1. every governed document states its type (standard, reference, state or record)
 //   2. decision ids and lesson ids are unique; every lesson is absorbed (where) or open (and listed in CURRENT-STATE)
@@ -89,4 +90,23 @@ test('docs: every factory.js command named in active documents exists', () => {
 test('docs: code embedded in built pages names no documentation path (moving a document never changes deliverables)', () => {
   const embedded = [...lsDeep('factory/runtime', /\.(js|css|json|html)$/), 'factory/demos/studio/studio.js'].filter(p => fs.existsSync(R(p)));
   assert.deepStrictEqual(embedded.filter(p => /\bdocs\/[A-Za-z]/.test(read(p))), [], 'cite a decision or contract by name, not by path');
+});
+
+// .gitattributes stores every file byte-exact (no line-ending conversion), so an editor that switches a file's line endings
+// turns a small change into a whole-file diff. A text file is either all LF (the convention), or all CRLF and listed below
+// (files that were CRLF before this check; converting them is a separate, whole-file change). Mixed endings always fail.
+const CRLF_KNOWN = ['factory/cli/demos.js', 'factory/standards/demos/CUSTOMER-DEMO.md', 'docs/architecture/SOLUTION-GUIDE.md', 'docs/project/CURRENT-STATE.md',
+  'docs/project/LESSONS-LEARNED.md', 'docs/project/ROADMAP.md', 'docs/user/USER-GUIDE.md', 'knowledge/methodologies/informatica/informatica-cdgc.md'];
+test('text files keep one line-ending convention (byte-exact repository)', () => {
+  const bad = [], EXT = /\.(js|json|md|css|html|txt|py|sh|yml|yaml)$/i;
+  const judge = (abs, rel) => { const s = fs.readFileSync(abs, 'latin1'), crlf = (s.match(/\r\n/g) || []).length; if (!crlf) return;
+    const lf = (s.match(/\n/g) || []).length; if (crlf !== lf) bad.push(rel + ': mixed (' + crlf + ' of ' + lf + ' lines CRLF)'); else if (!CRLF_KNOWN.includes(rel)) bad.push(rel + ': CRLF (the convention is LF)'); };
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (/^(node_modules|workspace|\.git|\.venv|bases|model|fixtures)$/.test(e.name)) continue;
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (EXT.test(e.name)) judge(p, path.relative(ROOT, p).split(path.sep).join('/'));
+  } };
+  for (const d of ['factory', 'docs', 'knowledge', '.claude', 'tools']) if (fs.existsSync(R(d))) walk(R(d));
+  for (const f of ['CLAUDE.md', 'README.md', 'QUICK-START.md', 'package.json']) if (fs.existsSync(R(f))) judge(R(f), f);
+  assert.deepStrictEqual(bad, []);
 });

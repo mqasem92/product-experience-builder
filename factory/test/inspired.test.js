@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Customer-inspired personalization (D-P30, CUSTOMER-DEMO-88, COMPOSITION-50): the customer's name never reaches what the audience sees.
 // Run: npm test   (node --test, built in; no browser)
 const test = require('node:test'), assert = require('node:assert');
@@ -13,6 +14,9 @@ test('customer name gate: any case, inside identifiers and joined forms, never i
   const forms = IN.names({ name: 'Saudi Aramco', slug: 'aramco' });
   const hit = t => IN.find([{ where: 'x', text: t }], forms).length === 1;
   for (const t of ['Aramco HR & Workforce AI', 'AIUC-ARAMCO-UC02', 'aramco_demo.ai.model', 'SaudiAramco', 'saudi_aramco', 'Imagine Nora at Saudi Aramco']) assert.ok(hit(t), t);
+  const blob = 'iVBORw0KGgo' + 'Ab3x'.repeat(40) + '1aramco1' + 'Zq9+'.repeat(40);
+  assert.ok(!hit(blob), 'a form found by chance inside encoded data');
+  assert.ok(hit('data ' + 'Ab3x'.repeat(40) + ' then Aramco'), 'a name next to encoded data');
   for (const t of ['Paramcore pipeline', 'Industrial Workforce AI', 'industrial_demand_forecast', 'A global energy enterprise']) assert.ok(!hit(t), t);
 });
 

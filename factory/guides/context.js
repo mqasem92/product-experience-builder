@@ -256,6 +256,11 @@ function check(c, seq, v) {
       const hint = task ? hintOf.get(task.path) || hintOf.set(task.path, hints([task])).get(task.path) : hintAll, k = task ? task.path + '|' + from : from, at = task ? ' in ' + task.path : '';
       if (!String(to).trim()) E.push(w + ': "' + from + '" maps to an empty value' + at);
       if (from === to) W.push(w + ': "' + from + '" maps to itself (list it in keep instead)');
+      // a global value is substituted as a whole word in every task: inside a kept text ("Branch" in "Branch Network") it
+      // rewrites what the keep list protects. Scope it to the task that shows it (task_values).
+      if (!task) { const re = new RegExp('(^|[^A-Za-z0-9])' + String(from).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])', 'i');
+        const hit = (c.keep || []).map(x => String((x && x.text) || x)).find(t => t.toLowerCase() !== String(from).toLowerCase() && re.test(t));
+        if (hit) W.push(w + ': the global value "' + from + '" is part of the kept text "' + hit + '" and would be replaced inside it in every task: put it in task_values for the task that shows it'); }
       if (froms.has(k) && froms.get(k) !== a.id) E.push('"' + from + '" belongs to ' + froms.get(k) + ' and ' + a.id + ': one identity per value' + (task ? ' in this task (' + task.path + ')' : '')); froms.set(k, a.id);
       // screen values are business content ("recorded when the payment is confirmed" is fine); the making-of rule
       // applies to the learner text (notes, leads, composition), not to values

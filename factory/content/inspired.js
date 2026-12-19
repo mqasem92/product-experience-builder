@@ -8,7 +8,21 @@
  *
  * A form matches in any case, and inside identifiers ("aramco_demo", "AIUC-ARAMCO-UC02"), but never inside a longer word: the characters
  * around it are not letters. Spaces in a name also match "_", "-" or none ("Saudi Aramco" → "saudi_aramco", "SaudiAramco").
+ * Encoded data (a base64 run of 120 characters or more: an image, a compressed capture) carries no readable name and is skipped,
+ * so a short form ("GLIC") does not match by chance inside it.
  */
+// encoded data, not text: a linear scan (a regular expression overflows the stack on a run of several megabytes)
+function plainText(t) {
+  const out = []; let from = 0, run = -1;
+  for (let i = 0; i <= t.length; i++) {
+    const c = i < t.length ? t.charCodeAt(i) : 32;
+    const b64 = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 43 || c === 47 || c === 61;
+    if (b64) { if (run < 0) run = i; continue; }
+    if (run >= 0 && i - run >= 120) { out.push(t.slice(from, run), ' '); from = i; }
+    run = -1;
+  }
+  return from ? (out.push(t.slice(from)), out.join('')) : t;
+}
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function names({ name, aliases = [], slug, extra = [] } = {}) {
@@ -26,7 +40,8 @@ function find(items, forms) {
   if (!forms.length) return hits;
   for (const it of items) {
     const text = String(it.text || ''); if (!text) continue;
-    const f = forms.find(x => x.re.test(text));
+    const plain = plainText(text);
+    const f = forms.find(x => x.re.test(plain));
     if (f) hits.push({ name: f.name, where: it.where, text: text.replace(/\s+/g, ' ').slice(0, 120) });
   }
   return hits;

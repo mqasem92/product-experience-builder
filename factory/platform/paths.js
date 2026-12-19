@@ -24,6 +24,7 @@
  *   customer profile + world  experiences/<slug>/profile/           experiences/<slug>/profile/
  *   demo outputs              experiences/<context>/demos/<demo>/   experiences/<context>/<product>/demos/<demo>/
  *   guide outputs             experiences/<context>/guides/<guide>/ experiences/<context>/<product>/guides/<guide>/
+ *   playbook outputs          experiences/<context>/playbooks/<p>/  experiences/<context>/<product>/playbooks/<playbook>/
  *   archive                   archive/                              archive/
  * Ids are unique across products, so an item is always found by its id alone: the folder is looked up, never part of the id.
  * An id that does not exist yet resolves next to its recording, else to library/_unplaced/ (doctor reports anything there);
@@ -33,7 +34,8 @@
  * applications are registered in the workspace (library/ecosystems.json, their concepts in library/<product>/concepts/).
  *
  * Logical ids name items independently of layout, folder and machine: recording:<kind>/<id>, demo-reference:<id>,
- * guide-reference:<id>, world:<recording>, customer:<slug>, demo-output:<context>/<demo>, guide-output:<context>/<guide>;
+ * guide-reference:<id>, world:<recording>, customer:<slug>, demo-output:<context>/<demo>, guide-output:<context>/<guide>,
+ * playbook-output:<context>/<playbook> (an Implementation Playbook: not a recording kind, so not in KINDS; playbooks(), playbookOwners());
  * "#<file>" addresses a file inside the item. store(dir) gives what is stored for an item: its logical id in a layout 2
  * workspace, its workspace-relative path in layout 1 (unchanged); resolveStored() reads both, and legacy layout 1 paths
  * in a layout 2 workspace (compatibility). Every item folder keeps its working files in <item>/_internal/ (internal()).
@@ -52,6 +54,18 @@ function workspaceRoot() {
   return DEFAULT_WORKSPACE;
 }
 const WORKSPACE = workspaceRoot(), ROOT = WORKSPACE;
+// Tests never touch a real workspace (L-161): under the test runner, or in a test file run directly, the workspace must be a
+// temporary one (factory/test/env.js makes it). One guard here covers every test, even one that omits its setup.
+(function testGuard() {
+  const main = (require.main && require.main.filename) || '';
+  const testing = !!process.env.NODE_TEST_CONTEXT || /\.test\.[cm]?js$/.test(main) || main.split(path.sep).join('/').includes('/factory/test/');
+  if (!testing) return;
+  const real = p => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+  const inside = (p, dir) => { const r = path.relative(real(dir), real(p)); return r === '' || (!!r && !r.startsWith('..') && !path.isAbsolute(r)); };
+  const tmp = require('os').tmpdir(), root = process.env.FACTORY_TEST_ROOT;
+  if ((root && inside(WORKSPACE, root)) || inside(WORKSPACE, tmp)) return;
+  throw new Error('test isolation: a test resolved the workspace ' + WORKSPACE + ', which is not a temporary test workspace. Run tests with npm test, or load factory/test/env.js first.');
+})();
 const WORKSPACE_FILE = path.join(WORKSPACE, 'workspace.json');
 function layoutOf() {
   if (!fs.existsSync(WORKSPACE_FILE)) return ['recordings', 'references', 'outputs'].some(d => fs.existsSync(path.join(WORKSPACE, d))) ? 1 : ['recordings', 'references'].some(d => fs.existsSync(path.join(WORKSPACE, 'library', d))) ? 2 : 3;
@@ -135,6 +149,31 @@ function outputs(kind, owner, ...p) {
   const base = W('experiences', owner);
   return path.join(base, productOf(base, kind, p[0]) || UNPLACED, kind, ...p);
 }
+// Implementation Playbook outputs (not a recording kind): playbooks(owner, id, ...) finds one by its id in any product folder;
+// playbookHome(owner, product) is where a new one is created; playbookOwners() lists the folders that hold them
+const PLAYBOOKS = 'playbooks';
+function playbooks(owner, id, ...p) {
+  if (!L2) return W('outputs', PLAYBOOKS, owner, id, ...p);
+  if (!L3) return W('experiences', owner, PLAYBOOKS, id, ...p);
+  const base = W('experiences', owner);
+  return path.join(base, productOf(base, PLAYBOOKS, id) || UNPLACED, PLAYBOOKS, id, ...p);
+}
+const playbookHome = (owner, product) => L3 ? W('experiences', owner, product, PLAYBOOKS) : L2 ? W('experiences', owner, PLAYBOOKS) : W('outputs', PLAYBOOKS, owner);
+function playbookOwners() {
+  const ls = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
+  if (!L2) return ls(W('outputs', PLAYBOOKS)).map(owner => ({ owner, dir: W('outputs', PLAYBOOKS, owner) }));
+  if (L3) return ls(W('experiences')).flatMap(owner => ls(W('experiences', owner)).map(product => ({ owner, product, dir: W('experiences', owner, product, PLAYBOOKS) })).filter(o => o.product !== 'profile' && fs.existsSync(o.dir)));
+  return ls(W('experiences')).filter(c => fs.existsSync(W('experiences', c, PLAYBOOKS))).map(owner => ({ owner, dir: W('experiences', owner, PLAYBOOKS) }));
+}
+// the playbook output a folder is (its context and id), or null
+function playbookOf(dir) {
+  const r = path.relative(ROOT, path.resolve(dir)).split(path.sep);
+  if (L3 && r.length === 5 && r[0] === 'experiences' && r[3] === PLAYBOOKS) return { owner: r[1], product: r[2], id: r[4] };
+  if (L2 && !L3 && r.length === 4 && r[0] === 'experiences' && r[2] === PLAYBOOKS) return { owner: r[1], id: r[3] };
+  if (!L2 && r.length === 4 && r[0] === 'outputs' && r[1] === PLAYBOOKS) return { owner: r[2], id: r[3] };
+  return null;
+}
+
 // the folders with outputs of a kind: [{ owner, dir, product? }] (layout 3: one per context and product; layout 2: per context;
 // layout 1: owner = customer slug or "general")
 function owners(kind) {
@@ -164,13 +203,14 @@ function kindOf(dir) {
 }
 
 // ---- logical ids ----
-const ID_RE = /^(recording|demo-reference|guide-reference|world|customer|demo-output|guide-output|concepts):([^#@\s]+)(?:@([^#\s]+))?(?:#(.+))?$/;
+const ID_RE = /^(recording|demo-reference|guide-reference|world|customer|demo-output|guide-output|playbook-output|concepts):([^#@\s]+)(?:@([^#\s]+))?(?:#(.+))?$/;
 const isId = s => typeof s === 'string' && ID_RE.test(s);
 function idOf(dir) {
   const d = path.resolve(dir), k = kindOf(d);
   if (k && k.id && k.stage === 'recordings') return 'recording:' + k.kind + '/' + k.id;
   if (k && k.id && k.stage === 'references') return (k.kind === 'demos' ? 'demo' : 'guide') + '-reference:' + k.id;
   if (k && k.id && k.stage === 'outputs' && k.owner) return (k.kind === 'demos' ? 'demo' : 'guide') + '-output:' + k.owner + '/' + k.id;
+  const pb = playbookOf(d); if (pb) return 'playbook-output:' + pb.owner + '/' + pb.id;
   const w = path.relative(ROOT, d).split(path.sep), n = L3 ? 2 : 1; if (L3 && w[0] === 'library' && w[2] === RETAINED) w.splice(2, 2);   // worlds: library/[<product>/]worlds/<recording>, layout 1 references/worlds/<recording>
   if (w.length === n + 2 && w[0] === (L2 ? 'library' : 'references') && w[n] === 'worlds') return 'world:' + w[n + 1];
   const c = path.relative(customers(), d).split(path.sep);
@@ -186,6 +226,7 @@ function resolveId(id) {
     : type === 'demo-reference' ? references('demos', name) : type === 'guide-reference' ? references('guides', name)
     : type === 'world' ? worlds(name) : type === 'customer' ? customers(name)
     : type === 'demo-output' ? outputs('demos', need2()[0], two[1]) : type === 'guide-output' ? outputs('guides', need2()[0], two[1])
+    : type === 'playbook-output' ? playbooks(need2()[0], two[1])
     : knowledge(name);
   return file ? path.join(dir, ...file.split('/')) : dir;
 }
@@ -207,11 +248,11 @@ function legacyPath(id) {
   const m = ID_RE.exec(id); if (!m) return null;
   const [, type, name, rev, file] = m;
   const base = { recording: 'recordings/', 'demo-reference': 'references/demos/', 'guide-reference': 'references/guides/', world: 'references/worlds/',
-    customer: 'customers/', 'demo-output': 'outputs/demos/', 'guide-output': 'outputs/guides/', concepts: 'references/knowledge/' }[type] + name;
+    customer: 'customers/', 'demo-output': 'outputs/demos/', 'guide-output': 'outputs/guides/', 'playbook-output': 'outputs/playbooks/', concepts: 'references/knowledge/' }[type] + name;
   return base + (file ? '/' + file : '') + (rev ? '@' + rev : '');
 }
 // the text of a JSON file with every stored logical id written in layout 1 notation (unchanged bytes when it has none)
-const ID_TOKEN = /"((?:recording|demo-reference|guide-reference|world|customer|demo-output|guide-output|concepts):[^"\\]*)"/g;
+const ID_TOKEN = /"((?:recording|demo-reference|guide-reference|world|customer|demo-output|guide-output|playbook-output|concepts):[^"\\]*)"/g;
 const HAS_ID = new RegExp(ID_TOKEN.source);
 const canonicalText = buf => { const t = buf.toString('utf8'); return HAS_ID.test(t) ? t.replace(ID_TOKEN, (m, s) => isId(s) ? JSON.stringify(legacyPath(s)) : m) : buf; };
 // what is stored for an item (pins, requests, history): the logical id (layout 2) or the relative path (layout 1)
@@ -246,8 +287,10 @@ module.exports = {
   DEFAULT_WORKSPACE, outputHint, kindOf, store, resolveStored, relPath, isId, idOf, resolveId, legacyId, legacyPath, canonicalText, keyOf, label, owners,
   engine: (...p) => path.join(ENGINE, ...p),
   internal: (dir, ...p) => path.join(dir, INTERNAL, ...p),
+  playbooks, playbookHome, playbookOwners, playbookOf,
   inbox, knowledgeInbox, bundleInbox, bundles, within, keepTo, retainedOf, RETAINED, recordings, references, outputs, customers, customerSlugs, worlds, organizations,
   cache: (...p) => process.env.FACTORY_CACHE_DIR ? path.join(process.env.FACTORY_CACHE_DIR, ...p) : W('.cache', ...p),
   knowledge, conceptProducts, ids, worldIds, home, forget, CROSS, UNPLACED,
+  methodologies: (...p) => path.join(ENGINE, 'knowledge', 'methodologies', ...p),   // implementation methodologies: installation only (METHODOLOGY-1)
   ecosystems: () => W('library', 'ecosystems.json'),   // private applications of this workspace (same format as knowledge/ecosystems.json)
 };

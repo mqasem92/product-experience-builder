@@ -1,0 +1,9 @@
+{
+  "schema_name": "playbook-request",
+  "schema_version": "1",
+  "id": "fieldflow-rollout",
+  "methodology": "fieldflow-service-rollout@1.0",
+  "methodology_root": "../../../../methodologies",
+  "scope": { "MOBILE": true, "ERP": false },
+  "practice": "../../../practice-guide"
+}

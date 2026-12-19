@@ -239,7 +239,7 @@ function checkComposition(c, seq) {
   const packed = PACK.pack(require('../content/clean.js').deliverable(captures));
   const parts = guideParts('// ---- interactive guide (composed; learner layer only) ----\nconst GUIDE = ' + json(GD) + ';\n');
   const built = assembleDemo(parts, { title: comp.title, flow, chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.slug } });   // the guide's name only: its folder names a customer, whom a guide never shows (COMPOSITION-50)
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason: a.includes('--reason') ? a[a.indexOf('--reason') + 1] : 'build', built, tasks: tasks.length, chapters: chapters.length, nLearn });
 })().catch(e => die(e.stack || e.message));
@@ -288,6 +288,17 @@ function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OU
   const W = cxRes ? cxRes.W : cxW; if (W.length) console.log('Warnings:\n- ' + W.join('\n- '));
   if (check) { console.log('Check passed (nothing written).'); return; }
   const tw = Date.now(), title = v.q.title.trim(), packed = PACK.pack(require('../content/clean.js').deliverable(captures));
+  // the collection's index for a host page (an Implementation Playbook's Practice Mode): per guide its address, chapters
+  // with the flow step each starts at (#guide=<id>&step=<flow step id>), learner steps and the example values it shows.
+  // Data only; guide.html is unchanged by it.
+  const page = x => /^(intro|task|done)$/.test(x.kind);
+  fs.writeFileSync(path.join(C, 'collection.json'), JSON.stringify({ schema_name: 'guide-collection-index', schema_version: '1', title,
+    guides: set.map((g, t) => { const F = segs[t].inp.flow.steps, L = g.guide.steps, T = g.guide.task || {};
+      const first = (a, b) => L.find(x => !page(x) && x.i >= a && x.i < b);
+      const steps = L.filter((x, k) => !page(x) && !(x.group != null && k > 0 && L[k - 1].group === x.group)).length;   // numbered as the guide numbers them
+      return { id: g.id, reference: segs[t].ref, title: g.title, product: T.product || '', minutes: T.minutes || 0, goal: T.goal || '', outcome: T.outcome || '', achieved: T.achieved || [], steps,
+        chapters: g.chapters.map((c, j) => { const nx = g.chapters[j + 1], x = first(c.start, nx ? nx.start : Infinity); return { title: c.title, at: x ? F[x.i].id : null }; }),
+        examples: [...new Set(L.flatMap(x => (x.ui && x.ui.example) || []).map(v => String(v).trim()).filter(Boolean))] }; }) }, null, 2) + '\n');
   // before the player starts, the page becomes the one guide its address names (#guide=<id>); without one, the first, under a list of all
   const before = 'const GUIDE_SET = ' + json(set) + ';\nconst GUIDE_ASKED = GUIDE_SET.find(g => g.id === (/(?:^#|&)guide=([^&]*)/.exec(location.hash) || [])[1]), GUIDE_NOW = GUIDE_ASKED || GUIDE_SET[0];\n' +
     'FLOW.id = GUIDE_NOW.flow; FLOW.title = document.title = GUIDE_NOW.title; FLOW.steps = FLOW.steps.slice(GUIDE_NOW.from, GUIDE_NOW.to); CHAPTERS.splice(0, CHAPTERS.length, ...GUIDE_NOW.chapters);\n';
@@ -301,7 +312,7 @@ function collection({ dir, C, v, segs, pins, ctxJ, cxRes, cxW, check, reason, OU
   };
   const parts = guideParts('// ---- interactive guides (a collection; learner layers only) ----\nconst GUIDE = GUIDE_NOW.guide;\nDemoPlayer.title = GUIDE_NOW.title;\n(' + choose.toString() + ')();\n', before);
   const built = assembleDemo(parts, { title, flow: { ...segs[0].inp.flow, id: 'collection-' + v.at.slug, title, steps: flowSteps }, chapters: set[0].chapters, captures: packed.captures, parts: packed.parts, uses: packed.uses, viewports,
-    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.owner + '/' + v.at.slug } });
+    themes: B.loadThemes('guide'), defaultTheme: 'coach', appearance: {}, brand: brandOf(segs), source: { demoId: v.at.slug } });   // the guide's name only: its folder names a customer, whom a guide never shows (COMPOSITION-50)
   M.phase('assemble', Date.now() - tw);
   deliver({ dir, C, v, segs, pins, ctxJ, cxRes, OUT, reason, built, tasks: set.length, chapters: nCh, nLearn });
 }

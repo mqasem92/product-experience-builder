@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Product ecosystems as data (knowledge/ecosystems.json, platform/ecosystems.js): the engine names no vendor; products,
 // product-name words, official sources and the Knowledge Bases come from the registry.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

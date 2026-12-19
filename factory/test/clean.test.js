@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // What a deliverable must not carry inside (content/clean.js). Synthetic data only.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib');
 const C = require('../content/clean.js');

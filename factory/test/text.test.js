@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // F1: personalization rules of factory/content/text.js that customer guides depend on (no files, no browser).
 // Run: npm test
 const test = require('node:test'), assert = require('node:assert');

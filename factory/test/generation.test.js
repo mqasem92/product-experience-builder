@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Reference generation, what is reused and what is not: review pictures (demos/review.js), packed screens (platform/store.js),
 // name masking (runtime/inputs.js), and the library metadata the author writes. No browser; synthetic content.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');

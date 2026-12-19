@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Optional concept metadata in library.json (factory/library/library.js): concepts, creates, requires, roles.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs');
 const L = require('../library/library.js'), PATHS = require('../platform/paths.js');

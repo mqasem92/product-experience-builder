@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // common.js twinOn: the same control on another capture of the page (capture ids are renumbered per capture)
 const test = require('node:test'), assert = require('node:assert');
 const { twinOn } = require('../evidence/lookup.js');

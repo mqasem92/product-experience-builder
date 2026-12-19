@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // C3: the guide business context derivation (factory/guides/context.js) on fixed Guide Reference fixtures, read-only.
 // Run: npm test   (node --test, built in; no browser)
 const test = require('node:test'), assert = require('node:assert');
@@ -55,6 +56,13 @@ test('check: one identity per value, id format, notes without bold', () => {
     { text: [{ reference: POLICY, step: 'enter-name', note: 'A **bold** note.' }] });
   const E = CX.check(c, seq, v).E.join('\n');
   assert.match(E, /one identity per value/); assert.match(E, /id "type:kebab-name"/); assert.match(E, /without bold/);
+});
+
+test('check: a global value inside a kept text is scoped to its task (task_values)', () => {
+  const seq = [{ path: POLICY, recording: 'cdgc-guide-recording-2' }], v = { cust: null };
+  const W = c => CX.check(c, seq, v).W.join('\n');
+  assert.match(W(ctx([{ id: 'policy:a', type: 'policy', name: 'A', values: { Agent: 'Permit' } }], { keep: [{ text: 'Agent Network' }] })), /global value "Agent" is part of the kept text "Agent Network"/);
+  assert.doesNotMatch(W(ctx([{ id: 'policy:a', type: 'policy', name: 'A', values: { Agent: 'Permit' } }], { keep: [{ text: 'Agency Network' }] })), /kept text/);
 });
 
 test('references are never written by a derivation', () => {

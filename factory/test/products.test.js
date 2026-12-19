@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Products and services (docs/contracts/ecosystems.md): classification of recordings, product folders (layout 3), migration by
 // product and its reversal, unknown applications, several products, isolation of product knowledge. Synthetic workspaces only.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');

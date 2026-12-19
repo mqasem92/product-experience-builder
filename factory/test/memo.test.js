@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // W1 E3: the cache keys must change whenever an input or the Factory code changes (a stale result is never served).
 // Run: npm test   (node --test, built in; no browser, a few seconds)
 const test = require('node:test'), assert = require('node:assert');

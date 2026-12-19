@@ -1,0 +1,1590 @@
+{
+  "schema_name": "playbook",
+  "schema_version": "2",
+  "id": "fieldflow-rollout",
+  "title": "FieldFlow service rollout",
+  "subtitle": "Move field service from paper and spreadsheets to scheduled, mobile work orders, from the first scope workshop to a live service. Based on the draft FieldFlow service rollout methodology, version 1.0.",
+  "methodology": {
+    "id": "fieldflow-service-rollout",
+    "version": "1.0",
+    "status": "draft",
+    "title": "FieldFlow service rollout"
+  },
+  "scenario": {
+    "organization": {
+      "name": "Harbourline Utilities",
+      "kind": "Regional water utility (fictional)",
+      "summary": "Around 400 field technicians across four regions maintain meters, mains and pumping stations. Work is planned in spreadsheets and recorded on paper."
+    },
+    "problem": "Dispatchers rebuild the schedule every morning by hand, and completed work reaches the office days later, often with missing readings.",
+    "goal": "Every planned and emergency job scheduled in FieldFlow, completed on a mobile device, and visible to the office the same day.",
+    "example_label": "Harbourline example",
+    "cast": [
+      {
+        "id": "priya",
+        "name": "Priya Nair",
+        "role": "Service operations lead (service owner)"
+      },
+      {
+        "id": "tomas",
+        "name": "Tomás Reyes",
+        "role": "IT administrator"
+      },
+      {
+        "id": "grace",
+        "name": "Grace Okafor",
+        "role": "Field supervisor, North region"
+      }
+    ]
+  },
+  "phases": [
+    {
+      "id": "FF-P1",
+      "title": "Prepare",
+      "purpose": "Agree what the rollout covers and how success is measured before anything is configured.",
+      "exit": "Service scope approved; scheduling assessment (when part of the implementation)",
+      "applicable": true,
+      "condition": "",
+      "tasks": [
+        "FF-T01",
+        "FF-T02"
+      ]
+    },
+    {
+      "id": "FF-P2",
+      "title": "Configure",
+      "purpose": "Set up the people, territories and mobile work that the agreed scope needs.",
+      "exit": "Users and roles and service territories ready; offline configuration, mobile forms (when part of the implementation)",
+      "applicable": true,
+      "condition": "",
+      "tasks": [
+        "FF-T03",
+        "FF-T04",
+        "FF-T05",
+        "FF-T06"
+      ]
+    },
+    {
+      "id": "FF-P3",
+      "title": "Integrate",
+      "purpose": "Connect the ERP so that work orders flow in and status flows back.",
+      "exit": "Erp connection and work order mapping working",
+      "applicable": false,
+      "condition": "work orders come from an ERP system",
+      "tasks": [
+        "FF-T07",
+        "FF-T08"
+      ]
+    },
+    {
+      "id": "FF-P4",
+      "title": "Go live",
+      "purpose": "Prove the whole journey works, then switch the regions over.",
+      "exit": "Live service live",
+      "applicable": true,
+      "condition": "",
+      "tasks": [
+        "FF-T09",
+        "FF-T10"
+      ]
+    }
+  ],
+  "tasks": {
+    "FF-T01": {
+      "id": "FF-T01",
+      "phase": "FF-P1",
+      "title": "Define the service scope",
+      "kind": "mandatory",
+      "applicable": true,
+      "condition": "",
+      "inputs": [],
+      "external": [
+        "The service catalogue"
+      ],
+      "deliverables": [
+        "FF-D01"
+      ],
+      "when": "",
+      "objective": "Agree which services, regions and technician groups the rollout covers, and how its success is measured.",
+      "where": "Workshop with the service owner; no product work yet",
+      "people": [
+        "priya",
+        "grace"
+      ],
+      "scene": {
+        "person": "priya",
+        "text": "Before we configure anything, I want one page that says what we are switching over first, and how we will know it worked.",
+        "at": 1
+      },
+      "steps": [
+        {
+          "id": "FF-T01.s1",
+          "optional": false,
+          "title": "List the service types",
+          "kind": "guidance",
+          "instruction": "Start from the **service catalogue** and list every service type that field technicians carry out today. Mark the ones the first wave covers.",
+          "why": "The service types decide the work order types, the skills and the forms you configure later. A type that is forgotten now becomes a gap at go-live.",
+          "actions": [
+            "Open the current service catalogue with the service owner.",
+            "Copy each service type with its typical duration.",
+            "Mark each type as \"in the first wave\" or \"later\"."
+          ],
+          "verify": "Every service type in the catalogue appears once, marked in or out.",
+          "tip": {
+            "text": "Keep emergency work in the first wave if dispatchers schedule it today: it is where the old process hurts most.",
+            "at": 3
+          }
+        },
+        {
+          "id": "FF-T01.s2",
+          "optional": false,
+          "title": "Choose the regions and technician groups",
+          "kind": "guidance",
+          "instruction": "Decide which regions switch over first and which technician groups work there.",
+          "why": "A phased rollout by region limits the risk: one region proves the setup before the others follow.",
+          "alternatives": [
+            {
+              "title": "One pilot region first",
+              "text": "Choose this when processes differ between regions or the team is new to the product. Slower, but problems stay small.",
+              "recommended": true
+            },
+            {
+              "title": "All regions at once",
+              "text": "Choose this when the regions work the same way and the service owner needs one switch-over date."
+            }
+          ],
+          "verify": "Each region in scope lists its technician groups and a field supervisor.",
+          "decision": {
+            "question": "How will the regions switch over?",
+            "choice": 1,
+            "by": "priya"
+          }
+        },
+        {
+          "id": "FF-T01.s3",
+          "optional": false,
+          "title": "Agree the success measures",
+          "kind": "guidance",
+          "instruction": "Agree two or three measures the service owner will use to judge the rollout, with today's value for each.",
+          "why": "Without a baseline you cannot show the improvement, and the go-live decision becomes a matter of opinion.",
+          "actions": [
+            "Propose measures such as \"jobs scheduled the day before\", \"same-day completion records\" and \"missing readings\".",
+            "Record today's value of each measure.",
+            "Ask the service owner to approve the scope page."
+          ],
+          "verify": "The scope page shows each measure with its current value and target, and the service owner's approval."
+        }
+      ],
+      "done": [
+        "The service owner has approved the scope in writing.",
+        "Every region in scope has a named field supervisor."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 01"
+        }
+      ],
+      "minutes": 120
+    },
+    "FF-T02": {
+      "id": "FF-T02",
+      "phase": "FF-P1",
+      "title": "Assess current scheduling",
+      "kind": "optional",
+      "applicable": true,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D01",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D02"
+      ],
+      "when": "Useful when dispatchers follow unwritten rules, or when the scope workshop could not say where scheduling goes wrong today. Skip it when the current rules are already documented.",
+      "objective": "Write down how work is scheduled today and where it breaks, so that the territories and rules you configure fix real problems.",
+      "where": "Interviews with dispatchers; no product work",
+      "people": [
+        "grace"
+      ],
+      "scene": {
+        "person": "grace",
+        "text": "Half of what our dispatchers know is in their heads. If you want to copy it into the system, sit with them for a morning."
+      },
+      "steps": [
+        {
+          "id": "FF-T02.s1",
+          "optional": false,
+          "title": "Observe a morning of dispatching",
+          "kind": "guidance",
+          "instruction": "Sit with one dispatcher for a morning and note every rule they apply when they assign a job.",
+          "actions": [
+            "Note the rule and an example job.",
+            "Ask how often the rule is broken, and why."
+          ],
+          "verify": "You have at least five rules, each with an example."
+        },
+        {
+          "id": "FF-T02.s2",
+          "optional": false,
+          "title": "Collect volumes per region",
+          "kind": "guidance",
+          "instruction": "Ask each region for the number of jobs per week and per service type over the last quarter."
+        },
+        {
+          "id": "FF-T02.s3",
+          "optional": true,
+          "title": "Summarize the bottlenecks",
+          "kind": "guidance",
+          "instruction": "Summarize the three bottlenecks that cost the most time, for the service owner.",
+          "why": "A short summary helps the service owner decide what the first configuration must fix."
+        }
+      ],
+      "done": [
+        "The service owner has reviewed the assessment."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 02"
+        }
+      ],
+      "minutes": 180
+    },
+    "FF-T03": {
+      "id": "FF-T03",
+      "phase": "FF-P2",
+      "title": "Set up users and roles",
+      "kind": "mandatory",
+      "applicable": true,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D01",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D03"
+      ],
+      "when": "",
+      "objective": "Give every person in the scope an account with the role that matches their work.",
+      "where": "In the product: Administration › Users and roles",
+      "people": [
+        "tomas"
+      ],
+      "scene": {
+        "person": "tomas",
+        "text": "I would rather create the roles once, properly, than fix permissions technician by technician later."
+      },
+      "steps": [
+        {
+          "id": "FF-T03.s1",
+          "optional": false,
+          "title": "Define the roles",
+          "kind": "guidance",
+          "instruction": "Decide which roles the scope needs. Most rollouts need three: **dispatcher**, **technician** and **supervisor**.",
+          "why": "Roles decide what each person can see and change. Fewer, clearer roles are easier to keep correct.",
+          "alternatives": [
+            {
+              "title": "Use the delivered roles",
+              "text": "Choose this when the delivered dispatcher and technician roles match your work. Quicker to maintain."
+            },
+            {
+              "title": "Create your own roles",
+              "text": "Choose this when supervisors must approve work or when regions must not see each other's jobs."
+            }
+          ]
+        },
+        {
+          "id": "FF-T03.s2",
+          "optional": false,
+          "title": "Create the roles in the product",
+          "kind": "product",
+          "instruction": "Create each role and give it the permissions you defined.",
+          "actions": [
+            "Open {app:FieldFlow Admin} and go to {nav:Administration > Users and roles}.",
+            "Click {btn:New role} and enter the role in {field:Role name}, for example {val:Technician}.",
+            "Select the permissions for the role, then click {btn:Save}."
+          ],
+          "verify": "The role list shows each role with the permissions you chose.",
+          "troubleshoot": [
+            {
+              "problem": "The permission you need is not listed.",
+              "fix": "Some permissions appear only after the matching feature is enabled. Enable the feature first, then edit the role.",
+              "at": 3
+            }
+          ],
+          "practice": {
+            "guide": "ff-assign-role",
+            "why": "You rehearse assigning a role to a user on sample data, the same action you take for each technician here."
+          }
+        },
+        {
+          "id": "FF-T03.s3",
+          "optional": false,
+          "title": "Import the users",
+          "kind": "technical",
+          "instruction": "Import the people in scope from a file instead of creating them one by one. Each row has the e-mail address, the name, the role and the region.",
+          "actions": [
+            "Export the people in scope from the HR system as CSV.",
+            "Check that every row has a role named exactly as in the product, for example {val:technician}.",
+            "Import the file in {nav:Administration > Users > Import}."
+          ],
+          "verify": "The number of users in the product equals the number of rows in the file.",
+          "troubleshoot": [
+            {
+              "problem": "Rows are rejected with \"unknown role\".",
+              "fix": "The role name in the file must match the product exactly, including capitals. Correct the file and import the rejected rows again.",
+              "at": 2
+            },
+            {
+              "problem": "People do not receive the invitation.",
+              "fix": "Ask your mail team to allow messages from the product's sending address, then resend the invitations."
+            }
+          ]
+        }
+      ],
+      "done": [
+        "Each person in scope can sign in and sees only what their role allows."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 03"
+        }
+      ],
+      "minutes": 90,
+      "prerequisites": [
+        {
+          "id": "ff-admin",
+          "title": "You can manage users and roles",
+          "check": "In {app:FieldFlow Admin}, the side menu shows {nav:Administration > Users and roles}.",
+          "missing": "Ask the FieldFlow account owner for the {opt:User administrator} permission."
+        },
+        {
+          "id": "ff-signin",
+          "title": "People sign in with their company account",
+          "check": "The FieldFlow sign-in page shows {see:Sign in with your company account}.",
+          "note": "Without it, every technician needs a separate FieldFlow password.",
+          "setup": {
+            "title": "Turn on company sign-in",
+            "who": "The FieldFlow account owner",
+            "minutes": 10,
+            "parts": [
+              {
+                "title": "Connect the identity provider",
+                "actions": [
+                  "Open {app:FieldFlow Admin} and go to {nav:Administration > Security > Sign-in}.",
+                  "Select {opt:Company account} and paste the metadata address your IT team gives you.",
+                  "Click {btn:Save}."
+                ],
+                "check": "A test user signs in with their company account."
+              },
+              {
+                "title": "Tell the people in scope",
+                "actions": [
+                  "Send the sign-in address to the field supervisors."
+                ],
+                "note": "Supervisors pass it on in the morning briefing."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "FF-T04": {
+      "id": "FF-T04",
+      "phase": "FF-P2",
+      "title": "Configure service territories",
+      "kind": "mandatory",
+      "applicable": true,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D01",
+          "if_available": false
+        },
+        {
+          "deliverable": "FF-D02",
+          "if_available": true
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D04"
+      ],
+      "when": "",
+      "objective": "Divide each region into territories so that jobs go to the technicians who work there.",
+      "where": "In the product: Scheduling › Territories",
+      "people": [
+        "grace",
+        "tomas"
+      ],
+      "scene": {
+        "person": "grace",
+        "text": "If the territories match how my teams really work, dispatchers will stop overriding the schedule."
+      },
+      "steps": [
+        {
+          "id": "FF-T04.s1",
+          "optional": false,
+          "title": "Draw the territories",
+          "kind": "guidance",
+          "instruction": "Draw territories that follow how the teams travel today. Use the scheduling assessment when you have it; otherwise ask the field supervisor.",
+          "why": "Territories that cut across natural routes create long drives and manual overrides, which is exactly what the rollout should remove."
+        },
+        {
+          "id": "FF-T04.s2",
+          "optional": false,
+          "title": "Create the territories in the product",
+          "kind": "product",
+          "instruction": "Create each territory of the design with its boundary, and assign the technician groups that cover it.",
+          "actions": [
+            "Open {app:FieldFlow Scheduling} and go to {nav:Scheduling > Territories}.",
+            "Click {btn:New territory}.",
+            "In {field:Name}, enter {v:name}.",
+            "Draw the boundary around the {v:area} area, or click {btn:Import} to load it.",
+            "In {field:Technician groups}, add {v:groups}, then click {btn:Save}."
+          ],
+          "verify": "{v:name} appears on the territory map with its groups, with no gap or overlap beside it.",
+          "practice": {
+            "guide": "ff-create-territory",
+            "why": "You rehearse creating one territory end to end before you create the regions of your rollout.",
+            "note": "The simulation creates one territory called North region, with its own crew, Valley crews."
+          },
+          "repeat": {
+            "noun": "territory",
+            "from": "the territory design",
+            "key": "name",
+            "sub": "{area}",
+            "items": [
+              {
+                "name": "North-Coast",
+                "area": "Coastal towns",
+                "groups": "NC-1, NC-2"
+              },
+              {
+                "name": "North-Valley",
+                "area": "Valley and farms",
+                "groups": "NV-1"
+              }
+            ]
+          },
+          "troubleshoot": [
+            {
+              "problem": "The boundary will not close.",
+              "fix": "Click the first point again to close the shape, or import the boundary from the region map.",
+              "at": 4
+            }
+          ]
+        },
+        {
+          "id": "FF-T04.s3",
+          "optional": false,
+          "title": "Set travel limits",
+          "kind": "product",
+          "instruction": "Set a maximum travel time on each long-distance territory, so that the scheduler never sends a technician too far.\n\nThe scheduler then leaves a job unassigned rather than send it beyond the limit, and the dispatcher decides.",
+          "why": "In large rural territories the nearest free technician can still be an hour away; a limit keeps the schedule realistic.",
+          "applies": {
+            "question": "Do your technicians drive long distances inside one territory?",
+            "means": "If yes, you set a maximum travel time on the long-distance territories.",
+            "unsure": "Look at the longest drive between two jobs in one territory today. Over 45 minutes: answer Yes. You can change your answer at any time.",
+            "example": {
+              "answer": true,
+              "text": "North-Valley covers farms up to an hour apart."
+            }
+          },
+          "prerequisites": [
+            {
+              "id": "ff-roads",
+              "title": "Travel times come from road distances",
+              "check": "{nav:Scheduling > Settings} shows {see:Road network: loaded}.",
+              "setup": {
+                "title": "Load the road network",
+                "who": "A scheduling administrator",
+                "minutes": 15,
+                "parts": [
+                  {
+                    "title": "Load it",
+                    "actions": [
+                      "Go to {nav:Scheduling > Settings}.",
+                      "Under {field:Travel times}, select {opt:Road distances}.",
+                      "Click {btn:Load road network} and wait for the job to finish."
+                    ],
+                    "check": "{see:Road network: loaded} shows with today's date."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "ff-territories",
+              "title": "The territories exist",
+              "check": "Every territory of the design is on the map.",
+              "missing": "Create them in step 2 first."
+            }
+          ],
+          "actions": [
+            "Open {nav:Scheduling > Territories} and click the territory.",
+            "In {field:Maximum travel time}, enter {val:60} minutes.",
+            "Click {btn:Save}."
+          ],
+          "verify": "The territory shows {see:Max travel 60 min} on the map."
+        }
+      ],
+      "done": [
+        "Every address in the pilot region falls in exactly one territory.",
+        "Each territory has at least one technician group.",
+        {
+          "text": "Each long-distance territory has a maximum travel time.",
+          "step": "FF-T04.s3"
+        }
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 04"
+        }
+      ],
+      "minutes": 120
+    },
+    "FF-T05": {
+      "id": "FF-T05",
+      "phase": "FF-P2",
+      "title": "Enable offline mobile work",
+      "kind": "conditional",
+      "applicable": true,
+      "condition": "technicians work offline on mobile devices",
+      "inputs": [
+        {
+          "deliverable": "FF-D03",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D05"
+      ],
+      "when": "Needed when technicians work where the mobile network is weak or absent, such as plant rooms, valleys and basements. Without it, they cannot open or close jobs there.",
+      "objective": "Let technicians open, update and close their jobs without a connection, and synchronize when they reconnect.",
+      "where": "In the product: Mobile › Offline settings",
+      "people": [
+        "tomas",
+        "grace"
+      ],
+      "scene": {
+        "person": "grace",
+        "text": "Half the valley has no signal. If the app needs a connection, my team will be back on paper by lunchtime."
+      },
+      "steps": [
+        {
+          "id": "FF-T05.s1",
+          "optional": false,
+          "title": "Enable offline mode for technicians",
+          "kind": "product",
+          "instruction": "Enable offline mode for the technician role only. Dispatchers and supervisors work online.\n\n?devices=personal: Set {field:Retention} to {val:1 day}.\n\n?devices=company: Keep the default {field:Retention} of {val:7 days}.",
+          "actions": [
+            "Open {app:FieldFlow Admin} and go to {nav:Mobile > Offline settings}.",
+            "Turn on {opt:Offline mode} for the role {val:technician}.",
+            "Click {btn:Save}, then ask one technician to sign in again."
+          ],
+          "verify": "In airplane mode, the technician's app shows {see:Working offline}.",
+          "activity": "configure",
+          "place": "{app:FieldFlow Admin} > Mobile > Offline settings",
+          "more": [
+            {
+              "title": "How offline synchronization works",
+              "text": "The device keeps a queue of changes and sends them in order when it reconnects."
+            }
+          ]
+        },
+        {
+          "id": "FF-T05.s2",
+          "optional": false,
+          "title": "Limit what is kept on the device",
+          "kind": "technical",
+          "instruction": "Keep only the technician's own jobs for the next three days on the device. Less data means faster synchronization and less exposure if a device is lost.",
+          "why": "Devices get lost. What is stored on them should be limited to what the technician needs.",
+          "alternatives": [
+            {
+              "title": "Three days of own jobs",
+              "text": "The usual choice: enough for a weekend without signal, small enough to synchronize quickly."
+            },
+            {
+              "title": "Whole territory",
+              "text": "Only when technicians routinely pick up each other's jobs without the dispatcher."
+            }
+          ],
+          "when": "devices=personal",
+          "activity": "configure"
+        },
+        {
+          "id": "FF-T05.s3",
+          "optional": false,
+          "title": "Test synchronization",
+          "kind": "technical",
+          "instruction": "Close a test job in airplane mode, reconnect, and check that the office sees it.\n\nUse the territories of {ref:FF-T04.s2}.",
+          "verify": "The test job shows as completed in the dispatcher's view within five minutes of reconnecting.",
+          "troubleshoot": [
+            {
+              "problem": "The job stays \"waiting to synchronize\".",
+              "fix": "Check that the device clock is correct and that the user is still active; then pull down to synchronize again."
+            }
+          ],
+          "activity": "validate"
+        }
+      ],
+      "done": [
+        "A job closed offline appears in the office once the device reconnects."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 05"
+        }
+      ],
+      "minutes": 60,
+      "intro": "Offline work lets technicians finish a job where the network drops, then send their results when they reconnect.\n\nIn this task you turn it on for the technician role, limit what the device keeps, and prove a full round trip. Skip it if every territory has reliable coverage.",
+      "choices": [
+        {
+          "id": "devices",
+          "question": "Who owns the technicians’ devices?",
+          "options": [
+            {
+              "id": "company",
+              "label": "Company devices",
+              "text": "The company issues and manages every device."
+            },
+            {
+              "id": "personal",
+              "label": "Personal devices",
+              "text": "Technicians use their own phones, so less may stay on them."
+            }
+          ],
+          "example": "company",
+          "why": "Personal devices keep less data and need a shorter retention."
+        }
+      ]
+    },
+    "FF-T06": {
+      "id": "FF-T06",
+      "phase": "FF-P2",
+      "title": "Design mobile forms",
+      "kind": "conditional",
+      "applicable": true,
+      "condition": "when \"Enable offline mobile work\" is part of the implementation",
+      "inputs": [
+        {
+          "deliverable": "FF-D05",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D06"
+      ],
+      "when": "Part of the implementation whenever offline mobile work is: the forms are what technicians fill in on site.",
+      "objective": "Give each service type a short form that captures exactly what the office needs, including photos and signatures.",
+      "where": "In the product: Mobile › Forms",
+      "people": [
+        "priya",
+        "grace"
+      ],
+      "scene": {
+        "person": "priya",
+        "text": "Missing readings cost us more than anything else. The form should make it impossible to close a meter job without one."
+      },
+      "steps": [
+        {
+          "id": "FF-T06.s1",
+          "optional": false,
+          "title": "Decide the fields per service type",
+          "kind": "guidance",
+          "instruction": "For each service type, list the fields the office needs and mark the required ones. Keep forms short: every extra field costs time on site, and long forms are filled in carelessly.",
+          "why": "The success measure \"readings missing on completed jobs\" depends on these required fields.",
+          "actions": [
+            "Start from the paper form in use today.",
+            "Remove fields that nobody reads.",
+            "Mark readings, photos and signatures as required where the office depends on them."
+          ],
+          "activity": "design",
+          "blocks": [
+            {
+              "type": "table",
+              "title": "Fields per service type",
+              "columns": [
+                "Service type",
+                "Required fields"
+              ],
+              "rows": [
+                [
+                  "Meter reading",
+                  "Reading, photo"
+                ],
+                [
+                  "Leak repair",
+                  "Cause, signature"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "FF-T06.s2",
+          "optional": false,
+          "title": "Build the forms",
+          "kind": "product",
+          "instruction": "Build each form and attach it to its service type.",
+          "actions": [
+            "Open {nav:Mobile > Forms} and click {btn:New form}.",
+            "Add the fields in the order the technician works.",
+            "Attach the form to the service type, then click {btn:Publish}.",
+            "?form-devices=company: Add a photo field where the office needs one.",
+            "?form-devices=personal: Keep photos out of the form to save space."
+          ],
+          "verify": "Opening a test job of each type on a device shows its form."
+        },
+        {
+          "id": "FF-T06.s3",
+          "optional": false,
+          "title": "Test on a device",
+          "kind": "technical",
+          "instruction": "Ask a technician to complete each form on a real device, offline, with gloves if that is how they work.",
+          "verify": "Each form can be completed in under three minutes and cannot be closed with a required field empty."
+        }
+      ],
+      "done": [
+        "Each service type in the first wave has a form tested on a device."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 06"
+        }
+      ],
+      "minutes": 150,
+      "choices": [
+        {
+          "id": "form-devices",
+          "question": "Who owns the devices that show the forms?",
+          "inherits": "devices",
+          "options": [
+            {
+              "id": "company",
+              "label": "Company devices",
+              "text": "The same company devices."
+            },
+            {
+              "id": "personal",
+              "label": "Personal devices",
+              "text": "Personal phones of the technicians."
+            }
+          ],
+          "example": "company"
+        }
+      ]
+    },
+    "FF-T07": {
+      "id": "FF-T07",
+      "phase": "FF-P3",
+      "title": "Connect the ERP",
+      "kind": "mandatory",
+      "applicable": false,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D03",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D07"
+      ],
+      "when": "",
+      "objective": "Connect FieldFlow to the ERP that creates work orders today.",
+      "where": "",
+      "people": [],
+      "scene": {
+        "person": "",
+        "text": ""
+      },
+      "steps": [],
+      "done": [
+        "A test call succeeds."
+      ],
+      "sources": []
+    },
+    "FF-T08": {
+      "id": "FF-T08",
+      "phase": "FF-P3",
+      "title": "Map work orders",
+      "kind": "mandatory",
+      "applicable": false,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D07",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D08"
+      ],
+      "when": "",
+      "objective": "Map ERP work orders to FieldFlow jobs and send status changes back.",
+      "where": "",
+      "people": [],
+      "scene": {
+        "person": "",
+        "text": ""
+      },
+      "steps": [],
+      "done": [
+        "A test work order travels both ways."
+      ],
+      "sources": []
+    },
+    "FF-T09": {
+      "id": "FF-T09",
+      "phase": "FF-P4",
+      "title": "Validate end to end",
+      "kind": "mandatory",
+      "applicable": true,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D04",
+          "if_available": false
+        },
+        {
+          "deliverable": "FF-D05",
+          "if_available": true
+        },
+        {
+          "deliverable": "FF-D08",
+          "if_available": true
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D09"
+      ],
+      "when": "",
+      "objective": "Prove that a job travels the whole way, from creation to the completion record in the office, before the region switches over.",
+      "where": "In the product and on devices, with the pilot team",
+      "people": [
+        "priya",
+        "grace",
+        "tomas"
+      ],
+      "scene": {
+        "person": "priya",
+        "text": "I will sign off when I have seen a real day of work go through, not a demo."
+      },
+      "steps": [
+        {
+          "id": "FF-T09.s1",
+          "optional": false,
+          "title": "Write the test scenarios",
+          "kind": "guidance",
+          "instruction": "Write one scenario per service type, plus one emergency job and one job closed offline.",
+          "actions": [
+            "Describe the starting point, who does what, and the expected result.",
+            "Add the scenario for each success measure."
+          ]
+        },
+        {
+          "id": "FF-T09.s2",
+          "optional": false,
+          "title": "Run a day of work",
+          "kind": "technical",
+          "instruction": "Run the scenarios with the pilot team on a normal working day, and record each result.",
+          "verify": "Each scenario has a result: passed, or failed with the reason.",
+          "troubleshoot": [
+            {
+              "problem": "A scenario fails because of data, not configuration.",
+              "fix": "Correct the test data, rerun the scenario, and note it so that the data is corrected before go-live too."
+            }
+          ]
+        },
+        {
+          "id": "FF-T09.s3",
+          "optional": false,
+          "title": "Get the sign-off",
+          "kind": "guidance",
+          "instruction": "Present the results to the service owner and ask for the sign-off."
+        }
+      ],
+      "done": [
+        "Every test scenario has passed, and the service owner has signed the validation record."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 09"
+        }
+      ],
+      "minutes": 240
+    },
+    "FF-T10": {
+      "id": "FF-T10",
+      "phase": "FF-P4",
+      "title": "Launch",
+      "kind": "mandatory",
+      "applicable": true,
+      "condition": "",
+      "inputs": [
+        {
+          "deliverable": "FF-D09",
+          "if_available": false
+        }
+      ],
+      "external": [],
+      "deliverables": [
+        "FF-D10"
+      ],
+      "when": "",
+      "objective": "Switch the pilot region to FieldFlow and support it through its first weeks.",
+      "where": "With the pilot region; in the product for monitoring",
+      "people": [
+        "priya",
+        "grace"
+      ],
+      "scene": {
+        "person": "grace",
+        "text": "The first Monday matters most. If the team gets help that morning, they will keep using it."
+      },
+      "steps": [
+        {
+          "id": "FF-T10.s1",
+          "optional": false,
+          "title": "Prepare the switch-over",
+          "kind": "guidance",
+          "instruction": "Agree the switch-over date, stop the paper process for the region on that date, and arrange floor support for the first week.",
+          "actions": [
+            "Announce the date to the region two weeks ahead.",
+            "Train dispatchers and technicians in short sessions.",
+            "Name a support contact for each team."
+          ]
+        },
+        {
+          "id": "FF-T10.s2",
+          "optional": false,
+          "title": "Go live and support",
+          "kind": "guidance",
+          "instruction": "On the switch-over date, schedule all new work in FieldFlow and support the teams on site.",
+          "verify": "At the end of the first day, every job of the day has a completion record or a reason."
+        },
+        {
+          "id": "FF-T10.s3",
+          "optional": false,
+          "title": "Report the success measures",
+          "kind": "guidance",
+          "instruction": "After the first month, report each success measure against its baseline and target to the service owner.",
+          "tip": "Report the measures even when one is behind target: it shows where the next configuration change should go."
+        }
+      ],
+      "done": [
+        "The pilot region schedules and completes all its work in FieldFlow.",
+        "The success measures are reported for the first month."
+      ],
+      "sources": [
+        {
+          "title": "FieldFlow administration guide (fictional)",
+          "ref": "chapter 10"
+        }
+      ],
+      "minutes": 120
+    }
+  },
+  "deliverables": {
+    "FF-D01": {
+      "id": "FF-D01",
+      "title": "Service scope",
+      "task": "FF-T01",
+      "final": false,
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Service types",
+          "columns": [
+            "Service type",
+            "Typical duration",
+            "First wave"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Meter reading",
+                "20 min",
+                "Yes"
+              ],
+              "step": "FF-T01.s1"
+            },
+            {
+              "cells": [
+                "Meter replacement",
+                "1 h",
+                "Yes"
+              ],
+              "step": "FF-T01.s1"
+            },
+            {
+              "cells": [
+                "Burst main repair",
+                "4 h",
+                "Yes"
+              ],
+              "step": "FF-T01.s1"
+            },
+            {
+              "cells": [
+                "Pumping station inspection",
+                "2 h",
+                "Later"
+              ],
+              "step": "FF-T01.s1"
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "title": "Rollout",
+          "items": [
+            {
+              "label": "Approach",
+              "value": "One pilot region first",
+              "step": "FF-T01.s2"
+            },
+            {
+              "label": "Pilot region",
+              "value": "North (96 technicians, 3 groups)",
+              "step": "FF-T01.s2"
+            },
+            {
+              "label": "Field supervisor",
+              "value": "Grace Okafor",
+              "step": "FF-T01.s2"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Rollout decision",
+          "text": "North goes first. It has the most emergency work and a supervisor who asked to pilot; the other three regions follow once North has run for a month.",
+          "step": "FF-T01.s2"
+        },
+        {
+          "type": "table",
+          "title": "Success measures",
+          "columns": [
+            "Measure",
+            "Today",
+            "Target"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Jobs scheduled the day before",
+                "35%",
+                "90%"
+              ],
+              "step": "FF-T01.s3"
+            },
+            {
+              "cells": [
+                "Completion records received the same day",
+                "10%",
+                "95%"
+              ],
+              "step": "FF-T01.s3"
+            },
+            {
+              "cells": [
+                "Readings missing on completed jobs",
+                "8%",
+                "Under 1%"
+              ],
+              "step": "FF-T01.s3"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Approval",
+          "text": "Approved by Priya Nair, service operations lead, after the scope workshop.",
+          "step": "FF-T01.s3"
+        }
+      ]
+    },
+    "FF-D02": {
+      "id": "FF-D02",
+      "title": "Scheduling assessment",
+      "task": "FF-T02",
+      "final": false,
+      "blocks": [
+        {
+          "type": "list",
+          "title": "Scheduling rules in use",
+          "items": [
+            {
+              "text": "Emergency work goes to the nearest free technician with the right skill.",
+              "step": "FF-T02.s1"
+            },
+            {
+              "text": "Meter work is grouped by street to save travel.",
+              "step": "FF-T02.s1"
+            },
+            {
+              "text": "Burst mains need two technicians, one of them senior.",
+              "step": "FF-T02.s1"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Volumes per week",
+          "columns": [
+            "Region",
+            "Planned",
+            "Emergency"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "North",
+                "1,150",
+                "85"
+              ],
+              "step": "FF-T02.s2"
+            },
+            {
+              "cells": [
+                "South",
+                "1,420",
+                "110"
+              ],
+              "step": "FF-T02.s2"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Bottlenecks",
+          "text": "Morning re-planning takes two hours; emergency jobs break the street grouping; completion records arrive days late.",
+          "step": "FF-T02.s3"
+        }
+      ]
+    },
+    "FF-D03": {
+      "id": "FF-D03",
+      "title": "Users and roles",
+      "task": "FF-T03",
+      "final": false,
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Roles",
+          "columns": [
+            "Role",
+            "Can",
+            "Cannot"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Dispatcher",
+                "Create, assign and move jobs",
+                "Change users"
+              ],
+              "step": "FF-T03.s1"
+            },
+            {
+              "cells": [
+                "Technician",
+                "See and complete own jobs",
+                "See other regions"
+              ],
+              "step": "FF-T03.s1"
+            },
+            {
+              "cells": [
+                "Supervisor",
+                "Approve completed work in the region",
+                "Change roles"
+              ],
+              "step": "FF-T03.s1"
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "title": "Roles created",
+          "items": [
+            {
+              "label": "Approach",
+              "value": "Own roles, one per region for supervisors",
+              "step": "FF-T03.s2"
+            },
+            {
+              "label": "Roles in the product",
+              "value": "6",
+              "step": "FF-T03.s2"
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "title": "Users",
+          "items": [
+            {
+              "label": "Imported",
+              "value": "104 (North region)",
+              "step": "FF-T03.s3"
+            },
+            {
+              "label": "Rejected and corrected",
+              "value": "3",
+              "step": "FF-T03.s3"
+            }
+          ]
+        }
+      ]
+    },
+    "FF-D04": {
+      "id": "FF-D04",
+      "title": "Service territories",
+      "task": "FF-T04",
+      "final": false,
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Territory design",
+          "columns": [
+            "Territory",
+            "Area",
+            "Groups"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "North-Coast",
+                "Coastal towns",
+                "NC-1, NC-2"
+              ],
+              "step": "FF-T04.s1"
+            },
+            {
+              "cells": [
+                "North-Valley",
+                "Valley and farms",
+                "NV-1"
+              ],
+              "step": "FF-T04.s1"
+            }
+          ]
+        },
+        {
+          "type": "tree",
+          "title": "Territories in the product",
+          "items": [
+            {
+              "id": "north",
+              "label": "North",
+              "kind": "Region",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Supervisor",
+                  "value": "Grace Okafor"
+                }
+              ]
+            },
+            {
+              "id": "nc",
+              "label": "North-Coast",
+              "kind": "Territory",
+              "parent": "north",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Groups",
+                  "value": "NC-1, NC-2"
+                }
+              ]
+            },
+            {
+              "id": "nv",
+              "label": "North-Valley",
+              "kind": "Territory",
+              "parent": "north",
+              "step": "FF-T04.s2",
+              "attrs": [
+                {
+                  "label": "Groups",
+                  "value": "NV-1"
+                },
+                {
+                  "label": "Max travel",
+                  "value": "60 min",
+                  "step": "FF-T04.s3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "title": "Check",
+          "items": [
+            {
+              "label": "Gaps or overlaps",
+              "value": "None",
+              "step": "FF-T04.s2"
+            }
+          ]
+        }
+      ]
+    },
+    "FF-D05": {
+      "id": "FF-D05",
+      "title": "Offline configuration",
+      "task": "FF-T05",
+      "final": false,
+      "blocks": [
+        {
+          "type": "fields",
+          "title": "Offline settings",
+          "items": [
+            {
+              "label": "Offline mode",
+              "value": "On for technicians",
+              "step": "FF-T05.s1"
+            },
+            {
+              "label": "Kept on the device",
+              "value": "Own jobs, next 3 days",
+              "step": "FF-T05.s2"
+            },
+            {
+              "label": "Synchronization test",
+              "value": "Passed in 2 minutes",
+              "step": "FF-T05.s3"
+            }
+          ]
+        }
+      ]
+    },
+    "FF-D06": {
+      "id": "FF-D06",
+      "title": "Mobile forms",
+      "task": "FF-T06",
+      "final": true,
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Forms",
+          "columns": [
+            "Service type",
+            "Required fields"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Meter reading",
+                "Reading, photo of the meter"
+              ],
+              "step": "FF-T06.s1"
+            },
+            {
+              "cells": [
+                "Meter replacement",
+                "Old and new serial, reading, photo"
+              ],
+              "step": "FF-T06.s1"
+            },
+            {
+              "cells": [
+                "Burst main repair",
+                "Cause, materials used, customer signature"
+              ],
+              "step": "FF-T06.s1"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Published",
+          "items": [
+            {
+              "text": "Three forms published and attached to their service types.",
+              "step": "FF-T06.s2"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Device test",
+          "items": [
+            {
+              "text": "Average completion time 2 min 10 s; empty required fields blocked.",
+              "step": "FF-T06.s3"
+            }
+          ]
+        }
+      ]
+    },
+    "FF-D07": {
+      "id": "FF-D07",
+      "title": "ERP connection",
+      "task": "FF-T07",
+      "final": false,
+      "blocks": []
+    },
+    "FF-D08": {
+      "id": "FF-D08",
+      "title": "Work order mapping",
+      "task": "FF-T08",
+      "final": false,
+      "blocks": []
+    },
+    "FF-D09": {
+      "id": "FF-D09",
+      "title": "Validation record",
+      "task": "FF-T09",
+      "final": false,
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Scenarios",
+          "columns": [
+            "Scenario",
+            "Expected result",
+            "Result"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Meter reading, planned",
+                "Reading in the office the same day",
+                "—"
+              ],
+              "step": "FF-T09.s1"
+            },
+            {
+              "cells": [
+                "Burst main, emergency",
+                "Two technicians assigned within 15 min",
+                "—"
+              ],
+              "step": "FF-T09.s1"
+            },
+            {
+              "cells": [
+                "Job closed offline",
+                "Synchronized on reconnect",
+                "—"
+              ],
+              "step": "FF-T09.s1"
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "title": "Test day",
+          "items": [
+            {
+              "label": "Scenarios passed",
+              "value": "11 of 12; 1 rerun after a data fix",
+              "step": "FF-T09.s2"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "title": "Sign-off",
+          "text": "Signed by Priya Nair after the test day review.",
+          "step": "FF-T09.s3"
+        }
+      ]
+    },
+    "FF-D10": {
+      "id": "FF-D10",
+      "title": "Live service",
+      "task": "FF-T10",
+      "final": true,
+      "blocks": [
+        {
+          "type": "fields",
+          "title": "Switch-over",
+          "items": [
+            {
+              "label": "Region",
+              "value": "North",
+              "step": "FF-T10.s1"
+            },
+            {
+              "label": "Training",
+              "value": "9 sessions, 104 people",
+              "step": "FF-T10.s1"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "title": "First week",
+          "items": [
+            {
+              "text": "Day 1: 212 jobs, all completed or explained.",
+              "step": "FF-T10.s2"
+            },
+            {
+              "text": "Floor support ended on day 4.",
+              "step": "FF-T10.s2"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "First month",
+          "columns": [
+            "Measure",
+            "Baseline",
+            "Month 1"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Jobs scheduled the day before",
+                "35%",
+                "84%"
+              ],
+              "step": "FF-T10.s3"
+            },
+            {
+              "cells": [
+                "Completion records the same day",
+                "10%",
+                "97%"
+              ],
+              "step": "FF-T10.s3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "next": [
+    {
+      "title": "Customer self-service booking",
+      "text": "Let customers book visits online once {ref:FF-T04|the territories} are stable.",
+      "first": "List the service types customers may book."
+    }
+  ]
+}

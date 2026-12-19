@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Test fixtures are versioned with the Factory (git): they must hold synthetic data only, never recorded private data,
 // tenant addresses or capture-service URLs (F1 closure). Run: npm test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

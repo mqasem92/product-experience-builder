@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Interactive guides in a demo (demos/guides.js), and the stylesheet pictures nothing shows (content/clean.js).
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const GUIDES = require('../demos/guides.js'), CLEAN = require('../content/clean.js'), { pageConstant } = require('../platform/util.js');

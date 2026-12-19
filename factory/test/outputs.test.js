@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // GLC: guide output management and refinement (factory/guides/outputs.js), plan changes (compose.js) and ranked
 // discovery (library.js), on temporary folders and fixed fixtures; no browser, no references changed. Run: npm test
 const test = require('node:test'), assert = require('node:assert');

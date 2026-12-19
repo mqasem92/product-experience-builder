@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // CLI entry point: the dispatcher and the command lookups (read-only; synthetic ids only, nothing is written).
 // Regression: `reference <id>` and `context <id>` once died with the recording usage because the lookup
 // function and the `recording` command handler shared one name.

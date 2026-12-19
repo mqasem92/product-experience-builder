@@ -29,6 +29,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 | Refine, update, roll back or archive a guide | 11b (end) |
 | Validate, find, rebuild, share, tidy | 8, 9 |
 | Declare that recordings belong to one organization | 11c |
+| Create, refine or manage an Implementation Playbook (general, industry or customer-inspired) | 11d |
 | Fix a problem | 11 |
 | Look up a command | 12 |
 
@@ -49,6 +50,7 @@ Everything here is implemented today. Ideas that are not built are listed at the
 11a. [Guide recordings and Guide References](#11a-guide-recordings-and-guide-references)
 11b. [Create and manage an Interactive Guide](#11b-create-and-manage-an-interactive-guide)
 11c. [Organization scopes](#11c-organization-scopes)
+11d. [Create and manage an Implementation Playbook](#11d-create-and-manage-an-implementation-playbook)
 12. [Command reference](#12-command-reference)
 13. [Not available yet](#not-available-yet)
 
@@ -918,6 +920,50 @@ in `library/organizations.json`. Contract: `docs/contracts/identity.md`.
 
 ---
 
+## 11d. Create and manage an Implementation Playbook
+*On the branch `feature/implementation-playbook` (P4, awaiting the owner's acceptance).*
+
+An Implementation Playbook is an offline, step-by-step implementation coach for one product, generated from an installed implementation methodology (`methodology` lists them). It covers prerequisites from a fresh environment, configuration, validation, go-live and operations, with a worked example, and opens practice simulations from your Guide References where they teach a step. A beginner can follow it alone; the written guidance is complete without the practice.
+
+**Ask in your own words.** For example:
+- *"Create an implementation playbook for Informatica CDGC."* (general: Claude proposes a fictional organization and its landscape)
+- *"An implementation playbook for a healthcare provider implementing Customer 360."* (industry)
+- *"A CDGC implementation playbook inspired by <customer>."* (customer-inspired)
+
+There is no questionnaire and no document upload: context comes from the conversation and, for a customer, from public research (the customer's reusable profile, shared with demos and guides). Claude asks only what changes the plan and cannot be assumed.
+
+**One organization by default.** The playbook assumes one designated product organization (tenant) with administrator access and verified licences, and teaches safe changes inside it: approval of each change, a small first scope (for example test workflow events limited to a test domain), and a way back. It plans separate sandbox or sub-organizations only when you ask for them (*"we must test in a sandbox first"*) or your approved scope requires them; you are never asked an environment questionnaire.
+
+**One proposal, one approval.** Claude shows one message with:
+- the scenario and the organization (marked fictional);
+- the objectives, domains and technology landscape (each system's technology, hosting and role, including the integration layer that gives honest cross-system lineage);
+- what is included and excluded;
+- the phases with required and optional tasks, and which have practice simulations;
+- assumptions and limitations (including the methodology's status: a draft methodology is stated on the playbook's first page);
+- for a customer, what was researched (sourced), what you said (told) and what is assumed;
+- the deliverable and the estimated time.
+
+Approve it, or change anything in your own words ("use SQL Server instead of Snowflake", "add a payments domain"). After the approval Claude works without interruptions and keeps you informed with short updates. It prepares the product knowledge once (cached for later playbooks), fixes the shared scenario, writes the phases in parallel, reviews them as a beginner, a technical expert and a consistency and privacy reviewer, corrects once and builds.
+
+**Customer-inspired, never customer-represented.** A customer playbook uses a fictional organization shaped by public research. The customer's name, aliases and brands never appear in the page, the title, the practice simulations, the id stored in the browser or the file names: the build refuses them. Identifying figures are generalized, and the technology landscape is always assumed. Customer-inspired playbooks stay in the customer's context and are never put into a bundle or onto the Hub.
+
+**Deliverable.** `experiences/<context>/<product>/playbooks/<name>/playbook.html`: one file that works offline in any browser (practice included); *"make a folder version"* builds a folder with `practice/practice.html` beside it. Learners' progress is kept in their browser.
+
+**Refine and manage** (prompts):
+- *"Expand the Oracle connection instructions"*, *"Replace Oracle with SQL Server"* (a scenario change), *"Add a cards domain"*. Claude changes only the tasks the request touches. It reports which changes are **material** (what the learner configures changed: learners who completed such a task are asked to review it and mark it again) and which are **editorial** (wording only: progress is kept). When a scenario change renames something ("Oracle" to "SQL Server"), Claude also finds every other task that still uses the old name and includes it, so the playbook never mixes the two. A refinement that does not validate leaves the last playbook unchanged.
+- *"Which playbooks do we have?"*, *"Go back to the previous version"* (every build records a revision; rollback rebuilds with full validation), *"Archive the old Northgate playbook"* and *"restore it"*.
+- Changing the scope (a condition, a phase) or moving to a new methodology version shows the changed plan and asks once; until you approve it, the earlier approval shows as outdated and nothing is generated from it.
+
+**What every playbook guarantees.** "Your task is done when" lists criteria you can apply to your own organization (roles and your plan, never the example's people, hosts or schedules). Work the plan requires is never an optional question; an optional step's later consequences hold for every answer. A fact that evolves (a lineage hop, a sign-off condition) reads the same in every task and deliverable. The checks also warn when required work or a result assumes a second organization, and when an action is very long or joins two actions; these warnings help the authors, and the review still reads the text.
+
+**Your choices, not the example's.** Where an implementation choice changes the work (whether you install a new Secure Agent group or reuse one, the operating system of the agent server, the sign-in method), you make it in Before you start of every task it affects: the question, each option with when it fits, and the example's own choice. Until you choose, the steps show the example and say so; once you choose, each step shows a short line with your choice and a Change link, and only the instructions, checks and troubleshooting for your option. A choice for other machines that are usually the same (for example the Data Integration agents) follows your first choice until you change it, and changing it never changes the first. A step that belongs to one option only says "Not on your path" on the other. If you change a choice after completing a task, that task tells you which steps differ and asks whether to reopen it or keep it complete. Your choices are kept with your progress. Commands you type are shown whole, in a block with a Copy button: the values you replace are highlighted and explained under the command, and tokens and passwords are always placeholders.
+
+**What a task tells you first.** Under each task's title, one sentence says what the task achieves. "About this task", the first of the task's explanations, says what the task is, why it matters, a short example, what you will have achieved and when you may not need it. Each step names its activity (Assess, Design, Configure, Technical Setup, Validate, Operate) with an icon in its header, and where configuration happens ("Administrator > User Roles"). Design steps lead with the decision to make and a table of the decisions with the example's answers. Background and product rules are in titled explanations you open when you want them; warnings, prerequisites and irreversible consequences are never hidden. Links to other tasks and steps read as their titles: following one opens the exact step, and a "Back to …" button (or the browser's Back) returns you to where you were. After the plan, What's next (in the menu and at the end) suggests ways to extend the implementation; it never counts towards your progress.
+
+**Reading a playbook (the approved V3 experience).** Each task opens with Before you start (or its first step, when there is nothing to prepare); Before you start, each step and the Outcome are one timeline that opens one part at a time, and the playbook reopens the part you left. A step's notes (why it matters, tips, what to do if it goes wrong) are in the Step notes panel beside it, in the order of the actions: opening an action's note scrolls to that action and highlights it.
+
+Missing product knowledge is searched in the Knowledge Bases first. What stays unresolved is reported to you, never replaced by "contact your administrator", and a critical gap stops delivery.
+
 ## 12. Command reference
 
 **Request → skill → commands** (the assistant routes your words with its skills in `.claude/skills/`; the commands are
@@ -978,7 +1024,7 @@ studio <demo>                            build the Studio of one demo (only when
 look <appearance-file> <demo>            apply a look
 rebuild <name|all>                       rebuild from saved edits (no AI)
 check <name|path> … [--size WxH] [--focus] [--jobs N] [--force]   technical check of built demos (and Studio), Guide References and composed guides; one suite per target, targets in parallel (read-only)
-metrics [--since YYYY-MM-DD] [--last N]  run telemetry: time per command, repeated checks, cache reuse, AI usage
+metrics [--since YYYY-MM-DD] [--last N] [--purpose "<words>"]  run telemetry: time per command, repeated checks, cache reuse, AI usage (--purpose: only the agents whose description has these words, with their totals)
 metrics note --agent <label> --tokens N --seconds S [--purpose "…"]   record a subagent's usage by hand (only without the automatic hook)
 evidence <guide id|reference> [--visits a-b] [--find "words"]   the evidence of some visits only (used by the authoring agents)
 knowledge                                install / update product documentation from the inbox/knowledge/ folder of the workspace; else status
@@ -1003,16 +1049,20 @@ guide output refine <guide folder> --request "…" [--task n|id]… [--steps a..
 guide output refine <guide folder> --apply [--check] | --discard   validate (--check, files restored) / promote after a validated build / drop
 guide output rollback <guide folder> --to rNNN   restore a revision and rebuild it with full validation
 guide output archive <guide folder> · guide output restore <archived folder>   move a guide output to archive/<date>/ (refused while a refinement is pending) / back
-npm test                                 Factory Engine tests (no browser for most)
+npm test                                 Factory Engine tests (no browser for most); always in a temporary workspace: a test that resolves any other workspace is refused
+npm run test:log                         the same, keeping the full output and a JUnit file per run in .metrics/tests/ (names every failed test)
 node --test factory/test/docs.test.js    documentation lint
 ```
 Knowledge: `knowledge` (install what waits, show what is installed) | `knowledge rollback <id> [--to N]` | `knowledge search "<words>" --for <item>` | `knowledge read <ref> --for <item>`. Setup after cloning or updating: `setup`.
-Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/bundle-management`.
+Methodologies (for maintainers, read-only): `methodology` (the installed implementation methodologies, their version and status) | `methodology show <id>` | `methodology check [<id>]`.
+Playbooks (on the feature branch; docs/contracts/playbook.md): `playbook new <context>/<name> --methodology <id> --type general|industry|customer` | `playbook plan <dir>` | `playbook prepare <methodology>` (product knowledge, cached) | `playbook pack <dir>` (approved plan and scenario: parts, knowledge, author briefs) | `playbook check <dir> [--part <phase>]` (also lists the knowledge gaps and the product limitations stated to the learner, for the review) | `playbook merge <dir> [--replace]` | `playbook build <dir> [--package single|folder] [--check]` | `playbook uses <dir> "<words>"` | `playbook outputs ["<words>"]` | `playbook output show|history <dir>` | `playbook output refine <dir> --request "…" --task <id>… [--scenario]`, then `--apply [--check]` or `--discard` | `playbook output rollback <dir> --to rNNN` | `playbook output archive|restore <dir>` | `approve <dir> --statement "…"` records a playbook plan | `knowledge search|read … --for methodology:<id>` | `check <dir>` walks the built playbook in a browser. `<dir>` may be a folder or `playbook-output:<context>/<name>`.
+Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/interactive-guide`, `/implementation-playbook`, `/bundle-management`.
 
 ---
 
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
+- **Implementation Playbooks** (section 11d) are on the feature branch, awaiting acceptance; not yet on `main`. Not available: project-document intake (removed: context comes from the conversation), other products' methodologies until they are installed (MDM Customer 360 is the next validation, P5), a screen-reader review of the playbook page.
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;

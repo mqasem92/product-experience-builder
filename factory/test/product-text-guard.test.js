@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // L-140: a customer demo must not change the product's own text, must not remember what it no longer uses, and must not leave a
 // picture of the source world undecided. Pure rules and the context world's own-entry cleanup; no browser, no user content. Run: npm test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs');

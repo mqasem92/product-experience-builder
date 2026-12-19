@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Business identity (docs/contracts/identity.md): values are identified by product, declared scope, world, asset and
 // field, never by text alone; customer worlds v2 key translations by identity; the v1 → v2 upgrade. Synthetic
 // workspaces in temporary folders; each scenario runs in a child process with its own FACTORY_WORKSPACE.

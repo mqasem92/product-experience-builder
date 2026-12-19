@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Packed screen store (factory/platform/store.js): lossless save/open/restore, skeleton previews, skeleton-aware pack()
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const ST = require('../platform/store.js'), PACK = require('../platform/pack.js'), T = require('../content/text.js');

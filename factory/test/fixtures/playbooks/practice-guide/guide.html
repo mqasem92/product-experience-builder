@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>FieldFlow practice</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f6f7f9;color:#1c2430}main{display:grid;place-content:center;gap:12px;height:100vh;text-align:center}button{font:inherit;padding:8px 16px}</style></head>
+<body><main><h1 id="t"></h1><p id="s"></p><div><button id="b">Back</button> <button id="n">Next</button></div></main>
+<script>
+/* A synthetic stand-in for a collection guide output (engine tests and the browser check). It exposes what a built guide page
+   exposes to a host: GuideRuntime.active (L, S.k, isPage, num, TOTAL, chapterOf, go, settled), DemoPlayer.steps and CHAPTERS,
+   and opens #guide=<id>&step=<flow step id>. It is not a guide and describes no product. */
+const SET = {
+  'ff-create-territory': { title: 'Create a Territory', chapters: [['Open Territories', 2], ['Define the Territory', 3], ['Save and Check', 2]] },
+  'ff-assign-role': { title: 'Assign a Role', chapters: [['Open Users', 2], ['Assign the Role', 2], ['Check Access', 2]] },
+};
+const ASK = decodeURIComponent((/(?:^#|&)guide=([^&]*)/.exec(location.hash) || [])[1] || ''), G = SET[ASK] || SET['ff-create-territory'], GID = SET[ASK] ? ASK : 'ff-create-territory';
+const CHAPTERS = [], flow = ['intro'], L = [{ kind: 'intro', i: 0 }];
+G.chapters.forEach(([title, n], c) => { CHAPTERS.push({ title, start: flow.length }); for (let j = 0; j < n; j++) { L.push({ kind: 'action', i: flow.length, c }); flow.push(GID + '-c' + (c + 1) + '-s' + (j + 1)); } });
+L.push({ kind: 'done', i: flow.length, c: G.chapters.length - 1 }); flow.push('done');
+window.DemoPlayer = { steps: flow.map(id => ({ id })) };
+const isPage = s => s.kind === 'intro' || s.kind === 'done';
+const num = []; let n = 0; L.forEach((s, k) => { num[k] = isPage(s) ? 0 : ++n; });
+const S = { k: 0 };
+function render() { const s = L[S.k]; document.getElementById('t').textContent = G.title; document.getElementById('s').textContent = s.kind === 'done' ? 'Guide complete' : s.kind === 'intro' ? 'Start' : 'Step ' + num[S.k] + ' of ' + n; }
+const go = k => { S.k = Math.max(0, Math.min(L.length - 1, k)); render(); };
+window.GuideRuntime = { active: { L, S, num, TOTAL: n, isPage, cur: () => L[S.k], go, chapterOf: k => L[k].c != null ? L[k].c : 0, settled: true } };
+document.getElementById('n').onclick = () => go(S.k + 1); document.getElementById('b').onclick = () => go(S.k - 1);
+const want = (/(?:^#|&)step=([^&]*)/.exec(location.hash) || [])[1], k0 = want ? L.findIndex(s => flow[s.i] === decodeURIComponent(want)) : 0;
+go(Math.max(0, k0));
+</script></body></html>

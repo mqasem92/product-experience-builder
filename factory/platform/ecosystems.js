@@ -16,6 +16,7 @@
  *   nameWords(ids?)    words that never identify a product (vendor, deployment, platform), of these ecosystems (default: all)
  *   knowledgeBases(l)  ids of the Knowledge Bases of these products ([{ id, services }]): those the ecosystem names in `knowledge_bases` (an id, or
  *                      { id, services } for some of its services), else the one with its own id; never another ecosystem's, installed or not
+ *   brandOfEcosystem(id)  the same brand object for one ecosystem (null without a brand)
  *   brandOf(captures)  the brand of the ecosystem that most of these recorded screens come from (by the web address of
  *                      each, `hosts` in the registry), ready to embed in a page:
  *                      { id, title, accent, logo (data URI or null), height, ground, accents: [{ id, title, accent }] }, or null
@@ -60,11 +61,16 @@ function brandOf(captures) {
   const n = new Map();
   for (const c of captures || []) { const e = ofHost(hostOf(c.original_url)); if (e && e.brand) n.set(e, (n.get(e) || 0) + 1); }
   const e = [...n].sort((a, b) => b[1] - a[1])[0]?.[0];   // a tie: the one recorded first
-  if (!e) return null;
+  return brandOfEcosystem(e && e.id);
+}
+// the brand of one ecosystem, ready to embed (as brandOf), or null when it has none (an Implementation Playbook: its methodology's ecosystem)
+function brandOfEcosystem(id) {
+  const e = id ? get(id) : null;
+  if (!e || !e.brand) return null;
   const b = e.brand, f = b.logo && PATHS.engine(...b.logo.split('/')), mime = f && MIME[path.extname(f).toLowerCase()];
   let logo = null; if (mime && fs.existsSync(f)) logo = 'data:' + mime + ';base64,' + fs.readFileSync(f).toString('base64');
   else if (f) console.warn('WARN: the logo of ' + e.title + ' was not found or is not SVG, WebP or PNG: ' + b.logo);
   return { id: e.id, title: e.title, accent: b.accent, logo, height: b.logo_height || 44, ground: b.ground || 'none',
     accents: list().filter(x => x.brand).map(x => ({ id: x.id, title: x.title, accent: x.brand.accent })) };
 }
-module.exports = { list, get, title, register, ofHost, hostOf, brandOf, ofProduct, nameWords, knowledgeBases };
+module.exports = { list, get, title, register, ofHost, hostOf, brandOf, brandOfEcosystem, ofProduct, nameWords, knowledgeBases };

@@ -1,4 +1,5 @@
 'use strict';
+require('./env.js');   // a temporary workspace also when this file runs alone (node --test <file>)
 // Customer demo authoring aids: the split pack (demos/packfiles.js), the per-screen memos of the quick check (demos/content.js),
 // the early contextual-inconsistency signal and configured entities. Synthetic data, no browser.
 const test = require('node:test'), assert = require('node:assert');
