@@ -1,0 +1,111 @@
+== demos
+Rebuilt library\informatica\references\demos\c360-foundation-readiness: original (no saved edits) → library\informatica\references\demos\c360-foundation-readiness\demo.html
+Rebuilt library\informatica\references\demos\cdgc-ai-governance-eu-ai-act: original (no saved edits) → library\informatica\references\demos\cdgc-ai-governance-eu-ai-act\demo.html
+Rebuilt library\informatica\references\demos\governed-data-sharing-v2: original (no saved edits) → library\informatica\references\demos\governed-data-sharing-v2\demo.html
+Rebuilt experiences\aramco\informatica\demos\ai-governance-energy: original (no saved edits) → experiences\aramco\informatica\demos\ai-governance-energy\demo.html
+Rebuilt experiences\banco-abc-brasil\informatica\demos\governed-credit-portfolio: original (no saved edits) → experiences\banco-abc-brasil\informatica\demos\governed-credit-portfolio\demo.html
+Rebuilt experiences\cna-insurance\informatica\demos\executive-ai-governance: original (no saved edits) → experiences\cna-insurance\informatica\demos\executive-ai-governance\demo.html
+Rebuilt experiences\cvs-health\informatica\demos\patient-clinic-360: original (no saved edits) → experiences\cvs-health\informatica\demos\patient-clinic-360\demo.html
+Rebuilt experiences\cvs-health\informatica\demos\trusted-client-view: original (no saved edits) → experiences\cvs-health\informatica\demos\trusted-client-view\demo.html
+Rebuilt experiences\moe-saudi\informatica\demos\ai-governance-education: original (no saved edits) → experiences\moe-saudi\informatica\demos\ai-governance-education\demo.html
+Rebuilt experiences\shell\informatica\demos\ai-governance-value-chain: original (no saved edits) → experiences\shell\informatica\demos\ai-governance-value-chain\demo.html
+== guide references
+-- admin-create-custom-role
+Reference Library metadata of guide-reference:admin-create-custom-role: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\admin-create-custom-role\guide.html (19 screens, 2.5 MB) · report: library\informatica\references\guides\admin-create-custom-role\_internal\report.md
+-- admin-create-user-group
+Reference Library metadata of guide-reference:admin-create-user-group: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\admin-create-user-group\guide.html (10 screens, 2.1 MB) · report: library\informatica\references\guides\admin-create-user-group\_internal\report.md
+-- admin-create-user
+Reference Library metadata of guide-reference:admin-create-user: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\admin-create-user\guide.html (23 screens, 5.4 MB) · report: library\informatica\references\guides\admin-create-user\_internal\report.md
+-- cdgc-bulk-import-business-terms
+Reference Library metadata of guide-reference:cdgc-bulk-import-business-terms: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-bulk-import-business-terms\guide.html (30 screens, 15.8 MB) · report: library\informatica\references\guides\cdgc-bulk-import-business-terms\_internal\report.md
+-- cdgc-create-business-area-hierarchy
+Reference Library metadata of guide-reference:cdgc-create-business-area-hierarchy: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-business-area-hierarchy\guide.html (32 screens, 8.5 MB) · report: library\informatica\references\guides\cdgc-create-business-area-hierarchy\_internal\report.md
+-- cdgc-create-business-domain
+Reference Library metadata of guide-reference:cdgc-create-business-domain: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-business-domain\guide.html (22 screens, 5.3 MB) · report: library\informatica\references\guides\cdgc-create-business-domain\_internal\report.md
+-- cdgc-create-business-term
+Reference Library metadata of guide-reference:cdgc-create-business-term: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-business-term\guide.html (40 screens, 4.0 MB) · report: library\informatica\references\guides\cdgc-create-business-term\_internal\report.md
+-- cdgc-create-data-set
+Reference Library metadata of guide-reference:cdgc-create-data-set: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-data-set\guide.html (34 screens, 3.7 MB) · report: library\informatica\references\guides\cdgc-create-data-set\_internal\report.md
+-- cdgc-create-geography
+Reference Library metadata of guide-reference:cdgc-create-geography: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-geography\guide.html (10 screens, 2.0 MB) · report: library\informatica\references\guides\cdgc-create-geography\_internal\report.md
+-- cdgc-create-legal-entity
+Reference Library metadata of guide-reference:cdgc-create-legal-entity: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-legal-entity\guide.html (12 screens, 1.7 MB) · report: library\informatica\references\guides\cdgc-create-legal-entity\_internal\report.md
+-- cdgc-create-metric
+Reference Library metadata of guide-reference:cdgc-create-metric: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-metric\guide.html (42 screens, 4.5 MB) · report: library\informatica\references\guides\cdgc-create-metric\_internal\report.md
+-- cdgc-create-policy
+Reference Library metadata of guide-reference:cdgc-create-policy: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-policy\guide.html (27 screens, 2.5 MB) · report: library\informatica\references\guides\cdgc-create-policy\_internal\report.md
+-- cdgc-create-process-map
+Reference Library metadata of guide-reference:cdgc-create-process-map: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-process-map\guide.html (86 screens, 7.3 MB) · report: library\informatica\references\guides\cdgc-create-process-map\_internal\report.md
+-- cdgc-create-project
+Reference Library metadata of guide-reference:cdgc-create-project: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-project\guide.html (21 screens, 2.1 MB) · report: library\informatica\references\guides\cdgc-create-project\_internal\report.md
+-- cdgc-create-regulation
+Reference Library metadata of guide-reference:cdgc-create-regulation: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-regulation\guide.html (11 screens, 1.7 MB) · report: library\informatica\references\guides\cdgc-create-regulation\_internal\report.md
+-- cdgc-create-subdomain
+Reference Library metadata of guide-reference:cdgc-create-subdomain: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-subdomain\guide.html (31 screens, 3.0 MB) · report: library\informatica\references\guides\cdgc-create-subdomain\_internal\report.md
+-- cdgc-create-system
+Reference Library metadata of guide-reference:cdgc-create-system: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-create-system\guide.html (24 screens, 2.8 MB) · report: library\informatica\references\guides\cdgc-create-system\_internal\report.md
+-- cdgc-find-business-term-filters
+Reference Library metadata of guide-reference:cdgc-find-business-term-filters: current (unchanged semantic content: reused, no AI call)
+Guide written: library\informatica\references\guides\cdgc-find-business-term-filters\guide.html (13 screens, 3.2 MB) · report: library\informatica\references\guides\cdgc-find-business-term-filters\_internal\report.md
+== guide outputs
+-- C:/dev/peb-playbook-prototype/p4-review/final-regress-ws/experiences/aramco/informatica/guides/business-glossary/
+Customer world experiences/aramco/profile/world.json: 0 new translation(s)
+Context report: guide-output:aramco/business-glossary
+Guide written: guide-output:aramco/business-glossary (148 screens, 14.5 MB)
+-- C:/dev/peb-playbook-prototype/p4-review/final-regress-ws/experiences/banco-abc-brasil/informatica/guides/explore-how/
+Customer world experiences/banco-abc-brasil/profile/world.json: 0 new translation(s)
+Context report: guide-output:banco-abc-brasil/explore-how
+Guide written: guide-output:banco-abc-brasil/explore-how (76 screens, 7.1 MB)
+-- C:/dev/peb-playbook-prototype/p4-review/final-regress-ws/experiences/user-access-management/informatica/guides/set-up-user-access/
+Revision r001 (artifacts unchanged): guide-output:user-access-management/set-up-user-access
+Context report: guide-output:user-access-management/set-up-user-access
+Guide written: guide-output:user-access-management/set-up-user-access (52 screens, 6.7 MB)
+== compare
+SAME  ./experiences/aramco/informatica/demos/ai-governance-energy/demo.html
+DIFF  ./experiences/aramco/informatica/guides/business-glossary/guide.html
+SAME  ./experiences/banco-abc-brasil/informatica/demos/governed-credit-portfolio/demo.html
+DIFF  ./experiences/banco-abc-brasil/informatica/guides/explore-how/guide.html
+SAME  ./experiences/cna-insurance/informatica/demos/executive-ai-governance/demo.html
+SAME  ./experiences/cvs-health/informatica/demos/patient-clinic-360/demo.html
+SAME  ./experiences/cvs-health/informatica/demos/trusted-client-view/demo.html
+SAME  ./experiences/moe-saudi/informatica/demos/ai-governance-education/demo.html
+SAME  ./experiences/shell/informatica/demos/ai-governance-value-chain/demo.html
+DIFF  ./experiences/user-access-management/informatica/guides/set-up-user-access/guide.html
+SAME  ./library/informatica/references/demos/c360-foundation-readiness/demo.html
+SAME  ./library/informatica/references/demos/cdgc-ai-governance-eu-ai-act/demo.html
+SAME  ./library/informatica/references/demos/governed-data-sharing-v2/demo.html
+SAME  ./library/informatica/references/guides/admin-create-custom-role/guide.html
+SAME  ./library/informatica/references/guides/admin-create-user/guide.html
+SAME  ./library/informatica/references/guides/admin-create-user-group/guide.html
+SAME  ./library/informatica/references/guides/cdgc-bulk-import-business-terms/guide.html
+DIFF  ./library/informatica/references/guides/cdgc-create-business-area-hierarchy/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-business-domain/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-business-term/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-data-set/guide.html
+DIFF  ./library/informatica/references/guides/cdgc-create-geography/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-legal-entity/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-metric/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-policy/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-process-map/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-project/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-regulation/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-subdomain/guide.html
+SAME  ./library/informatica/references/guides/cdgc-create-system/guide.html
+DIFF  ./library/informatica/references/guides/cdgc-find-business-term-filters/guide.html

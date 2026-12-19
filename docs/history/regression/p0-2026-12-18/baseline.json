@@ -1,0 +1,68 @@
+{
+ "date": "2026-12-18",
+ "commit": "fd5df88c696fadcc8730103a6c7d9a3386f50c71",
+ "branch": "feature/implementation-playbook",
+ "node": "v24.23.0",
+ "npm_test": {
+  "tests": 268,
+  "pass": 268,
+  "seconds": 109
+ },
+ "docs_lint": "8/8 (with the phase plan)",
+ "rebuild": [
+  {
+   "cmd": "guide build cdgc-create-business-domain",
+   "file": "library/informatica/references/guides/cdgc-create-business-domain/guide.html",
+   "sha256": "9a6c415effee729de98f536fd8f1fb7b47e640283bca9a8c8479c95cd329f338"
+  },
+  {
+   "cmd": "guide build cdgc-bulk-import-business-terms",
+   "file": "library/informatica/references/guides/cdgc-bulk-import-business-terms/guide.html",
+   "sha256": "8c4dd17b054cc9690a8ea5b23eaf1763167c4962192ffe1abc6c31fb2c2ec28c"
+  },
+  {
+   "cmd": "guide compose build experiences/aramco/informatica/guides/business-glossary",
+   "file": "experiences/aramco/informatica/guides/business-glossary/guide.html",
+   "sha256": "0b968d163c9dc859ea6836cbb2e44ebcfb4d81c758599a26f572b21ce8a829f9"
+  },
+  {
+   "cmd": "guide compose build experiences/banco-abc-brasil/informatica/guides/explore-how",
+   "file": "experiences/banco-abc-brasil/informatica/guides/explore-how/guide.html",
+   "sha256": "dfa6686e4ead44c2262fa62bd49f910041f50aecfe055f32484373d6ba04723c"
+  },
+  {
+   "cmd": "guide compose build experiences/user-access-management/informatica/guides/set-up-user-access",
+   "file": "experiences/user-access-management/informatica/guides/set-up-user-access/guide.html",
+   "sha256": "70f6246e5a06651078d59d031e54f503c727d5bf55be74c852b2433ea6e09672"
+  },
+  {
+   "cmd": "rebuild c360-foundation-readiness",
+   "file": "library/informatica/references/demos/c360-foundation-readiness/demo.html",
+   "sha256": "1f75debb2a115f27f61f9647ed8fb3b8f2a56aaef420531e82d6cc4fba6fc4e2"
+  },
+  {
+   "cmd": "rebuild cdgc-ai-governance-eu-ai-act",
+   "file": "library/informatica/references/demos/cdgc-ai-governance-eu-ai-act/demo.html",
+   "sha256": "f1fb0dd6c85b6863263d2d15437c815245ca15e63010087f2c9ee7258cd27323"
+  }
+ ],
+ "known": {
+  "customer_demos_refused_by_L140": [
+   "aramco/ai-governance-energy, cna-insurance/executive-ai-governance, moe-saudi/ai-governance-education, shell/ai-governance-value-chain: CUSTOMER-DEMO-89 (sales_forecast_model)",
+   "banco-abc-brasil/governed-credit-portfolio: CUSTOMER-DEMO-89",
+   "cvs-health/patient-clinic-360, cvs-health/trusted-client-view: --check passes; full build refused by PERSONALIZATION-9 (picture decisions)"
+  ],
+  "stale_manifests": [
+   "guide-reference cdgc-create-business-domain, -business-term, -metric, -subdomain: entry hash out of date (refined for L-139)",
+   "required world, customer and concepts hashes drift after later changes; pages identical"
+  ],
+  "check": {
+   "cdgc-create-business-domain": "no issues",
+   "aramco business-glossary": "1 issue: private data still in 22 parts (16 characters)",
+   "banco explore-how": "no issues",
+   "c360-foundation-readiness": "journey 16/19, 3 issues (reproducible alone)",
+   "cdgc-ai-governance-eu-ai-act": "journey 20/20, no issues"
+  }
+ },
+ "workspace_inventory": "deliverables.json (64 files, 329.2 MB)"
+}

@@ -59,7 +59,14 @@ line near the top. Documents moved to `docs/history/` are records.
   - shrink the CURRENT-STATE narrative to about three lines;
   - confirm that open lessons are absorbed or still listed;
   - update the capability-catalog row;
-  - update SOLUTION-GUIDE and USER-GUIDE where the change is visible.
+  - update SOLUTION-GUIDE and USER-GUIDE where the change is visible;
+  - **clean up (part of done):** move what stays of value to its existing home first (accepted outputs into the real
+    workspace, evidence a later regression needs into `docs/history/`, review evidence into the item's `_internal/review/`),
+    then remove the milestone's disposable artifacts: review copies and isolated workspaces, prototypes, scratch and probe
+    files, temporary workspace copies, folders created outside the repository and the workspace, and leftover browser or
+    server processes. Never create an archive or backup folder only to relocate clutter; ask when ownership or value is
+    unclear. After the merge is verified (no commit unique to the branch, `main` equal to `origin/main`), delete the
+    milestone's feature branch locally and remotely. Report what was kept where and what was removed.
 
 ## AI context
 

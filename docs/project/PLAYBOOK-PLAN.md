@@ -18,16 +18,10 @@ implementation **methodology**, with these features:
 It is product-agnostic and data-driven: a new product's methodology is a data addition, never engine code.
 
 ## Accepted foundations
-Since P1, the methodology standard and both methodologies are in the installation. The rest stays outside the repository.
-Kept in `C:\dev\peb-playbook-prototype\`:
-- **UI/UX baseline:** Concept A3, `p35/concept-a3/` (accepted by the owner on 2026-12-18 as the final design direction; it replaces Concept C3, `playbook-concept-c3.html`, the P2 baseline). Design exploration is closed: no further prototype rounds.
-- **Foundations:** `foundations/`:
-  - PLAYBOOK-FRAMEWORK.md;
-  - CREATION-WORKFLOW.md;
-  - METHODOLOGY-STANDARD.md;
-  - ARCHITECTURE-PROPOSAL.md;
-  - the CDGC and Customer 360 methodologies (draft 0.2) with their research files;
-  - `tools/check-methodology.js`.
+Since P1, the methodology standard and both methodologies are in the installation. The external prototype folder was removed at the V1 closure cleanup (2026-12-20); nothing outside the repository and the workspace is needed any more:
+- **UI/UX:** the production playbook template (`factory/runtime/themes/playbook/`) is the design baseline: V3 (accepted in P4) over Concept A3 (accepted 2026-12-18). The concept prototypes were retired. Design exploration is closed.
+- **Foundations** (PLAYBOOK-FRAMEWORK, CREATION-WORKFLOW, METHODOLOGY-STANDARD, ARCHITECTURE-PROPOSAL) and the GLO validation fixture are records in the documentation history (`playbook-foundations`); the standards in `factory/standards/playbooks/` and the methodologies in `knowledge/methodologies/` supersede them. The draft 0.1/0.2 methodologies and `check-methodology.js` (replaced by `factory.js methodology`) were retired.
+- **The V1 playbooks** (Northgate Bank, general; Najmat Towers, customer-inspired) are in the real workspace: `experiences/general/informatica/playbooks/cdgc-implementation` and `experiences/tawal/informatica/playbooks/telecom-infrastructure-cdgc`, with their practice guides, sources and review evidence (`_internal/review/`); the accepted revisions (Northgate r015, Najmat r011) are their history `r001`.
 
 ## Decisions (owner, 2026-12-18)
 1. **Methodologies live in the installation only:** `knowledge/methodologies/<ecosystem>/<id>.md` and `<id>.research.md`, versioned in git.
@@ -82,7 +76,7 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 
 ## Decisions added at the P3 closure (owner, 2026-12-18)
 18. **Packaging: one file by default** (`single`), the existing folder package (`--package folder`) on request; no other packaging option. Measured in Chrome, Edge and Firefox (file://, single runs): every run passed (place kept, resume, Back, no network requests). A 16 MB playbook opens in 0.7–0.9 s in both packages; the first practice launch takes 2.0–2.8 s as one file and 1.6–2.0 s as a folder (50 MB: 3.3–4.4 s and 2.5–2.8 s); switching guides 1.6–3.3 s in both. One file cannot be separated from its practice and is the simplest to hand over; the folder saves about a second at first launch and a third of the memory (Chrome 16 MB: 575 against 394 MB while practising), which matters only for very large practice collections.
-19. **The GLO methodology draft stays a validation fixture outside the installation** (`C:\dev\peb-playbook-prototype\p3\methodologies\`). It is a renumbered subset of `informatica-cdgc` made to test practice on a small playbook; installing it would duplicate that methodology's tasks as a second source of truth.
+19. **The GLO methodology draft stays a validation fixture outside the installation** (since 2026-12-20 a record in the documentation history, `playbook-foundations/glo-fixture`). It is a renumbered subset of `informatica-cdgc` made to test practice on a small playbook; installing it would duplicate that methodology's tasks as a second source of truth.
 20. **Concept A3 is the accepted design direction** for the Implementation Playbook (visual identity, appearance, navigation, task and step structure, notes, instruction language, practice presentation, progressive disclosure). P3.5 brings it into the production engine; the review findings A–F of A3 are its acceptance criteria.
 
 ## Decisions added at the P3.5 planning (owner, 2026-12-18)
@@ -187,7 +181,7 @@ Kept in `C:\dev\peb-playbook-prototype\`:
 - `factory.js check` on them.
 
 ## P3.5 (accepted 2026-12-18)
-Bring the accepted A3 experience into the production engine: rendering, validation, fixtures and checks. Authoring and generation of the richer content stay in P4. Reference: `C:\dev\peb-playbook-prototype\p35\concept-a3\` (design and interaction only; its hard-coded content and data patches are not carried over).
+Bring the accepted A3 experience into the production engine: rendering, validation, fixtures and checks. Authoring and generation of the richer content stay in P4. Reference: Concept A3 (design and interaction only; its hard-coded content and data patches are not carried over; the prototype was retired at the V1 closure cleanup).
 - **Content model, `playbook` schema v2** (no v1 outputs need migrating): instruction markup in text fields (`{app}{nav}{btn}{field}{val}{opt}{see}{v:key}`, `?key:`); `step.repeat` (items with their values); `prerequisites[]` on tasks and steps with an optional `setup` procedure; `step.applies` (a learner-answered applicability question with the scenario's answer); `step.decision` (the scenario's choice among `alternatives`); `done` items optionally tied to a conditional step; optional note anchors (`at`: an action number) on `tip`, `troubleshoot` and `scene`; a `tree` deliverable block; optional `practice.note` (differences the index cannot see); optional `task.minutes` (decision 23). Everything else is derived: step labels, Before you start from inputs, applications from markup, repeat wording, practice values from the collection index, in-step and outcome results from step-tagged elements, scenario-only marks from the learner's answers.
 - **Learner state v2** (same key): `complete`, `answers` (applicability, never progress), `pending` (a completed task whose answer added work: finding B), `items` (selected repeat item: finding C), `practice`, `at`. Appearance in `peb-playbook-look:<brand>`.
 - **Template:** theme.css rewritten as the A3 token system (accent derived from the ecosystem brand, curated presets, light, dark and system, logo plate); theme.js evolved (model, state, addressing, settle and practice host kept; renderers replaced); `sources` stripped from the built page.
@@ -197,4 +191,4 @@ Bring the accepted A3 experience into the production engine: rendering, validati
 - **Acceptance:** findings A–F (optional tasks never in progress or next; a pending scope decision survives reload; resume keeps the repeat item; Escape from the simulation; practice integrity; responsive and large methodologies); check.js rewritten for the A3 page; FieldFlow extended to every new element; a synthetic vendor-free 8-phase, about 38-task fixture; Northgate converted outside the repository; P0 regression unchanged; owner's visual and functional acceptance.
 
 ## P0 baseline
-The P0 baseline is in `C:\dev\peb-playbook-prototype\baseline\p0-2026-12-18\`, outside the repository and the workspace.
+The P0 baseline (rebuild hashes and its `regress.sh`) and the V1 closure regression logs are validation records in the documentation history (`regression/`), described in VALIDATION-BASELINE (Implementation Playbook V1). A later phase compares against a fresh copy of the real workspace, as the V1 closure did.

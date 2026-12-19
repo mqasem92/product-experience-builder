@@ -1,0 +1,322 @@
+[
+ {
+  "file": "workspace/experiences/aramco/informatica/demos/ai-governance-energy/demo.html",
+  "bytes": 30372645,
+  "sha256": "623c1ca09a3ada8422c73c9ffa84d89b9678c99eca3a6b5199838b7be47139fa"
+ },
+ {
+  "file": "workspace/experiences/aramco/informatica/demos/ai-governance-energy/manifest.json",
+  "bytes": 1057,
+  "sha256": "83369ff8ffcdbf7d334a3fbcf884c1713d591815ebc17a2be97c0a007c607ac3"
+ },
+ {
+  "file": "workspace/experiences/aramco/informatica/guides/business-glossary/guide.html",
+  "bytes": 14542882,
+  "sha256": "0b968d163c9dc859ea6836cbb2e44ebcfb4d81c758599a26f572b21ce8a829f9"
+ },
+ {
+  "file": "workspace/experiences/aramco/informatica/guides/business-glossary/manifest.json",
+  "bytes": 1381,
+  "sha256": "cbababc86381a7df8f89101bb1d4c145bd213f0b93e730644c826ce10e3f0824"
+ },
+ {
+  "file": "workspace/experiences/banco-abc-brasil/informatica/demos/governed-credit-portfolio/demo.html",
+  "bytes": 18318789,
+  "sha256": "3d62931486ea323a190f9e47544d66fca5de0d12270c29fa4d169f95358cb245"
+ },
+ {
+  "file": "workspace/experiences/banco-abc-brasil/informatica/demos/governed-credit-portfolio/manifest.json",
+  "bytes": 1253,
+  "sha256": "160a4d1e53382b7a7315d02c82100fec008ec31689d5ca3b8853cee558fa9b48"
+ },
+ {
+  "file": "workspace/experiences/banco-abc-brasil/informatica/guides/explore-how/guide.html",
+  "bytes": 7096495,
+  "sha256": "dfa6686e4ead44c2262fa62bd49f910041f50aecfe055f32484373d6ba04723c"
+ },
+ {
+  "file": "workspace/experiences/banco-abc-brasil/informatica/guides/explore-how/manifest.json",
+  "bytes": 1020,
+  "sha256": "184f5fd54a6d97a111473dd664650a35ed5e32e01d75278d0c3d1e613280649c"
+ },
+ {
+  "file": "workspace/experiences/cna-insurance/informatica/demos/executive-ai-governance/demo.html",
+  "bytes": 22366089,
+  "sha256": "a8f8bdde80ace12192eb7157f37729110eb534b3486cae87140b0f58f9fd29d6"
+ },
+ {
+  "file": "workspace/experiences/cna-insurance/informatica/demos/executive-ai-governance/manifest.json",
+  "bytes": 960,
+  "sha256": "339dcf36638ac87c2bba7775c9b0baa4248aca8975c942f71eaf0a112441961f"
+ },
+ {
+  "file": "workspace/experiences/cvs-health/informatica/demos/patient-clinic-360/demo.html",
+  "bytes": 6911312,
+  "sha256": "c1171b087a57759353399d2b4690c18b2a84155116a757e1ce62fe501954f8d2"
+ },
+ {
+  "file": "workspace/experiences/cvs-health/informatica/demos/patient-clinic-360/manifest.json",
+  "bytes": 1082,
+  "sha256": "b93ecfd4e134c221322e5f109c6a4a00e937ae1be1405530a7e5954b894b3f0d"
+ },
+ {
+  "file": "workspace/experiences/cvs-health/informatica/demos/trusted-client-view/demo.html",
+  "bytes": 5501259,
+  "sha256": "7d1db986b1bd02fa03f5ea1a7e31510ec57751d5615d699415144c453ffe948a"
+ },
+ {
+  "file": "workspace/experiences/cvs-health/informatica/demos/trusted-client-view/manifest.json",
+  "bytes": 1081,
+  "sha256": "40fac8d131f43882f96b26d9c37146bde206a4c6a39d252fb3d45c9453de0ca1"
+ },
+ {
+  "file": "workspace/experiences/moe-saudi/informatica/demos/ai-governance-education/demo.html",
+  "bytes": 30350609,
+  "sha256": "091c0a933f689a41ceae809150518183b74878b92eb20c1b480e0b60fadd3a6b"
+ },
+ {
+  "file": "workspace/experiences/moe-saudi/informatica/demos/ai-governance-education/manifest.json",
+  "bytes": 1084,
+  "sha256": "fc77963b86dfde64bab059fc3d02ff1db7144c59c025f3e1700a8ed56c0d7340"
+ },
+ {
+  "file": "workspace/experiences/shell/informatica/demos/ai-governance-value-chain/demo.html",
+  "bytes": 30355604,
+  "sha256": "f713970c1aca3facd439501ebf5a80e2fae370d1c57034c446818a3eeba9dc78"
+ },
+ {
+  "file": "workspace/experiences/shell/informatica/demos/ai-governance-value-chain/manifest.json",
+  "bytes": 1062,
+  "sha256": "7b871f6354a5a5be11c4a51118fd4d1461e2c1ff247c3bb426eb70fe692ceceb"
+ },
+ {
+  "file": "workspace/experiences/user-access-management/informatica/guides/set-up-user-access/guide.html",
+  "bytes": 6742956,
+  "sha256": "70f6246e5a06651078d59d031e54f503c727d5bf55be74c852b2433ea6e09672"
+ },
+ {
+  "file": "workspace/experiences/user-access-management/informatica/guides/set-up-user-access/manifest.json",
+  "bytes": 1050,
+  "sha256": "25775703199b9f0929a983bd05c32ee3316695805314a12f9a8529df43e019a5"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/c360-foundation-readiness/demo.html",
+  "bytes": 7002175,
+  "sha256": "1f75debb2a115f27f61f9647ed8fb3b8f2a56aaef420531e82d6cc4fba6fc4e2"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/c360-foundation-readiness/manifest.json",
+  "bytes": 796,
+  "sha256": "724a70c5b89ac53b7ff6ad8311a45f5cd9a046d48c3576f713dd6c8c9ae60977"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/cdgc-ai-governance-eu-ai-act/demo.html",
+  "bytes": 29971041,
+  "sha256": "f1fb0dd6c85b6863263d2d15437c815245ca15e63010087f2c9ee7258cd27323"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/cdgc-ai-governance-eu-ai-act/manifest.json",
+  "bytes": 770,
+  "sha256": "dc2c8ea8bc55656edf876c27a0a39e6088aa80ff020876b49d21f872363c26ac"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/governed-data-sharing-v2/demo.html",
+  "bytes": 11408896,
+  "sha256": "2f65c70d3e4b7468012c4703e96dd994708e373d54c6b537d07f215093127777"
+ },
+ {
+  "file": "workspace/library/informatica/references/demos/governed-data-sharing-v2/manifest.json",
+  "bytes": 951,
+  "sha256": "09e750561e8483f95233782261fc2603e163aa13a8e0073ff0e9f62a017c7349"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-custom-role/guide.html",
+  "bytes": 2468148,
+  "sha256": "80ed2dc48f53c6bbc954531323b5893483aafd7b9a0d2c2c2e6a85d77388c595"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-custom-role/manifest.json",
+  "bytes": 976,
+  "sha256": "d58071467d5b53b9b46e610e01993c260e653b09c76e65cc99322a37b1a4ce8d"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-user-group/guide.html",
+  "bytes": 2072708,
+  "sha256": "3d1da0685d52b04b133f319454da9a1235c66d35180841d7a0039318e596cb1a"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-user-group/manifest.json",
+  "bytes": 969,
+  "sha256": "b252f4abbd69950cbe37a8bf4241b219e1b4774ebae080030b0216c4fe03692f"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-user/guide.html",
+  "bytes": 5434947,
+  "sha256": "d88286bd1af3131daec929b3e2edbb61282e8829e8c26834eec1a406e0fbfb5c"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/admin-create-user/manifest.json",
+  "bytes": 957,
+  "sha256": "8a144f8612f08b04810154c2e1aea9e3c7b580bc9156342fb3d891b23a397ba7"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-bulk-import-business-terms/guide.html",
+  "bytes": 15763496,
+  "sha256": "8c4dd17b054cc9690a8ea5b23eaf1763167c4962192ffe1abc6c31fb2c2ec28c"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-bulk-import-business-terms/manifest.json",
+  "bytes": 965,
+  "sha256": "8426a1685482f6f21f17603d3ae6c6c95300a62d05a4dc8ad52b761544621b83"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-area-hierarchy/guide.html",
+  "bytes": 8507451,
+  "sha256": "cf86b7cabf8be2def0376b7bb8efbbc4d7af73bd7f1091a8b87b6534a79bb859"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-area-hierarchy/manifest.json",
+  "bytes": 975,
+  "sha256": "82c6d813e185c65ef06a5b27dc4e32a2ce408b0f547f3e738336b4abbb09eb45"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-domain/guide.html",
+  "bytes": 5343979,
+  "sha256": "9a6c415effee729de98f536fd8f1fb7b47e640283bca9a8c8479c95cd329f338"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-domain/manifest.json",
+  "bytes": 959,
+  "sha256": "3f6a9bc5b47b7b6b3cb1daffdfd61f27271998b8f033f257c3d6fed64efac154"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-term/guide.html",
+  "bytes": 4021516,
+  "sha256": "401a621f8e94eed4cf8d20613a8a9a9907538abc0b3caebee3bf36899a9752d0"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-business-term/manifest.json",
+  "bytes": 955,
+  "sha256": "904095e3348d943b3d4db24d82d11453ff5d5eeb0fad66d287fd69d35b207eff"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-data-set/guide.html",
+  "bytes": 3686279,
+  "sha256": "e3d6c277f3a3297051eae6b4e9d8dac015a192e3c6d8ad5dcfe1ac574c21dede"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-data-set/manifest.json",
+  "bytes": 945,
+  "sha256": "6f09a029254717eb2af69dae7f0cd2c2fb67e1f39f4459296a16efc3253223df"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-geography/guide.html",
+  "bytes": 1983741,
+  "sha256": "62dbf9cb65228b8ec44a445dd6581ddead946dbc1bae87b8e47e1eb0a205a642"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-geography/manifest.json",
+  "bytes": 953,
+  "sha256": "d92c0d62bf74fe7430ebfcdb8671db74d3935c3e32772b3a96264fa4264360e5"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-legal-entity/guide.html",
+  "bytes": 1667385,
+  "sha256": "aaa8b72c7a70b4c9a07db511e8c7f26d1dde380ff47f510e101fab454d2aa65a"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-legal-entity/manifest.json",
+  "bytes": 953,
+  "sha256": "bf440ab56e12e415debf7ce68829c104b0ab2217335b2f5343478bd193ed36ef"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-metric/guide.html",
+  "bytes": 4498483,
+  "sha256": "5ce7bd62a2304e9ac4986e1cc6a09200fab826d14df77e69ffecc9ec0e4362b8"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-metric/manifest.json",
+  "bytes": 950,
+  "sha256": "277bc3995c254ebb3eab54b98583a70443df8872c4767861eb077a7692a29f59"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-policy/guide.html",
+  "bytes": 2450543,
+  "sha256": "a0435b5f83e8198033300017d27445be8c7452e77b52674839a052db404a4a39"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-policy/manifest.json",
+  "bytes": 952,
+  "sha256": "981d1f9a2d481695253785a623bf3a826d78d9c095b3744ecae539568489a17e"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-process-map/guide.html",
+  "bytes": 7347150,
+  "sha256": "ee9ebe28d47acd4b9bf9fa22314b0bf08835143975b42e0bec01ec0af1018e18"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-process-map/manifest.json",
+  "bytes": 951,
+  "sha256": "87811c7575496a3f0c8cc7c6c12352fd18c864186ce40e202fb591e47544766b"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-project/guide.html",
+  "bytes": 2133324,
+  "sha256": "58cadab7115118a59df1e7ce074ad3e6f976da1b2db2dc52a8195b26241656eb"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-project/manifest.json",
+  "bytes": 943,
+  "sha256": "b29a7d2535e869d13e6127c927b18851d1a2ad4e93800c9498261238551f089a"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-regulation/guide.html",
+  "bytes": 1704451,
+  "sha256": "7105549ff23730f538cd392b20beb2a9d973f008554ce7a48acac74e75338f23"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-regulation/manifest.json",
+  "bytes": 949,
+  "sha256": "1af199d95e95882812f5371c3d668aaba1ae9f9ea945dc8eec3adcabcfdd6c2b"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-subdomain/guide.html",
+  "bytes": 2973971,
+  "sha256": "20f37805115e46fb4880d4a5dc3972a7ab9f418ca96d79ca6b9d457c8490d8db"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-subdomain/manifest.json",
+  "bytes": 956,
+  "sha256": "18455e80ea3841e99f09c121326bf744c3118d68d0c01e4bc2800ab89950d2ae"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-system/guide.html",
+  "bytes": 2793815,
+  "sha256": "8ed172fb27f618d1d44acb2abd67995856e20517cd73e5e7a7ec84ca04f211b0"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-create-system/manifest.json",
+  "bytes": 941,
+  "sha256": "261ceb855a1ba38d561e23468cee722a472882c6e80326f782e78423700848bc"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-find-business-term-filters/guide.html",
+  "bytes": 3196281,
+  "sha256": "a0bd07c5d4a9538cc5d6bcb0dbd4031432c09ea16d86e9de7439b7ee321f7dac"
+ },
+ {
+  "file": "workspace/library/informatica/references/guides/cdgc-find-business-term-filters/manifest.json",
+  "bytes": 971,
+  "sha256": "9daf85a4f5f8644352dc1fac7ca766d6a9557befca578a8fa3828c027dd1df11"
+ },
+ {
+  "file": "workspace/library/informatica/retained/fce81098e7574c2f/references/demos/cdgc-ai-governance-regulation/demo.html",
+  "bytes": 30146109,
+  "sha256": "3eba8fb2bea1377686e820f3e91b390d34bf4134052a74801d906979cf6c19e9"
+ },
+ {
+  "file": "workspace/library/informatica/retained/fce81098e7574c2f/references/demos/cdgc-ai-governance-regulation/manifest.json",
+  "bytes": 771,
+  "sha256": "a16a7d145feb6a4dc60154ac8e41a4843eb2b9820513a147045aa0daf0ff917c"
+ }
+]

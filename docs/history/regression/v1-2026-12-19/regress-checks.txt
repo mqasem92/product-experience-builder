@@ -1,0 +1,122 @@
+== northgate playbook check
+OK     7 phases · 35 tasks (35 in scope) · 162 steps · 35 deliverables · 1 warnings
+Product limitations stated to the learner (5): the review confirms each with a positive source, or rewrites it as a test (PRODUCT-DOCS-22):
+== northgate scan
+{"tasks":35,"combos":65,"issues":0,"errors":[]}
+== northgate browser
+No issues found.
+
+All 1 target(s) passed · 424.2 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+== demos and guides (regression copy)
+-- experiences/aramco/informatica/demos/ai-governance-energy
+Demo: 54 steps (44 narration cards) at 1512x860: 54 walked, 0 unchanged since they passed (--force walks all)
+Journey: 20/20 passed
+All 1 target(s) passed · 70.4 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/aramco/informatica/guides/business-glossary
+Template journey: 27/27 passed
+Issues (1):
+Issues in 1 of 1 target(s) · 197.2 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/banco-abc-brasil/informatica/demos/governed-credit-portfolio
+Demo: 75 steps (51 narration cards) at 1512x860: 75 walked, 0 unchanged since they passed (--force walks all)
+Journey: 24/24 passed
+Issues (1):
+Issues in 1 of 1 target(s) · 112.2 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/banco-abc-brasil/informatica/guides/explore-how
+Template journey: 26/26 passed
+Template journey: 26/26 passed
+All 1 target(s) passed · 136.1 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/cna-insurance/informatica/demos/executive-ai-governance
+Demo: 29 steps (14 narration cards) at 1512x860: 29 walked, 0 unchanged since they passed (--force walks all)
+Journey: 15/15 passed
+All 1 target(s) passed · 39.6 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/cvs-health/informatica/demos/patient-clinic-360
+  - journey: a click on the control leads on ({"stop":2,"point":0,"step":2})
+  - journey: Previous returns to the last explanation ({"stop":1,"point":0,"step":1})
+  - journey: Next shows the cursor and carries out the click (cursor true {"stop":2,"point":0,"step":2})
+Issues in 1 of 1 target(s) · 85.5 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/cvs-health/informatica/demos/trusted-client-view
+  - journey: a click on the control leads on ({"stop":2,"point":0,"step":2})
+  - journey: Previous returns to the last explanation ({"stop":1,"point":0,"step":1})
+  - journey: Next shows the cursor and carries out the click (cursor true {"stop":2,"point":0,"step":2})
+Issues in 1 of 1 target(s) · 85.2 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/moe-saudi/informatica/demos/ai-governance-education
+Demo: 54 steps (44 narration cards) at 1512x860: 54 walked, 0 unchanged since they passed (--force walks all)
+Journey: 20/20 passed
+All 1 target(s) passed · 68.5 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/shell/informatica/demos/ai-governance-value-chain
+Demo: 54 steps (44 narration cards) at 1512x860: 54 walked, 0 unchanged since they passed (--force walks all)
+Journey: 20/20 passed
+All 1 target(s) passed · 70.0 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- experiences/user-access-management/informatica/guides/set-up-user-access
+Template journey: 27/27 passed
+Issues (1):
+Issues in 1 of 1 target(s) · 96.0 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/demos/c360-foundation-readiness
+  - journey: a click on the control leads on ({"stop":2,"point":0,"step":2})
+  - journey: Previous returns to the last explanation ({"stop":1,"point":0,"step":1})
+  - journey: Next shows the cursor and carries out the click (cursor true {"stop":2,"point":0,"step":2})
+Issues in 1 of 1 target(s) · 82.3 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/demos/cdgc-ai-governance-eu-ai-act
+Demo: 52 steps (42 narration cards) at 1512x860: 52 walked, 0 unchanged since they passed (--force walks all)
+Journey: 20/20 passed
+All 1 target(s) passed · 68.6 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/demos/governed-data-sharing-v2
+Demo: 75 steps (51 narration cards) at 1512x860: 75 walked, 0 unchanged since they passed (--force walks all)
+Journey: 19/19 passed
+Issues (1):
+Issues in 1 of 1 target(s) · 102.4 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/admin-create-custom-role
+Template journey: 26/26 passed
+Issues (1):
+Issues in 1 of 1 target(s) · 51.3 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/admin-create-user
+Template journey: 26/26 passed
+All 1 target(s) passed · 56.7 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/admin-create-user-group
+Template journey: 26/26 passed
+All 1 target(s) passed · 44.0 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-bulk-import-business-terms
+Template journey: 26/26 passed
+All 1 target(s) passed · 63.5 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-business-area-hierarchy
+Template journey: 26/26 passed
+All 1 target(s) passed · 66.9 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-business-domain
+Template journey: 26/26 passed
+All 1 target(s) passed · 52.1 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-business-term
+Template journey: 26/26 passed
+All 1 target(s) passed · 72.8 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-data-set
+Template journey: 26/26 passed
+All 1 target(s) passed · 62.8 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-geography
+Template journey: 26/26 passed
+All 1 target(s) passed · 39.7 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-legal-entity
+Template journey: 26/26 passed
+All 1 target(s) passed · 39.5 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-metric
+Template journey: 26/26 passed
+All 1 target(s) passed · 74.4 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-policy
+Template journey: 26/26 passed
+All 1 target(s) passed · 55.7 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-process-map
+Template journey: 26/26 passed
+All 1 target(s) passed · 114.6 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-project
+Template journey: 26/26 passed
+All 1 target(s) passed · 51.7 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-regulation
+Template journey: 26/26 passed
+All 1 target(s) passed · 41.4 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-subdomain
+Template journey: 26/26 passed
+All 1 target(s) passed · 62.8 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-create-system
+Template journey: 26/26 passed
+All 1 target(s) passed · 56.9 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
+-- library/informatica/references/guides/cdgc-find-business-term-filters
+Template journey: 26/26 passed
+All 1 target(s) passed · 46.3 s wall-clock, 1 in parallel (technical check only; the visual review is still yours).
