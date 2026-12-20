@@ -9,9 +9,11 @@ Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are insi
 
 Product Experience Builder: recordings become Interactive Product Guide sources or Presales Demo references. All commands run from the project root. `factory.js` is `node factory/factory.js`.
 
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask. What is made here is reusable **Reference** material, not yet a demo or guide for an audience (COMMUNICATION-14).
+
 **Purpose first (factory/standards/shared/INTENT.md 1a, INTENT-5, INTENT-6).** A recording becomes a guide recording (teaching tasks: Guide References)
 or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
-user's words); when nothing says it or the words fit both, ask once (`AskUserQuestion`), together with a missing authorization.
+user's words); when nothing says it or the words fit both, ask once (COMMUNICATION-4), together with a missing authorization.
 There is no default.
 
 **Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
@@ -31,7 +33,8 @@ iterate `world.js --recording <id> --check` until it passes; a second recording 
 something would be skipped or replaced). For every confirmed task: `guide new --task <taskId> [--id x]`, then one `factory-author` subagent (Opus)
 per guide (factory/standards/guides/GUIDING.md; subagents may run in parallel), then `guide build <id>`. A guide that fails validation
 is reported with its problems and is not in the library as validated. No batch confirmation. Finally write the library metadata
-in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed. Skipping or replacing
+in one `factory-author` subagent (Opus) (demo-library skill: `library meta`, then `library meta --apply`); `guide build` prints when it is needed.
+Then one delivery summary (COMMUNICATION-10, COMMUNICATION-14): the Guide References now ready, each teaching one task (the files to open), anything not validated and why, and, when useful, that they can be combined into one Interactive Guide, generic or for a customer (skill interactive-guide). Skipping or replacing
 a task that may duplicate an existing guide is the user's decision (`guide decide … --by user`); the AI may only record `--keep-both` for it. A file outside the inbox needs `--demo` or `--guide` on import: decide by INTENT-5 and INTENT-6, ask the user when it is unclear, never guess or default. Ids are unique across demos and guides.
 
 **Start in a fresh session.** A generation runs best in a new conversation: everything said before is sent again with each message. When a Reference Demo is requested late in
@@ -43,8 +46,8 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    the inbox line says when a recording has them. A folder with documents only belongs to an existing recording:
    `node factory/factory.js context <recording-id> "<folder>"`, then continue with step 3 to enrich its reference.
 2. For each recording, choose a short kebab-case id that describes the journey (e.g. `cdgc-lineage-review`),
-   not the file name. **Confirm the products** (`AskUserQuestion`, INTENT-7): `inbox` printed the products and services it detected and the `--products` value; show them as the
-   recommended option, and add a missing purpose or authorization to the same call. An unknown application: ask what to call it (`--products "<id>=<Name>"`). Then:
+   not the file name. **Confirm the products** (INTENT-7, COMMUNICATION-4): `inbox` printed the products and services it detected and the `--products` value; show them as the
+   recommended option, and add a missing purpose or authorization to the same call. An unknown application: ask what to call it (`--products "<id>=<Name>"`). A service of a known product that the registry does not list (the import refuses it by id alone): confirm its official name with the user, then `--products "<product>:<service>=<Name>"` registers it (INTENT-25: a supported write). Then:
    `node factory/factory.js import "<file>" --id <id> --products "<product>:<service>,…"` (add `--demo` or `--guide` only for a file outside the inbox)
    This creates `library/<product>/recordings/demos/<id>/` (or `library/<product>/recordings/guides/<id>/`; a guide recording stops here). The original moves to `library/<product>/recordings/<kind>/<id>/original/` only after the import is verified.
    Only `.pxcap` packages (Product Experience Capture) are imported; report the marks and warnings too (files that could not be captured, content inside frames).
@@ -90,10 +93,10 @@ a long conversation, recommend once to start it in a new one (nothing is lost: t
    pass, run `node factory/content/world.js --recording <id> --check` yourself (it merges them); it must pass. It changes nothing in the reference. When the reference is regenerated later, run the check again; author only what it reports.
 5a. **Library metadata:** the author writes it with the story (AUTHORING.md, `library.json`) and step 5 stamps it. If step 5 still reports it missing or stale, ask the
    same authoring subagent to write it again; never start another one for it.
-6. Present `library/<product>/references/demos/<id>/demo.html`. Changes are refinements in plain words (refine-demo skill); the Studio is built only when the
-   user explicitly asks for it. Summarise the title, steps, chapters
-   and warnings, and in one line what the supporting context contributed (context-notes.md), if any. The reference now
-   appears in the customer library.
+6. Present `library/<product>/references/demos/<id>/demo.html` as one delivery summary (COMMUNICATION-10): a **Reference Demo**, the complete faithful journey, reusable and not yet
+   tailored to an audience (COMMUNICATION-14); its title, steps and chapters; the warnings that matter; in one line what the supporting context contributed (context-notes.md), if any.
+   When useful, the most likely next step: a Presales Demo for a customer, an industry or a use case (skill customer-demo), or sharing it in a bundle. Changes are refinements in
+   plain words (refine-demo skill); the Studio is built only when the user explicitly asks for it.
 
 **Enriching an existing reference with documents** (no new recording): add them with `factory.js context`, run step 3,
 then either regenerate (steps 4 and 5; ask before `--force` when the reference has Studio edits) or, to keep the edits,

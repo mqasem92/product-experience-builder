@@ -5,6 +5,8 @@ description: Refine an existing Presales Demo in plain words, or go back to an e
 
 # Refine a demo (or a Guide Reference) (Product Experience Builder)
 
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask. A refinement reports what changed for the reader and how to go back (COMMUNICATION-11).
+
 Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are inside the workspace folder (`workspace/` by default; docs/contracts/workspace.md).
 
 **Guide Reference** ("make step 5 simpler", "rename the group", "the instruction for X is wrong"):

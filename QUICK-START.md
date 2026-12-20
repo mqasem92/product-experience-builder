@@ -8,11 +8,12 @@ detail: [docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md) (prompt playbook), [d
 [docs/architecture/SOLUTION-GUIDE.md](docs/architecture/SOLUTION-GUIDE.md).
 
 ## 1. Check the installation
+Ask the assistant "Is everything ready?", or in a terminal:
 ```
-node factory/factory.js doctor
+node factory/factory.js doctor --summary
 ```
-It shows where the workspace is, its layout, Node.js, Chromium and the optional Knowledge Bases, and ends with "No
-problems found" when ready. Not installed yet, or nothing in it yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
+It says in a few lines what is installed, what your library holds, what is waiting in the inbox and what you can make. The full check is `node factory/factory.js doctor`;
+it ends with "No problems found" when ready. What changed in each update: [CHANGES.md](CHANGES.md). Not installed yet, or nothing in it yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
 
 ## 2. Where things are
 Your content lives in your **workspace**, the `workspace/` folder of this installation by default (`doctor` shows where). Paths below are inside it. Items move through three stages: **inbox** (incoming), **library** (reusable), **experiences** (generated deliverables).

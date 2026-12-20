@@ -14,7 +14,9 @@
  *   ofPackage(file)           detect() of a .pxcap package, without importing it
  *   describe(d)               the detection as text, with the --products value that confirms it
  *   parse(text, d)            --products "informatica:cdgc,data-marketplace; acme-portal=Acme Portal" → { products, register: [entry] }; throws on a
- *                             product that is neither registered nor named. "@2" after a name: the second unknown application of the detection
+ *                             product that is neither registered nor named. "@2" after a name: the second unknown application of the detection.
+ *                             A service the registry lacks needs its name ("informatica:data-quality=Data Quality"): returned in
+ *                             `services` [{ ecosystem, id, title }] for ECO.registerService on the confirmation; without a name it is refused
  *   read(dir) · write(dir, products)    a recording's classification (null without one)
  *   of(products, captures)    the part of a classification these screens show
  *   folder(products)          the library folder: the product, or "cross-product"
@@ -69,24 +71,33 @@ function describe(d) {
   return { lines: L, value: v.join('; ') };
 }
 function parse(text, d) {
-  const products = [], register = [];
+  const products = [], register = [], services_new = [];
   for (const part of String(text || '').split(';').map(x => x.trim()).filter(Boolean)) {
     const m = /^([^:=]+?)\s*(?:=\s*([^:@]+?)\s*(?:@\s*(\d+))?)?\s*(?::\s*(.*))?$/.exec(part); if (!m) throw new Error('--products: "' + part + '" is not <product>[:<service>,…] or <new id>=<Name>');
-    const id = m[1].trim(), services = (m[4] || '').split(',').map(x => x.trim()).filter(Boolean), e = ECO.get(id);
+    const id = m[1].trim(), e = ECO.get(id), named = (m[4] || '').split(',').map(x => x.trim()).filter(Boolean).map(x => { const s = /^([^=]+?)\s*(?:=\s*(.+))?$/.exec(x); return { id: s[1].trim(), title: s[2] ? s[2].trim() : '' }; });
+    const services = named.map(s => s.id);
     for (const x of [id, ...services]) if (!ID.test(x)) throw new Error('--products: "' + x + '": ids are lowercase words joined by hyphens');
+    if (new Set(services).size !== services.length) throw new Error('--products: a service of ' + id + ' is named twice');
+    // a service the registry does not know yet: registered on this confirmation when the user named it (<service>=<Name>), else refused
+    if (e) for (const s of named.filter(x => !e.products.includes(x.id))) {
+      const other = ECO.get(s.id) || ECO.ofProduct(s.id);
+      if (other) throw new Error('--products: "' + s.id + '" is already ' + (other.id === s.id ? 'a product' : 'a service of ' + other.id) + ': choose another id');
+      if (!s.title) throw new Error('--products: ' + s.id + ' is not a registered service of ' + e.title + ' (' + (e.products.join(', ') || 'none registered') + '): when the user confirms it is a new service, give its name, ' + id + ':' + s.id + '=<Name>');
+      services_new.push({ ecosystem: id, id: s.id, title: s.title });
+    }
     if (RESERVED.includes(id)) throw new Error('--products: "' + id + '" is a folder name of the workspace: choose another id');
     if (products.some(p => p.id === id)) throw new Error('--products: ' + id + ' is named twice');
     if (!e) {
       const of = ECO.ofProduct(id); if (of) throw new Error('--products: ' + id + ' is a service of ' + of.id + ': write ' + of.id + ':' + id);
       if (!m[2]) throw new Error('--products: ' + id + ' is not registered (' + ECO.list().map(x => x.id).join(', ') + '): give its name, ' + id + '=<Name>');
       const u = d && d.unknown.find(x => x.n === +(m[3] || 1));
-      register.push({ id, title: m[2], products: services, hosts: u ? u.hosts : [] });
+      register.push({ id, title: m[2], products: named.map(s => s.title ? s : s.id), hosts: u ? u.hosts : [] });
     }
     else if (e.local) { const u = d && d.unknown.find(x => x.n === +m[3] || x.id === id); if (u) register.push({ id, hosts: u.hosts }); }
     products.push({ id, services });
   }
   if (!products.length) throw new Error('--products: name at least one product or platform');
-  return { products, register };
+  return { products, register, services: services_new };
 }
 const file = dir => PATHS.internal(dir, 'classification.json');
 function read(dir) { try { const j = JSON.parse(fs.readFileSync(file(dir), 'utf8')); return j.schema_name === 'product-classification' && Array.isArray(j.products) && j.products.length ? j.products : null; } catch { return null; } }

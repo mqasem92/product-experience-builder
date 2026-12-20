@@ -36,17 +36,17 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
 5. **Interactive guides** (CUSTOMER-DEMO-76): one Yes or No.
 6. **Demo brief and approval** (CUSTOMER-DEMO-11).
 
-- **CUSTOMER-DEMO-71** **How to ask.** Use the interactive question tool (`AskUserQuestion`), never a plain-text questionnaire. Questions 1 to 4 are single-select. Ask a follow-up right after the
+- **CUSTOMER-DEMO-71** **The questions** (presented as COMMUNICATION-4 says). Questions 1 to 4 have one answer each, except the Reference Library choice. A follow-up comes right after the
   answer that needs it, before the next question, and only for what is still unknown:
   - **Question 1:** Customer-specific: the customer's name. Industry-specific: the industry. Generic Demo: nothing. Offer existing contexts as options; another name is typed in the tool's own free-text answer.
-  - **Question 2, Reference Library:** the actual references (`factory.js library --demos`) by their real titles, each with a few words on what it shows, as a multi-select (`multiSelect`). More
+  - **Question 2, Reference Library:** the actual references (`factory.js library --demos`) by their real titles, each with a few words on what it shows, several may be chosen. More
     than fit in one question continue in a second one of the same call. **Never show or name the references before the user chooses the Reference Library.**
   - **Question 2, Describe:** the objectives, products or capabilities, with a few of the library's products or capabilities as suggestions (not references) and free text. Then find the suitable references or a
     combination yourself (section 3) and propose them in the brief.
   - **Question 4, Persona-led:** the user gives the persona and scenario, or the author proposes them in the brief.
 - **CUSTOMER-DEMO-75** **Nothing else is asked.** "AI recommended" is never an option; a user who asks for a recommendation in words gets one in the brief. Duration, website and
-  other business context are used when given, never asked by default. No technical terms.
-- **CUSTOMER-DEMO-76** **Interactive guides.** Just before the brief, ask with `AskUserQuestion`: **"Would you like to include related interactive guides in your demo?"** Yes · No. Skip it when
+  other business context are used when given, never asked by default.
+- **CUSTOMER-DEMO-76** **Interactive guides.** Just before the brief, ask: **"Would you like to include related interactive guides in your demo?"** Yes · No. Skip it when
   the user already said so, or when no Guide Reference covers anything the demo shows (the brief then says so). Never ask which guides: you choose them (section 4a) and name them in the brief, so
   the brief's approval covers them. Keep the answer in the request (`"guides": true` or `false`).
 - **CUSTOMER-DEMO-2** **Not asked:** the audience and the mode. The experience type says both (Full Product Journey: mixed; the others: executives, business users,

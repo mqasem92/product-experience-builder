@@ -5,14 +5,18 @@ description: Create, update, review, approve, publish, retire or delete Referenc
 
 # Bundle management
 
-Guide for people: docs/user/BUNDLE-GUIDE.md. Format and lifecycle: docs/contracts/bundle.md (D-P29). All commands: `node factory/factory.js bundle …` and `library remove|restore`.
+Guide for people: docs/user/BUNDLE-GUIDE.md.
+
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
+
+Format and lifecycle: docs/contracts/bundle.md (D-P29). All commands: `node factory/factory.js bundle …` and `library remove|restore`.
 
 **The lifecycle belongs to the bundle.** A bundle id (`c360-foundation`) is the stable identity, whatever recordings or references are inside. A new recording, a refinement, an
 added or removed reference: each is the bundle's next version. Installing a version makes the library follow it (demo-library, `sync`): no duplicates, no questions unless the
 user's own content is affected. Existing customer demos and guides always keep the reference they were made from.
 
 **The one rule.** Creating, approving, recording a privacy review, publishing, removing, retiring and deleting each need the user's approval of one plan. Run the command: it prints
-the plan and a code, and changes nothing. Show the plan in your own short words, ask with `AskUserQuestion`, then run it again with `--approve <code> --statement "<the user's
+the plan and a code, and changes nothing. Show the plan, ask (COMMUNICATION-4), then run it again with `--approve <code> --statement "<the user's
 words>"`. Never approve by yourself. One question for everything that belongs together (create + privacy review + publish is one plan, one answer); a changed plan is asked again.
 
 | Request | Do |

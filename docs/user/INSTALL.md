@@ -61,7 +61,7 @@ Open Claude Code in the `product-experience-builder` folder (type `claude` in th
 It installs what you downloaded (1 to 5 minutes; about a minute per guide) and tells you what is ready. If Claude Code asks whether to use the `product-knowledge` server, say yes. After installing the
 first Knowledge Package, close Claude Code and open it again.
 
-The same in the terminal: `node factory/factory.js sync`. To check the installation at any time: `node factory/factory.js doctor` should end with "No problems found".
+The same in the terminal: `node factory/factory.js sync`. To see what is ready at any time, ask "Is everything ready?" (`node factory/factory.js doctor --summary`); the full check, `node factory/factory.js doctor`, should end with "No problems found".
 
 ## 5. Your first demo or guide
 
@@ -81,7 +81,7 @@ git pull
 node factory/factory.js setup
 node factory/factory.js doctor
 ```
-Your workspace is untouched. Deliverables made earlier keep working and take over improvements only when they are built again. New content: download it from the Hub and sync.
+Your workspace is untouched. What changed, and whether you need to do anything: [CHANGES.md](../../CHANGES.md). Deliverables made earlier keep working and take over improvements only when they are built again. New content: download it from the Hub and sync.
 
 **After the update of 2026-12-13 (Customer-Inspired Personalization, D-P30): rebuild your existing Demo References once.** The Presales Demo template now owns the
 illustrative statement on the opening and completion cards. A reference built earlier keeps the old template until it is built again:

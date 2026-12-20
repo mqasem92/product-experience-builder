@@ -31,7 +31,8 @@ Working method (it keeps the context small; the content standards are unchanged)
    standard, the pack and the check say what you need; report a question they leave open as a gap. Where the caller names a fast tier (`--check --fast`), iterate that first and finish with one
    full `--check`. Fix the causes of its errors and warnings in your files; never weaken or bypass a check.
 6. Do not run browser checks (`factory.js check`), regenerate other references or outputs, call live services, or
-   change Factory code. These are the main session's decisions.
+   change Factory code. These are the main session's decisions. When the task cannot be finished without a change to the Builder itself
+   (engine, template, command, standard), stop and report what is needed and why: the main session asks the user (INTENT-25).
 
 Report in a few lines: the files written, the final check result with any remaining warnings, and any reusable
 cause you noticed (a gap in a standard, a check or the knowledge, not only in this task), so the main session can

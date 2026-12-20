@@ -51,6 +51,7 @@ important capabilities.
 | Knowledge Bases (optional) | Offline search of a product's official documentation, limited to an item's own products; installed, updated and rolled back from packages (Informatica and MuleSoft installed) | shared | accepted | `setup`, `knowledge` |
 | Product classification | Products and services detected on import, confirmed by the user, kept once; library filter `--product`; cross-product items stored once; unknown and private applications need no preparation | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `import --products`, `recording classify` |
 | Ecosystem registry | Ecosystems, products, official sources and Knowledge Bases as data; the engine names no vendor; built-in services of Informatica (27) and MuleSoft (33) discovered from their Knowledge Bases, with families and names, reviewed per Knowledge Base version (D-P33) | shared | accepted (2026-12-20) | `doctor`, `npm test` |
+| Service registration by name | A service the registry lacks is registered when the user confirms a recording's products with its name; refused without one | shared | accepted (2026-12-20) | `import --products`, `recording classify` |
 | Product concepts | Product understanding kept as versioned data in the installation, cited and stamped | guide | accepted | `doctor` |
 | Product knowledge standard | How the AI combines the Knowledge Bases, web research and reasoning | shared | accepted | (skills) |
 
@@ -118,6 +119,8 @@ important capabilities.
 | One inbox sync | Everything that installs by itself, then what needs the user, then readiness | shared | accepted | `sync` |
 | Logical ids | Items named independently of folder and machine | shared | accepted | `doctor` |
 | Doctor | Checks layout, stored references, recordings, manifests, concepts | shared | accepted | `doctor` |
+| Readiness summary | What is installed, what the library holds, what is waiting, the latest deliverables, the Capture version of the newest recording, what can be made and the next step; read-only, about a second | shared | accepted (2026-12-20) | `doctor --summary` |
+| Builder version and changelog | `CHANGES.md`: what's new for users and whether action is needed; its newest dated entry is the version | shared | accepted (2026-12-20) | `doctor --summary` |
 | Layer rules and shared platform | Downward-only dependencies, one place for paths, caches, fingerprints | shared | accepted | `npm test` |
 | Cache manager and telemetry | Budgeted derived cache; per-command run and AI usage records | shared | accepted | `cache`, `metrics` |
 | Windows and macOS support | OS differences in one module | shared | accepted (2026-12-08) | `doctor` |
@@ -128,7 +131,8 @@ important capabilities.
 |---|---|---|---|---|
 | Single command line | `factory.js` is a thin dispatcher over command modules; `--json` on integration-facing commands | shared | accepted | `status --json` |
 | Portable workflow orchestration | Gates in engine commands and client-neutral standards; Claude Code skills are a thin adapter | shared | accepted | (all commands) |
-| Natural-language skills | new-recording, customer-demo, refine-demo, demo-library, interactive-guide, bundle-management | shared | accepted | (Claude Code) |
+| Natural-language skills | new-recording, customer-demo, refine-demo, demo-library, interactive-guide, bundle-management, implementation-playbook | shared | accepted | (Claude Code) |
+| Conversation standard and purpose of a request | One communication standard for every product workflow (COMMUNICATION.md); product use, development or an unrelated request decided from the request's purpose, a Builder change during product use chosen by the user first (INTENT-24 to INTENT-27; D-P34) | shared | accepted (2026-12-20) | (Claude Code) |
 | Documentation governance | Four document types, doc lint, documentation map by audience, lessons absorbed into rules | shared | accepted | `npm test` |
 
 ## Planned (not built)
