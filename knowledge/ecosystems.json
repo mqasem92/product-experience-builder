@@ -11,6 +11,7 @@
     { "id": "cdgc", "title": "Data Governance and Catalog", "names": ["Cloud Data Governance and Catalog", "CDGC"] },
     { "id": "customer-360", "title": "Customer 360" },
     { "id": "data-marketplace", "title": "Data Marketplace", "names": ["Cloud Data Marketplace"] },
+    { "id": "data-profiling", "title": "Data Profiling", "names": ["Cloud Data Profiling", "CDP"] },
     { "id": "product-360", "title": "Product 360" }
    ],
    "product_name_words": ["informatica", "cloud", "idmc", "saas"],
