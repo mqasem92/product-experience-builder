@@ -11,6 +11,10 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
 
 Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
 
+**Installed first, the Hub on demand (skill marketplace).** A task that is `missing` or `partial` in the installed library, or a product without its
+Knowledge Base here: run the marketplace skill's on-demand check before the plan, then continue where it stopped (INTENT-28). **A request that asks what is available
+starts with discovery (INTENT-29; marketplace, "Discovery for a request")**: the chosen Guide References are the tasks of the plan.
+
 1. **Read the request** by the shared intake `factory/standards/shared/INTENT.md`. It needs the tasks or a learning objective. A
    customer, a business area and other instructions are optional. Don't ask about audience, experience level or
    duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (one call, COMMUNICATION-4) only for what is missing: the tasks or objective,

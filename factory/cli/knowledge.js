@@ -49,7 +49,7 @@ function methodologyBases(f) {
   const MD = require('../knowledge/methodology.js'), id = f.slice('methodology:'.length).replace(/@.*$/, ''), m = MD.load(id);
   if (!m) die('--for ' + f + ': no installed methodology ' + id + ' (factory.js methodology list)');
   const ids = RT.bases([{ id: m.meta.ecosystem, services: m.meta.products }]);
-  if (!ids.length) die('no Knowledge Base for the products of ' + id + ' (' + m.meta.products.join(', ') + '): use the web and the other sources (PRODUCT-DOCS-15)');
+  if (!ids.length) die('no Knowledge Base for the products of ' + id + ' (' + m.meta.products.join(', ') + ') installed: check the Hub on demand (skill marketplace, factory.js get --json); none published: use the web and the other sources (PRODUCT-DOCS-15)');
   return ids;
 }
 function itemBases() {
@@ -62,7 +62,7 @@ function itemBases() {
   const plan = path.join(dir, '_internal', 'playbook', 'request.json');
   if (fs.existsSync(plan)) { const q = JSON.parse(fs.readFileSync(plan, 'utf8')); if (q.methodology) return methodologyBases('methodology:' + q.methodology); }
   const PR = require('../library/products.js'), products = PR.of(dir), ids = RT.bases(products);
-  if (!ids.length) die('no Knowledge Base for ' + (products.length ? PR.label(products) : id) + ': use the web and the other sources (PRODUCT-DOCS-15)');
+  if (!ids.length) die('no Knowledge Base for ' + (products.length ? PR.label(products) : id) + ' installed: check the Hub on demand (skill marketplace, factory.js get --json); none published: use the web and the other sources (PRODUCT-DOCS-15)');
   return ids;
 }
 function ask(args) { needed(); const r = RT.kb(args); if (r.code !== 0) die(r.err); console.log(r.out.trim()); }

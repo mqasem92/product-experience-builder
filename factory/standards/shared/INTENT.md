@@ -37,6 +37,15 @@ Every request, not only those that produce a deliverable. No setting or mode dec
   commands for it. Say in one or two sentences that this session is for the Builder, and that a separate Claude Code session opened in another folder suits that work; offer what the
   Builder can do when it is close (a demo or guide about it). Related questions stay in scope: the products a deliverable shows, a customer's context for a demo, presales or
   enablement questions about the user's content, and development of the Builder itself (INTENT-26).
+- **INTENT-28** **An installation inside a request is a step of that request.** When a request needs content or a Knowledge Base that is not installed and
+  the user accepts it from the Hub (skill marketplace), the request continues where it stopped once it is installed: every answer already given is kept,
+  nothing is asked again, and setup or configuration is not revisited. Work that depends on a Knowledge Base waits until it is installed; independent work goes on.
+- **INTENT-29** **Discovery first.** When the user asks what is available, what they could make or what they can choose from ("I want to create a new demo.
+  What's available?", "which guides can I make?"), the first answer shows that content, before any creation question (customer, audience, experience type,
+  story): the installed references of the requested kind and, read from the Hub then, those available to download (skill marketplace, "Discovery for a
+  request"), presented as a catalog with one selection question (COMMUNICATION-4). The references chosen there answer the workflow's own question about
+  content (the demo's question 2, the guide's tasks), a downloadable one is installed first (INTENT-28), and the remaining questions follow. Whichever skill
+  receives the request, the user sees the same thing.
 
 ## 1. Read the request first
 - **INTENT-1** List what the user already said: the deliverable, customer, objective or tasks, products, business area or

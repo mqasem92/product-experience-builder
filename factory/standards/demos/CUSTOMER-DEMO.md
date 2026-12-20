@@ -40,7 +40,8 @@ answers (INTENT-2); when all four are settled, go straight to the demo brief.
   answer that needs it, before the next question, and only for what is still unknown:
   - **Question 1:** Customer-specific: the customer's name. Industry-specific: the industry. Generic Demo: nothing. Offer existing contexts as options; another name is typed in the tool's own free-text answer.
   - **Question 2, Reference Library:** the actual references (`factory.js library --demos`) by their real titles, each with a few words on what it shows, several may be chosen. More
-    than fit in one question continue in a second one of the same call. **Never show or name the references before the user chooses the Reference Library.**
+    than fit in one question continue in a second one of the same call. **Never show or name the references before the user chooses the Reference Library**, except after a request that asked what is available: discovery
+    then came first (INTENT-29), the references chosen there answer question 2, and question 2 is not asked.
   - **Question 2, Describe:** the objectives, products or capabilities, with a few of the library's products or capabilities as suggestions (not references) and free text. Then find the suitable references or a
     combination yourself (section 3) and propose them in the brief.
   - **Question 4, Persona-led:** the user gives the persona and scenario, or the author proposes them in the brief.

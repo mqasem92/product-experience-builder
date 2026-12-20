@@ -11,12 +11,16 @@ Product Experience Builder: a Presales Demo is an independent, personalized deri
 
 Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
 
+**Installed first, the Hub on demand (skill marketplace).** References come from the installed library. When none covers the request, or only partly, or a
+product it needs has no Knowledge Base here, run the marketplace skill's on-demand check, then continue the discovery where it stopped (INTENT-28). **A request that asks
+what is available starts with discovery (INTENT-29; marketplace, "Discovery for a request")**, before question 1; it answers question 2.
+
 The shared intake `factory/standards/shared/INTENT.md` applies first: read what the request already says (INTENT-1), never redirect a demo
 request to another deliverable silently (INTENT-3), never ask again for anything given (INTENT-2), and propose
 separate deliverables when the capabilities do not form one story (INTENT-16). `node factory/factory.js library "<key words>" --demos` ranks Demo References.
 **Discovery, in this exact order (CUSTOMER-DEMO-1, 71, 75; read them first).** Skip what is already answered; add no option or question.
 1. *Who is this demo for?* Customer-specific · Industry-specific · Generic Demo. Then, if needed, the customer's name or the industry.
-2. *What would you like to demonstrate?* Select from the Reference Library · Describe what I want to demonstrate. Only after "Reference Library": the references, as a multi-select. After "Describe": the objectives, products or capabilities. Never show or name references before this answer.
+2. *What would you like to demonstrate?* Select from the Reference Library · Describe what I want to demonstrate. Only after "Reference Library": the references, as a multi-select. After "Describe": the objectives, products or capabilities. Never show or name references before this answer, except after discovery (INTENT-29), which answers it.
    As soon as the references are known, start `node factory/factory.js customer prepare <reference>` for each, in the background (Bash `run_in_background`), and go on with the questions: it makes, once per reference, what every demo of it reuses (discovery, step pictures, screen texts), so `pack` takes seconds after the approval (L-133). Already prepared: it returns at once.
 3. *What type of demo experience do you prefer?* Full Product Journey · Executive Overview · Business Demonstration · Technical Deep Dive
 4. *How would you like to present the story?* Persona-led · Product-led · Use Case-led. After "Persona-led": their persona and scenario, or proposed in the brief.

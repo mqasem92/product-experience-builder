@@ -27,6 +27,8 @@ reaches every workflow. What a request is for (product use, development or neith
   - the limitations that matter for it: a reference that is not validated, a task a recording does not cover or covers only partly, a recording problem (missing screens,
     an unfinished journey, real data), a product without documentation;
   - recommend only what can actually be made now. Otherwise say what is missing and the easiest way to get it (a bundle, a recording, a Knowledge Package).
+  - content published on the Hub but not installed may be offered when the user asks what is available or a request needs it (skill marketplace): always
+    marked as a download, with its size, never as installed. The Hub is read on demand only; no notices about new content.
 
 ## 2. What the user sees
 - **COMMUNICATION-1** **Outcomes and decisions, in the user's language.**
@@ -35,7 +37,8 @@ reaches every workflow. What a request is for (product use, development or neith
     - agents, subagents and authors;
     - parts, briefs, packs and manifests;
     - JSON files, schema names, rule ids such as PLAYBOOK-24 or lesson numbers, revision hashes;
-    - validation output and command lines.
+    - validation output and command lines;
+    - the names of skills, standards and commands, and how content was looked up or checked: say what was found.
   - Name things the way the user would: "the Oracle connection instructions", not "CDGC-T09.s2"; "your demo for retail banks", not "the output folder".
   - Show a path only for something the user opens.
 - **COMMUNICATION-21** **No telemetry or engineering diagnostics in ordinary reports.** Token usage, cost, time per stage, cache reuse, check and warning counts, test results and
@@ -70,6 +73,19 @@ reaches every workflow. What a request is for (product use, development or neith
     several may apply (multiple selection). More choices than one question holds continue in a second question of the same call; questions that belong together go in one call.
   - A follow-up comes right after the answer that needs it, and only for what is still unknown.
   - The user can always answer in their own words instead ("Other").
+  - **Catalogs and choices** (published or installed content, references, tasks: anything the user picks from):
+    - *The table.* One compact table per group (a product; a type when the request named one) under a short heading. Columns: `#`, the name,
+      what it contains or shows in at most about twelve words, the size or the number of steps where it matters, and the status (✓ Installed,
+      Update available, Download). Number what can be chosen in this step (to install: what is not installed or has an update; to build from:
+      everything usable); numbers run on across groups and keep their meaning for the rest of the conversation, and a summary of a choice repeats them.
+    - *Scale.* Up to about 15 rows. Beyond that, the user's products and what the request named come first, and one line says what else exists
+      and how to see it ("Also published: 14 items for Salesforce and Tableau. Say *show all*.").
+    - *The selection* is the interactive question, with multiple selection where several may be chosen: up to 4 options per question and up to 4
+      questions in one call, so up to 16 choices, grouped by product or type (a group of more than 4 continues in the next question, "Informatica,
+      2 of 2"). Each option: the short name as label; status, contents and size as description. More than 16: first one question that narrows the set
+      (products or types, multiple selection), then the choice. The free-text answer accepts numbers ("1, 3, 5"), a group or *all*. A plain-text
+      question only where the interactive one is not available.
+    - At most one sentence between the table and the question: what fits the request best, when something does.
   - The dialog may hide earlier text, so:
     - the full proposal appears in the message **before** the question;
     - each question states what it is about.
@@ -91,6 +107,10 @@ reaches every workflow. What a request is for (product use, development or neith
     the narration and adapting the screens to the retail bank."
   - Never narrate individual commands, files or the internal steps that produced the milestone. During a long operation, a short update when a stage finishes avoids long silence.
   - Updates arrive when work finishes. Do not promise a schedule of updates.
+  - Text the user sees between steps is for the user, never a note to self: no plan of the next internal steps, no skill or workflow names, no
+    "now continue into …" or "then ask question 1". Say the outcome, or nothing.
+  - Background preparation that finishes while a question waits for the user is not announced, and the waiting question is not asked again. Mention
+    a finished background task only when it changes something for the user (a download that failed, a Knowledge Base that is now ready for an answer).
 - **COMMUNICATION-8** **Every warning says what to do.** A ⚠ line states:
   - what was found;
   - its effect on the deliverable;
