@@ -39,6 +39,7 @@ important capabilities.
 | Customer worlds and business context | A customer's translations of general values, reused across guides | guide | accepted | `guide compose context` |
 | Business identity and customer world v2 | Values keyed by product, world, asset and field (and organization scope); no reuse across identities | guide | accepted | `workspace migrate` (upgrade), `doctor` |
 | Tenant isolation and organization scopes | A shared host is no evidence of one organization; identities, person placeholders and template worlds are shared only within a declared scope | shared | accepted | `recording organization` |
+| Recorder-centred privacy | The recorder's identity, e-mail domain, organization and hosts, and real users shown as users, are replaced before the AI or a deliverable sees them; business content is never inspected; a privacy level per recording (cautious, trusted, extended) decides business e-mail addresses; one keep-list rule | shared | accepted (D-P32) | `guide discover --private-check --fix`, `recording privacy` |
 | Business content quality | Lints generated names and descriptions against the asset, field and purpose | guide | accepted | (inside `guide build --check`) |
 | Native-label rule | One rule for product-native labels, strict for guide validation, broad for classification | shared | accepted | (inside checks) |
 | Customer demo id stability | A customer demo keeps its flow and step ids across rebuilds, moves and migration | demo | accepted | `customer build` |

@@ -495,7 +495,8 @@ baseline sample content and a recording world (`factory/standards/shared/SAMPLE-
 - **CUSTOMER-DEMO-46** **Scope of an entry.** `words` (default up to 120 characters) replaces whole-word occurrences inside any text; `exact` only a text
   that is exactly `from` (short or ambiguous strings, numbers, configured labels); `screens` and `except` narrow it. Entered and selected values (search
   queries, filters, form fields; pack section of that name) match the personalized results they produced: `exact`, in the case typed; product settings
-  stay; e-mail addresses are replaced automatically (`"email"`, default `demo.user@example.com`). `elements` rewrite one element's whole text, or its text
+  stay; business e-mail addresses stay (a new map has `"email": false`; the recorder's address is already replaced by the recording's private map; a map
+  written before L-192 has no field and replaces every address with `demo.user@example.com`). `elements` rewrite one element's whole text, or its text
   nodes one-for-one (`texts`): the DOM, styles and interaction targets stay. The screen files (`pack/screens/S<n>.md`, `pack/shared.md`) give exact
   spellings and capture ids; `customer find` locates a text.
 - **CUSTOMER-DEMO-62** **Quality of written content:** BUSINESS-CONTENT.md applies to what a translation adds; it keeps the form of the text it

@@ -174,7 +174,7 @@ demo's context. Natural-language refinement of a built demo is `demo output refi
 - Search queries, form values and selected options live in input `value` attributes, which the screen evidence does not report.
 - `text.js` collects them deterministically. The pack lists them under "Entered and selected values", so the AI maps a query to match its personalized results.
 - `build` reports every entered value before → after. It warns when one is unchanged although the content it matches was personalized (for example a search query left behind next to personalized results).
-- In customer demos, e-mail addresses in captured text or attributes are replaced automatically (content-map `email`, default `demo.user@example.com`; Reference Demos replace only mapped addresses); the capturing account's address can sit in a login field.
+- E-mail addresses (L-192): the recorder's login addresses are private-map entries, so they never reach a deliverable. A content map written since L-192 has `"email": false`: business addresses stay as the Reference Demo shows them. A map without the field (written earlier) replaces every address with `demo.user@example.com`, as it always did, so approved customer demos rebuild unchanged. Reference Demos replace only mapped addresses.
 - The customer demo's source fingerprint comes from its identity, pinned reference and step ids, not the content map. Content fixes and rebuilds therefore keep saved Studio edits valid (tested).
 
 **Limitations.**
@@ -302,12 +302,13 @@ a validated Guide Reference (the library keeps the task as provenance).
     It then stamps the recording fingerprint and a content **revision**, and writes the readable `catalog.md`.
   - **Private data is replaced before the AI sees it.**
     - Everything `tasks.js` prints has the recording's `catalog/private-map.json` applied (e-mails are masked).
-    - `guide discover <recording> --private-check` checks every screen (person columns such as owner, steward and created/modified by, the header user menu,
-      avatar initials, e-mail addresses, and mapped values still visible after the map). a person-shaped button or text is also checked
-      when the label above it or to its left names a person role (stakeholder, owner, created by …; list siblings are not labels), and every
-      mapped or found full name yields its initials, user-name and short forms, flagged wherever they appear. It reports uncovered values
-      **masked** and otherwise only counts and locations. Product labels such as Log Out, tabs or headers are never mapped as people.
-    - `--fix` adds synthetic replacements without printing them. Nothing else is printed until the map covers them. It reuses a replacement only
+    - `guide discover <recording> --private-check` checks the recorder's environment and the people in operational places (person columns such
+      as owner, steward and created/modified by, the header user menu, person labels, the name and e-mail columns of a list of users, and the
+      forms of a known person: initials, user names, short names), plus mapped values still visible after the map. Business content is never
+      inspected (L-192). It reports values **masked** and otherwise only counts and locations. Product labels such as Log Out, tabs or headers
+      are never mapped as people.
+    - `--fix` adds synthetic replacements without printing them and gives a new map its privacy level (cautious; trusted or extended by the
+      user's decision, `factory.js recording privacy`). Nothing else is printed until the people found are covered. It reuses a replacement only
       from recordings of the same user-declared organization scope (a shared host is no evidence of one organization, decision D-P4); every other recording gets its own.
     - The discovery outline also prints **product hints** (header and service labels, page-title segments, URL path areas, the existing
       product concepts); the catalog and world authors set the product from them and ask only when ambiguous (TASKS.md).

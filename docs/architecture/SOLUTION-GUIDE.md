@@ -114,7 +114,18 @@ elements the presenter clicked.
 #### 2.1.3 Presales Demos
 - **Privacy (Demos and Guides).** One module, `content/privacy.js`, finds who recorded and where (signed-in person, login e-mail, organization, internal hostnames) and replaces
   it, visible and hidden, before the AI sees a screen; the recording stays as it was. Demos: automatically in `reference <id>`; Guides: `guide discover <id> --private-check --fix`;
-  texts in the map's `keep` list are not people and pass its gate. The signed-in person is confirmed by the login e-mail address, by an avatar (a name label whose text is its
+  texts in the map's `keep` list are not people and pass its gate. **Scope (L-192): who recorded and where, and the real users the product shows as users.** Business content (records,
+  sample names and addresses, profiling results, column names) is never inspected. In a guide recording `privacy.classify` finds people in operational places only: person
+  columns (created/modified by, owner, steward, assignee, login, user name), the user menu, person labels, the name and e-mail columns of a list of users (one with an account
+  column, or that shows the recorder or the recorder's e-mail domain), and the forms of a known person; `--fix` maps them all, without a review. **Privacy level** (the private
+  map's `privacy`; `factory.js recording privacy <id> trusted|cautious|extended --statement "…"` records the user's decision): `cautious` for a new map (business e-mail addresses
+  become synthetic addresses of the same pattern, `text.emailRule`: consistent, distinct, per-domain), `trusted` (business addresses stay), `extended` (the user says the data is
+  real or sensitive, or `privacy.exposure` finds several addresses at the recorder's own domain outside operational places: name and e-mail columns count as people). An
+  explicit level outweighs one inherited from a declared organization scope (D-P4). The recorder's e-mail domains are always replaced, also in attributes nobody sees, and
+  `check` fails on such an address in a built page. The AI author's evidence keeps every address masked, so a level never changes the evidence or the authored text. A map
+  written before L-192 has no level and behaves as before (business maps without `"email": false` still use the single placeholder).
+  **Keep lists** (worlds, content maps, guide contexts, private maps) are read by one rule (`text.keepEntry`: the whole text, plus the items of a typed list of short values);
+  a text both kept and mapped is an error; a private-map list item never exempts a person. The signed-in person is confirmed by the login e-mail address, by an avatar (a name label whose text is its
   initials) linked to the login or shown in a person area, by a user-menu name that is also a person area's value or begins the menu's label, or by a greeting
   ("Welcome back, Pat Doe"; a first name only replaces the greeting as a whole text). The person's initials, the login inside a link or path and that link's host are replaced too.
   When a deliverable is built, `content/clean.js` also removes what nobody sees: browser-extension filter lists, recorded addresses in markup and the data of cleared pictures.

@@ -173,7 +173,16 @@ function recording() {
     fs.writeFileSync(f, JSON.stringify({ schema_name: 'organizations', schema_version: '1', scopes: all }, null, 1) + '\n');
     console.log('Organization scope ' + id + ': ' + cur.recordings.join(', ') + ' (' + rel(f) + '). Their worlds now share business identities and private-data replacements.'); return;
   }
-  if (!['archive', 'restore', 'verify'].includes(sub) || !id) die('usage: factory.js recording list | classify <id> [--products "<product>:<service>,…"] | organization [<scope> --recordings a,b --statement "…"] | archive|restore|verify <id> [--demo]');
+  if (sub === 'privacy') {   // the user's decision on a recording's privacy level (L-192; content/privacy.js): trusted | cautious | extended
+    const PV = require('../content/privacy.js'), level = pos[2];
+    if (!id || !level) die('usage: factory.js recording privacy <recording> trusted|cautious|extended --statement "<the user\'s words>"');
+    let r; try { r = PV.setLevel(id, level, opt.statement); } catch (e) { die(e.message); }
+    // the Guide References made from it carry a copy of its private map: the level travels (their screens change at their next build)
+    const refs = PATHS.ids('references', 'guides').filter(g => { try { return JSON.parse(fs.readFileSync(PATHS.internal(PATHS.references('guides', g), 'source.json'), 'utf8')).recording === id; } catch (e) { return false; } });
+    const moved = refs.filter(g => { const f = PATHS.internal(PATHS.references('guides', g), 'private-map.json'), m = readJSON(f); if (!m) return false; fs.writeFileSync(f, JSON.stringify({ ...m, privacy: r.map.privacy }, null, 2) + '\n'); return true; });
+    console.log('Privacy level of ' + id + ': ' + level + ' (' + rel(r.file) + ')' + (moved.length ? '\nGuide References that take it at their next build: ' + moved.join(', ') : '')); return;
+  }
+  if (!['archive', 'restore', 'verify'].includes(sub) || !id) die('usage: factory.js recording list | classify <id> [--products "<product>:<service>,…"] | organization [<scope> --recordings a,b --statement "…"] | privacy <id> trusted|cautious|extended --statement "…" | archive|restore|verify <id> [--demo]');
   if (sub === 'verify') { const v = AR.verify(AR.archDir(kind, id)); console.log(v.ok ? 'Archive of ' + kind + '/' + id + ' verified: ' + v.files + ' files restore exactly.' : 'Archive problems:\n- ' + v.problems.join('\n- ')); if (!v.ok) process.exitCode = 1; return; }
   if (sub === 'restore') { const r = AR.restore(kind, id); console.log('Restored ' + kind + '/' + id + ': ' + r.files + ' file(s) written back and verified.'); return; }
   if (kind === 'guides') {   // every Guide Reference of the recording must hold its own recorded source first

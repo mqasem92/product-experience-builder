@@ -136,7 +136,7 @@ function screens(ctx, out, stage) {
   const S = PATHS.internal(out); fs.mkdirSync(path.join(S, 'previews'), { recursive: true });
   fs.writeFileSync(path.join(S, 'flow.json'), JSON.stringify({ ...ctx.recFlow, id: ctx.flowId, steps: ctx.steps.map((s, k) => ({ ...s, order: k })), sliced_from: { recording: ctx.src.recording, steps: [ctx.from, ctx.to] } }, null, 1));
   fs.writeFileSync(path.join(S, 'captures-manifest.json'), JSON.stringify({ ...ctx.recMan, captures: ctx.recMan.captures.filter(c => ctx.nodes.includes(c.node_key)) }, null, 1));
-  const CACHE = PATHS.cache('guide-screens'), mapKey = sha(JSON.stringify(use.map(m => ({ file: m.file, private: !!m.private, map: m.map }))) + SCREENS_VERSION);   // source stage (the final stage keys per screen)
+  const CACHE = PATHS.cache('guide-screens'), mapKey = sha(JSON.stringify(use.map(m => ({ file: m.file, private: !!m.private, map: m.private && m.map ? { ...m.map, privacy: undefined } : m.map }))) + SCREENS_VERSION);   // source stage (the final stage keys per screen; the source stage ignores a privacy level, L-192)
   fs.mkdirSync(CACHE, { recursive: true });
   const hits = {}, problems = [];
   const add = h => Object.entries(h).forEach(([k, v]) => { hits[k] = (hits[k] || 0) + v; });
@@ -158,11 +158,13 @@ function screens(ctx, out, stage) {
         // F1: compile only the entries that can occur on this screen (occurrence is necessary for any replacement; the
         // same test as the cache key), so a large world costs little per screen
         const mm = occ && !m.private ? { ...m.map, entities: (m.map.entities || []).filter(e => !e.from || occ(e.from)) } : m.map;
-        const r = T.personalize(html, T.compile(mm, n), n);
+        // the source screens (the AI author's evidence) mask every e-mail address, as they always did; only the learner screens apply
+        // the recording's privacy level (L-192), so a level never changes the evidence or the authored text
+        const r = T.personalize(html, T.compile(m.private && stage !== 'final' && mm.privacy ? { ...mm, privacy: undefined, email: T.LEGACY_EMAIL } : mm, n), n);
         r.hits.forEach(h => { const k = m.private ? 'private data' : h.email ? '[e-mail]' : h.entity || '#' + h.element; own[k] = (own[k] || 0) + 1; });
         ownProblems.push(...r.problems); html = r.html;
         // private data can also sit in hidden test attributes (data-testid, …): same replacements, data-* values only
-        if (m.private) html = require('../content/privacy.js').hidden(html, m.map.entities);
+        if (m.private) html = require('../content/privacy.js').hidden(html, m.map.entities, stage === 'final' ? m.map.privacy : null);
       }
       fs.writeFileSync(cached, store.file(n, ST.gz(packed ? ST.HEAD + html : html)));
       fs.writeFileSync(meta, JSON.stringify({ hits: own, problems: ownProblems }));
@@ -182,7 +184,7 @@ function screens(ctx, out, stage) {
 // Occurrence is a necessary condition for any replacement (exact or whole-word, on decoded text and attribute values),
 // so leaving out an entry whose text occurs nowhere cannot change the result. Without an occurrence test every
 // unscoped entry counts. The source stage keeps its whole-map key: its bytes feed the pinned evidence.
-const TEXT_ENGINE = sha(fs.readFileSync(require.resolve('../content/text.js'), 'utf8'));
+const TEXT_ENGINE = sha(fs.readFileSync(require.resolve('../content/text.js'), 'utf8') + require('../content/privacy.js').hidden.toString());   // with the hidden-attribute step that also shapes a learner screen
 // occurs(text): can this text occur on the screen? True when it is in a replacement output of any map (maps chain) or
 // in the decoded screen. Screen results are memoized per screen bytes and text engine (memoFile), so the screen is only
 // decoded for a text it has not been asked about before.
@@ -207,7 +209,7 @@ function screenOccurs(use, node, getHtml, memoFile) {
 }
 function screenMapPart(m, node, occurs) {
   const map = m.map || {}, can = e => !occurs || !e.from || occurs(e.from);
-  return { file: m.file, private: !!m.private, email: map.email === false ? false : map.email || null,
+  return { file: m.file, private: !!m.private, email: map.email === false ? false : map.email || null, privacy: map.privacy || null,
     entities: m.private ? (map.entities || []) : (map.entities || []).filter(e => e.screens ? e.screens.includes(node) : can(e)),
     elements: (map.elements || []).filter(e => e.node_key === node) };
 }
@@ -662,7 +664,9 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
   // labels never mapped (evidence and product concepts), placeholder-looking leftovers (hints)
   const W0 = world(ctx), CNn = require('../knowledge/concepts.js').native(require('../content/world.js').products(W0)), nat0 = nativeLabels(ev, businessValues(W0, guide)), nat = new Set([...nat0, ...CNn]), visitsOf = n => V.filter(x => x.node === n).map(x => x.visit);
   for (const m of ctx.maps.filter(m => !m.private && m.map)) for (const e of (m.map.entities || [])) if (e.from && nat.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E('content map ' + m.file + ': "' + e.from + '" is a native product label (shown as a control or heading), not sample content: remove the mapping');
-  const keepSet = new Set((W0 ? W0.keep : []).map(k => norm(k.text)));
+  const keepSet = new Set((W0 ? W0.keep : []).flatMap(T.keepTexts).map(norm));   // a typed list keeps each item (L-191)
+  // one value is either kept or mapped: a reference's content-map entry that replaces a text the world keeps is a contradiction to decide (a guide context overlays the world on purpose, COMPOSITION-45)
+  for (const m of ctx.maps.filter(m => !m.private && m.map && !m.world && !m.overlay)) for (const e of ((m.own || m.map).entities || [])) if (e.from && keepSet.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E('content map ' + m.file + ': "' + String(e.from).slice(0, 50) + '" is kept by the world\'s keep list and mapped here: decide which (remove the mapping or the keep item)');
   if (W0) for (const e of W0.entities) {
     if (String(e.from).length < 3 || keepSet.has(norm(e.from)) || norm(e.from) === norm(e.to)) continue;
     const un = [], diff = [], disp = [];
@@ -681,7 +685,7 @@ async function validate(ctx, { ev, sig, story, guide, flow, finalDir }) {
     else if ((un.length || dv.length) && !reportedChoice.has(norm(e.from))) W('sample content: "' + String(e.from).slice(0, 50) + '" (recording world: "' + String(e.to).slice(0, 50) + '") is still shown on visit(s) ' + [...new Set([...un, ...dv])].sort((a, b) => a - b).join(', ') + (dv.length ? ' (' + where(disp) + ')' : '') + ' (map it, or add it to the world\'s keep list)');
   }
   {
-    const known = new Set([...(W0 ? W0.entities.flatMap(e => [e.from, e.to]) : []), ...ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])), ...(W0 ? W0.keep.map(k => k.text) : [])].filter(Boolean).map(norm));
+    const known = new Set([...(W0 ? W0.entities.flatMap(e => [e.from, e.to]) : []), ...ctx.maps.filter(m => !m.private && m.map).flatMap(m => (m.map.entities || []).flatMap(e => [e.from, e.to])), ...(W0 ? W0.keep.flatMap(T.keepTexts) : [])].filter(Boolean).map(norm));
     const mash = new Map();
     for (const n of nodesAll) for (const t of screenStrings(finalDir, n)) if (looksMash(t) && !known.has(norm(t)) && !nat.has(norm(t))) (mash.get(t) || mash.set(t, new Set()).get(t)).add(...visitsOf(n).slice(0, 1));
     const list = [...mash].slice(0, 8);

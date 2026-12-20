@@ -25,7 +25,8 @@
  *   refine <demo> [scope]          refinement brief (scope: --missing | --steps 3,4 | --chapter 2 | --targets | --request "…")
  *   refine <demo> --apply          apply the AI's refinement.json as a new edits revision and rebuild
  *   recording list | classify <id> [--products "…"] | archive|restore|verify <id> | organization …   recordings; classify shows or
- *                                  corrects the products and services of a recording, and moves what was made from it
+ *                                  corrects the products and services of a recording, and moves what was made from it;
+ *                                  privacy <id> trusted|cautious|extended --statement "…" records the user's decision on its privacy level
  *   library [--brief] [--demos|--guides] [--product <id>] ["<words>"]   the Reference Library: validated Demo and Guide References, searchable
  *   customer library | prepare <reference> | pack <dir> | build <dir> [--check [--part k]] | adopt <dir> | find <dir> ["<words>"] [--shown] [--screen S<n>] | fix <dir> <corrections.json>    customer demo tools (factory/standards/demos/CUSTOMER-DEMO.md)
  *   look <appearance-file> <demo>  save a look (accent, light or dark) into a demo's edits and rebuild

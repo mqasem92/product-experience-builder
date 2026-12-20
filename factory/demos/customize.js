@@ -116,7 +116,7 @@ const recordingOf = P => P.flow.generated?.from_reference || P.flow.generated?.s
 const worldsOf = R => [...new Set(R.parts.map(recordingOf).filter(Boolean))].map(rec => ({ rec, world: WORLD.load(rec) })).filter(x => x.world && x.world.kind === 'demo');
 // the demo's content map: content-map.json, then the parts written side by side (content-map.d/*.json, e.g. one per prose author); the first entry for a text wins
 function loadMap(cdir) {
-  const f = path.join(cdir, 'content-map.json'), d = path.join(cdir, 'content-map.d'), map = fs.existsSync(f) ? readJSON(f) : { schema_name: 'content-map', schema_version: '1', entities: [] };
+  const f = path.join(cdir, 'content-map.json'), d = path.join(cdir, 'content-map.d'), map = fs.existsSync(f) ? readJSON(f) : { schema_name: 'content-map', schema_version: '1', email: false, entities: [] };   // new maps: business addresses stay (L-192)
   if (fs.existsSync(d)) for (const x of fs.readdirSync(d).filter(n => n.endsWith('.json')).sort()) { const m = readJSON(path.join(d, x));
     for (const k of ['entities', 'elements', 'images', 'keep', 'source_terms']) if (Array.isArray(m[k])) map[k] = [...(map[k] || []), ...m[k]]; }
   return map;
@@ -676,7 +676,7 @@ async function pack() {
   await shots;
   shownTexts(R);   // ready for the author's quick checks
   { // the content map starts from the context's own mapping and the names fixed in the brief; an existing map is extended, never rewritten
-    const seed = briefNames(request, worlds), m = fs.existsSync(mapFile) ? readJSON(mapFile) : fresh || seed.length ? { schema_name: 'content-map', schema_version: '1', ...start } : null;
+    const seed = briefNames(request, worlds), m = fs.existsSync(mapFile) ? readJSON(mapFile) : fresh || seed.length ? { schema_name: 'content-map', schema_version: '1', email: false, ...start } : null;
     // the brief owns its names: pack again adds, changes and removes them (the earlier name is kept in "was": the engine carries the new one into
     // the texts already written, and the check refuses the story that still says the earlier one); entries the authors wrote stay as they are
     if (m) { m.entities = m.entities || []; const same = (x, e) => e.asset ? x.asset === e.asset && x.field === e.field && !x.ref && !x.from : x.from === e.from && !x.asset;
@@ -738,7 +738,7 @@ function fix() {
   const { rows, scr } = screenRows(R, map), norm = t => String(t).replace(/\s+/g, ' ').trim(), W = worlds.flatMap(x => x.world.entities);
   const files = new Map(mapFiles(cdir).map(f => [f, readJSON(f)])), owners = partIndex(cdir) || {}, touched = new Set(), report = [];
   const fileFor = ref => { const k = owners[ref]; if (!k) return path.join(cdir, 'content-map.json'); const f = path.join(cdir, 'content-map.d', 'U' + k + '.json'); if (!files.has(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); files.set(f, { entities: [] }); } return f; };
-  if (!files.has(path.join(cdir, 'content-map.json'))) files.set(path.join(cdir, 'content-map.json'), { schema_name: 'content-map', schema_version: '1', entities: [] });
+  if (!files.has(path.join(cdir, 'content-map.json'))) files.set(path.join(cdir, 'content-map.json'), { schema_name: 'content-map', schema_version: '1', email: false, entities: [] });
   for (const [i, c] of list.entries()) {
     const label = '#' + (i + 1), want = c.keep !== undefined ? c.keep : c.ref !== undefined ? c.ref : c.text, node = c.screen ? screenNo(c.screen, scr) : null;
     if (c.screen && !node) { report.push(label + ': no screen ' + c.screen); continue; }
@@ -1187,7 +1187,7 @@ async function build() {
     '', '## Content personalization', '', ...[...per].map(([k, v]) => '- ' + k + ': ' + v.n + ' × on ' + v.screens.size + ' screen(s)'),
     ...(notFound.length ? ['', 'Not found in the captures:', ...notFound.map(e => '- "' + e.from + '"')] : []),
     '', '## Entered and selected values (search queries, filters, form fields)', '', ...(enteredRows.size ? [...enteredRows.values()].map(r => '- ' + r.kind + (r.field ? ' "' + r.field + '"' : '') + ': "' + (/@/.test(r.value) ? '[e-mail address]' : r.value) + '"' + (r.after !== r.value ? ' → "' + r.after + '"' : ' (unchanged)') + ' · ' + r.screens + ' screen(s)') : ['- none']),
-    ...(hits.some(h => h.email) ? ['', 'E-mail addresses replaced with "' + (map.email || 'demo.user@example.com') + '": ' + hits.filter(h => h.email).length] : []),
+    ...(hits.some(h => h.email) ? ['', 'E-mail addresses replaced with "' + (typeof map.email === 'string' ? map.email : T.LEGACY_EMAIL) + '": ' + hits.filter(h => h.email).length] : []),
     '', '## Reference names that remain on the demo screens (visible or reachable by scrolling)', '', ...(remaining.length ? remaining.map(r => '- ' + S(r.node) + ' #' + r.id + ' (' + r.state + ', ' + r.scope + ') "' + r.label + '" (' + r.entity + ')') : ['- none']),
     '', '## On shown screens: texts still in the source world (' + worldTexts(world.items).length + ')', '', 'Texts of the demo screens that still hold a `source_terms` term or a raw HTML entity, by element (#capture id). S numbers as in pack.md. A review aid, not an error.', '', ...(world.items.length ? worldLines(world.items, world.no).map(x => '- ' + x) : ['- none']),
     '', '## Configuration adapted (' + configLines(map).length + ')', '', ...(configLines(map).length ? configLines(map).map(x => '- ' + x) : ['- none']),

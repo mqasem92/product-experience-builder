@@ -78,7 +78,7 @@ function maskedCopy(dir, kind, to) {
   const I = PATHS.internal(to), mf = path.join(I, 'private-map.json'), map = readJSON(mf), ents = values(map), mask = map && !map.masked;
   if (mask) maskScreens(I, kind, map, ents);
   for (const f of walk(to)) if (/\.(json|md)$/.test(f) && !/private-map\.json$|_internal\/(screens|previews)\//.test(f)) maskText(path.join(to, f), ents);
-  if (mask) { const seen = new Set(); fs.writeFileSync(mf, json({ schema_name: 'content-map', schema_version: '1', entities: (map.entities || []).filter(e => !seen.has(e.to) && seen.add(e.to)).map(e => ({ ...e, from: e.to })), masked: true })); }
+  if (mask) { const seen = new Set(); fs.writeFileSync(mf, json({ schema_name: 'content-map', schema_version: '1', entities: (map.entities || []).filter(e => !seen.has(e.to) && seen.add(e.to)).map(e => ({ ...e, from: e.to })), masked: true, ...(map.privacy && map.privacy.level ? { email: false } : {}) })); }   // email false: a privacy level was applied to the screens (L-192)
   return ents;
 }
 // the text of a file, with the screens it holds

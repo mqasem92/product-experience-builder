@@ -57,7 +57,7 @@ async function prepare(dir, args = {}, log = console.log) {
   // the source screens and the pinned evidence are unchanged) and supplies a derived story and learner layer, validated
   // here exactly like the reference's own. Read-only: only a composed guide passes it, always with check.
   const ov = args.overlay || null;
-  if (ov) { if (!args.check) die('a context overlay is validated read-only (check)'); ctx.maps = [...ctx.maps, { file: 'context (guide context overlay)', private: false, map: ov.map }]; ctx.overlay = ov; }
+  if (ov) { if (!args.check) die('a context overlay is validated read-only (check)'); ctx.maps = [...ctx.maps, { file: 'context (guide context overlay)', private: false, overlay: true, map: ov.map }]; ctx.overlay = ov; }
   const readStory = () => ov ? ov.story : read(path.join(I, 'story.json')), readGuide = () => ov ? ov.guide : read(path.join(I, 'guide.json'));
   if (ctx.notice) log(ctx.notice);
   for (const f of ['story.json', 'guide.json', 'knowledge.json']) if (!fs.existsSync(path.join(I, f))) die('missing _internal/' + f + ' (author it from the brief: factory.js guide brief ' + path.basename(dir) + ', factory/standards/guides/GUIDING.md)');
