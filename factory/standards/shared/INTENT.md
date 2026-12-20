@@ -19,7 +19,7 @@ Every request, not only those that produce a deliverable. No setting or mode dec
   - Ask only when the answer changes what would be modified, in one question.
 - **INTENT-25** **An unexpected change to the Builder during product use needs the user's choice first.**
   - Not Builder changes: the workspace and everything the supported workflows write, including product concepts written by a workflow (`knowledge/products/<product>/concepts.json`,
-    PRODUCT-DOCS.md 5), a service registered on a confirmed import (`import --products "<product>:<service>=<Name>"`), installed Knowledge Bases and what `setup` installs.
+    PRODUCT-DOCS.md 5), a service registered on a confirmed import (`import --products "<product>:<service>=<Name>"`), installed Knowledge Bases, what `setup` installs, and an update of the Builder the user approved (`update`, docs/contracts/update.md).
   - Anything else in the installation that finishing the request would need (engine code, templates, commands, skills, standards, documentation, shared configuration, the
     registry or methodologies edited by hand): stop before changing it and explain in plain words:
     - what problem was found and why a change of the Builder seems necessary;

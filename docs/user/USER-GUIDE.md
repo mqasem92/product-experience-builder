@@ -123,6 +123,9 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
 
 **Commands** (`node factory/factory.js …`)
+- `update` (the plan; nothing changes), `update --apply --to <commit> --approve <code> --statement "<your words>" [--prefer new|mine]`, `update --undo [--force]`, `update --check`: the Builder's own
+  updates (the assistant runs them; skill maintain-installation). An installation from before the update command: `git fetch origin`, then
+  `git show origin/main:factory/update/bootstrap.js | node -` (INSTALL.md, "Update").
 - `doctor --summary [--json]`: a readiness overview in about a second, read-only and without network: the Builder's version (the newest entry of `CHANGES.md`, the list
   of what's new), the installation (Node.js, the browser engine, product documentation), what the library holds, what is waiting in the inbox, your latest deliverables, the
   Product Experience Capture version of your newest recording, what you can make and the easiest next step. The full check is `doctor`.
@@ -153,6 +156,12 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 - `import` takes `--authorization "<statement>"`: a short note that you are authorized to use the recording
   (for example who permitted it). It is stored in the recording's provenance. The assistant asks you when it is missing;
   state it truthfully.
+
+**Updating the Builder.** Say "Update my Builder" (or "Is there a new version?"). Claude shows what the new version brings and what happens to your own changes, and updates
+after your approval. Your workspace is never touched; product concepts and services added here are merged with the new version; anything else you changed stays, is combined, or
+is kept in `archive/updates/` before it changes; only a change that overlaps one in the new version needs your decision. "Go back to the previous version" undoes the last update
+(if you worked on those files since, it stops and asks first); the five newest update archives are kept. At most once a day, at the start of a session, the Builder checks quietly whether a newer version exists (offline it stays silent); Claude mentions a new version once, after your
+current request. Details: [../contracts/update.md](../contracts/update.md).
 
 **Moving to another machine:** copy the workspace folder, install the Factory there, point it at the folder
 (`FACTORY_WORKSPACE` or `factory.local.json`) and run `doctor` ([INSTALL.md](INSTALL.md)). Updating the engine
@@ -1014,6 +1023,9 @@ library remove|restore <reference>       take one reference out of the library (
 init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Bases); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
 doctor --summary [--json]                readiness overview: version, installation, library, inbox, latest deliverables, what you can make
+update [--json]                          the update plan of the Builder (fetches; nothing changes)
+update --apply --to <commit> --approve <code> --statement "…" [--prefer new|mine] [--mine "<item>,…"]   apply exactly the approved plan and version
+update --undo [--force] | update --check   back to the version before the last update (stops if you worked since) | is a newer version available
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
 approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
 status [--json]                          everything, with edits and build state
@@ -1085,8 +1097,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
 - **Implementation Playbooks** (section 11d) are on the feature branch, awaiting acceptance; not yet on `main`. Not available: project-document intake (removed: context comes from the conversation), other products' methodologies until they are installed (MDM Customer 360 is the next validation, P5), a screen-reader review of the playbook page.
-- **Guided installation and downloads from GitHub** (Knowledge Bases, bundles and Product Experience Capture fetched for you), **safe updates of the Builder** in plain words, and
-  **update notices**: planned as separate milestones. Today: download from the Hub by hand (INSTALL.md section 3) and update with `git pull` (INSTALL.md, "Update").
+- **Guided installation and downloads from GitHub** (Knowledge Bases, bundles and Product Experience Capture fetched for you) and notices of their new releases: a separate
+  milestone. Today: download from the Hub by hand (INSTALL.md section 3). Updates of the Builder itself are available (section 0).
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;

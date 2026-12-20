@@ -1,10 +1,11 @@
-# Plan: guided installation, distribution and safe updates (deferred)
+# Plan: guided installation and distribution (deferred), safe updates (Milestone B)
 
 Type: state
 
 The milestone **User Experience, Onboarding & Updates** was approved on 2026-12-20 in parts. **Phases 1 and 2** (intent-based behaviour, the app-wide communication standard,
 the readiness summary, `CHANGES.md` as the version, registration of a named new service) were accepted and merged on 2026-12-20 (D-P34).
-The two milestones below are **deferred**: each starts only with the owner's approval, as a scoped usability and installation exception to the Feature Freeze. Not started.
+Each milestone below starts only with the owner's approval, as a scoped usability and installation exception to the Feature Freeze. **Milestone A** is not started; **Milestone B**
+was approved and implemented on 2026-12-20 (below).
 
 ## Decided for all of them
 - **No operating modes.** Product use and development are told apart by the request's purpose (INTENT-24 to INTENT-27); no setting, mode hook or file guard.
@@ -33,6 +34,10 @@ Acceptance: a fresh temporary clone reaches a first deliverable with only the bo
 rate-limited, digest mismatch); nothing written outside the workspace and the chosen Capture folder.
 
 ## Milestone B: safe updates and update notifications
+**Accepted 2026-12-20 (D-P35) and merged into `main`.** The result is described in docs/contracts/update.md; where it differs from the table below, the
+contract applies: notices cover the Builder itself; Knowledge Base, bundle and Capture release notices need the release discovery of Milestone A. Open decisions 2 and 3 were
+taken as recommended (one SessionStart hook; "later" silences that version).
+
 | Part | What |
 |---|---|
 | Versions | The Builder: dated entries of `CHANGES.md` (exist since Phase 2); a notice only for a newer entry, so the maintainer decides what is announced. Knowledge Bases, bundles and Capture keep their own numbers. No release tags needed |

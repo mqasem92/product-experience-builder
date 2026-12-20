@@ -3,6 +3,15 @@
 Changes that matter to people who use the Builder, newest first. The date of the newest entry is the Builder's version (`node factory/factory.js doctor --summary` shows it).
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
+## 2026-12-20.2: Safe updates
+- Say "Update my Builder" to update: Claude shows what the new version brings and what happens to your own changes, and updates after your approval. Your workspace is never touched.
+- Product knowledge and services added on your computer are kept and combined with the new version; every file an update changes is first kept in `archive/updates/`.
+- "Go back to the previous version" undoes the last update; if you changed something since, Claude asks first. The five newest update archives are kept.
+- At most once a day, at the start of a session, the Builder checks quietly whether a newer version exists, and Claude mentions it once.
+- An installation from before this version updates to it once with `git fetch origin`, then `git show origin/main:factory/update/bootstrap.js | node -` (docs/user/INSTALL.md, "Update").
+
+Action needed: none.
+
 ## 2026-12-20: Clearer conversations and a readiness overview
 - Claude now talks to you the same way in every workflow, briefly and to the point: what it is about to do, short progress updates, and at the end what was made, where to open it and, when useful, the next step. Ask for more detail whenever you want it.
 - It checks what your library can actually make, and the limits of your recordings, before it recommends anything.

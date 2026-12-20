@@ -431,6 +431,15 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
 - **Workspace commands** `init`, `sync` (everything in the inbox that installs by itself), `doctor` (and `doctor --summary`, the fast readiness overview: installation, library, inbox, the
   Capture version of the newest recording, what can be made, next steps; folder listings and small files only, about a second), `workspace migrate`; recorded `approve`; archive and restore of recordings and
   outputs; `tidy`; a budgeted cache manager (`cache`); run telemetry (`metrics`); one browser check (`check`).
+- **Safe updates** (`update`, contract docs/contracts/update.md, skill `maintain-installation`). Plan, one approval (plan code), apply; undo. The new version's updater does the
+  update (`factory/update/bootstrap.js` takes `factory/update/` out of the fetched version; self-contained: Node.js built-ins and Git), so older installations update the same way
+  with one documented command. Fast-forward, or a merge of own commits when `git merge-tree` finds no conflict. Local changes the update does not touch stay; product concepts
+  merge by concept id and field, services registered here are re-inserted as one line each, other files merge by Git's three-way merge; only overlaps and change-versus-removal
+  need a decision. Every file it changes is first kept in `<workspace>/archive/updates/<time>/` with a patch (the newest five archives stay); failures put the files back. No
+  branch, stash or reset. Only from the repository the installed version declares, at exactly the approved commit (`--to`); undo stops rather than replace work done since.
+- **Update notices.** A SessionStart hook (`factory/update/notice.js`: cached state only, about 10 ms over Node.js startup) starts at most one detached check a day
+  (`check.js`: exclusive lock, prompt-free fetch ended with its process tree after 15 s, 20 s in all, silent offline) and lets Claude mention a newer announced version once
+  (COMMUNICATION-22); `doctor --summary` shows it from the cache.
 - **Conversation.** One communication standard for every product workflow (`factory/standards/shared/COMMUNICATION.md`): understand from what is known, ask once with a
   recommendation, say what will happen, milestone updates, one delivery summary with a next step only when useful and only for what the library can make, References told apart
   from deliverables, problems by kind with a problem report the user sends to the maintainer. Written for professional users: brief, structured, understated (✓ ⚠ →, no emoji), no
@@ -717,6 +726,7 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 | Check a deliverable | One browser walk with the deliverable's own settle signals | `check` |
 | Is everything ready, what can I do | Readiness overview in plain words | `doctor --summary` |
 | Maintain | Workspace health, caches, archives, knowledge updates, usage | `doctor`, `tidy`, `cache`, `metrics`, `knowledge` |
+| Update the Builder | Plan in plain words, one approval, local changes kept or merged, undo; a quiet daily check | `update`, `update --check`, `update --undo` |
 
 ---
 
@@ -777,6 +787,7 @@ Multi-product & Production Readiness phase.
 | Guide build | `guide build <id> --check` (incremental, no browser when the render cache is current) | coverage, targets, groups, content choices, learner text, examples, titles, native-label and business-content rules; data-level semantic rules |
 | Composed guide | `guide compose build <dir> --check [--fast]` | the plan and approval, every reference re-validated, the business context on the personalized screens, derived text |
 | Workspace | `doctor` | layout, stored references, recording contract, manifests, concepts |
+| Update | `update` (the plan) | the installation's state (branch, unfinished Git operation), own commits against the new version, every local change classified; the merge results parse; the plan code before applying |
 | Any built demo or guide | `factory.js check <name\|path> …` (read-only; several targets in parallel) | **demos:** every step (screen, targets, narration card, beacon, step number), script errors, network requests, then the template's journey (clicks, Next, wrong click, typing, menu, deep link). **Guides:** one walk over every learner step with the runtime checks, the Guide Template's step checks and its interaction journey (keys, drawer, appearance, URL options, task and completion pages, narrow widths). A passing result is reused while the built page, the browser and the Factory code are unchanged (`--force` re-runs) |
 | Always | **the user's visual review** | story and visual quality, acceptance. Automated checks never replace it |
 

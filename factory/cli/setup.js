@@ -381,13 +381,16 @@ function summary() {
   if (waiting.bundles || waiting.knowledge_packages) next.push('Install what is waiting in the inbox (sync): ' + [waiting.bundles && waiting.bundles + ' bundle(s)', waiting.knowledge_packages && waiting.knowledge_packages + ' knowledge package(s)'].filter(Boolean).join(', '));
   if (waiting.recordings) next.push('Process ' + waiting.recordings + ' recording(s) waiting in the inbox');
   if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: a Reference Bundle from the Product Experience Hub, or a new recording (docs/user/INSTALL.md section 3)');
+  // a newer version, from the cached update check (factory/update/check.js; no network here)
+  const st = readJSON(EN('.update-state.json')) || {}, upd = st.ok && st.behind && (st.new_entries || []).length ? { version: st.new_entries[0].version, title: st.new_entries[0].title, checked: (st.checked_at || '').slice(0, 10) } : null;
+  if (upd) next.push('Update the Builder to ' + upd.version + ' (' + upd.title + '): node factory/factory.js update');
   if (!bases.length) next.push(setup.knowledge_runtime ? 'Optional: install a Knowledge Package for official product documentation' : 'Optional: official product documentation needs the knowledge runtime (uv, then setup)');
-  return { builder: version(), workspace: { folder: ROOT, layout: PATHS.LAYOUT }, setup, content, waiting, capture: captureSeen(), recent, can_make: can, next,
+  return { builder: { ...version(), update: upd }, workspace: { folder: ROOT, layout: PATHS.LAYOUT }, setup, content, waiting, capture: captureSeen(), recent, can_make: can, next,
     ready: setup.node.ok && setup.browser_engine };
 }
 function printSummary(s) {
   const L = [];
-  L.push('Product Experience Builder ' + (s.builder.version || '(version unknown)') + (s.builder.commit ? ' · commit ' + s.builder.commit : ''));
+  L.push('Product Experience Builder ' + (s.builder.version || '(version unknown)') + (s.builder.commit ? ' · commit ' + s.builder.commit : '') + (s.builder.update ? ' · newer version available: ' + s.builder.update.version : ''));
   L.push('Installation: ' + (s.ready ? 'ready' : 'not finished') + ' · Node.js ' + s.setup.node.version + ' · browser engine ' + (s.setup.browser_engine ? 'ready' : 'missing') + ' · product documentation ' + (s.setup.knowledge_bases.length ? s.setup.knowledge_bases.map(b => b.title + (b.version ? ' v' + b.version : '')).join(', ') : s.setup.knowledge_runtime ? 'none installed' : 'not set up (optional)'));
   L.push('Workspace: ' + s.workspace.folder);
   const c = s.content; L.push('Library: ' + c.demo_references + ' Reference Demo(s), ' + c.guide_references + ' Guide Reference(s), ' + (c.demo_recordings + c.guide_recordings) + ' recording(s)' + (c.bundles.length ? '; bundles: ' + c.bundles.map(b => b.title + ' v' + b.version).join(', ') : ''));

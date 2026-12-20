@@ -58,20 +58,7 @@ function registerService(ecosystem, service) {
   fs.writeFileSync(f, insertService(fs.readFileSync(f, 'utf8'), ecosystem, service)); memo = null;
   return true;
 }
-function insertService(text, ecosystem, service) {
-  const d = JSON.parse(text), e = (d.ecosystems || []).find(x => x.id === ecosystem); if (!e) throw new Error('no ecosystem ' + ecosystem + ' in the registry');
-  const entry = { id: service.id, title: service.title }, expected = JSON.parse(text); expected.ecosystems.find(x => x.id === ecosystem).products = [...(e.products || []), entry];
-  const at = text.search(new RegExp('"id":\\s*"' + ecosystem.replace(/[-]/g, '\\-') + '"')), open = at < 0 ? -1 : text.indexOf('"products"', at);
-  const bracket = open < 0 ? -1 : text.indexOf('[', open);
-  if (bracket >= 0) {   // the closing bracket of this products list (no brackets occur inside its entries' strings in practice; verified below)
-    let depth = 0, close = -1; for (let i = bracket; i < text.length; i++) { const c = text[i]; if (c === '[') depth++; else if (c === ']' && !--depth) { close = i; break; } }
-    const body = text.slice(bracket + 1, close), line = /\n([ \t]*)\{/.exec(body), indent = line ? line[1] : '    ', json = JSON.stringify(entry).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }');
-    const last = body.replace(/\s+$/, ''), tail = body.slice(last.length);
-    const out = text.slice(0, bracket + 1) + (last.trim() ? last + ',\n' + indent + json + tail : '\n' + indent + json + '\n' + indent.slice(1)) + text.slice(close);
-    try { if (JSON.stringify(JSON.parse(out)) === JSON.stringify(expected)) return out; } catch { /* rewritten whole below */ }
-  }
-  return JSON.stringify(expected, null, 1) + '\n';   // a layout the line insertion does not recognise: the same content, rewritten
-}
+const { insertService } = require('../update/registry.js');   // shared with the updater, which keeps the services registered here
 const ofProduct = p => list().find(e => e.products.includes(String(p || '').toLowerCase())) || get(String(p || '').toLowerCase());
 const nameWords = ids => [...new Set(list().filter(e => !ids || ids.includes(e.id)).flatMap(e => e.product_name_words || []).map(w => String(w).toLowerCase()))];
 function knowledgeBases(products) {
