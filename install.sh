@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash
 #
-# Installs what is missing (Apple's developer tools with Git, Node.js, uv, Claude Code) after one approval, downloads the Builder
+# Needs Claude Code, installed and signed in. Installs what is missing (Apple's developer tools with Git, Node.js, uv) after one approval, downloads the Builder
 # into your home folder (or another folder you type at the question, or $PEB_DIR), runs its setup, and starts Claude Code there
 # with "Get started". Safe to run again: what is installed is kept, an existing Builder is completed, never copied twice.
 # Maintainers and automated tests: PEB_BRANCH installs a branch; PEB_YES=1 accepts the question; PEB_NO_LAUNCH=1 stops before Claude Code.
@@ -28,16 +28,16 @@ install_product_experience_builder() {
   devtools_ok || missing+=("Apple's developer tools (with Git)")
   node_ok || missing+=("Node.js $NODE_MAJOR or newer")
   has uv || missing+=("uv (for the product documentation search)")
-  has claude || missing+=("Claude Code")
 
   title 'Product Experience Builder'
+  if ! has claude; then stop_here "Claude Code is not available on this computer. The Builder works inside Claude Code: install it and sign in with your company's Claude account (https://code.claude.com/docs/en/setup, or ask IT)."; return 1; fi
   while true; do
     case "$DIR" in "~"*) DIR="$HOME${DIR#\~}";; esac
     if is_builder "$DIR"; then say "Location: $DIR (already there: it will be completed)"
     elif not_empty "$DIR"; then say "The folder $DIR exists and is not empty. Type another folder below."
     else say "Location: $DIR"; fi
     if [ ${#missing[@]} -gt 0 ]; then say "To install first: $(IFS=,; printf '%s' "${missing[*]}" | sed 's/,/, /g'). macOS may ask for your password."
-    else say 'Git, Node.js, uv and Claude Code are already installed.'; fi
+    else say 'Git, Node.js and uv are already installed.'; fi
     if [ -n "$PEB_YES" ]; then
       if not_empty "$DIR" && ! is_builder "$DIR"; then stop_here "The folder $DIR is not empty."; return 1; fi
       a=""
@@ -77,12 +77,7 @@ install_product_experience_builder() {
     if has brew; then brew install uv >/dev/null; else curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1; fi
     hash -r; has uv || { stop_here 'uv could not be installed automatically. Install it from https://docs.astral.sh/uv.'; return 1; }
   fi
-  if ! has claude; then
-    title 'Installing Claude Code ...'
-    curl -fsSL https://claude.ai/install.sh | bash
-    hash -r; has claude || { stop_here 'Claude Code could not be installed automatically. See https://code.claude.com/docs/en/setup.'; return 1; }
-  fi
-  # Claude Code's and uv's folder on the PATH of new Terminal windows
+  # uv's folder on the PATH of new Terminal windows
   if [ -d "$LOCAL_BIN" ] && ! grep -qs '.local/bin' "$HOME/.zprofile"; then printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.zprofile"; fi
 
   # the Builder
@@ -100,7 +95,7 @@ install_product_experience_builder() {
 
   title 'Starting Claude Code'
   say "Folder: $DIR"
-  say 'Sign in if asked and confirm that you trust this folder. Claude then guides you through your products and content.'
+  say 'Confirm that you trust this folder if asked. Claude then guides you through your products and content.'
   say 'Next time: open Terminal, then:'
   say "  cd \"$DIR\""
   say '  claude'

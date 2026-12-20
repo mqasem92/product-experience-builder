@@ -17,10 +17,14 @@ test('install scripts: the same repository, Node.js version and order (setup bef
     const setup = s.indexOf('factory/factory.js setup'), launch = s.lastIndexOf("claude 'Get started'");
     assert.ok(setup > 0 && launch > setup, name + ': setup runs completely before Claude Code starts with "Get started"');
     assert.match(s, /product-experience-builder/, name + ': the default folder');
+    assert.ok(!s.includes('claude.ai/install') && /Test-Command claude|has claude/.test(s), name + ': Claude Code is a prerequisite: checked, never installed');
   }
   assert.ok(!/\r\n/.test(sh), 'install.sh has Unix line endings (bash)');
   const cmd = { ps: 'irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex', sh: 'curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash' };
-  for (const doc of ['README.md', 'docs/user/INSTALL.md']) for (const c of Object.values(cmd)) assert.ok(read(doc).includes(c), doc + ' shows: ' + c);
+  for (const doc of ['README.md', 'docs/user/INSTALL.md']) {
+    for (const c of Object.values(cmd)) assert.ok(read(doc).includes(c), doc + ' shows: ' + c);
+    assert.ok(!read(doc).includes('claude.ai/install'), doc + ': Claude Code is a prerequisite, not an installation step');
+  }
   assert.ok(ps.includes(cmd.ps.split(' | ')[0].replace('irm ', '')) && sh.includes(cmd.sh.split(' | ')[0].replace('curl -fsSL ', '')), 'each script names its own address');
 });
 

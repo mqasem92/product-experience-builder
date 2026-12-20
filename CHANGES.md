@@ -4,10 +4,11 @@ Changes that matter to people who use the Builder, newest first. The date of the
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
 ## 2026-12-20.4: Installation in one command
-- A new colleague installs the Builder with one command, in PowerShell on Windows or Terminal on macOS (README, "Get started"): it installs what is missing after one question, puts the Builder in the home folder (or a folder you type), prepares everything and opens Claude Code there.
+- A new colleague installs the Builder with one command, in PowerShell on Windows or Terminal on macOS (README, "Get started"): with Claude Code already installed, it installs what else is missing (Git, Node.js, uv) after one question, puts the Builder in the home folder (or a folder you type), prepares everything and opens Claude Code there.
 - Claude then guides the rest in the same conversation: your products, their Knowledge Bases (searchable as soon as they are installed), ready-made Reference Bundles, Product Experience Capture for a browser on your computer, and your first demo or guide. No restart is needed.
 - "What can I make?" now also mentions questions answered directly from the installed product documentation.
 - New Product Experience Capture installations go into your home folder, which OneDrive does not synchronize; an existing installation stays where it is. Claude no longer repeats installation steps for a browser that already has Capture.
+- The installation guide (README "Get started", docs/user/INSTALL.md) is now step by step: Option 1, one command (recommended), or Option 2, manual, each for Windows and macOS separately. Updates, workspaces and moving to another computer are in docs/user/MAINTENANCE.md.
 
 Action needed: none.
 

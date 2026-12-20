@@ -2,7 +2,7 @@
 #
 #   irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex
 #
-# Installs what is missing (Git, Node.js, uv, Claude Code) after one approval, downloads the Builder into your home folder
+# Needs Claude Code, installed and signed in. Installs what is missing (Git, Node.js, uv) after one approval, downloads the Builder into your home folder
 # (or another folder you type at the question, or $env:PEB_DIR), runs its setup, and starts Claude Code there with "Get started".
 # Safe to run again: what is installed is kept, an existing Builder is completed, never copied twice.
 # Maintainers and automated tests: $env:PEB_BRANCH installs a branch; $env:PEB_YES = 1 accepts the question; $env:PEB_NO_LAUNCH = 1 stops before Claude Code.
@@ -32,16 +32,16 @@ function Install-ProductExperienceBuilder {
   if (-not (Test-Command git)) { $missing += 'Git' }
   if (-not (Test-Node)) { $missing += "Node.js $NodeMajor or newer" }
   if (-not (Test-Command uv)) { $missing += 'uv (for the product documentation search)' }
-  if (-not (Test-Command claude)) { $missing += 'Claude Code' }
 
   Title 'Product Experience Builder'
+  if (-not (Test-Command claude)) { Stop-Here 'Claude Code is not available on this computer. The Builder works inside Claude Code: install it and sign in with your company''s Claude account (https://code.claude.com/docs/en/setup, or ask IT).'; return }
   while ($true) {
     $full = [IO.Path]::GetFullPath($Dir)
     if (Test-Builder $full) { Say "Location: $full (already there: it will be completed)" }
     elseif ((Test-Path $full) -and (Get-ChildItem $full -Force | Select-Object -First 1)) { Say "The folder $full exists and is not empty. Type another folder below." }
     else { Say "Location: $full" }
     if ($missing.Count) { Say ('To install first: ' + ($missing -join ', ') + '. Windows may ask for your permission for Git and Node.js.') }
-    else { Say 'Git, Node.js, uv and Claude Code are already installed.' }
+    else { Say 'Git, Node.js and uv are already installed.' }
     if ($env:PEB_YES) {
       if ((Test-Path $full) -and -not (Test-Builder $full) -and (Get-ChildItem $full -Force | Select-Object -First 1)) { Stop-Here "The folder $full is not empty."; return }
       $a = ''
@@ -53,7 +53,7 @@ function Install-ProductExperienceBuilder {
   }
 
   # the prerequisites, each verified
-  if ($missing.Count -and ($missing | Where-Object { $_ -ne 'Claude Code' }) -and -not (Test-Command winget)) {
+  if ($missing.Count -and -not (Test-Command winget)) {
     Stop-Here 'Windows'' package manager (winget, "App Installer" in the Microsoft Store) is not available. Install it, or install Git (git-scm.com), Node.js LTS (nodejs.org) and uv (docs.astral.sh/uv) from their websites.'; return
   }
   $W = @('-e', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--silent')
@@ -63,11 +63,6 @@ function Install-ProductExperienceBuilder {
     if (-not (Test-Node)) { Stop-Here "Node.js $NodeMajor or newer could not be installed automatically. Install the LTS version from https://nodejs.org."; return } }
   if (-not (Test-Command uv)) { Title 'Installing uv ...'; & winget install --id astral-sh.uv @W | Out-Null; Update-SessionPath
     if (-not (Test-Command uv)) { Stop-Here 'uv could not be installed automatically. Install it from https://docs.astral.sh/uv.'; return } }
-  if (-not (Test-Command claude)) { Title 'Installing Claude Code ...'; Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression; Update-SessionPath
-    if (-not (Test-Command claude)) { Stop-Here 'Claude Code could not be installed automatically. See https://code.claude.com/docs/en/setup.'; return } }
-  # Claude Code's folder on the user's PATH, so that `claude` also works in a new window
-  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-  if ((Test-Path (Join-Path $LocalBin 'claude.exe')) -and -not (($userPath -split ';') -contains $LocalBin)) { [Environment]::SetEnvironmentVariable('Path', (@($userPath, $LocalBin) | Where-Object { $_ }) -join ';', 'User') }
 
   # the Builder
   if (-not (Test-Builder $Dir)) {
@@ -84,7 +79,7 @@ function Install-ProductExperienceBuilder {
 
   Title 'Starting Claude Code'
   Say "Folder: $Dir"
-  Say 'Sign in if asked and confirm that you trust this folder. Claude then guides you through your products and content.'
+  Say 'Confirm that you trust this folder if asked. Claude then guides you through your products and content.'
   Say 'Next time: open a terminal, then:'
   Say "  cd `"$Dir`""
   Say '  claude'

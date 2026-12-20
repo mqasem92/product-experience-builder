@@ -9,16 +9,16 @@ Choose an option, then follow the steps for your computer. After installation, C
 | | Windows | macOS |
 |---|---|---|
 | **Option 1 · One-command installation** &nbsp; <img src="../assets/readme/badge-recommended.svg" height="18" alt="Recommended"> | [**4 steps** →](#option-1--windows) | [**4 steps** →](#option-1--macos) |
-| **Option 2 · Manual installation** | [**8 steps** →](#option-2--windows) | [**8 steps** →](#option-2--macos) |
+| **Option 2 · Manual installation** | [**7 steps** →](#option-2--windows) | [**7 steps** →](#option-2--macos) |
 
 > [!NOTE]
-> **Before you start:** a Claude account that includes Claude Code (your company's Claude Team or Enterprise plan, or Pro or Max), Windows 10/11 or macOS 13 or newer, about 2 GB of free space, and permission to install programs.
+> **Before you start:** Claude Code installed and signed in with your company's Claude account. Also Windows 10/11 or macOS 13 or newer, about 2 GB of free space, and permission to install programs.
 
 <br>
 
 ## Option 1 · One-command installation
 
-One command checks your computer, installs what is missing, sets up the Builder and opens Claude Code.
+One command checks your computer, installs what is missing (Git, Node.js, uv), sets up the Builder and opens Claude Code.
 
 ### Option 1 · Windows
 
@@ -42,7 +42,7 @@ The installer shows the folder and what it will install, then asks one question.
 Windows may ask whether to allow an installation: choose **Yes**. The installer ends with **Ready.**
 
 #### Step 4 &nbsp;·&nbsp; Continue in Claude Code
-Claude Code opens in the Builder's folder. Sign in if asked and confirm that you trust the folder. Claude then asks which products you work with and sets up your content.
+Claude Code opens in the Builder's folder. Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
 
 > [!TIP]
 > **Next time:** open PowerShell and start Claude Code in the Builder's folder:
@@ -50,6 +50,7 @@ Claude Code opens in the Builder's folder. Sign in if asked and confirm that you
 > cd product-experience-builder
 > claude
 > ```
+> Installed in another folder? Use that folder instead, for example `cd "D:\Work\product-experience-builder"`. The installer shows your exact command when it finishes.
 
 <br>
 
@@ -75,7 +76,7 @@ The installer shows the folder and what it will install, then asks one question.
 If a window from Apple asks to install developer tools, choose **Install** and wait. When asked for your password, type your Mac password (nothing appears while you type). The installer ends with **Ready.**
 
 #### Step 4 &nbsp;·&nbsp; Continue in Claude Code
-Claude Code opens in the Builder's folder. Sign in if asked and confirm that you trust the folder. Claude then asks which products you work with and sets up your content.
+Claude Code opens in the Builder's folder. Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
 
 > [!TIP]
 > **Next time:** open Terminal and start Claude Code in the Builder's folder:
@@ -83,12 +84,13 @@ Claude Code opens in the Builder's folder. Sign in if asked and confirm that you
 > cd product-experience-builder
 > claude
 > ```
+> Installed in another folder? Use that folder instead, for example `cd ~/Work/product-experience-builder`. The installer shows your exact command when it finishes.
 
 <br>
 
 ## Option 2 · Manual installation
 
-Install each program yourself, then the Builder. Use this when your company does not allow the one-command installation.
+Install Git, Node.js and uv yourself, then the Builder. Use this when your company does not allow the one-command installation.
 
 ### Option 2 · Windows
 
@@ -110,24 +112,13 @@ winget install -e --id OpenJS.NodeJS.LTS
 winget install -e --id astral-sh.uv
 ```
 
-#### Step 5 &nbsp;·&nbsp; Install Claude Code
+#### Step 5 &nbsp;·&nbsp; Close PowerShell, open it again, and check
 ```powershell
-irm https://claude.ai/install.ps1 | iex
-```
-
-#### Step 6 &nbsp;·&nbsp; Close PowerShell, open it again, and check
-```powershell
-git --version; node --version; uv --version; claude --version
+git --version; node --version; uv --version
 ```
 Each line shows a version number; Node.js must be 24 or newer.
 
-> [!NOTE]
-> If only `claude` is not recognized, add its folder to your path, then close and open PowerShell again:
-> ```powershell
-> [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$HOME\.local\bin", 'User')
-> ```
-
-#### Step 7 &nbsp;·&nbsp; Download and set up the Builder
+#### Step 6 &nbsp;·&nbsp; Download and set up the Builder
 ```powershell
 git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
@@ -135,11 +126,11 @@ node factory/factory.js setup
 ```
 This installs into `C:\Users\<you>\product-experience-builder`. For another folder, go there first, for example `cd D:\Work`. The setup takes a few minutes and ends with *The installation is ready*.
 
-#### Step 8 &nbsp;·&nbsp; Start Claude Code
+#### Step 7 &nbsp;·&nbsp; Start Claude Code
 ```powershell
 claude "Get started"
 ```
-Sign in if asked and confirm that you trust the folder. Claude then asks which products you work with and sets up your content.
+Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
 
 <br>
 
@@ -162,24 +153,19 @@ Download the **LTS** installer for macOS from [nodejs.org](https://nodejs.org/en
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-#### Step 5 &nbsp;·&nbsp; Install Claude Code
+#### Step 5 &nbsp;·&nbsp; Close Terminal, open it again, and check
 ```bash
-curl -fsSL https://claude.ai/install.sh | bash
-```
-
-#### Step 6 &nbsp;·&nbsp; Close Terminal, open it again, and check
-```bash
-git --version; node --version; uv --version; claude --version
+git --version; node --version; uv --version
 ```
 Each line shows a version number; Node.js must be 24 or newer.
 
 > [!NOTE]
-> If `uv` or `claude` is not found, add their folder to your path, then close and open Terminal again:
+> If `uv` is not found, add its folder to your path, then close and open Terminal again:
 > ```bash
 > echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
 > ```
 
-#### Step 7 &nbsp;·&nbsp; Download and set up the Builder
+#### Step 6 &nbsp;·&nbsp; Download and set up the Builder
 ```bash
 git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
@@ -187,11 +173,11 @@ node factory/factory.js setup
 ```
 This installs into `/Users/<you>/product-experience-builder`. For another folder, go there first, for example `cd ~/Work`. The setup takes a few minutes and ends with *The installation is ready*.
 
-#### Step 8 &nbsp;·&nbsp; Start Claude Code
+#### Step 7 &nbsp;·&nbsp; Start Claude Code
 ```bash
 claude "Get started"
 ```
-Sign in if asked and confirm that you trust the folder. Claude then asks which products you work with and sets up your content.
+Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
 
 <br>
 
@@ -205,7 +191,8 @@ Sign in if asked and confirm that you trust the folder. Claude then asks which p
 |---|---|
 | A command "is not recognized" or "not found" | Close the window, open a new one and try again. The one-command installation can simply be run again: it continues where it stopped |
 | The one-command installation stops with a message | Do what it says (usually install one program from its website), then run it again |
-| Installing programs is not allowed (company computer) | Ask IT for Git, Node.js LTS, uv and Claude Code, then use Option 2 from Step 6 |
+| The installer says Claude Code is not available | Install Claude Code and sign in with your company's Claude account ([setup](https://code.claude.com/docs/en/setup), or ask IT), then run the command again |
+| Installing programs is not allowed (company computer) | Ask IT for Git, Node.js LTS and uv, then use Option 2 from Step 5 |
 | `winget` is not recognized (Windows) | Install **App Installer** from the Microsoft Store, or install the programs from git-scm.com, nodejs.org and docs.astral.sh/uv |
 | Downloads fail on a company network | Ask IT to allow github.com, nodejs.org, the npm and Python package registries and huggingface.co. With a proxy, set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` first |
 | Claude cannot search the product documentation | In Claude Code, type `/mcp` and reconnect `product-knowledge` |

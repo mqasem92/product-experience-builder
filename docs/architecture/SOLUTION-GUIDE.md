@@ -438,7 +438,7 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   need a decision. Every file it changes is first kept in `<workspace>/archive/updates/<time>/` with a patch (the newest five archives stay); failures put the files back. No
   branch, stash or reset. Only from the repository the installed version declares, at exactly the approved commit (`--to`); undo stops rather than replace work done since.
 - **Installation and guided setup** (`install.ps1`, `install.sh`, skill `getting-started`, `start`; D-P36, D-P37). Two parts. One pasted command
-  (Windows PowerShell, macOS Terminal) finds what is missing (Git, Node.js 24+, uv, Claude Code), asks once (also for another folder; default the home
+  (Windows PowerShell, macOS Terminal) checks that Claude Code is there (a prerequisite: never installed, a clear message when missing), finds what else is missing (Git, Node.js 24+, uv), asks once (also for another folder; default the home
   folder, not synchronized by OneDrive or iCloud Drive), installs it, clones the Builder or completes an existing one (never a second copy), runs `setup`
   (browser engine, knowledge runtime and model) and only then starts Claude Code there with "Get started". Claude then follows `start`, a Setup → Configure
   → Create checklist recognized from what is installed: products, Knowledge Bases, Reference Bundles, Capture (browsers found from
