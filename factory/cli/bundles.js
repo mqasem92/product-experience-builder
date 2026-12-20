@@ -301,11 +301,11 @@ function ready() {
   for (const e of L.entries()) for (const p of e.platforms.length ? e.platforms : [{ id: 'unknown' }]) { const x = by.get(p.id) || { demo: 0, guide: 0 }; x[e.kind]++; by.set(p.id, x); }
   const ECO = require('../platform/ecosystems.js');
   for (const [p, n] of by) console.log('- ' + ECO.title(p) + ': ' + n.demo + ' Reference Demo(s), ' + n.guide + ' Guide Reference(s)');
-  if (!by.size) console.log('- The library is empty: put a Reference Bundle into ' + where(PATHS.bundleInbox()) + '/ (or a recording into inbox/demos/ or inbox/guides/).');
+  if (!by.size) console.log('- The library is empty: `get` lists the published Reference Bundles (`get bundle <id>` installs one), or put a bundle into ' + where(PATHS.bundleInbox()) + '/ or a recording into inbox/demos/ or inbox/guides/.');
   for (const i of r.info.filter(x => /^Knowledge Bases|^Chromium/.test(x))) console.log('- ' + i);
   if (r.warnings.length) console.log('- ' + r.warnings.length + ' warning(s): factory.js doctor');
   console.log(r.errors.length ? '\nNot ready:\n- ' + r.errors.join('\n- ') : by.size ? '\nReady: ask for a demo or a guide in your own words.' : '\nThe installation is ready; it needs content.');
   if (r.errors.length) process.exitCode = 1;
 }
 
-module.exports = { commands: { bundle, sync }, sync, reference, lastVersion };
+module.exports = { commands: { bundle, sync }, sync, importBundles, reference, lastVersion };

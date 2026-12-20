@@ -41,6 +41,7 @@ an engine development session: [project/CURRENT-STATE.md](project/CURRENT-STATE.
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |
 | [contracts/demo-experience.md](contracts/demo-experience.md) | How a Presales Demo behaves: steps and stops, clicks, narration, inputs |
 | [contracts/ecosystems.md](contracts/ecosystems.md) | The ecosystem registry, product knowledge and Knowledge Bases |
+| [contracts/distribution.md](contracts/distribution.md) | Content installed from where it is published: sources, the catalog, verified downloads, Capture's folder |
 | [contracts/update.md](contracts/update.md) | Safe updates of the Builder, concept merging, undo and update notices |
 
 ## Contributors and AI context

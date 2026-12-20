@@ -15,6 +15,15 @@
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const PATHS = require('./paths.js'), ECO = require('./ecosystems.js');
 
+// uv where its installers put it, when this process's PATH does not have it yet (installed during the same session: guided setup)
+(function findUv() {
+  const exe = process.platform === 'win32' ? 'uv.exe' : 'uv', P = process.env.PATH || process.env.Path || '', sep = path.delimiter, home = require('os').homedir();
+  if (P.split(sep).some(d => d && fs.existsSync(path.join(d, exe)))) return;
+  const at = [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links'), '/opt/homebrew/bin', '/usr/local/bin']
+    .find(d => d && fs.existsSync(path.join(d, exe)));
+  if (at) process.env[process.env.PATH !== undefined ? 'PATH' : 'Path'] = at + sep + P;
+})();
+
 const DIR = PATHS.engine('knowledge', 'runtime'), MODEL = path.join(DIR, 'model');
 const home = () => process.env.FACTORY_KNOWLEDGE_BASES || PATHS.engine('knowledge', 'bases');   // the variable: tests
 const ready = () => fs.existsSync(path.join(DIR, '.venv', 'pyvenv.cfg')) && fs.existsSync(path.join(MODEL, 'model_quantized.onnx'));

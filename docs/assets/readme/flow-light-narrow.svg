@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="368" viewBox="0 0 400 368" role="img" aria-label="How it works: Capture, Build, Tailor, Share">
+<style>text{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}</style>
+<line x1="34" y1="40" x2="34" y2="316" stroke="#ea580c" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/><g transform="translate(34 40)"><rect x="-26" y="-26" width="52" height="52" rx="16" fill="#ffffff" stroke="#d1d9e0"/><g color="#ea580c" stroke="#ea580c"><circle r="9" fill="none" stroke-width="2"/><circle r="4" stroke="none" fill="currentColor"/></g></g>
+<text x="80" y="32" fill="#1f2328" font-size="20" font-weight="600"><tspan fill="#59636e" font-size="13" letter-spacing="1.4">01  </tspan>Capture</text>
+<text x="80" y="55" fill="#59636e" font-size="16">Record a journey in your browser,</text>
+<text x="80" y="76" fill="#59636e" font-size="16">or install a published reference</text><g transform="translate(34 132)"><rect x="-26" y="-26" width="52" height="52" rx="16" fill="#ffffff" stroke="#d1d9e0"/><g color="#ea580c" stroke="#ea580c"><path d="M-8 4 0 8 8 4M-8 0 0 4 8 0M0-8 8-4 0 0-8-4Z" fill="none" stroke-width="2" stroke-linejoin="round"/></g></g>
+<text x="80" y="124" fill="#1f2328" font-size="20" font-weight="600"><tspan fill="#59636e" font-size="13" letter-spacing="1.4">02  </tspan>Build</text>
+<text x="80" y="147" fill="#59636e" font-size="16">Claude turns a recording into a</text>
+<text x="80" y="168" fill="#59636e" font-size="16">narrated, editable reference</text><g transform="translate(34 224)"><rect x="-26" y="-26" width="52" height="52" rx="16" fill="#ffffff" stroke="#d1d9e0"/><g color="#ea580c" stroke="#ea580c"><path d="M-8-5h16M-8 5h16" stroke-width="2" stroke-linecap="round"/><circle cx="-3" cy="-5" r="2.6" fill="currentColor" stroke="none"/><circle cx="4" cy="5" r="2.6" fill="currentColor" stroke="none"/></g></g>
+<text x="80" y="216" fill="#1f2328" font-size="20" font-weight="600"><tspan fill="#59636e" font-size="13" letter-spacing="1.4">03  </tspan>Tailor</text>
+<text x="80" y="239" fill="#59636e" font-size="16">Retold for a customer, an</text>
+<text x="80" y="260" fill="#59636e" font-size="16">industry or a use case</text><g transform="translate(34 316)"><rect x="-26" y="-26" width="52" height="52" rx="16" fill="#ffffff" stroke="#d1d9e0"/><g color="#ea580c" stroke="#ea580c"><path d="M0-8v10M-4-4 0-8 4-4M-7 1v6h14V1" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text x="80" y="308" fill="#1f2328" font-size="20" font-weight="600"><tspan fill="#59636e" font-size="13" letter-spacing="1.4">04  </tspan>Share</text>
+<text x="80" y="331" fill="#59636e" font-size="16">One HTML file that opens</text>
+<text x="80" y="352" fill="#59636e" font-size="16">offline in any browser</text>
+</svg>

@@ -226,7 +226,12 @@ function setup() {
   const { execFileSync, execSync } = require('child_process'), RT = require('../platform/knowledge.js'), EN = (...p) => path.join(PATHS.ENGINE, ...p);
   const run = (cmd, args, o = {}) => execFileSync(cmd, args, { cwd: PATHS.ENGINE, stdio: 'inherit', ...o });
   const want = readJSON(EN('package.json')).devDependencies.playwright;
-  if ((readJSON(EN('node_modules', 'playwright', 'package.json')) || {}).version !== want) { console.log('Installing Playwright …'); execSync('npm ci', { cwd: PATHS.ENGINE, stdio: 'inherit' }); }
+  if ((readJSON(EN('node_modules', 'playwright', 'package.json')) || {}).version !== want) {
+    console.log('Installing Playwright …');
+    // the npm that came with this Node.js, also when PATH does not have it yet (Node.js installed during the same session: guided setup)
+    const bin = path.dirname(process.execPath), cli = [path.join(bin, 'node_modules', 'npm', 'bin', 'npm-cli.js'), path.join(bin, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')].find(f => fs.existsSync(f));
+    if (cli) run(process.execPath, [cli, 'ci']); else execSync('npm ci', { cwd: PATHS.ENGINE, stdio: 'inherit' });
+  }
   console.log('Checking Chromium …'); run(process.execPath, [EN('node_modules', 'playwright', 'cli.js'), 'install', 'chromium']);
   console.log('Setting up the knowledge runtime (optional) …');
   try {
@@ -254,7 +259,7 @@ function init() {
   const legacy = ['recordings', 'references', 'outputs'].filter(d => fs.existsSync(path.join(dir, d)));
   if (legacy.length) die(dir + ' holds a layout 1 workspace (' + legacy.join(', ') + '): migrate it with factory.js workspace migrate');
   structure(dir);
-  if (opt.use) fs.writeFileSync(PATHS.engine('factory.local.json'), JSON.stringify({ workspace: dir }, null, 2) + '\n');
+  if (opt.use) fs.writeFileSync(PATHS.engine('factory.local.json'), JSON.stringify({ ...(readJSON(PATHS.engine('factory.local.json')) || {}), workspace: dir }, null, 2) + '\n');   // other machine-local choices (Capture) stay
   console.log('Workspace created: ' + dir + ' (layout 3)');
   for (const e of environment()) console.log((e.ok ? '  ok   ' : '  MISSING ') + e.check + ': ' + e.detail);
   if (path.resolve(dir) !== path.resolve(ROOT) && !opt.use) console.log('Use it with: set FACTORY_WORKSPACE=' + dir + '   (or: factory.js init "' + dir + '" --use, which records it in factory.local.json)');
@@ -380,7 +385,7 @@ function summary() {
   if (!setup.browser_engine) next.push('Finish the installation: node factory/factory.js setup');
   if (waiting.bundles || waiting.knowledge_packages) next.push('Install what is waiting in the inbox (sync): ' + [waiting.bundles && waiting.bundles + ' bundle(s)', waiting.knowledge_packages && waiting.knowledge_packages + ' knowledge package(s)'].filter(Boolean).join(', '));
   if (waiting.recordings) next.push('Process ' + waiting.recordings + ' recording(s) waiting in the inbox');
-  if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: a Reference Bundle from the Product Experience Hub, or a new recording (docs/user/INSTALL.md section 3)');
+  if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: a published Reference Bundle (get), or a new recording (docs/user/INSTALL.md section 3)');
   // a newer version, from the cached update check (factory/update/check.js; no network here)
   const st = readJSON(EN('.update-state.json')) || {}, upd = st.ok && st.behind && (st.new_entries || []).length ? { version: st.new_entries[0].version, title: st.new_entries[0].title, checked: (st.checked_at || '').slice(0, 10) } : null;
   if (upd) next.push('Update the Builder to ' + upd.version + ' (' + upd.title + '): node factory/factory.js update');
@@ -417,4 +422,4 @@ function workspace() {
   migrate();
 }
 
-module.exports = { commands: { setup, init, doctor, workspace }, health, structure, moves, conceptCopies, planRewrites, toId, migrate };
+module.exports = { commands: { setup, init, doctor, workspace }, captureSeen, summary, health, structure, moves, conceptCopies, planRewrites, toId, migrate };
