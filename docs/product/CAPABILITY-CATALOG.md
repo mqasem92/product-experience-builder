@@ -50,7 +50,7 @@ important capabilities.
 |---|---|---|---|---|
 | Knowledge Bases (optional) | Offline search of a product's official documentation, limited to an item's own products; installed, updated and rolled back from packages (Informatica and MuleSoft installed) | shared | accepted | `setup`, `knowledge` |
 | Product classification | Products and services detected on import, confirmed by the user, kept once; library filter `--product`; cross-product items stored once; unknown and private applications need no preparation | shared | accepted (2026-12-11); real non-Informatica and cross-product validation pending | `import --products`, `recording classify` |
-| Ecosystem registry | Ecosystems, products, official sources and Knowledge Bases as data; the engine names no vendor | shared | accepted | `doctor` |
+| Ecosystem registry | Ecosystems, products, official sources and Knowledge Bases as data; the engine names no vendor; built-in services of Informatica (27) and MuleSoft (33) discovered from their Knowledge Bases, with families and names, reviewed per Knowledge Base version (D-P33) | shared | accepted (2026-12-20) | `doctor`, `npm test` |
 | Product concepts | Product understanding kept as versioned data in the installation, cited and stamped | guide | accepted | `doctor` |
 | Product knowledge standard | How the AI combines the Knowledge Bases, web research and reasoning | shared | accepted | (skills) |
 

@@ -290,6 +290,12 @@ a new file format (the published v1 bundles stay valid); an engine that uses the
 **Rules out:** a general personal-data detector over business content; structural (metadata versus person) classification; a numbered privacy review; a mandatory synthetic-versus-real question on import; generic business vocabulary (customer, patient, employee, contact) as evidence. Supersedes the privacy part of the plan of 2026-12-19 (its D1 for guides, D2 and the review half of D8; the plan is in the history folder).
 **Status:** implemented and accepted by the owner on 2026-12-20 (TASKS-6, SAMPLE-CONTENT.md, CUSTOMER-DEMO.md, recording contract; L-191, L-192).
 
+### D-P33: A built-in service registry discovered from the Knowledge Bases (2026-12-20)
+**Decision:** `knowledge/ecosystems.json` registers the products and services of each ecosystem that has a Knowledge Base, discovered from its catalog (doc sets, document titles, targeted searches only for unclear names): 27 Informatica and 33 MuleSoft services, each with its product family and verified former names and abbreviations. Ids are never changed or reused and are unique across ecosystems; concepts stay on demand. Connectors, features, editions, templates and accelerators, deployment models and developer kits are not services. Doubtful candidates are the owner's decision: the industry 360 applications, INFAConnect (preview), PowerCenter as a name of Cloud Data Integration for PowerCenter, API Functional Monitoring and the developer tooling stay excluded for now. A page that names several services takes the one at the place its web address uses for a service's name (learned from pages that name one service), never by frequency or registry order. Each entry records the Knowledge Base version its services were reviewed against; `doctor` asks for a review when a newer one is installed (contract, Maintenance).
+**Why:** users should not have to register every service through recordings; with generic service names registered, page titles that carry asset names must not suppress or invent a service in multi-service recordings.
+**Rules out:** a new registry framework, a workspace overlay or synchronization service, extra import questions, concepts generated for every service, changes to the Knowledge Base packages.
+**Status:** implemented and accepted by the owner on 2026-12-20 (contract docs/contracts/ecosystems.md; validation baseline).
+
 ## Roadmap reconciliation — 2026-12-09
 
 ### D-R1: Revised overall roadmap and the guide lifecycle cycle

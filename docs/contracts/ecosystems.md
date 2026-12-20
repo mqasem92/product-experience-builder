@@ -14,8 +14,12 @@ engine code.
     "official_sources": ["…"] }] }
 ```
 - An entry is a **product or platform**: its `id` is the folder name in the library (workspace contract, layout 3).
-- `products`: its **services or modules**, metadata only: a plain id, or `{ id, title, names }` with the names its pages use in their titles. The ids are used by recording worlds (`world.json` `product`) and product concepts
-  (`knowledge/products/<product>/concepts.json`).
+- `products`: its **services or modules**, metadata only: a plain id, or `{ id, title, names, family }`: `names` are the other names its pages, documentation and users give it
+  (official former names, abbreviations), `family` the product family it belongs to (descriptive; the engine does not use it). The ids are used by recording worlds (`world.json` `product`) and product concepts
+  (`knowledge/products/<product>/concepts.json`). A service id is **unique across all ecosystems** and is never an ecosystem id; within one ecosystem no title or name belongs to two services
+  (`factory/test/ecosystems.test.js` checks both). Registering a service needs no concepts: they are written on demand, when an item first needs them.
+- `services_reviewed` (optional): `{ "<Knowledge Base id>": { "version": N, "checked_at": "YYYY-MM-DD" } }`, the version of each of its Knowledge Bases the services were last
+  reviewed against (Maintenance below).
 - `product_name_words`: words in recorded product names that do not identify a product (vendor, deployment,
   platform). Used to decide whether two recorded product names are the same product.
 - `official_sources`: the ecosystem's authoritative sources, in order of preference (PRODUCT-DOCS standard).
@@ -39,7 +43,9 @@ major schema version is refused. A test (`factory/test/ecosystems.test.js`) keep
 ```json
 { "schema_name": "product-classification", "schema_version": "1", "products": [{ "id": "informatica", "services": ["cdgc"] }], "confirmed_at": "…" }
 ```
-- `factory/capture/classify.js` detects it from the recorded web addresses and page titles; the **user confirms** it, and `import --products` writes it. Without a
+- `factory/capture/classify.js` detects it from the recorded web addresses and page titles (a page's service: a title part that is a service's title or name, in the page's own
+  ecosystem only; as titles also carry the user's asset names, a page naming several services takes the one at the place where the pages of its web address that name one service put it (first part,
+  last part or inside), else the first, the last, inside; how often a service appears and the order of the registry never decide); the **user confirms** it, and `import --products` writes it. Without a
   confirmation nothing is imported. `recording classify <id> [--products "…"]` shows or corrects it (and moves what belongs elsewhere).
 - Everything else is derived (`factory/library/products.js`): a reference has the products its own screens show, an experience those of its references, and folders, library
   search (`--product`) and item manifests (`products`) follow. A recording that nobody confirmed counts as detected.
@@ -48,6 +54,15 @@ major schema version is refused. A test (`factory/test/ecosystems.test.js`) keep
 - A recording sees the concepts and native labels of its own services only; a world names its `product` and, when it has several, `products`.
 - `knowledgeBases` (`platform/ecosystems.js`) gives products their own Knowledge Bases or none; everything that searches for an item goes through it (`factory.js knowledge search --for <item>`).
 - A brand comes from the ecosystem most of the used screens belong to; an unregistered application has none.
+
+## Maintenance: reviewing the registry when a Knowledge Base changes
+The registered services of Informatica and MuleSoft were discovered from their Knowledge Bases (the document catalog: collections, document titles and doc-set names;
+targeted searches only where a name was unclear). When a new version of an ecosystem's Knowledge Base is installed, `doctor` warns that its registry entry was reviewed against an
+earlier version. The maintainer then, once per update:
+1. Compares the new catalog with the registered services: new doc sets or document-title prefixes (a new product or service), renamed ones ("formerly …"), retired ones.
+2. Registers a confirmed product or service (`id`, `title`, `names`, `family`); adds a confirmed former name or abbreviation to `names`; never changes or reuses an id (recordings,
+   concepts and bundles name it). A retired service stays registered. Connectors, features, editions, templates, accelerators and developer kits are not services.
+3. Leaves a doubtful candidate for the product owner's decision, runs the tests (`npm test`), and sets `services_reviewed` to the new version.
 
 ## Product knowledge (per product)
 `knowledge/products/<product>/concepts.json` (schema `product-concepts` v1): concepts with ids, names, native labels,

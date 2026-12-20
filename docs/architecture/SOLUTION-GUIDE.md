@@ -670,12 +670,15 @@ else is plain Node.js.
 A registry, `knowledge/ecosystems.json` (read by `factory/platform/ecosystems.js`), lists each ecosystem (a product or platform): its services, the words in
 recorded product names that do not identify a product (vendor, deployment), its official sources, and its Knowledge Bases
 (the one with its id, unless it names others). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
-Informatica is the ecosystem with services and knowledge today; MuleSoft, Salesforce and Tableau are registered with their web addresses and brand. Private
-applications are registered in the workspace (`library/ecosystems.json`).
+Informatica and MuleSoft have their services registered (27 and 33 since 2026-12-20, discovered from their Knowledge Bases, each with its product family and the names its pages and
+documentation use); Salesforce and Tableau are registered with their web addresses and brand. A service id is unique across ecosystems (a test checks ids and names); concepts stay
+on demand. Each entry records the Knowledge Base version its services were reviewed against, and `doctor` asks for a review when a newer one is installed (contract, Maintenance).
+Private applications are registered in the workspace (`library/ecosystems.json`).
 
 **Products of a recording.** On import the engine detects the products and services from the recorded web addresses and page titles (`capture/classify.js`), the user confirms
 them, and they are kept once, with the recording (`classification.json`). Folders, library search, manifests and the product knowledge an item may use are derived from it
-(`library/products.js`): a recording sees only the concepts and the Knowledge Bases of its own products. An unknown application needs no registration, concepts or logo. An
+(`library/products.js`): a recording sees only the concepts and the Knowledge Bases of its own products. Page titles also carry the user's asset names, so a page naming several services
+takes the one at the place its web address uses for a service's name (learned from pages naming one service); frequency and registry order never decide. An unknown application needs no registration, concepts or logo. An
 item of several products exists once, in `cross-product/`, and is found under each of them.
 
 **Branding** has no engine of its own: an ecosystem's entry also holds its web domains and its `brand` (accent, local logo in `knowledge/brands/`). Every demo, guide

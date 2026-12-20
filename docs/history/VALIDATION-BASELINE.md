@@ -816,3 +816,11 @@ Engine of the merge into `main`; a copy of the real workspace (`FACTORY_WORKSPAC
 - **Tests and checks:** `npm test` 316/316; browser check of the rebuilt guide: template journey 26/26, one issue (panel scroll at learner step 27, ROADMAP backlog).
 - **Performance:** private check 1.1–1.4 s warm (the full address scan of 7–10 s removed); classification unchanged; no AI calls or review prompts; warm guide rebuild about 6 s.
 - **Acceptance:** the owner visually reviewed the rebuilt Data Profiling guide and accepted L-191 and L-192 on 2026-12-20.
+
+## Service registry enrichment: acceptance (2026-12-20, D-P33)
+
+- **Coverage:** Informatica 6 → 27 services, MuleSoft 0 → 33 (Knowledge Bases informatica v4, mulesoft v2; catalog discovery and about 20 targeted searches, no full-library processing); existing ids unchanged.
+- **Classification fixtures** (unit test, also with the registry in reverse order): three services with one dominant (2/10/1), three services on one host, a secondary page naming the dominant service as its asset, a repeated asset named like a service, one host where two services repeat an asset at the same place, a service named last with a service-like asset first and more often, a single page with a newly registered name as its asset: all as expected, identical in both orders.
+- **Regression:** re-detection of the 12 workspace recordings and references identical to `main`; `doctor` output identical; `npm test` 319/319 (3 new); detection of 5,000 screens about 58 ms.
+- **Known limitations:** one isolated page naming two services at its first and last parts takes the first; a title that omits its own service but names an asset like another service is recognized as that service (as before); mixed title conventions on one host follow the majority. The user's import confirmation corrects all three.
+- **Acceptance:** the owner accepted the registry, the selection and the limitations on 2026-12-20.

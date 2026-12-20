@@ -270,6 +270,8 @@ its supporting documents and its own reasoning. A product without a Knowledge Ba
 - The package is checked and installed beside the version in use, which is replaced last; then the package moves to `archive/<date>/knowledge/`. Each Knowledge Base is updated on its own.
 - A refused package stays in the inbox, with the reason, and nothing changes. The same package again does nothing.
 - Open sessions use the new version at their next search. Existing demos and guides don't change; ask for a refinement if one should benefit.
+- After a new version, `doctor` may say "registry …: review the registry". That is for the maintainer: the built-in list of products and services is checked against the new
+  documentation (docs/contracts/ecosystems.md, Maintenance). Everything keeps working meanwhile; a product that is not on the list yet is still imported and used.
 
 ### First time on a computer
 Install `uv` (docs.astral.sh/uv), put the packages into `workspace/inbox/knowledge/`, run `node factory/factory.js setup` (internet once), restart Claude Code and approve the
@@ -696,7 +698,8 @@ values. It is made from a **guide recording** (`library/<product>/recordings/gui
 > "The role X in the recording is custom: correct the guide."
 
 **What the assistant does** (skills `/new-recording`, `/demo-library`; standards `factory/standards/guides/TASKS.md`, `GUIDING.md`)
-- **Import:** `inbox` → you confirm the products → `import <file> --id <id> --products "…"` (a guide recording is imported only). A recording from outside the inbox
+- **Import:** `inbox` → you confirm the products → `import <file> --id <id> --products "…"` (a guide recording is imported only). The products and services of Informatica and MuleSoft
+  are built in and recognized from the page titles (e.g. `informatica:data-quality`, `mulesoft:api-manager`); an application that is not on the list is named once on import. A recording from outside the inbox
   must be named a demo or a guide recording; the assistant asks when it is unclear.
 - **Find the tasks (once per recording):** `guide discover <recording> --private-check --fix` (it replaces who recorded and where (your name, login, e-mail
   addresses at your organization's domain, organization, internal hostnames) and the real users the product shows as users (created by, owner,

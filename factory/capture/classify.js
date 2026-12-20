@@ -27,14 +27,30 @@ const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(), keb
 const segments = t => String(t || '').split(/\s*\|\s*|\s+[–—-]\s+/).map(x => x.trim()).filter(Boolean);
 const tally = l => { const m = new Map(); for (const x of l) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
 
-// the service a page names itself after (a part of its title), among those of its own ecosystem only
-function serviceOf(e, name) { const seg = segments(name).map(norm); return e.services.find(s => [s.title, ...s.names].some(n => seg.includes(norm(n)))) || null; }
+// the services a page may name itself after (parts of its title), among those of its own ecosystem only (names are unique there): each with the
+// place of its part, 0 the first, 1 the last, 2 inside, and the part's index
+function servicesOf(e, name) {
+  const seg = segments(name).map(norm), out = [];
+  for (const s of e.services) {
+    const i = Math.min(...[s.title, ...s.names].map(n => seg.indexOf(norm(n))).filter(x => x >= 0));
+    if (i !== Infinity) out.push({ id: s.id, place: i === 0 ? 0 : i === seg.length - 1 ? 1 : 2, i });
+  }
+  return out;
+}
 function detect(captures) {
   const by = new Map(), other = new Map();
   for (const c of captures || []) {
     const h = ECO.hostOf(c.original_url), e = ECO.ofHost(h);
-    if (e) { const x = by.get(e) || { screens: 0, services: [] }; x.screens++; const s = serviceOf(e, c.source_name); if (s) x.services.push(s.id); by.set(e, x); }
+    if (e) { const x = by.get(e) || { screens: 0, services: [], pages: [] }; x.screens++; x.pages.push({ h, c: servicesOf(e, c.source_name) }); by.set(e, x); }
     else { const x = other.get(h) || { screens: 0, titles: [] }; x.screens++; x.titles.push(...new Set(segments(c.source_name))); other.set(h, x); }
+  }
+  // a title part can also be a user's asset ("… | Sales Orders | Data Quality"). A page that names one service shows where its web address puts the
+  // service's name (first part, last part or inside); a page that names several takes the one at that place, else the first, the last, inside.
+  // Only the titles decide: neither how often a service appears nor the order of the registry.
+  for (const x of by.values()) {
+    const place = new Map();
+    for (const p of x.pages) if (p.c.length === 1) { const v = place.get(p.h) || [0, 0, 0]; v[p.c[0].place]++; place.set(p.h, v); }
+    x.services = x.pages.filter(p => p.c.length).map(p => { const v = place.get(p.h) || [0, 0, 0]; return p.c.slice().sort((a, b) => v[b.place] - v[a.place] || a.place - b.place || a.i - b.i)[0].id; });
   }
   const products = [...by].sort((a, b) => b[1].screens - a[1].screens).map(([e, x]) => ({ id: e.id, title: e.title, screens: x.screens, services: tally(x.services).map(([id, screens]) => ({ id, title: ECO.title(e.id, id), screens })) }));
   // an unknown application: named by the part its page titles share most
