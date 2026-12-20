@@ -76,12 +76,19 @@ Next: [QUICK-START.md](../../QUICK-START.md), then [USER-GUIDE.md](USER-GUIDE.md
 
 ## Update
 
+Say to Claude Code: **"Update my Builder."** It shows what the new version brings and what happens to your own changes, and updates after your approval (in a terminal:
+`node factory/factory.js update`). Your workspace is never touched; product concepts and services added on this computer are merged with the new version; every file the update
+changes is first kept in `workspace/archive/updates/`. "Go back to the previous version" undoes it. A session checks quietly at most once a day whether a newer version exists.
+What changed, and whether you need to do anything: [CHANGES.md](../../CHANGES.md). Deliverables made earlier keep working and take over improvements only when they are built again.
+New content: download it from the Hub and sync.
+
+**An installation from before safe updates** (`node factory/factory.js update` is an unknown command there) has no update command yet. Update it once like this, in the `product-experience-builder` folder (Claude Code can do it):
 ```
-git pull
-node factory/factory.js setup
-node factory/factory.js doctor
+git fetch origin
+git show origin/main:factory/update/bootstrap.js | node -
 ```
-Your workspace is untouched. What changed, and whether you need to do anything: [CHANGES.md](../../CHANGES.md). Deliverables made earlier keep working and take over improvements only when they are built again. New content: download it from the Hub and sync.
+The second line shows the plan and changes nothing; it prints the command that applies it. Do not use `git stash`, `git reset` or delete files to get an update through:
+your product concepts would be lost. Details: [../contracts/update.md](../contracts/update.md).
 
 **After the update of 2026-12-13 (Customer-Inspired Personalization, D-P30): rebuild your existing Demo References once.** The Presales Demo template now owns the
 illustrative statement on the opening and completion cards. A reference built earlier keeps the old template until it is built again:

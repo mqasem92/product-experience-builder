@@ -4,6 +4,10 @@
   "private": true,
   "description": "Product Experience Builder: AI-powered product experiences (Presales Demos, Interactive Product Guides), built locally and offline by the Factory Engine (node factory/factory.js). Playwright is used only for offline rendering and checks.",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mqasem92/product-experience-builder.git"
+  },
   "engines": {
     "node": ">=24"
   },

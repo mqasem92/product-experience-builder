@@ -117,6 +117,9 @@ reaches every workflow. What a request is for (product use, development or neith
     enough; sometimes none (the next intention is clear, or the user is done). Up to three only when they are genuinely different paths.
   - Phrase a suggestion as something the user could say ("Create a demo for a retail bank from it").
   - No generic menus after every operation, and no explanation the user has already had in this conversation.
+- **COMMUNICATION-22** **Unprompted notices: once, after the current request.** Information the user did not ask for (a newer version of the Builder, from the session notice) never
+  interrupts: it comes after the current request is complete, in one or two sentences with what it brings and a way to act on it ("Say *update my Builder* when it suits you"),
+  and is not repeated in the conversation. "Later" needs no answer beyond an acknowledgement.
 - **COMMUNICATION-11** **Refinement reports what changed for the reader.** Say which parts changed, whether earlier work is affected (a learner's progress, a demo made from the
   reference), and how to go back.
 

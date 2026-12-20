@@ -29,6 +29,10 @@
 /_migration/
 # machine-local: where this installation's workspace is (factory.js init --use)
 /factory.local.json
+# machine-local: the cached update check (factory/update/)
+/.update-state.json
+/.update-state.json.*.tmp
+/.update-check.lock
 
 # installed Knowledge Bases (vendor documentation, from knowledge packages) and what factory.js setup makes for the retrieval runtime
 /knowledge/bases/*

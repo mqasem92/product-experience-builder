@@ -120,6 +120,8 @@ important capabilities.
 | Logical ids | Items named independently of folder and machine | shared | accepted | `doctor` |
 | Doctor | Checks layout, stored references, recordings, manifests, concepts | shared | accepted | `doctor` |
 | Readiness summary | What is installed, what the library holds, what is waiting, the latest deliverables, the Capture version of the newest recording, what can be made and the next step; read-only, about a second | shared | accepted (2026-12-20) | `doctor --summary` |
+| Safe updates of the Builder | Plan, one approval, apply and undo; local changes kept, product concepts merged by id and field, registered services kept, other files merged by Git; overlaps decided by the user; everything changed is archived first; older installations update with one command | shared | accepted | `update`, `update --undo` |
+| Update notices | A quiet check at most once a day at session start (cached, non-blocking, silent offline); a newer announced version mentioned once | shared | accepted | `update --check` |
 | Builder version and changelog | `CHANGES.md`: what's new for users and whether action is needed; its newest dated entry is the version | shared | accepted (2026-12-20) | `doctor --summary` |
 | Layer rules and shared platform | Downward-only dependencies, one place for paths, caches, fingerprints | shared | accepted | `npm test` |
 | Cache manager and telemetry | Budgeted derived cache; per-command run and AI usage records | shared | accepted | `cache`, `metrics` |

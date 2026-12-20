@@ -13,7 +13,7 @@ an engine development session: [project/CURRENT-STATE.md](project/CURRENT-STATE.
 | [product/PRODUCT-VISION.md](product/PRODUCT-VISION.md) | What the product is for, who it serves, scope and non-goals |
 | [product/CAPABILITY-CATALOG.md](product/CAPABILITY-CATALOG.md) | Every capability in one table, with its maturity (accepted, built awaiting acceptance, planned) |
 | [project/ROADMAP.md](project/ROADMAP.md) | The phases, their status and the backlog |
-| [project/ONBOARDING-UPDATES-PLAN.md](project/ONBOARDING-UPDATES-PLAN.md) | The deferred plans for guided installation, GitHub distribution, safe updates and notifications |
+| [project/ONBOARDING-UPDATES-PLAN.md](project/ONBOARDING-UPDATES-PLAN.md) | The plans for guided installation and GitHub distribution (deferred) and safe updates with notices (Milestone B) |
 | [architecture/SOLUTION-GUIDE.md](architecture/SOLUTION-GUIDE.md) | Sections 1 and 2: vision, business value and capabilities (implemented versus planned) |
 
 ## Users (presales, solution consultants, enablement)
@@ -41,6 +41,7 @@ an engine development session: [project/CURRENT-STATE.md](project/CURRENT-STATE.
 | [contracts/addressing.md](contracts/addressing.md) | Stable step identifiers and deep links |
 | [contracts/demo-experience.md](contracts/demo-experience.md) | How a Presales Demo behaves: steps and stops, clicks, narration, inputs |
 | [contracts/ecosystems.md](contracts/ecosystems.md) | The ecosystem registry, product knowledge and Knowledge Bases |
+| [contracts/update.md](contracts/update.md) | Safe updates of the Builder, concept merging, undo and update notices |
 
 ## Contributors and AI context
 
