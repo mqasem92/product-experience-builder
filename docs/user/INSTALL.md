@@ -2,10 +2,18 @@
 
 Type: reference
 
-From nothing to your first demo or guide. Follow sections 1 to 5 in order, once. Everything after that is for special cases. You do not need to be a developer.
+From nothing to your first demo or guide. You do not need to be a developer.
+
+**The easiest way: let Claude do it.** Install Claude Code (claude.com/claude-code) and sign in, open it in the folder where the Builder should
+live (for example Documents), and say:
+
+> "Set up the Product Experience Builder in this folder, following https://github.com/mqasem92/product-experience-builder/blob/main/docs/user/SETUP-WITH-CLAUDE.md"
+
+Claude installs it into a `product-experience-builder` folder there (never a second copy), asks before installing any program, asks which products
+you work with and installs what you choose. An interrupted setup continues where it stopped: say "continue the setup". The sections below are the
+same steps by hand.
 
 Wherever you see a grey command box, open a terminal (Windows: press the Windows key, type `PowerShell`, press Enter; Mac: open **Terminal**), type the command and press Enter.
-From section 3 on you can also ask Claude Code to do the step.
 
 ## 1. What you need
 
@@ -15,9 +23,9 @@ From section 3 on you can also ask Claude Code to do the step.
 | **Git** | Gets it and its updates | git-scm.com, all the defaults |
 | **Claude Code** | You work by talking to it | claude.com/claude-code; sign in once |
 | **uv** (recommended) | Searches official product documentation. Without it everything else works | docs.astral.sh/uv |
-| **Access** to the two private GitHub repositories | The program, and the Hub with ready-made content | Ask the person who gave you this document to invite your GitHub account, and accept the invitation e-mail |
 
 Windows and Mac are supported. About 2 GB of free space. After installing programs, close the terminal and open it again. To check: `node --version` shows v24 or higher, `git --version` and `claude --version` show a number.
+The repositories are public: no GitHub account is needed.
 
 ## 2. Install
 
@@ -26,42 +34,34 @@ git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
 node factory/factory.js setup
 ```
-The first time, Git opens a browser window to sign in to GitHub.
 
 `setup` installs everything else and takes a few minutes; it needs the internet this once. It is always safe to run again. It prints a report; the last line should be
 "The installation is ready; it needs content."
 
-The folder `product-experience-builder` is now inside the folder where the terminal was (on Windows usually `C:\Users\<your name>`). To see it: type `explorer .` (Mac: `open .`).
+The folder `product-experience-builder` is now inside the folder where the terminal was (on Windows usually `C:Users<your name>`). To see it: type `explorer .` (Mac: `open .`).
 
 ## 3. Get content
 
-A new installation is empty. Ready-made content is on the **Product Experience Hub**, a private GitHub repository:
+A new installation is empty. Ready-made content is published on the **Product Experience Hub** (https://github.com/mqasem92/product-experience-hub):
+**Reference Bundles** (demos and guides to start from, no recording needed) and **Knowledge Bases** (official product documentation, optional).
 
-1. Open the Hub, https://github.com/mqasem92/product-experience-hub, in your browser, signed in to GitHub, and choose your product in the catalog.
-2. Download what you want. Put each file, **as it is (do not unzip it)**, here:
+```
+node factory/factory.js get
+```
+lists what is published, by product, and what is installed here. Then `node factory/factory.js get bundle <id>` or `get knowledge <id>` downloads one,
+checks it and installs it. For recording your own journeys, `get capture chrome` (or `edge`, `brave`, `firefox`, `safari`) prepares Product Experience
+Capture and shows the browser's steps.
 
-| You downloaded | It is | Put it into |
-|---|---|---|
-| `….pxbundle` | A **Reference Bundle**: demos and guides to start from | `workspace/inbox/bundles/` |
-| `….kb.zip` | A **Knowledge Package**: official product documentation (optional) | `workspace/inbox/knowledge/` |
-
-No bundle in the catalog for your product yet? Start with a recording.
-
-Got a file from a colleague instead? The same folders. On a Mac, Safari unzips downloads by itself: first turn off
+No bundle for your product yet? Start with a recording (section 1 of [USER-GUIDE.md](USER-GUIDE.md)).
+A file from a colleague, or a download from the Hub's page? Put it, **as it is (do not unzip it)**, into `workspace/inbox/bundles/` (`….pxbundle`)
+or `workspace/inbox/knowledge/` (`….kb.zip`) and say "Sync my inbox". On a Mac, Safari unzips downloads by itself: first turn off
 "Open safe files after downloading" in its settings (General).
 
-No content yet, but a recording? Section 1 of [USER-GUIDE.md](USER-GUIDE.md).
+## 4. Check
 
-## 4. Sync and check
-
-Open Claude Code in the `product-experience-builder` folder (type `claude` in the terminal) and say:
-
-> "Sync my inbox."
-
-It installs what you downloaded (1 to 5 minutes; about a minute per guide) and tells you what is ready. If Claude Code asks whether to use the `product-knowledge` server, say yes. After installing the
-first Knowledge Package, close Claude Code and open it again.
-
-The same in the terminal: `node factory/factory.js sync`. To see what is ready at any time, ask "Is everything ready?" (`node factory/factory.js doctor --summary`); the full check, `node factory/factory.js doctor`, should end with "No problems found".
+Open Claude Code in the `product-experience-builder` folder (type `claude` in the terminal) and confirm that you trust the folder when it asks.
+After installing the first Knowledge Base, close Claude Code and open it again. To see what is ready at any time, ask "Is everything ready?"
+(`node factory/factory.js doctor --summary`); the full check, `node factory/factory.js doctor`, should end with "No problems found".
 
 ## 5. Your first demo or guide
 
@@ -104,7 +104,7 @@ under the earlier personalization rules.
 | Problem | What to do |
 |---|---|
 | `node`, `git` or `claude` "is not recognized" / "command not found" | Not installed, or the terminal was open while you installed it: close it and open it again |
-| "Repository not found" when cloning or on the Hub | You are not invited, have not accepted the invitation, or are signed in to GitHub with another account |
+| "Repository not found" when cloning | Check the address: `https://github.com/mqasem92/product-experience-builder.git`. The repositories are public; no sign-in is needed |
 | `setup` stops while downloading | Check the internet connection (a company network may block it: ask IT to allow npm and Playwright downloads), run it again |
 | "needs Node.js …" | Install the newer version from nodejs.org |
 | "Knowledge packages … need the knowledge runtime" | Install uv, close and open the terminal, run `setup` again |
@@ -142,7 +142,7 @@ customer's `profile/`); `archive/` for set-aside items. See [USER-GUIDE.md](USER
 ## Knowledge Bases (optional)
 
 Official product documentation, searched on this computer, comes as knowledge packages (`<id>-v<N>.kb.zip`), one per product. They are not in Git (they hold the full text of the vendor's
-documents): get them from the Product Experience Hub or from whoever prepares them, put them into `workspace/inbox/knowledge/` and say "sync my inbox" (`node factory/factory.js sync`). Every workflow works without them.
+documents): `node factory/factory.js get knowledge <product>` downloads and installs the published one (or put a package from whoever prepares it into `workspace/inbox/knowledge/` and say "sync my inbox"). Every workflow works without them.
 Nothing else is needed: not the project that prepares them, and no internet after `setup`. Windows x64 is tested; a Mac with Apple silicon (macOS 14 or newer) should work and is not validated yet;
 Intel Macs have no Knowledge Bases. Updates and troubleshooting: [USER-GUIDE.md](USER-GUIDE.md) section 2a.
 

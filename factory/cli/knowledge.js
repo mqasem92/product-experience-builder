@@ -34,7 +34,7 @@ function install() {
     const x = JSON.parse(r.out);
     console.log('- ' + name + ': ' + x.title + ' ' + (!x.changed ? 'version ' + x.version + ' is installed already' : 'is now at version ' + x.version + (x.previous ? ' (was ' + x.previous + '; back: knowledge rollback ' + x.id + ')' : '')) + '; package → ' + archive(src, 'knowledge'));
   }
-  console.log('Knowledge Bases: ' + (kbState() || 'none installed (optional): put a knowledge package into ' + rel(PATHS.knowledgeInbox())));
+  console.log('Knowledge Bases: ' + (kbState() || 'none installed (optional): `get knowledge <product>`, or a knowledge package in ' + rel(PATHS.knowledgeInbox())));
   if (RT.status().some(s => !s.healthy)) process.exitCode = 1;
 }
 function rollback(id) {

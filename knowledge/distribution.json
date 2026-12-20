@@ -1,0 +1,20 @@
+{
+  "schema_name": "distribution",
+  "schema_version": "1",
+  "note": "Where installable content comes from (docs/contracts/distribution.md). Read by factory/update/releases.js: everything else (products, packages, versions, sizes, digests, counts) is read from the repositories' releases. The Builder itself updates from its Git remote (docs/contracts/update.md).",
+  "api": "https://api.github.com",
+  "hub": {
+    "repository": "mqasem92/product-experience-hub",
+    "knowledge": { "tag": "^(?<id>[a-z0-9]+(?:-[a-z0-9]+)*)-kb-v(?<version>\\d+)$", "asset": "\\.kb\\.zip$" },
+    "bundle": { "tag": "^(?<id>[a-z0-9]+(?:-[a-z0-9]+)*)-v(?<version>\\d+)$", "asset": "\\.pxbundle$" }
+  },
+  "capture": {
+    "repository": "mqasem92/product-experience-capture",
+    "tag": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+    "asset": "-(?<family>[a-z]+)\\.zip$",
+    "browsers": { "chrome": "chromium", "edge": "chromium", "brave": "chromium", "firefox": "firefox", "safari": "safari" },
+    "names": { "chrome": "Google Chrome", "edge": "Microsoft Edge", "brave": "Brave", "firefox": "Firefox", "safari": "Safari" },
+    "kept": ["chrome", "edge", "brave"],
+    "folder": "Product Experience Capture"
+  }
+}

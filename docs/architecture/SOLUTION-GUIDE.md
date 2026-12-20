@@ -437,6 +437,15 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   merge by concept id and field, services registered here are re-inserted as one line each, other files merge by Git's three-way merge; only overlaps and change-versus-removal
   need a decision. Every file it changes is first kept in `<workspace>/archive/updates/<time>/` with a patch (the newest five archives stay); failures put the files back. No
   branch, stash or reset. Only from the repository the installed version declares, at exactly the approved commit (`--to`); undo stops rather than replace work done since.
+- **Guided setup** (docs/user/SETUP-WITH-CLAUDE.md, skill `getting-started`, `start`; accepted 2026-12-20, D-P36). One prompt in
+  Claude Code: the bootstrap page installs the Builder into the folder Claude Code was opened in (an existing Builder there or above is continued, never a
+  second copy), with Git and Node.js on one approval; then `start` recognizes every step from what is installed (Setup → Configure → Create) and names the next;
+  the choices that cannot be seen (products, bundles, Capture browser) are kept in `factory.local.json`. Programs installed in the same session are found
+  (npm beside Node.js, uv in its installers' folders).
+- **Content from where it is published** (`get`, contract docs/contracts/distribution.md; accepted 2026-12-20, D-P36). The catalog of Knowledge Bases,
+  Reference Bundles and Capture is read from the public releases of the Hub and the Capture repository (`factory/update/releases.js`: without sign-in; a list checked in the last 10 minutes is reused,
+  an older one is asked for conditionally; cached); every download is checked against its published size and SHA-256, then installed the usual way (`knowledge`, bundle import). Capture is unpacked into one
+  fixed folder per browser family and replaced in place, so Chrome, Edge and Brave keep it.
 - **Update notices.** A SessionStart hook (`factory/update/notice.js`: cached state only, about 10 ms over Node.js startup) starts at most one detached check a day
   (`check.js`: exclusive lock, prompt-free fetch ended with its process tree after 15 s, 20 s in all, silent offline) and lets Claude mention a newer announced version once
   (COMMUNICATION-22); `doctor --summary` shows it from the cache.

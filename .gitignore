@@ -33,6 +33,8 @@
 /.update-state.json
 /.update-state.json.*.tmp
 /.update-check.lock
+/.releases-cache.json
+/.releases-cache.json.*.tmp
 
 # installed Knowledge Bases (vendor documentation, from knowledge packages) and what factory.js setup makes for the retrieval runtime
 /knowledge/bases/*

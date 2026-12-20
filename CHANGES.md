@@ -3,6 +3,14 @@
 Changes that matter to people who use the Builder, newest first. The date of the newest entry is the Builder's version (`node factory/factory.js doctor --summary` shows it).
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
+## 2026-12-20.3: Guided installation and published content
+- A new colleague installs the Builder with one prompt in Claude Code (README, "Install with Claude"): Claude installs it into the folder Claude Code was opened in, asks before installing any program, asks which products you work with and installs what you choose. An interrupted setup continues where it stopped ("continue the setup").
+- "What can I install?" lists the Knowledge Bases, Reference Bundles and Product Experience Capture versions published for your products, with what is already installed here. Claude downloads, checks and installs what you choose: no files to move by hand.
+- Product Experience Capture is installed into one fixed folder per browser (`DocumentsProduct Experience Capture`), so a newer version only needs Reload in Chrome, Edge or Brave.
+- You can start without recording anything: install a Reference Bundle and create a demo from it.
+
+Action needed: none.
+
 ## 2026-12-20.2: Safe updates
 - Say "Update my Builder" to update: Claude shows what the new version brings and what happens to your own changes, and updates after your approval. Your workspace is never touched.
 - Product knowledge and services added on your computer are kept and combined with the new version; every file an update changes is first kept in `archive/updates/`.

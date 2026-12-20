@@ -117,12 +117,15 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 
 **Prompts**
 > "Is everything ready?" · "What can I do?" · "Where was I?" · "I'm new here." (a short overview: `doctor --summary`)
+> "Set up the Builder for me." / "Continue the setup." / "Add MuleSoft." / "What can I install?" (skill getting-started; a new computer: INSTALL.md)
 > "Sync my inbox."
 > "Set up a new workspace in <folder> and use it."
 > "Check the workspace." (runs `doctor`)
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
 
 **Commands** (`node factory/factory.js …`)
+- `start` (the guided setup's checklist: Setup, Configure, Create, and the next step; `--products`, `--bundles`, `--capture` record the choices), `get` (what can be installed, by product, and what is installed here; a list checked in the last 10 minutes is reused, `--refresh` asks now), `get knowledge <id>`, `get bundle <id>`, `get capture <browser>`: content straight from where it is
+  published, verified and installed (docs/contracts/distribution.md). Usually Claude runs these for you.
 - `update` (the plan; nothing changes), `update --apply --to <commit> --approve <code> --statement "<your words>" [--prefer new|mine]`, `update --undo [--force]`, `update --check`: the Builder's own
   updates (the assistant runs them; skill maintain-installation). An installation from before the update command: `git fetch origin`, then
   `git show origin/main:factory/update/bootstrap.js | node -` (INSTALL.md, "Update").
@@ -1025,6 +1028,10 @@ doctor [--fix] [--json]                  check layout, stored references, record
 doctor --summary [--json]                readiness overview: version, installation, library, inbox, latest deliverables, what you can make
 update [--json]                          the update plan of the Builder (fetches; nothing changes)
 update --apply --to <commit> --approve <code> --statement "…" [--prefer new|mine] [--mine "<item>,…"]   apply exactly the approved plan and version
+start [--json] [--products <ids>] [--bundles <ids|none>] [--capture <browser|later>]   the guided setup's checklist and next step
+get [--json] [--offline | --refresh]     what can be installed (Knowledge Bases, bundles, Capture) and what is installed here
+get knowledge|bundle <id> [--force]      download, verify and install the newest version
+get capture <browser> [--folder <path>]  Capture for chrome, edge, brave, firefox or safari, in one fixed folder; then the browser's steps
 update --undo [--force] | update --check   back to the version before the last update (stops if you worked since) | is a newer version available
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
 approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
@@ -1097,8 +1104,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
 - **Implementation Playbooks** (section 11d) are on the feature branch, awaiting acceptance; not yet on `main`. Not available: project-document intake (removed: context comes from the conversation), other products' methodologies until they are installed (MDM Customer 360 is the next validation, P5), a screen-reader review of the playbook page.
-- **Guided installation and downloads from GitHub** (Knowledge Bases, bundles and Product Experience Capture fetched for you) and notices of their new releases: a separate
-  milestone. Today: download from the Hub by hand (INSTALL.md section 3). Updates of the Builder itself are available (section 0).
+- **Notices of new Knowledge Base, bundle and Capture releases** at the start of a session. Today: ask "What can I install?" (`get`), which shows what is
+  newer than what is installed. Updates of the Builder itself are noticed already (section 0).
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;
