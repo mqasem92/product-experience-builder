@@ -1,44 +1,148 @@
 {
  "schema_name": "ecosystems",
  "schema_version": "1",
- "note": "Product ecosystems (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code. An entry is a product or platform; its products are its services or modules, as a plain id or with a title and the names its pages use.",
+ "note": "Product ecosystems (docs/contracts/ecosystems.md). Data only: a new ecosystem is a new entry plus its product knowledge (knowledge/products/<product>/), never engine code. An entry is a product or platform; its products are its services or modules, as a plain id or with a title, the names its pages use and its product family. Service ids are unique across all ecosystems. Reviewed against the Knowledge Bases informatica v4 and mulesoft v2 (2026-12-20).",
  "ecosystems": [
   {
    "id": "informatica",
    "title": "Informatica",
+   "services_reviewed": { "informatica": { "version": 4, "checked_at": "2026-12-20" } },
    "products": [
-    { "id": "administrator", "title": "Administrator" },
-    { "id": "cdgc", "title": "Data Governance and Catalog", "names": ["Cloud Data Governance and Catalog", "CDGC"] },
-    { "id": "customer-360", "title": "Customer 360" },
-    { "id": "data-marketplace", "title": "Data Marketplace", "names": ["Cloud Data Marketplace"] },
-    { "id": "data-profiling", "title": "Data Profiling", "names": ["Cloud Data Profiling", "CDP"] },
-    { "id": "product-360", "title": "Product 360" }
+    { "id": "administrator", "title": "Administrator", "family": "Platform" },
+    { "id": "monitor", "title": "Monitor", "family": "Platform" },
+    { "id": "data-integration", "title": "Data Integration", "names": ["Cloud Data Integration", "CDI"], "family": "Data Integration" },
+    { "id": "cdi-pc", "title": "Cloud Data Integration for PowerCenter", "names": ["CDI-PC"], "family": "Data Integration" },
+    { "id": "data-ingestion-replication", "title": "Data Ingestion and Replication", "names": ["Mass Ingestion", "Cloud Mass Ingestion"], "family": "Data Integration" },
+    { "id": "data-validation", "title": "Data Validation", "names": ["Cloud Data Validation"], "family": "Data Integration" },
+    { "id": "data-loader", "title": "Data Loader", "family": "Data Integration" },
+    { "id": "application-integration", "title": "Application Integration", "names": ["Cloud Application Integration", "CAI"], "family": "Application Integration" },
+    { "id": "process-developer", "title": "Process Developer", "family": "Application Integration" },
+    { "id": "human-tasks", "title": "Human Tasks", "family": "Application Integration" },
+    { "id": "api-center", "title": "API Center", "family": "Application Integration" },
+    { "id": "b2b-gateway", "title": "B2B Gateway", "names": ["Cloud B2B Gateway"], "family": "Application Integration" },
+    { "id": "b2b-partners-portal", "title": "B2B Partners Portal", "names": ["Cloud B2B Partners Portal"], "family": "Application Integration" },
+    { "id": "integration-hub", "title": "Integration Hub", "names": ["Cloud Integration Hub", "CIH"], "family": "Application Integration" },
+    { "id": "cdgc", "title": "Data Governance and Catalog", "names": ["Cloud Data Governance and Catalog", "CDGC"], "family": "Data Governance and Quality" },
+    { "id": "metadata-command-center", "title": "Metadata Command Center", "names": ["MCC"], "family": "Data Governance and Quality" },
+    { "id": "data-profiling", "title": "Data Profiling", "names": ["Cloud Data Profiling", "CDP"], "family": "Data Governance and Quality" },
+    { "id": "data-quality", "title": "Data Quality", "names": ["Cloud Data Quality", "CDQ"], "family": "Data Governance and Quality" },
+    { "id": "address-verification", "title": "Address Verification", "names": ["Cloud Address Verification"], "family": "Data Governance and Quality" },
+    { "id": "data-access-management", "title": "Data Access Management", "family": "Data Governance and Quality" },
+    { "id": "data-marketplace", "title": "Data Marketplace", "names": ["Cloud Data Marketplace"], "family": "Data Governance and Quality" },
+    { "id": "business-360-console", "title": "Business 360 Console", "names": ["Cloud Business 360 Console"], "family": "Master Data Management" },
+    { "id": "customer-360", "title": "Customer 360", "names": ["Customer 360 SaaS"], "family": "Master Data Management" },
+    { "id": "product-360", "title": "Product 360", "names": ["Product 360 SaaS"], "family": "Master Data Management" },
+    { "id": "supplier-360", "title": "Supplier 360", "names": ["Supplier 360 SaaS"], "family": "Master Data Management" },
+    { "id": "reference-360", "title": "Reference 360", "names": ["Reference 360 SaaS"], "family": "Master Data Management" },
+    { "id": "multidomain-mdm", "title": "Multidomain MDM", "names": ["Multidomain MDM SaaS"], "family": "Master Data Management" }
    ],
-   "product_name_words": ["informatica", "cloud", "idmc", "saas"],
-   "hosts": ["informaticacloud.com", "informatica.com"],
-   "brand": { "accent": "#d83a00", "logo": "knowledge/brands/informatica.svg", "logo_height": 42, "ground": "dark" },
-   "official_sources": ["the installed Knowledge Base (official Informatica documentation)", "docs.informatica.com", "the Informatica support knowledge base"]
+   "product_name_words": [
+    "informatica",
+    "cloud",
+    "idmc",
+    "saas"
+   ],
+   "hosts": [
+    "informaticacloud.com",
+    "informatica.com"
+   ],
+   "brand": {
+    "accent": "#d83a00",
+    "logo": "knowledge/brands/informatica.svg",
+    "logo_height": 42,
+    "ground": "dark"
+   },
+   "official_sources": [
+    "the installed Knowledge Base (official Informatica documentation)",
+    "docs.informatica.com",
+    "the Informatica support knowledge base"
+   ]
   },
   {
    "id": "mulesoft",
    "title": "MuleSoft",
-   "products": [],
-   "hosts": ["mulesoft.com"],
-   "brand": { "accent": "#0176d3", "logo": "knowledge/brands/mulesoft.webp", "logo_height": 44, "ground": "tinted" }
+   "services_reviewed": { "mulesoft": { "version": 2, "checked_at": "2026-12-20" } },
+   "products": [
+    { "id": "design-center", "title": "Design Center", "names": ["Anypoint Design Center", "API Designer"], "family": "API Management" },
+    { "id": "anypoint-exchange", "title": "Anypoint Exchange", "names": ["Exchange"], "family": "API Management" },
+    { "id": "api-manager", "title": "API Manager", "names": ["Anypoint API Manager"], "family": "API Management" },
+    { "id": "api-governance", "title": "API Governance", "names": ["Anypoint API Governance"], "family": "API Management" },
+    { "id": "api-experience-hub", "title": "API Experience Hub", "names": ["Anypoint API Experience Hub"], "family": "API Management" },
+    { "id": "api-community-manager", "title": "API Community Manager", "names": ["Anypoint API Community Manager"], "family": "API Management" },
+    { "id": "omni-gateway", "title": "Omni Gateway", "names": ["Flex Gateway", "Anypoint Flex Gateway"], "family": "API Management" },
+    { "id": "mule-gateway", "title": "Mule Gateway", "family": "API Management" },
+    { "id": "mule-runtime", "title": "Mule Runtime", "names": ["Mule runtime engine"], "family": "Runtime and Deployment" },
+    { "id": "runtime-manager", "title": "Runtime Manager", "names": ["Anypoint Runtime Manager"], "family": "Runtime and Deployment" },
+    { "id": "cloudhub", "title": "CloudHub", "names": ["CloudHub 1.0"], "family": "Runtime and Deployment" },
+    { "id": "cloudhub-2", "title": "CloudHub 2.0", "family": "Runtime and Deployment" },
+    { "id": "runtime-fabric", "title": "Runtime Fabric", "names": ["Anypoint Runtime Fabric", "RTF"], "family": "Runtime and Deployment" },
+    { "id": "private-cloud-edition", "title": "Anypoint Platform Private Cloud Edition", "names": ["Anypoint Platform PCE", "PCE"], "family": "Runtime and Deployment" },
+    { "id": "anypoint-mq", "title": "Anypoint MQ", "family": "Runtime and Deployment" },
+    { "id": "object-store", "title": "Object Store v2", "names": ["Anypoint Object Store v2"], "family": "Runtime and Deployment" },
+    { "id": "anypoint-studio", "title": "Anypoint Studio", "family": "Development" },
+    { "id": "anypoint-code-builder", "title": "Anypoint Code Builder", "names": ["ACB"], "family": "Development" },
+    { "id": "dataweave", "title": "DataWeave", "family": "Development" },
+    { "id": "munit", "title": "MUnit", "family": "Development" },
+    { "id": "access-management", "title": "Access Management", "names": ["Anypoint Access Management"], "family": "Operations" },
+    { "id": "anypoint-monitoring", "title": "Anypoint Monitoring", "family": "Operations" },
+    { "id": "api-visualizer", "title": "API Visualizer", "names": ["Anypoint Visualizer"], "family": "Operations" },
+    { "id": "anypoint-security", "title": "Anypoint Security", "family": "Operations" },
+    { "id": "partner-manager", "title": "Anypoint Partner Manager", "names": ["Partner Manager"], "family": "Integration and Automation" },
+    { "id": "datagraph", "title": "Anypoint DataGraph", "names": ["DataGraph"], "family": "Integration and Automation" },
+    { "id": "composer", "title": "MuleSoft Composer", "names": ["Composer", "MuleSoft Composer for Salesforce"], "family": "Integration and Automation" },
+    { "id": "rpa-manager", "title": "RPA Manager", "family": "Integration and Automation" },
+    { "id": "rpa-builder", "title": "RPA Builder", "family": "Integration and Automation" },
+    { "id": "rpa-recorder", "title": "RPA Recorder", "family": "Integration and Automation" },
+    { "id": "rpa-bot", "title": "RPA Bot", "family": "Integration and Automation" },
+    { "id": "intelligent-document-processing", "title": "Intelligent Document Processing", "names": ["MuleSoft IDP", "MuleSoft Intelligent Document Processing"], "family": "Integration and Automation" },
+    { "id": "agent-fabric", "title": "Agent Fabric", "names": ["MuleSoft Agent Fabric", "Agent Visualizer"], "family": "AI and Agents" }
+   ],
+   "product_name_words": [
+    "mulesoft",
+    "anypoint"
+   ],
+   "hosts": [
+    "mulesoft.com"
+   ],
+   "brand": {
+    "accent": "#0176d3",
+    "logo": "knowledge/brands/mulesoft.webp",
+    "logo_height": 44,
+    "ground": "tinted"
+   },
+   "official_sources": [
+    "the installed Knowledge Base (official MuleSoft documentation)",
+    "docs.mulesoft.com"
+   ]
   },
   {
    "id": "salesforce",
    "title": "Salesforce",
    "products": [],
-   "hosts": ["salesforce.com", "force.com"],
-   "brand": { "accent": "#022ac0", "logo": "knowledge/brands/salesforce.svg", "logo_height": 56, "ground": "none" }
+   "hosts": [
+    "salesforce.com",
+    "force.com"
+   ],
+   "brand": {
+    "accent": "#022ac0",
+    "logo": "knowledge/brands/salesforce.svg",
+    "logo_height": 56,
+    "ground": "none"
+   }
   },
   {
    "id": "tableau",
    "title": "Tableau",
    "products": [],
-   "hosts": ["tableau.com"],
-   "brand": { "accent": "#032d60", "logo": "knowledge/brands/tableau.svg", "logo_height": 44, "ground": "dark" }
+   "hosts": [
+    "tableau.com"
+   ],
+   "brand": {
+    "accent": "#032d60",
+    "logo": "knowledge/brands/tableau.svg",
+    "logo_height": 44,
+    "ground": "dark"
+   }
   }
  ]
 }

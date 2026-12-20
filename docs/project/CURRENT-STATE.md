@@ -2,13 +2,16 @@
 
 Type: state
 
-One page, overwritten at each step. Updated 2026-12-20 (L-139, L-140, L-191 and L-192 accepted; Feature Freeze; next: real-world usage with colleagues). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
+One page, overwritten at each step. Updated 2026-12-20 (L-139, L-140, L-191, L-192 and D-P33 accepted; Feature Freeze; next: real-world usage with colleagues). Product: **Product Experience Builder** (PEB; repository and folder `product-experience-builder`, D-P18; Factory Engine in
 `factory/`; INFA Demo Factory was the POC name). Documentation map: [docs/README.md](../README.md). Roadmap:
 [ROADMAP.md](ROADMAP.md). Phase plan: [PLAYBOOK-PLAN.md](PLAYBOOK-PLAN.md) (Implementation Playbook, a scoped exception to the Feature Freeze; V1 accepted and merged into `main` on 2026-12-19; P5 next).
 
 ## Where we are
 - **Accepted and closed:** Presales Demos, Interactive Guides and their lifecycles, Demo-to-Guide (D-P19), Guide Discovery and Composition Intelligence (D-P21), product branding (D-P22), Product
   Experience Capture as the only recording source (D-P23), Performance Optimization (D-P24), organization by product (D-P25), Knowledge Bases (D-P26).
+- **Service registry enrichment: accepted and merged 2026-12-20 (D-P33).** `knowledge/ecosystems.json` registers 27 Informatica and 33 MuleSoft services discovered from the
+  Knowledge Bases; multi-service classification decided by title position, never frequency or registry order; `doctor` asks for a registry review on a newer Knowledge Base. Excluded
+  candidates and registration on use: ROADMAP backlog.
 - **Reference Bundles, the Product Experience Hub and the onboarding: completed on 2026-12-11 (D-P27).** The Hub is a private GitHub repository; it distributes two
   Knowledge Packages and, since 2026-12-13, two Reference Bundles (Customer 360 Foundation v1, AI Governance & Regulation with Informatica CDGC v1).
 - **Clean production workspace (D-P28; cleaned again on 2026-12-13):** after the benchmark QA cycle all test recordings, references, demos, guides, customer profiles, business worlds,

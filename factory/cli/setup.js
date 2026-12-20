@@ -327,6 +327,11 @@ function health() {
   const C = require('../knowledge/concepts.js'), kbs = require('../platform/knowledge.js').status();
   for (const s of kbs) for (const x of s.problems) E.push('Knowledge Base ' + s.id + ': ' + x);
   for (const p of PATHS.conceptProducts()) { const v = C.check(p, kbs); for (const e of v.E) E.push('concepts ' + p + ': ' + e); for (const w of v.W) W.push('concepts ' + p + ': ' + w); }
+  // the registry's services were reviewed against a version of each installed Knowledge Base of their ecosystem (docs/contracts/ecosystems.md, Maintenance)
+  for (const e of ECO.list().filter(x => !x.local)) for (const id of ECO.knowledgeBases([{ id: e.id }])) {
+    const now = kbs.find(s => s.id === id), r = (e.services_reviewed || {})[id];
+    if (now && (!r || now.version > r.version)) W.push('registry ' + e.id + ': its services were ' + (r ? 'reviewed against version ' + r.version : 'never reviewed against') + ' of the Knowledge Base ' + id + '; version ' + now.version + ' is installed: review the registry for new, renamed or retired products (docs/contracts/ecosystems.md, Maintenance)');
+  }
   // experiences that keep a retained reference (library/bundle.js) have it
   for (const d of require('../library/bundle.js').keeping(true)) for (const [id, p] of Object.entries(PATHS.retainedOf(d) || {})) if (!fs.existsSync(path.join(ROOT, p))) E.push(rel(d) + ': its retained ' + id + ' is missing (' + p + ')');
   return { errors: E, warnings: W, info: I };
