@@ -3,6 +3,14 @@
 Changes that matter to people who use the Builder, newest first. The date of the newest entry is the Builder's version (`node factory/factory.js doctor --summary` shows it).
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
+## 2026-12-20.4: Installation in one command
+- A new colleague installs the Builder with one command, in PowerShell on Windows or Terminal on macOS (README, "Get started"): it installs what is missing after one question, puts the Builder in the home folder (or a folder you type), prepares everything and opens Claude Code there.
+- Claude then guides the rest in the same conversation: your products, their Knowledge Bases (searchable as soon as they are installed), ready-made Reference Bundles, Product Experience Capture for a browser on your computer, and your first demo or guide. No restart is needed.
+- "What can I make?" now also mentions questions answered directly from the installed product documentation.
+- New Product Experience Capture installations go into your home folder, which OneDrive does not synchronize; an existing installation stays where it is. Claude no longer repeats installation steps for a browser that already has Capture.
+
+Action needed: none.
+
 ## 2026-12-20.3: Guided installation and published content
 - A new colleague installs the Builder with one prompt in Claude Code (README, "Install with Claude"): Claude installs it into the folder Claude Code was opened in, asks before installing any program, asks which products you work with and installs what you choose. An interrupted setup continues where it stopped ("continue the setup").
 - "What can I install?" lists the Knowledge Bases, Reference Bundles and Product Experience Capture versions published for your products, with what is already installed here. Claude downloads, checks and installs what you choose: no files to move by hand.

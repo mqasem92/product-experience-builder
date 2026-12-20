@@ -15,6 +15,22 @@
     "browsers": { "chrome": "chromium", "edge": "chromium", "brave": "chromium", "firefox": "firefox", "safari": "safari" },
     "names": { "chrome": "Google Chrome", "edge": "Microsoft Edge", "brave": "Brave", "firefox": "Firefox", "safari": "Safari" },
     "kept": ["chrome", "edge", "brave"],
-    "folder": "Product Experience Capture"
+    "folder": "Product Experience Capture",
+    "folder_note": "New installations go into <home>/<folder>/<family>: the home folder is not synchronized by OneDrive or iCloud Drive. An existing installation (factory.local.json, or <Documents>/<folder> from before) stays where it is.",
+    "programs": {
+      "win32": {
+        "chrome": ["%ProgramFiles%/Google/Chrome/Application/chrome.exe", "%ProgramFiles(x86)%/Google/Chrome/Application/chrome.exe", "%LOCALAPPDATA%/Google/Chrome/Application/chrome.exe"],
+        "edge": ["%ProgramFiles(x86)%/Microsoft/Edge/Application/msedge.exe", "%ProgramFiles%/Microsoft/Edge/Application/msedge.exe"],
+        "brave": ["%ProgramFiles%/BraveSoftware/Brave-Browser/Application/brave.exe", "%ProgramFiles(x86)%/BraveSoftware/Brave-Browser/Application/brave.exe", "%LOCALAPPDATA%/BraveSoftware/Brave-Browser/Application/brave.exe"],
+        "firefox": ["%ProgramFiles%/Mozilla Firefox/firefox.exe", "%ProgramFiles(x86)%/Mozilla Firefox/firefox.exe"]
+      },
+      "darwin": {
+        "chrome": ["/Applications/Google Chrome.app", "~/Applications/Google Chrome.app"],
+        "edge": ["/Applications/Microsoft Edge.app"],
+        "brave": ["/Applications/Brave Browser.app"],
+        "firefox": ["/Applications/Firefox.app"],
+        "safari": ["/Applications/Safari.app"]
+      }
+    }
   }
 }

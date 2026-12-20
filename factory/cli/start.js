@@ -1,12 +1,13 @@
 'use strict';
 /**
- * Factory CLI: start, the guided setup's checklist (skill getting-started; docs/user/SETUP-WITH-CLAUDE.md). Setup → Configure → Create, each step
+ * Factory CLI: start, the guided setup's checklist (skill getting-started, after install.ps1 / install.sh). Setup → Configure → Create, each step
  * recognized from what is there (resumable: nothing is repeated), plus the few choices that cannot be seen, kept in factory.local.json ("onboarding").
  *
  *   start [--json] [--offline]       the checklist and the one next step
  *   start --products <ids>           the products the user works with (ecosystem ids, comma-separated)
  *   start --bundles <ids|none>       the Reference Bundles the user chose (installed with get bundle); none: decided, nothing for now
- *   start --capture <browser|later>  where the user records (installed with get capture), or later
+ *   start --capture <browser|later>  where the user records (installed with get capture), or later; --loaded: the user confirmed Capture shows
+ *                                    in that browser (extensions cannot be inspected: otherwise "not confirmed", or in use when a recording shows it)
  * Products with published content are offered first; the catalog comes from factory/update/releases.js (a recent list is not asked for again).
  */
 const { fs, path, PATHS, die, opt, readJSON } = require('./common.js');
@@ -20,6 +21,10 @@ const list = v => String(v).split(',').map(s => s.trim().toLowerCase()).filter(B
 async function state() {
   const S = require('./setup.js').summary(), ECO = require('../platform/ecosystems.js'), C = await R.catalog(PATHS.ENGINE, { offline: !!opt.offline }), ch = choices();
   const capture = (readJSON(LOCAL) || {}).capture || null, uv = require('../platform/knowledge.js') && pathHas('uv');
+  // Capture: downloaded here (the folder), in the browser (confirmed by the user, or a recording made with it), or unknown (a browser cannot be inspected)
+  const newest = C.capture ? C.capture.version : null, seen = S.capture, ver = v => String(v || '0').split('.').map(Number), atLeast = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
+  const hereFor = b => capture && capture.folder && fs.existsSync(path.join(capture.folder, 'manifest.json')) && (capture.browsers || [capture.browser]).includes(b);
+  const inBrowser = b => (ch.loaded || []).includes(b) ? 'confirmed' : seen ? 'a recording made with Capture ' + seen.version + ' is here' : 'unknown';
   // the products: every registered ecosystem, those with published content first
   const eco = JSON.parse(fs.readFileSync(PATHS.engine('knowledge', 'ecosystems.json'), 'utf8')).ecosystems.map(e => e.id);
   const products = eco.map(id => ({ id, title: ECO.title(id), knowledge: C.knowledge.filter(k => k.ecosystem === id).map(k => ({ id: k.id, version: k.version, size: k.size, documents: k.documents, unit: k.unit })),
@@ -31,7 +36,7 @@ async function state() {
   const offered = mine.flatMap(p => p.bundles.map(b => ({ ...b, product: p.title, installed: haveB.get(b.id) || null })));
   const steps = {
     setup: { node: S.setup.node, installation: S.setup.browser_engine, uv, knowledge_runtime: S.setup.knowledge_runtime },
-    configure: { products: chosen, knowledge: kbNeeded, bundles: { chosen: ch.bundles || null, offered }, capture: { choice: ch.capture || null, installed: capture } },
+    configure: { products: chosen, knowledge: kbNeeded, bundles: { chosen: ch.bundles || null, offered }, capture: { choice: ch.capture || null, newest, downloaded: capture, in_browser: ch.capture && ch.capture !== 'later' ? inBrowser(ch.capture) : null, seen_in_recording: seen || null, browsers: require('./get.js').browsers() } },
     create: { references: { demos: S.content.demo_references, guides: S.content.guide_references }, recordings: S.content.demo_recordings + S.content.guide_recordings, can_make: S.can_make, made: { demos: S.content.demos, guides: S.content.guides, playbooks: S.content.playbooks } },
   };
   const next =
@@ -43,7 +48,8 @@ async function state() {
     : !ch.bundles ? { step: 'bundles', say: offered.length ? 'Offer the Reference Bundles of the chosen products, then start --bundles <ids|none>' : 'No Reference Bundles are published for these products: start --bundles none' }
     : (ch.bundles !== 'none' && ch.bundles.some(id => !haveB.get(id))) ? { step: 'bundles', say: 'Install: ' + ch.bundles.filter(id => !haveB.get(id)).map(id => 'get bundle ' + id).join(', ') }
     : !ch.capture ? { step: 'capture', say: 'Ask whether and where the user will record: start --capture <browser|later>' }
-    : (ch.capture !== 'later' && !(capture && capture.browser === ch.capture)) ? { step: 'capture', say: 'Install: get capture ' + ch.capture }
+    // already in use (a recording made with the newest version) or already here for this browser: nothing to install again
+    : (ch.capture !== 'later' && !hereFor(ch.capture) && !(seen && newest && atLeast(seen.version, newest))) ? { step: 'capture', say: 'Install: get capture ' + ch.capture }
     : { step: 'create', say: 'Ready: summarize and suggest first experiences from what is installed' };
   return { installation: PATHS.ENGINE, workspace: S.workspace.folder, builder: S.builder, products, steps, next, catalog_errors: C.errors };
 }
@@ -68,7 +74,10 @@ function print(s) {
   if (st.configure.products) L.push('  Reference Bundles: ' + (b.chosen === 'none' ? 'none for now' : b.chosen ? b.chosen.join(', ') : b.offered.length ? 'not chosen yet' : 'none published for these products'));
   if (!b.chosen) for (const x of b.offered) L.push('    ' + x.id + ': "' + x.title + '" v' + x.version + ', ' + [x.demos && x.demos + ' Reference Demo(s)', x.guides && x.guides + ' Guide Reference(s)'].filter(Boolean).join(', ') + ', ' + mb(x.size) + (x.installed ? ', installed' : '') + (x.summary ? '. ' + x.summary : ''));
   const c = st.configure.capture;
-  L.push('  Capture: ' + (c.choice === 'later' ? 'later' : c.installed ? c.installed.version + ' for ' + (((R.config(PATHS.ENGINE).capture || {}).names || {})[c.installed.browser] || c.installed.browser) + ' in ' + c.installed.folder : c.choice ? (((R.config(PATHS.ENGINE).capture || {}).names || {})[c.choice] || c.choice) + ', not installed yet' : 'not chosen yet'));
+  const nm = id => (((R.config(PATHS.ENGINE).capture || {}).names || {})[id] || id), d = c.downloaded;
+  L.push('  Capture: ' + (c.choice === 'later' ? 'later' : !c.choice ? 'not chosen yet' + (c.browsers.length ? ' (browsers on this computer: ' + c.browsers.map(b => b.name + (b.kept ? '' : ', loaded again after each start')).join('; ') + ')' : '')
+    : (d && d.folder ? 'version ' + d.version + ' downloaded to ' + d.folder + (c.newest && d.version !== c.newest ? ' (' + c.newest + ' is published)' : '') : c.seen_in_recording ? 'in use (version ' + c.seen_in_recording.version + ', seen in a recording)' : 'not downloaded yet')
+      + '; in ' + nm(c.choice) + ': ' + (c.in_browser === 'unknown' ? 'not confirmed' : c.in_browser)));
   L.push('\nCreate');
   L.push('  Library: ' + st.create.references.demos + ' Reference Demo(s), ' + st.create.references.guides + ' Guide Reference(s), ' + st.create.recordings + ' recording(s)');
   L.push('  You can make: ' + st.create.can_make.join('; '));
@@ -82,6 +91,8 @@ async function start() {
   if (opt.products !== undefined) { const p = list(opt.products), bad = p.filter(x => !eco.includes(x)); if (!p.length || bad.length) die('products: ' + (bad.join(', ') || 'none given') + ' unknown; known: ' + eco.join(', ')); remember({ products: p }); }
   if (opt.bundles !== undefined) remember({ bundles: String(opt.bundles).toLowerCase() === 'none' ? 'none' : list(opt.bundles) });
   if (opt.capture !== undefined) { const v = String(opt.capture).toLowerCase(), ok = ['chrome', 'edge', 'brave', 'firefox', 'safari', 'later']; if (!ok.includes(v)) die('capture: ' + ok.join(', ')); remember({ capture: v }); }
+  // the user confirmed that Capture shows in the chosen browser (a browser's extensions cannot be inspected)
+  if (opt.loaded) { const b = (opt.capture !== undefined ? String(opt.capture) : choices().capture || '').toLowerCase(); if (!b || b === 'later') die('loaded: choose the browser first (start --capture <browser>)'); remember({ loaded: [...new Set([...(choices().loaded || []), b])] }); }
   const s = await state();
   if (opt.json) console.log(JSON.stringify(s, null, 1)); else print(s);
 }

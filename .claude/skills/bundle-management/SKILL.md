@@ -34,7 +34,7 @@ words>"`. Never approve by yourself. One question for everything that belongs to
 Read `workspace/NOTES.md` first, if it exists: a reference listed there as not to be shared must not be published.
 
 ## Publish on the Hub (GitHub; only when the user asks)
-The Hub is the private repository linked in docs/user/INSTALL.md section 3. Needs `gh` (`gh auth status`). Never change its visibility, never publish anything
+The Hub is the repository https://github.com/mqasem92/product-experience-hub (public; its releases are what `get` installs, docs/contracts/distribution.md). Needs `gh` (`gh auth status`). Never change its visibility, never publish anything
 but files of `workspace/bundles/<product>/` (bundles) and Knowledge Packages the user names.
 
 1. **The version comes from the Hub.** `gh release list --repo <hub> --limit 200 --json tagName`: the highest `<id>-v<N>` is the published version; prepare the bundle with

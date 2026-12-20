@@ -8,9 +8,9 @@ The GitHub landing page of the Product Experience Builder. Visuals: docs/assets/
 </p>
 
 <p align="center">
-  <a href="#install-with-claude"><img src="docs/assets/readme/button-claude.svg" height="48" alt="Install with Claude (recommended)"></a>
+  <a href="#get-started"><img src="docs/assets/readme/button-start.svg" height="48" alt="Get started: one paste"></a>
   &nbsp;
-  <a href="#manual-installation"><img src="docs/assets/readme/button-manual.svg" height="48" alt="Manual installation"></a>
+  <a href="docs/user/INSTALL.md"><img src="docs/assets/readme/button-manual.svg" height="48" alt="Manual installation"></a>
 </p>
 
 <p align="center">
@@ -70,37 +70,66 @@ You work with Claude in plain language, for example *"Create a demo for a Europe
 
 ## Get started
 
-### Install with Claude
+You need a Claude subscription that includes Claude Code (Pro, Max, Team or Enterprise) and Windows 10/11 or macOS 13 or newer.
 
-Recommended. Claude checks your computer, asks before installing anything, and guides you to your first experience. It picks up where it stopped if the setup is interrupted.
+**1. Paste one command.** It shows what it will do and asks once before installing anything.
 
-1. Install [Claude Code](https://claude.com/claude-code) and sign in.
-2. Open it in the folder where the Builder should live, for example your Documents folder. Claude installs it into a `product-experience-builder` folder there and tells you the full path.
-3. Paste this:
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Windows</b>: open <b>PowerShell</b> (Windows key, type <i>PowerShell</i>, Enter)</td>
+    <td width="50%" valign="top"><b>macOS</b>: open <b>Terminal</b> (Command-Space, type <i>Terminal</i>, Return)</td>
+  </tr>
+</table>
 
-```text
-Set up the Product Experience Builder in this folder, following
-https://github.com/mqasem92/product-experience-builder/blob/main/docs/user/SETUP-WITH-CLAUDE.md
+```powershell
+irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex
 ```
 
-With your approval, Claude installs what is missing (Git, Node.js), sets up the Builder, asks which products you work with, installs their Knowledge Bases and the Reference Bundles you choose, and, if you will record, prepares Product Experience Capture for your browser. How long it takes depends mostly on your connection: the downloads are the largest part.
+```bash
+curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash
+```
 
-### Manual installation
+It installs what is missing (Git, Node.js, uv and Claude Code), downloads the Builder into your home folder, prepares everything it needs, and opens Claude Code there. Press Enter at its question to accept, or type another folder. Running it again is safe: it continues where it stopped.
+
+**2. Sign in to Claude Code** if asked, and confirm that you trust the folder.
+
+**3. Claude takes over** with *"Get started"*: which products you work with, their Knowledge Bases, the Reference Bundles you want, Product Experience Capture for your browser, and your first demo or guide, all in the same conversation.
+
+Next time, open PowerShell or Terminal and type `cd product-experience-builder`, then `claude`.
 
 <details>
-<summary><b>Step by step</b>, for those who prefer the terminal</summary>
+<summary><b>Manual installation</b>, step by step</summary>
 <br>
 
-You need [Node.js](https://nodejs.org) 24 or newer, [Git](https://git-scm.com) and [Claude Code](https://claude.com/claude-code). [uv](https://docs.astral.sh/uv) is recommended, for searching official product documentation.
+**1. Install the prerequisites** ([Git](https://git-scm.com), [Node.js](https://nodejs.org) 24 or newer, [uv](https://docs.astral.sh/uv), [Claude Code](https://code.claude.com/docs/en/setup)), then open a new PowerShell or Terminal window.
 
+Windows:
+```powershell
+winget install -e --id Git.Git
+winget install -e --id OpenJS.NodeJS.LTS
+winget install -e --id astral-sh.uv
+irm https://claude.ai/install.ps1 | iex
+```
+
+macOS (with [Homebrew](https://brew.sh); without it, use the installers on the websites above):
+```bash
+brew install git node uv
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**2. Download and set up the Builder** (in your home folder, or the folder you choose):
 ```text
 git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
 node factory/factory.js setup
-node factory/factory.js get
 ```
 
-`get` lists the Knowledge Bases, Reference Bundles and recorder versions you can install; `get knowledge <id>`, `get bundle <id>` and `get capture <browser>` install them. Then open Claude Code in the folder (`claude`) and say *"What can I make?"*. The full walkthrough: [docs/user/INSTALL.md](docs/user/INSTALL.md).
+**3. Start Claude Code** in that folder and say *"Get started"*:
+```text
+claude "Get started"
+```
+
+More detail, company-managed computers and troubleshooting: [docs/user/INSTALL.md](docs/user/INSTALL.md).
 
 </details>
 

@@ -437,11 +437,14 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   merge by concept id and field, services registered here are re-inserted as one line each, other files merge by Git's three-way merge; only overlaps and change-versus-removal
   need a decision. Every file it changes is first kept in `<workspace>/archive/updates/<time>/` with a patch (the newest five archives stay); failures put the files back. No
   branch, stash or reset. Only from the repository the installed version declares, at exactly the approved commit (`--to`); undo stops rather than replace work done since.
-- **Guided setup** (docs/user/SETUP-WITH-CLAUDE.md, skill `getting-started`, `start`; accepted 2026-12-20, D-P36). One prompt in
-  Claude Code: the bootstrap page installs the Builder into the folder Claude Code was opened in (an existing Builder there or above is continued, never a
-  second copy), with Git and Node.js on one approval; then `start` recognizes every step from what is installed (Setup → Configure → Create) and names the next;
-  the choices that cannot be seen (products, bundles, Capture browser) are kept in `factory.local.json`. Programs installed in the same session are found
-  (npm beside Node.js, uv in its installers' folders).
+- **Installation and guided setup** (`install.ps1`, `install.sh`, skill `getting-started`, `start`; D-P36, D-P37). Two parts. One pasted command
+  (Windows PowerShell, macOS Terminal) finds what is missing (Git, Node.js 24+, uv, Claude Code), asks once (also for another folder; default the home
+  folder, not synchronized by OneDrive or iCloud Drive), installs it, clones the Builder or completes an existing one (never a second copy), runs `setup`
+  (browser engine, knowledge runtime and model) and only then starts Claude Code there with "Get started". Claude then follows `start`, a Setup → Configure
+  → Create checklist recognized from what is installed: products, Knowledge Bases, Reference Bundles, Capture (browsers found from
+  `knowledge/distribution.json` `capture.programs`; downloaded / confirmed / not confirmed), the first deliverable. Because the session starts in the
+  Builder's folder after setup, its settings, skills, subagents and `product-knowledge` server are loaded from the start; the server reads the Knowledge Base
+  folder on every call, so a Knowledge Base installed during the session is searchable at once (only its start-up introduction still says "none yet").
 - **Content from where it is published** (`get`, contract docs/contracts/distribution.md; accepted 2026-12-20, D-P36). The catalog of Knowledge Bases,
   Reference Bundles and Capture is read from the public releases of the Hub and the Capture repository (`factory/update/releases.js`: without sign-in; a list checked in the last 10 minutes is reused,
   an older one is asked for conditionally; cached); every download is checked against its published size and SHA-256, then installed the usual way (`knowledge`, bundle import). Capture is unpacked into one

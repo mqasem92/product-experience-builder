@@ -12,7 +12,7 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 
 // ---- a mock of GitHub: release lists with ETags, redirects to the files, and the failures that happen in practice ----
 const KB = Buffer.from('knowledge package bytes'.repeat(100)), BUNDLE = Buffer.from('not really a bundle'), CAP = ZIP.write([
-  ['product-experience-capture/manifest.json', Buffer.from(JSON.stringify({ manifest_version: 3, name: 'Product Experience Capture', version: '1.3.0' }))],
+  ['product-experience-capture/manifest.json', Buffer.from(JSON.stringify({ manifest_version: 3, name: 'Product Experience Capture', version: '1.10.0' }))],
   ['product-experience-capture/background/worker.js', Buffer.from('// worker')]]);
 const kbBody = n => `**[⬇ Download acme-v${n}.kb.zip](x)** · Version ${n} · 1 MB · [All Acme content](x)\n\n1,200 official guides to Acme Cloud, searchable by the Product Experience Builder.\n\n## What it covers\n\n| Area | Guides | Includes |\n|---|---|---|\n| **Catalog** | 1,000 | a |\n| **Quality** | 200 | b |\n\n## Install\nx`;
 const bundleBody = `**[⬇ Download glossary-v2.pxbundle](x)** · Version 2 · 1 MB\n\nTwo guides and a demo about the **business glossary**.\n\n## What is inside\n\n| Reference | Type | What it teaches |\n|---|---|---|\n| Create a term | Guide Reference, 9 steps | a |\n| Create a domain | Guide Reference, 6 steps | b |\n| The glossary | Reference Demo, 30 steps | c |\n`;
@@ -166,4 +166,21 @@ test('start: the checklist follows what is installed and the choices made; every
   const calls = S.calls.filter(c => /releases/.test(c.url)).length; assert.ok(calls <= 2, 'one request per repository for the whole setup (' + calls + ')');
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(env.PEB_LOCAL_FILE, 'utf8')).onboarding.capture, 'later');
   assert.match((await cli(['start'], env)).out, /Products: Informatica[\s\S]*Reference Bundles: gov[\s\S]*Capture: later[\s\S]*Next: Ready/);
+}));
+
+test('get capture and the checklist: a second browser gets only its own steps, nothing is repeated, and Capture is downloaded, confirmed or not confirmed', () => withMock(async S => {
+  const ws = tmp(), dir = path.join(ws, 'cap'), env = { PEB_GITHUB_API: S.base, PEB_RELEASES_CACHE: path.join(ws, 'cache.json'), PEB_LOCAL_FILE: path.join(ws, 'local.json'), FACTORY_WORKSPACE: ws, FACTORY_CACHE_DIR: path.join(ws, '.cache'), FACTORY_KNOWLEDGE_BASES: path.join(ws, 'kb') };
+  await cli(['init', ws], env);
+  const n = () => S.calls.filter(c => /\/files\//.test(c.url)).length;
+  const a = await cli(['get', 'capture', 'edge', '--folder', dir], env); assert.strictEqual(a.code, 0, a.out);
+  assert.match(a.out, /In Microsoft Edge:\n  1\. Open edge:\/\/extensions[\s\S]*Load unpacked/); const d1 = n();
+  const b = await cli(['get', 'capture', 'brave', '--folder', dir], env);
+  assert.match(b.out, /already in [\s\S]*In Brave:\n  1\. Open brave:\/\/extensions/); assert.doesNotMatch(b.out, /Microsoft Edge|Downloading/); assert.strictEqual(n(), d1, 'no second download');
+  assert.match((await cli(['get', 'capture', 'brave', '--folder', dir], env)).out, /Nothing to do/);
+  const st = async (...x) => JSON.parse((await cli(['start', '--json', ...x], env)).out).steps.configure.capture;
+  let c = await st('--capture', 'edge');
+  assert.strictEqual(c.in_browser, 'unknown'); assert.strictEqual(c.downloaded.folder, path.join(dir, 'chromium')); assert.deepStrictEqual(c.downloaded.browsers, ['edge', 'brave']);
+  c = await st('--loaded'); assert.strictEqual(c.in_browser, 'confirmed');
+  assert.match((await cli(['start'], env)).out, /Capture: version 1\.10\.0 downloaded to [^\n]*chromium; in Microsoft Edge: confirmed/);
+  assert.ok(Array.isArray(c.browsers), 'the browsers found on this computer');
 }));

@@ -2,77 +2,89 @@
 
 Type: reference
 
-From nothing to your first demo or guide. You do not need to be a developer.
-
-**The easiest way: let Claude do it.** Install Claude Code (claude.com/claude-code) and sign in, open it in the folder where the Builder should
-live (for example Documents), and say:
-
-> "Set up the Product Experience Builder in this folder, following https://github.com/mqasem92/product-experience-builder/blob/main/docs/user/SETUP-WITH-CLAUDE.md"
-
-Claude installs it into a `product-experience-builder` folder there (never a second copy), asks before installing any program, asks which products
-you work with and installs what you choose. An interrupted setup continues where it stopped: say "continue the setup". The sections below are the
-same steps by hand.
-
-Wherever you see a grey command box, open a terminal (Windows: press the Windows key, type `PowerShell`, press Enter; Mac: open **Terminal**), type the command and press Enter.
+From nothing to your first demo or guide. You do not need to be a developer. Two parts: one command installs and prepares everything,
+then Claude guides you through your products and content in the same conversation.
 
 ## 1. What you need
+- A Claude subscription that includes Claude Code (Pro, Max, Team or Enterprise).
+- Windows 10 or 11, or macOS 13 or newer; about 2 GB of free space; the internet during installation.
+- Permission to install programs. On a company-managed computer, see section 6.
 
-| Program | What for | Get it |
-|---|---|---|
-| **Node.js** 24 or newer | Runs the Product Experience Builder | nodejs.org, the version marked "LTS" (24 or higher) |
-| **Git** | Gets it and its updates | git-scm.com, all the defaults |
-| **Claude Code** | You work by talking to it | claude.com/claude-code; sign in once |
-| **uv** (recommended) | Searches official product documentation. Without it everything else works | docs.astral.sh/uv |
-
-Windows and Mac are supported. About 2 GB of free space. After installing programs, close the terminal and open it again. To check: `node --version` shows v24 or higher, `git --version` and `claude --version` show a number.
-The repositories are public: no GitHub account is needed.
-
-## 2. Install
-
+## 2. Install: one command
+Windows: open **PowerShell** (Windows key, type `PowerShell`, Enter) and paste:
+```powershell
+irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex
 ```
+macOS: open **Terminal** (Command-Space, type `Terminal`, Return) and paste:
+```bash
+curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash
+```
+
+It shows the folder and what is missing, and asks once. Press Enter to accept, type another folder to install there, or `N` to stop.
+Then, without further questions:
+1. It installs what is missing: Git (on a Mac, Apple's developer tools, which include it), Node.js 24 or newer, uv and Claude Code.
+   Windows may ask for your permission and macOS for your password.
+2. It downloads the Builder into `product-experience-builder` in your home folder (`C:\Users\<you>` or `/Users/<you>`). The home
+   folder is not synchronized by OneDrive or iCloud Drive, which keeps the large local files of the Builder out of the cloud.
+3. It runs the setup: the browser engine, the documentation search and its model (a few minutes the first time). Details go to
+   `.setup.log` in the Builder's folder.
+4. It opens Claude Code there and says *"Get started"* for you.
+
+Running it again is safe: what is installed stays, an existing Builder is completed and never copied twice.
+
+## 3. Sign in and get started
+Sign in to Claude Code if asked, and confirm that you trust the folder. Claude then asks which products you work with and installs, with your
+choice, their Knowledge Bases (official documentation, searchable right away), ready-made Reference Bundles (demos and guides, no recording
+needed) and Product Experience Capture for your browser, if you will record. It ends with your first demo or guide. An interrupted setup
+continues where it stopped: say "Get started" again.
+
+Next time, open PowerShell or Terminal and start Claude Code in the Builder's folder:
+```text
+cd product-experience-builder
+claude
+```
+
+## 4. Step by step instead
+The same as section 2, by hand.
+
+**Prerequisites**, then close the window and open a new one:
+
+| | Windows (PowerShell) | macOS (Terminal) |
+|---|---|---|
+| Git | `winget install -e --id Git.Git` | `xcode-select --install` (Apple's dialog: Install) |
+| Node.js | `winget install -e --id OpenJS.NodeJS.LTS` | `brew install node`, or the LTS installer from nodejs.org |
+| uv | `winget install -e --id astral-sh.uv` | `brew install uv`, or `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Claude Code | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` |
+
+**The Builder**, in your home folder or the folder you choose:
+```text
 git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
 node factory/factory.js setup
+claude "Get started"
 ```
+`setup` is always safe to run again; its last line should say the installation is ready.
 
-`setup` installs everything else and takes a few minutes; it needs the internet this once. It is always safe to run again. It prints a report; the last line should be
-"The installation is ready; it needs content."
-
-The folder `product-experience-builder` is now inside the folder where the terminal was (on Windows usually `C:Users<your name>`). To see it: type `explorer .` (Mac: `open .`).
-
-## 3. Get content
-
-A new installation is empty. Ready-made content is published on the **Product Experience Hub** (https://github.com/mqasem92/product-experience-hub):
-**Reference Bundles** (demos and guides to start from, no recording needed) and **Knowledge Bases** (official product documentation, optional).
-
-```
-node factory/factory.js get
-```
-lists what is published, by product, and what is installed here. Then `node factory/factory.js get bundle <id>` or `get knowledge <id>` downloads one,
-checks it and installs it. For recording your own journeys, `get capture chrome` (or `edge`, `brave`, `firefox`, `safari`) prepares Product Experience
-Capture and shows the browser's steps.
-
-No bundle for your product yet? Start with a recording (section 1 of [USER-GUIDE.md](USER-GUIDE.md)).
-A file from a colleague, or a download from the Hub's page? Put it, **as it is (do not unzip it)**, into `workspace/inbox/bundles/` (`….pxbundle`)
-or `workspace/inbox/knowledge/` (`….kb.zip`) and say "Sync my inbox". On a Mac, Safari unzips downloads by itself: first turn off
-"Open safe files after downloading" in its settings (General).
-
-## 4. Check
-
-Open Claude Code in the `product-experience-builder` folder (type `claude` in the terminal) and confirm that you trust the folder when it asks.
-After installing the first Knowledge Base, close Claude Code and open it again. To see what is ready at any time, ask "Is everything ready?"
-(`node factory/factory.js doctor --summary`); the full check, `node factory/factory.js doctor`, should end with "No problems found".
+**Without Claude**, the content can also be installed in the terminal: `node factory/factory.js get` lists what is published for each product,
+`get knowledge <id>`, `get bundle <id>` and `get capture <browser>` install it.
 
 ## 5. Your first demo or guide
+Ask what you can make, then ask for it:
 
-They need content (section 3); ask first what you have:
-
-> "What demos and guides can I make?"
-> "Create an interactive guide about creating a glossary."
+> "What can I make?"
 > "Create a demo for a retail bank." (needs a bundle with a Reference Demo in it)
+> "Create an interactive guide about creating a glossary."
+> "What is Reference 360?" (a question answered from the installed documentation)
 
 Claude Code asks what it needs, shows you a plan to approve, and after some minutes tells you where the finished file is: open it in your browser. It works offline and you can send it to anybody.
+To see what is ready at any time, ask "Is everything ready?"; for a full check, "Check the installation."
 Next: [QUICK-START.md](../../QUICK-START.md), then [USER-GUIDE.md](USER-GUIDE.md) and, to share what you make, [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md).
+
+## 6. Company-managed computers
+- **Installing programs is not allowed:** ask IT for Git, Node.js (LTS), uv and Claude Code, then run the one command again; it installs only what is missing.
+- **winget is missing** (Windows): it comes with "App Installer" from the Microsoft Store; or use the websites in section 4.
+- **A proxy:** set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` before running the command; if downloads are blocked, ask IT to allow github.com, nodejs.org, the npm and Python package registries and huggingface.co.
+- **Developer mode in the browser is blocked** (needed for Product Experience Capture): ask IT; everything except recording works without it.
 
 ## Update
 
@@ -103,7 +115,9 @@ under the earlier personalization rules.
 
 | Problem | What to do |
 |---|---|
-| `node`, `git` or `claude` "is not recognized" / "command not found" | Not installed, or the terminal was open while you installed it: close it and open it again |
+| `node`, `git` or `claude` "is not recognized" / "command not found" | Not installed, or the terminal was open while you installed it: close it and open it again, or run the one command of section 2 again |
+| Claude says it cannot search the product documentation | Type `/mcp` in Claude Code and reconnect `product-knowledge`. If it is not listed, run `node factory/factory.js setup` in the Builder's folder, then start Claude Code there again |
+| The one command stops with a message | Do what it says (usually install one program from its website), then run it again: it continues where it stopped |
 | "Repository not found" when cloning | Check the address: `https://github.com/mqasem92/product-experience-builder.git`. The repositories are public; no sign-in is needed |
 | `setup` stops while downloading | Check the internet connection (a company network may block it: ask IT to allow npm and Playwright downloads), run it again |
 | "needs Node.js …" | Install the newer version from nodejs.org |
