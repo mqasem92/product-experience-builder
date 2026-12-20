@@ -23,7 +23,7 @@ The user owns product decisions and visual acceptance. Read only what the task n
 | Demo refinement | factory/standards/demos/REFINING.md, NARRATION.md |
 | Engine code | docs/architecture/SOLUTION-GUIDE.md (the relevant section), docs/contracts/ (recording, workspace, identity, addressing, demo-experience, ecosystems), the active phase plan's checkpoint |
 | Capture and import | docs/contracts/recording.md, docs/architecture/CAPTURE-SPECIFICATION.md |
-| Workspace, installation, portability, updates | docs/contracts/workspace.md, docs/contracts/update.md, docs/user/INSTALL.md |
+| Workspace, installation, portability, updates | docs/contracts/workspace.md, docs/contracts/update.md, docs/user/INSTALL.md, docs/user/MAINTENANCE.md |
 | Reference Bundles, the Hub | docs/user/BUNDLE-GUIDE.md, docs/contracts/bundle.md |
 | Talking to the user in any product workflow; problems and problem reports | factory/standards/shared/COMMUNICATION.md; INTENT.md section 0 |
 | Using the Factory (journeys, prompts, commands) | docs/user/USER-GUIDE.md, QUICK-START.md |

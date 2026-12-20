@@ -24,7 +24,7 @@ Action needed: none.
 - Product knowledge and services added on your computer are kept and combined with the new version; every file an update changes is first kept in `archive/updates/`.
 - "Go back to the previous version" undoes the last update; if you changed something since, Claude asks first. The five newest update archives are kept.
 - At most once a day, at the start of a session, the Builder checks quietly whether a newer version exists, and Claude mentions it once.
-- An installation from before this version updates to it once with `git fetch origin`, then `git show origin/main:factory/update/bootstrap.js | node -` (docs/user/INSTALL.md, "Update").
+- An installation from before this version updates to it once with `git fetch origin`, then `git show origin/main:factory/update/bootstrap.js | node -` (docs/user/MAINTENANCE.md, "Update the Builder").
 
 Action needed: none.
 
@@ -40,4 +40,4 @@ Action needed: none.
 Action needed: none.
 
 ## Earlier
-After the update of 2026-12-13 (Customer-Inspired Personalization), rebuild your existing Demo References once: [docs/user/INSTALL.md](docs/user/INSTALL.md), "Update".
+After the update of 2026-12-13 (Customer-Inspired Personalization), rebuild your existing Demo References once: [docs/user/MAINTENANCE.md](docs/user/MAINTENANCE.md), "Update the Builder".

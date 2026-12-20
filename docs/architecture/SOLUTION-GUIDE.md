@@ -575,7 +575,7 @@ only the documented commands and the standards.
 Two roots. The **installation** is the engine and is updated with git; the **workspace** holds all user content and its caches.
 The workspace is by default the `workspace/` folder inside the installation; its location is `$FACTORY_WORKSPACE`, else `"workspace"` in
 `factory.local.json` (machine-local, not versioned; written by `factory.js init <folder> --use`), else `<installation>/workspace/`. Moving to
-another machine means copying the workspace folder; updating the engine never touches it ([../user/INSTALL.md](../user/INSTALL.md)).
+another machine means copying the workspace folder; updating the engine never touches it ([../user/MAINTENANCE.md](../user/MAINTENANCE.md)).
 Lifecycle stages: **inbox** (incoming) → **library** (reusable) → **experiences** (generated deliverables). Decision D-P8.
 
 ```

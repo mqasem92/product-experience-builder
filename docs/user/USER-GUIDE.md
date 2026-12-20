@@ -128,7 +128,7 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
   published, verified and installed (docs/contracts/distribution.md). Usually Claude runs these for you.
 - `update` (the plan; nothing changes), `update --apply --to <commit> --approve <code> --statement "<your words>" [--prefer new|mine]`, `update --undo [--force]`, `update --check`: the Builder's own
   updates (the assistant runs them; skill maintain-installation). An installation from before the update command: `git fetch origin`, then
-  `git show origin/main:factory/update/bootstrap.js | node -` (INSTALL.md, "Update").
+  `git show origin/main:factory/update/bootstrap.js | node -` (MAINTENANCE.md, "Update the Builder").
 - `doctor --summary [--json]`: a readiness overview in about a second, read-only and without network: the Builder's version (the newest entry of `CHANGES.md`, the list
   of what's new), the installation (Node.js, the browser engine, product documentation), what the library holds, what is waiting in the inbox, your latest deliverables, the
   Product Experience Capture version of your newest recording, what you can make and the easiest next step. The full check is `doctor`.
@@ -167,7 +167,7 @@ is kept in `archive/updates/` before it changes; only a change that overlaps one
 current request. Details: [../contracts/update.md](../contracts/update.md).
 
 **Moving to another machine:** copy the workspace folder, install the Factory there, point it at the folder
-(`FACTORY_WORKSPACE` or `factory.local.json`) and run `doctor` ([INSTALL.md](INSTALL.md)). Updating the engine
+(`FACTORY_WORKSPACE` or `factory.local.json`) and run `doctor` ([MAINTENANCE.md](MAINTENANCE.md)). Updating the engine
 (`git pull`) never touches the workspace.
 
 ---
@@ -293,7 +293,7 @@ its supporting documents and its own reasoning. A product without a Knowledge Ba
 
 ### First time on a computer
 Install `uv` (docs.astral.sh/uv), put the packages into `workspace/inbox/knowledge/`, run `node factory/factory.js setup` (internet once), restart Claude Code and approve the
-`product-knowledge` server when asked. Everything: [INSTALL.md](INSTALL.md).
+`product-knowledge` server when asked. Everything: [MAINTENANCE.md](MAINTENANCE.md), "Knowledge Bases".
 
 ### More prompts
 > "Which product documentation is installed?" · "Is the MuleSoft documentation installed?"
