@@ -143,7 +143,9 @@ function classifyRecording(id) {
   if (typeof opt.products !== 'string') { console.log((cur ? 'Confirmed: ' + CL.label(cur) : 'Not confirmed yet') + '\nDetected:\n- ' + t.lines.join('\n- ') + '\nConfirm or correct it with the user, then: factory.js recording classify ' + id + ' --products "' + t.value + '"'); return; }
   let c; try { c = CL.parse(opt.products, d); } catch (e) { die(e.message); }
   const before = fs.existsSync(f) ? fs.readFileSync(f) : null;
-  c.register.forEach(e => ECO.register(e)); CL.write(r.dir, c.products);
+  c.register.forEach(e => ECO.register(e));
+  for (const s of c.services) if (ECO.registerService(s.ecosystem, s)) console.log('Registered the new service ' + s.title + ' (' + s.ecosystem + ':' + s.id + ') in the product registry');
+  CL.write(r.dir, c.products);
   if (PATHS.LAYOUT === 3) {   // the recording, its world, its references and the experiences made from them
     const m = P.misplaced(), bad = m.problems.filter(p => /^target exists/.test(p));
     try { if (bad.length) throw new Error(bad.join('; ')); P.move(m.moves); }

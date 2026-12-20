@@ -9,9 +9,11 @@ Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are insi
 
 Product Experience Builder: Interactive Product Guides. The interactive-guide path is independent of customer demos. Follow `factory/standards/guides/COMPOSITION.md` exactly.
 
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
+
 1. **Read the request** by the shared intake `factory/standards/shared/INTENT.md`. It needs the tasks or a learning objective. A
    customer, a business area and other instructions are optional. Don't ask about audience, experience level or
-   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (`AskUserQuestion`, one call) only for what is missing: the tasks or objective,
+   duration (COMPOSITION-3), or anything the user already said (INTENT-2). Ask (one call, COMMUNICATION-4) only for what is missing: the tasks or objective,
    and, when the request does not say it, whether the guide is **Generic** or **Customer-specific** (INTENT-13). A request about an existing guide output goes to "Existing guide outputs" below.
 2. **See what exists.** Run `node factory/factory.js library "<key words>" --guides` (ranked candidates, plus recorded
    tasks without a Guide Reference) and `node factory/factory.js guide compose list` (once). Map each requested task to a Guide Reference
@@ -25,7 +27,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
 3. **Write the plan** to `experiences/<customer-slug>/<product>/guides/<guide>/_internal/compose/request.json` (a customer guide goes into the customer's context) or
    `experiences/<context>/<product>/guides/<guide>/_internal/compose/request.json` (no customer: name a context for the use case, product overview or learning objective), with `approval: null`.
 4. **Check it.** Run `node factory/factory.js guide compose check <folder>`, then fix every error.
-5. **Ask once** (`AskUserQuestion`) with the printed plan: yours first (Recommended), plus a real alternative if one exists.
+5. **Ask once** (COMMUNICATION-4) with the printed plan: yours is the recommended choice, plus a real alternative if one exists.
    One unchanged reference needs no plan. Give its `library/<product>/references/guides/<id>/guide.html` instead.
 6. **After the answer,** record it with `node factory/factory.js approve <folder> --statement "<the user's words>"`
    (the engine writes `approval` with the verified sequence and revisions). Then run
@@ -45,13 +47,14 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
    `_internal/compose/composition.json` from `pack.md` (schema 2): the guide, task and chapter titles in Title Case, concise and freely rephrased where clearer (COMPOSITION-22, WRITING-2, WRITING-5; the build lists restated titles: include them in the report),
    the introduction, one transition per later task, and the completion. It iterates `node factory/factory.js guide compose build <folder> --check` until that passes.
 8. **Build** with `node factory/factory.js guide compose build <folder>`. It writes `<folder>/guide.html`.
-9. **Report:**
-   - the guide path;
+9. **Report** as one delivery summary (COMMUNICATION-10):
+   - the guide path (the file to open; it works offline and can be sent as it is);
    - the coverage of each requested task, and the order;
    - the prerequisites included and left out;
    - the missing coverage.
 
    - with a context: the scenario, the main assets and the limits from `_internal/context/report.md`.
+   - when useful, the most likely next step (COMMUNICATION-15), for example a change in their words, a customer version of a generic guide, or a missing task that a recording could add.
 
    For a context-only change later, edit `context.json`, iterate `--check --fast` (context level, about a second),
    then run the full `--check` once. Evidence, signals and every screen the change cannot reach are reused.
@@ -68,7 +71,7 @@ Product Experience Builder: Interactive Product Guides. The interactive-guide pa
   `guide output refine <dir> --apply --check`; then `--apply` (validated build, new revision). A small, check-driven
   change can be made in the main session. On failure the last validated guide stays unchanged.
 - **Update the plan** (add, remove or reorder tasks; accept a changed reference revision): edit `request.json`,
-  `guide compose check` lists the changes since the approved plan: ask once (`AskUserQuestion`) and record the new approval; then
+  `guide compose check` lists the changes since the approved plan: ask once (COMMUNICATION-4) and record the new approval; then
   `guide compose pack` (unchanged references keep their pins), update `composition.json` and the context for new tasks,
   `--check`, build. The context pack then shows the existing entity plan and details only the new or changed tasks:
   brief the author with the folder paths and ask it to bind only those tasks (existing text and values stay).

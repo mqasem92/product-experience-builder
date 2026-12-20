@@ -90,7 +90,9 @@ function importRecording() {
   MT.time('import package', () => node('capture/pxcap/import.js', ['--input', file, '--output', home, '--id', id, ...(opt.authorization ? ['--authorization', opt.authorization] : [])]));
   const flow =readJSON(PATHS.internal(out, 'flow.json')), man = readJSON(PATHS.internal(out, 'captures-manifest.json'));
   if (!flow?.steps?.length || !man?.captures?.length) die('import did not produce a flow with captures: the original stays in the inbox; see ' + rel(out));
-  c.register.forEach(e => require('../platform/ecosystems.js').register(e)); CL.write(out, c.products);
+  { const ECO = require('../platform/ecosystems.js'); c.register.forEach(e => ECO.register(e));
+    for (const s of c.services) if (ECO.registerService(s.ecosystem, s)) console.log('Registered the new service ' + s.title + ' (' + s.ecosystem + ':' + s.id + ') in the product registry'); }
+  CL.write(out, c.products);
   // no playback page of the recording itself (PERF-3): nothing uses it; factory.js rebuild <id> builds it on demand
   fs.mkdirSync(path.join(out, 'original'), { recursive: true });
   // a re-import from another recording's original/ copies it (that recording keeps its original)

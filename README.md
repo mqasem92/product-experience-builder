@@ -30,6 +30,7 @@ separate from the **installation** (the engine, updated with git).
 | Document | For |
 |---|---|
 | **[docs/user/INSTALL.md](docs/user/INSTALL.md)** | From nothing to the first demo or guide; updates and problems; special cases at the end |
+| **[CHANGES.md](CHANGES.md)** | What's new in each update, and whether you need to do anything |
 | **[QUICK-START.md](QUICK-START.md)** | Where things are and the main journeys as requests to the assistant |
 | **[docs/user/BUNDLE-GUIDE.md](docs/user/BUNDLE-GUIDE.md)** | Use, make, update, publish and retire Reference Bundles |
 | **[docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md)** | The User Guide and Prompt Playbook: every journey with prompts, commands, results and approvals |

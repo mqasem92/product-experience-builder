@@ -319,7 +319,7 @@ elements the presenter clicked.
   One shared check (`business-content.js` `nameForm`) compares class and form in business worlds, guide contexts and customer demos, and asks for an
   undeclared class; the guide context pack shows each name's class (L-139).
 - **Product text and pictures protected (L-140).** A customer demo's word-level replacement never reaches the product's own text: `customize.js` `productTextErrors` asks `content/native.js` `productText` (an evidence UI element or a native concept label that no record of the world owns) for every hit; `--check` and the build refuse it (CUSTOMER-DEMO-89). The context's world is pruned of the building demo's own entries that its latest build no longer produces (`world.js` `prune`; other demos and `adopt` untouched). Data-image decisions are validated (`text.js` `imageRuleErrors`: `empty` or `keep` with a reason) and the build refuses an undecided record picture or an entry that matched no picture (PERSONALIZATION-9).
-- **Lifecycle.** Shared intake for both deliverables (INTENT.md); discovery ranked over the library; output-owned artifacts and task
+- **Lifecycle.** Shared intake for both deliverables (INTENT.md; its section 0 tells product use from development for every request); discovery ranked over the library; output-owned artifacts and task
   edits; revisions with rollback; refinement in natural language that is validated in full before promotion (`guide refine`,
   `guide output refine`); `guide outputs` management; archive and restore.
 - Detail: AI-INTELLIGENCE.md section 7.
@@ -428,10 +428,20 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
 - **The Hub** is a private GitHub repository, distribution only. The engine does not know it; the assistant publishes with the skill `bundle-management`.
 
 #### 2.1.10 Operations and platform
-- **Workspace commands** `init`, `sync` (everything in the inbox that installs by itself), `doctor`, `workspace migrate`; recorded `approve`; archive and restore of recordings and
+- **Workspace commands** `init`, `sync` (everything in the inbox that installs by itself), `doctor` (and `doctor --summary`, the fast readiness overview: installation, library, inbox, the
+  Capture version of the newest recording, what can be made, next steps; folder listings and small files only, about a second), `workspace migrate`; recorded `approve`; archive and restore of recordings and
   outputs; `tidy`; a budgeted cache manager (`cache`); run telemetry (`metrics`); one browser check (`check`).
+- **Conversation.** One communication standard for every product workflow (`factory/standards/shared/COMMUNICATION.md`): understand from what is known, ask once with a
+  recommendation, say what will happen, milestone updates, one delivery summary with a next step only when useful and only for what the library can make, References told apart
+  from deliverables, problems by kind with a problem report the user sends to the maintainer. Written for professional users: brief, structured, understated (✓ ⚠ →, no emoji), no
+  telemetry unless asked. Product use or development is decided by the request's purpose in context (INTENT-24), with no mode or setting (D-P34); a change to the Builder that
+  product use would need is explained, with its effect on future GitHub updates, and chosen by the user first (INTENT-25); an approved development plan authorizes its scope
+  (INTENT-26); an unrelated request is redirected, not carried out (INTENT-27). The standard is the single source of truth for how the Builder communicates (tone, format,
+  symbols, questions and the interactive question tool, progress, confirmations, problems, delivery), for product use and development: skills and content standards say what to
+  accomplish, ask or report and cite its rules, so a change made there reaches every workflow. `factory/test/readiness.test.js` keeps it so (every skill carries the same
+  Conversation line; no skill, content standard or the author agent names the question tool, multiple selection or an emoji). The Builder's version is the newest dated entry of `CHANGES.md`, the user-facing changelog.
 - **Natural-language skills** in Claude Code (`new-recording`, `customer-demo`, `refine-demo`, `demo-library`,
-  `interactive-guide`, `bundle-management`) are a thin client adapter over documented commands; every step is a `node factory/factory.js …` command
+  `interactive-guide`, `bundle-management`, `implementation-playbook`) are a thin client adapter over documented commands; every step is a `node factory/factory.js …` command
   and the standards are client-neutral (section 3.2).
 - **Windows and macOS** are supported (`factory/platform/os.js`, accepted 2026-12-08). On Windows, DOC, RTF, RTFD and webarchive
   supporting documents are not read (save them as DOCX or PDF).
@@ -672,8 +682,9 @@ recorded product names that do not identify a product (vendor, deployment), its 
 (the one with its id, unless it names others). Engine code names no vendor (a test enforces it). Contract: [../contracts/ecosystems.md](../contracts/ecosystems.md).
 Informatica and MuleSoft have their services registered (27 and 33 since 2026-12-20, discovered from their Knowledge Bases, each with its product family and the names its pages and
 documentation use); Salesforce and Tableau are registered with their web addresses and brand. A service id is unique across ecosystems (a test checks ids and names); concepts stay
-on demand. Each entry records the Knowledge Base version its services were reviewed against, and `doctor` asks for a review when a newer one is installed (contract, Maintenance).
-Private applications are registered in the workspace (`library/ecosystems.json`).
+on demand. Each entry records the Knowledge Base version its services were reviewed against, and `doctor` asks the maintainer for a review when a newer one is installed (contract, Maintenance).
+Private applications are registered in the workspace (`library/ecosystems.json`). A service the registry lacks is registered when the user confirms a recording's products with its
+name (`--products "<ecosystem>:<service>=<Name>"`, one added line in the registry that holds the ecosystem); without a name it is refused.
 
 **Products of a recording.** On import the engine detects the products and services from the recorded web addresses and page titles (`capture/classify.js`), the user confirms
 them, and they are kept once, with the recording (`classification.json`). Folders, library search, manifests and the product knowledge an item may use are derived from it
@@ -704,6 +715,7 @@ Each workflow is a conversation with Claude Code backed by documented commands; 
 | Change an existing guide | Natural-language refinement validated before promotion; history and rollback | `guide refine`, `guide output refine`, `guide outputs` |
 | See what exists | The derived library; the workspace state | `library`, `status`, `guide outputs` |
 | Check a deliverable | One browser walk with the deliverable's own settle signals | `check` |
+| Is everything ready, what can I do | Readiness overview in plain words | `doctor --summary` |
 | Maintain | Workspace health, caches, archives, knowledge updates, usage | `doctor`, `tidy`, `cache`, `metrics`, `knowledge` |
 
 ---

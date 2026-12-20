@@ -34,6 +34,11 @@ engine code.
 Read through `factory/platform/ecosystems.js`. An unknown
 major schema version is refused. A test (`factory/test/ecosystems.test.js`) keeps vendor names out of engine code.
 
+**A new service of a registered ecosystem** is registered when the user confirms a recording's products with its name: `--products "<ecosystem>:<service>=<Name>"` on
+`import` or `recording classify` adds `{ "id", "title" }` to that ecosystem's `products`, in the registry that holds the ecosystem (this file for a built-in one, written as one added
+line; the workspace's for a private application). Without a name, a service the registry lacks is refused, so a recording never carries an unregistered service. Service ids stay
+unique across ecosystems. Reviewing the registry against a newer Knowledge Base (Maintenance, below) is the maintainer's task; `doctor` marks that warning as such.
+
 **Private applications** (a customer's own portal, an application of one installation) are registered in the workspace, `library/ecosystems.json` (same schema; written by
 `import --products "id=Name"`), with their web addresses. They never enter the repository and cannot replace an entry of the registry. Their concepts, when there are any, are in
 `library/<id>/concepts/<service>/concepts.json`.

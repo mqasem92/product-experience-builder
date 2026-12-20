@@ -4,13 +4,13 @@ Product Experience Builder (PEB) is the product's name; its engine is the Factor
 important, from captured recordings. Informatica is the first supported ecosystem, not the boundary.
 
 ## Which workflow is this?
-Decide from the request; don't ask unless it is truly unclear. A request that only uses the product is always the first one.
+Decide by what the user wants changed, read in context, not by keywords (INTENT-24); ask only when the answer changes what would be modified. A request that only uses the product is always the first one: "fix my guide" is about the guide, not the engine. A request unrelated to the Builder (another application or unrelated code, here or anywhere on the computer) is politely redirected and not carried out (INTENT-27).
 
 | Workflow | Requests such as | How to work |
 |---|---|---|
-| **1. Using the product** (everybody) | "Create a demo / guide / implementation playbook", "refine it", "sync my inbox", "what can I make?", "check the installation" | Use the matching skill at once and follow it; it says what to read and which approvals to ask for. Don't read docs/project/. Never change the engine, the standards or the documentation: when something is missing or wrong, say so and suggest telling the maintainer |
-| **2. Designing content** (recordings, references, bundles) | "Process the recording", "create a reference", "refine the reference", "create / publish a bundle", "install a Knowledge Package" | The matching skill, and the rows below. Read `workspace/NOTES.md` first if it exists (this workspace's own notes and open decisions). Never regenerate an approved reference without the user's go-ahead. Never change the engine |
-| **3. Developing the engine** (code, standards, documentation) | "Add …", "fix the engine", "change the standard", a milestone | Read docs/project/CURRENT-STATE.md first, then `workspace/NOTES.md` if it exists. Start with assessment only; do not begin implementation before approval. Commit or push only when the user asks |
+| **1. Using the product** (everybody) | "Create a demo / guide / implementation playbook", "refine it", "sync my inbox", "what can I make?", "is everything ready?", "check the installation" | Use the matching skill at once and follow it; it says what to read and which approvals to ask for. Don't read docs/project/. Don't change the Builder itself: when finishing would need it (a defect, a missing capability), explain it, including that a local change may conflict with future GitHub updates, and let the user choose first, usually a problem report for the maintainer (INTENT-25, COMMUNICATION-17) |
+| **2. Designing content** (recordings, references, bundles) | "Process the recording", "create a reference", "refine the reference", "create / publish a bundle", "install a Knowledge Package" | The matching skill, and the rows below. Read `workspace/NOTES.md` first if it exists (this workspace's own notes and open decisions). Never regenerate an approved reference without the user's go-ahead. Product concepts and services the workflows register are supported writes; any other change to the Builder follows INTENT-25 |
+| **3. Developing the engine** (code, standards, documentation) | "Add …", "fix the engine", "change the standard", a milestone | Read docs/project/CURRENT-STATE.md first, then `workspace/NOTES.md` if it exists. Start with assessment only; do not begin implementation before approval. An approved plan authorizes its scope, without confirmations per file (INTENT-26). Commit or push only when the user asks |
 
 The user owns product decisions and visual acceptance. Read only what the task needs (document types: docs/project/DOCS.md).
 
@@ -25,6 +25,7 @@ The user owns product decisions and visual acceptance. Read only what the task n
 | Capture and import | docs/contracts/recording.md, docs/architecture/CAPTURE-SPECIFICATION.md |
 | Workspace, installation, portability | docs/contracts/workspace.md, docs/user/INSTALL.md |
 | Reference Bundles, the Hub | docs/user/BUNDLE-GUIDE.md, docs/contracts/bundle.md |
+| Talking to the user in any product workflow; problems and problem reports | factory/standards/shared/COMMUNICATION.md; INTENT.md section 0 |
 | Using the Factory (journeys, prompts, commands) | docs/user/USER-GUIDE.md, QUICK-START.md |
 | Implementation Playbook creation, refinement and lifecycle | factory/standards/playbooks/CREATION.md, PLAYBOOK.md; factory/standards/shared/COMMUNICATION.md, INTENT.md; docs/contracts/playbook.md |
 | Implementation methodologies (Implementation Playbook phase) | factory/standards/playbooks/METHODOLOGY.md, PLAYBOOK.md; docs/project/PLAYBOOK-PLAN.md |
@@ -38,7 +39,7 @@ Records (docs/project/DECISIONS.md, docs/project/LESSONS-LEARNED.md and the hist
 - Preserve originals, stable identifiers, user edits and independent deliverables. No hidden dependence on previous generated outputs. Keep the active workspace clean, do not delete source files without approval.
 - Respect capture authorization, terms, private data and offline isolation; no live service calls, tracking, credentials or proprietary player code copied into our runtime. If an import requires permission not established, flag it and use an authorized alternative source.
 - Use simple natural-language workflows and documented commands; keep instructions self-contained. Ask only genuinely missing essential discovery inputs. No repeated questions.
-- **Progress Communication (permanent, all Factory workflows):** keep the user informed with brief updates (1–3 short sentences). Before each major activity say what you are about to do and why. Report important findings, issues, decisions and completed activities as they happen, and give occasional status updates during long operations or subagent runs. Do not wait for the final report, do not narrate every command or expose detailed internal reasoning, and continue without waiting unless a decision or approval is genuinely required.
+- **Conversation (permanent, all workflows):** `factory/standards/shared/COMMUNICATION.md` is the single source of truth for how Claude talks to the user, in product use and development alike: tone, formatting, symbols, tables, questions and AskUserQuestion, progress updates, confirmations, problems and delivery. Read it before the first reply in a product workflow. Skills and standards say what to accomplish and ask, never how to say it; a change to the conversation is made in that file only.
 
 ## Designing content (and where a demo or guide is made from it)
 - Reference = full faithful editable journey, audience-neutral, its captured business data never corrected or personalized (D-P13); customer = independently personalized editable derivative. One shared player and editor. Keep every interaction the journey depends on; incidental or redundant ones may be left out only when the plan declares them with a reason (AUTHORING-5). Never silently omit or accelerate actions.

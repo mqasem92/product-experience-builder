@@ -53,7 +53,7 @@ The skill `implementation-playbook` follows it. It talks to the user by COMMUNIC
 
 ## 3. Approval
 - **CREATION-8** **One approval, after the proposal.**
-  - Ask with AskUserQuestion: "Generate the playbook with this plan? (Recommended)", plus one alternative only when a real one exists.
+  - Ask once (COMMUNICATION-4): generating the playbook with this plan is the recommended choice; one alternative only when a real one exists.
   - The user may change anything in their own words. Apply the change, show what changed (COMMUNICATION.md COMMUNICATION-6), and ask again only when needed.
   - Record the answer with `approve <playbook> --statement "<the user's words>"`. The same statement approves the practice guide's plan, which is part of the same proposal: approve it with the same words.
 - **CREATION-9** **After the approval, work autonomously** (COMMUNICATION-5). Interrupt only for a material scope change, a conflict that needs the user, or a blocker.
@@ -108,7 +108,7 @@ The skill `implementation-playbook` follows it. It talks to the user by COMMUNIC
   - the example organization and the methodology's status;
   - the remaining knowledge gaps that matter;
   - for a customer context, the confirmation that the customer is never named;
-  - two to four example refinements.
+  - when useful, one or two example refinements (COMMUNICATION-15).
 
   A separate review report for the author (not the learner) lists findings, corrections, gaps, open methodology questions and practice coverage (PLAYBOOK-34).
 
@@ -129,4 +129,5 @@ The skill `implementation-playbook` follows it. It talks to the user by COMMUNIC
 ## 7. Time and cost
 - **CREATION-19** **Estimate honestly and measure.**
   - The proposal states the generation time after approval from the last measured runs (CURRENT-STATE.md, "Playbook generation"), scaled by the number of tasks in scope.
-  - Every generation ends with a measured performance report: waiting time per stage, and subagent tokens (input, output, cache creation, cache reads) by role (`factory.js metrics`). Do not claim savings that were not measured.
+  - Every generation is measured (`factory.js metrics`: waiting time per stage, subagent tokens by role). The figures are reported when the user asks for them or during the
+    maintainer's quality work, not in the ordinary delivery (COMMUNICATION-21). Do not claim savings that were not measured.

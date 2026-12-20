@@ -7,14 +7,11 @@ description: Create, refine and manage Implementation Playbooks: offline, beginn
 
 Paths such as `experiences/` are inside the workspace folder (`workspace/` by default; docs/contracts/workspace.md).
 
-Follow:
-- `factory/standards/playbooks/CREATION.md` for the workflow;
-- `factory/standards/shared/COMMUNICATION.md` for every message to the user;
-- `factory/standards/shared/INTENT.md` for the intake.
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
 
-The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are in `docs/contracts/playbook.md`. Talk about the user's playbook, its scenario, phases and practice, never about agents, parts, JSON or checks (COMMUNICATION-1).
+Follow `factory/standards/playbooks/CREATION.md` for the workflow and `factory/standards/shared/INTENT.md` for the intake. The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are in `docs/contracts/playbook.md`.
 
-## 1. Discovery (🔍)
+## 1. Discovery
 1. **Read the request** (INTENT.md 1–3, CREATION-4).
    - Product and methodology: `node factory/factory.js methodology list` shows the installed ones. If none fits the product, say so plainly; a methodology is maintainer work.
    - Context:
@@ -23,7 +20,7 @@ The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are 
      - **customer** when a customer is named.
 
      A customer-inspired playbook is never customer-represented (CREATION-3): say so in the proposal.
-   - Ask (`AskUserQuestion`, one call) only for what changes the plan and cannot be assumed. Most requests need no question.
+   - Ask (one call, COMMUNICATION-4) only for what changes the plan and cannot be assumed. Most requests need no question.
 2. **Start at once, in the background:**
    - `node factory/factory.js playbook prepare <methodology>` prepares the product knowledge, cached across playbooks;
    - for a customer, the research (CUSTOMER-DEMO.md 2), reusing `experiences/<slug>/profile/customer.json` and adding only what it lacks;
@@ -45,25 +42,25 @@ The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are 
    - Run `guide compose check <folder>`, then set `practice` in the playbook's request to `guide-output:<context>/<name>-practice`.
 5. **Check the plan:** `node factory/factory.js playbook plan <playbook>`. It must pass before the proposal.
 
-## 2. Proposal and approval (💡 📋 💬)
+## 2. Proposal and approval
 6. **One message** (CREATION-6). It covers:
-   - 💡 the scenario, with the organization marked fictional;
+   - the scenario, with the organization marked fictional;
    - the objectives, domains and technology landscape (a table: system · technology · hosting · role);
    - included and excluded;
-   - 📋 a table of the phases (tasks, required and optional, practice);
+   - a table of the phases (tasks, required and optional, practice);
    - the material assumptions and limitations, including the methodology's status;
    - for a customer: what is sourced, told and assumed, and "the customer is never named";
    - the deliverable and the estimated time (CREATION-19).
 
    The message comes before the question (COMMUNICATION-4).
-7. **Ask once** (`AskUserQuestion`):
-   - "Generate the playbook with this plan (Recommended)";
+7. **Ask once** (COMMUNICATION-4):
+   - generate the playbook with this plan (the recommended choice);
    - an alternative only when a real one exists.
 
    The user may answer in their own words. Apply changes, show what changed (COMMUNICATION-6), and ask again only when needed.
 8. **Record** with `node factory/factory.js approve <playbook> --statement "<the user's words>"`, and the practice plan with the same statement (`approve <practice folder> …`). Never write `approval` by hand.
 
-## 3. Generation (⏳), autonomous after the approval (CREATION-9)
+## 3. Generation, autonomous after the approval (CREATION-9)
 9. **The shared scenario** (CREATION-10).
    - You write `<playbook>/_internal/playbook/scenario.json` yourself (contract section 7). It holds:
      - the title, a subtitle that states a draft methodology, the problem, the goal and the example label;
@@ -96,10 +93,10 @@ The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are 
     - Collect every finding, then send one correction batch: the same phase authors via SendMessage, or new authors per phase. Then `merge --replace`, `playbook build`, and a targeted recheck of material changes only.
     - One reviewer also writes What's next (`next`, PLAYBOOK-50) from the methodology's out-of-scope items and the scenario: what, why here, a first step.
     - A remaining critical product gap blocks delivery: say what was tried (PLAYBOOK-25).
-14. **Deliver** (📦, COMMUNICATION-10, CREATION-14).
-    - Give the user the file to open, the coverage, the example organization, the methodology's status, the gaps that matter and two to four example refinements.
+14. **Deliver** (COMMUNICATION-10, CREATION-14).
+    - Give the user the file to open, the coverage, the example organization, the methodology's status, the gaps that matter and, when useful, one or two example refinements.
     - Write the review report for the author beside the output's `_internal/` only when asked; otherwise report it in the conversation.
-    - Then report the measured time and tokens: `node factory/factory.js metrics --since <today>`; per playbook with `--purpose "<playbook words>"`. Report active, idle and elapsed time separately; wait only for the processes of the current operation.
+    - Time and token usage only when the user asks (COMMUNICATION-21): `node factory/factory.js metrics --since <today>`; per playbook with `--purpose "<playbook words>"`; active, idle and elapsed time separately.
 
 ## 4. Existing playbooks (CREATION-15 to 18)
 - **Find:** `playbook outputs ["<words>"]`; `playbook output show <playbook>`; `playbook output history <playbook>`.
@@ -114,23 +111,3 @@ The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are 
 - **Roll back:** `playbook output rollback <playbook> --to rNNN`, which restores and rebuilds with full validation. **Archive or restore** (the user's request, confirmed once): `playbook output archive|restore`.
 
 Never change the methodology, Guide References or customer profiles from this skill, apart from adding research to a customer profile. Never record an approval without the user's answer. A customer-inspired playbook never goes into a bundle or onto the Hub.
-
-## Example conversation (general)
-> **User:** Create an implementation playbook for Informatica CDGC.
->
-> **Claude:** 🔍 **Getting started.** I'm reviewing the CDGC implementation methodology, the product documentation and the practice simulations in your library.
->
-> 💡 **Proposed playbook: Data Governance and Catalog implementation for Northgate Bank (fictional)**
-> … scenario, objectives, domains, landscape table, phases table, practice, assumptions, deliverable, about 45 minutes …
->
-> *(AskUserQuestion: "Generate the playbook with this plan?" · Generate with this plan (Recommended) · Change something first)*
->
-> **User:** Use SQL Server instead of Snowflake for the warehouse.
->
-> **Claude:** 💬 **Updated:** the warehouse is now Microsoft SQL Server (on premises). This changes the connection and scanning instructions of phase 3 and the lineage path; everything else stays. *(asks again)*
->
-> **Claude (after approval):** ⏳ The scenario is settled: people, systems, tables, domains and naming are fixed for every phase. I'm now writing the instructions, configuration examples and practice links for the seven phases.
->
-> ⏳ All phases are written. I'm reviewing them as a beginner would, checking every product claim against the documentation, and checking that names stay consistent across phases.
->
-> 📦 **Your implementation playbook is ready:** `experiences/general/informatica/playbooks/cdgc-implementation/playbook.html` (open it in any browser; it works offline) …

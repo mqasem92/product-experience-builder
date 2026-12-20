@@ -116,12 +116,16 @@ guides keep the version they were made from). "Remove the … bundle" or "Remove
 confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 
 **Prompts**
+> "Is everything ready?" · "What can I do?" · "Where was I?" · "I'm new here." (a short overview: `doctor --summary`)
 > "Sync my inbox."
 > "Set up a new workspace in <folder> and use it."
 > "Check the workspace." (runs `doctor`)
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
 
 **Commands** (`node factory/factory.js …`)
+- `doctor --summary [--json]`: a readiness overview in about a second, read-only and without network: the Builder's version (the newest entry of `CHANGES.md`, the list
+  of what's new), the installation (Node.js, the browser engine, product documentation), what the library holds, what is waiting in the inbox, your latest deliverables, the
+  Product Experience Capture version of your newest recording, what you can make and the easiest next step. The full check is `doctor`.
 - `init [<folder>] [--use]`: creates an empty layout 3 workspace (in the active workspace folder, `workspace/` by default, or in
   `<folder>`) and checks Node.js, Chromium and the optional Knowledge Bases. `--use` records the folder in
   `factory.local.json` so every later command uses it; without it, set `FACTORY_WORKSPACE` yourself. It refuses a folder that
@@ -144,6 +148,8 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
   demo selection. The engine records the approval with the exact items and revisions it verified. You do not write
   approval files.
 - `sync`: installs the waiting Knowledge Packages and Reference Bundles, lists waiting recordings, says what is ready.
+- `import` and `recording classify` take `--products "<product>:<service>,…"`, the products you confirmed. A service of a known product that the registry does not list yet
+  needs its name, `--products "informatica:data-quality=Data Quality"`: it is registered then, for every later recording. Without a name it is refused.
 - `import` takes `--authorization "<statement>"`: a short note that you are authorized to use the recording
   (for example who permitted it). It is stored in the recording's provenance. The assistant asks you when it is missing;
   state it truthfully.
@@ -651,6 +657,12 @@ rebuild. Appearance parameters (`?mode=dark`, `?accent=2b62d4`, a color without 
 
 ## 11. Troubleshooting
 
+The assistant tells you what kind of problem it is (something missing, a file of the wrong kind, a known limitation, a recording problem, a temporary failure or a defect in the
+Builder) and what to do; your work stays as it is. When finishing your request would need a change to the Builder itself, it explains why and lets you choose: keep your installation
+unchanged and get a short problem report to send to the maintainer (recommended), or apply a local fix, which changes your copy of the Builder and may get in the way of later
+updates. Ask "Write a problem report for this" at any time; it contains no recording content or customer names. Time and usage figures ("How long did that take?") and technical details are
+given whenever you ask. This session is for the Builder: for unrelated work (another application, other code), open Claude Code in another folder.
+
 | Symptom | Cause and fix |
 |---|---|
 | `guide compose check`: "a guide for <customer> belongs in its context …" | A guide with a customer must be in that customer's context (`experiences/<customer>/<product>/guides/<guide>/`). A guide without a customer needs a context of its own, not a customer's. Move the plan to the named folder. |
@@ -1001,6 +1013,7 @@ bundle list | inspect | create | import | approve | reviewed | remove | restore 
 library remove|restore <reference>       take one reference out of the library (archived), or back
 init [<folder>] [--use]                  create an empty layout 3 workspace (checks Node, Chromium, Knowledge Bases); --use records it
 doctor [--fix] [--json]                  check layout, stored references, recordings, manifests, concepts (--fix writes missing manifests only)
+doctor --summary [--json]                readiness overview: version, installation, library, inbox, latest deliverables, what you can make
 workspace migrate [--apply | --undo]     to the next layout (2 → 3: by product); without --apply a dry run that changes nothing (back up first; --undo reverses 2 → 3)
 approve <folder> --statement "<your words>" [--json]   record your approval of a guide plan or demo selection (engine-verified)
 status [--json]                          everything, with edits and build state
@@ -1072,6 +1085,8 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
 - **Implementation Playbooks** (section 11d) are on the feature branch, awaiting acceptance; not yet on `main`. Not available: project-document intake (removed: context comes from the conversation), other products' methodologies until they are installed (MDM Customer 360 is the next validation, P5), a screen-reader review of the playbook page.
+- **Guided installation and downloads from GitHub** (Knowledge Bases, bundles and Product Experience Capture fetched for you), **safe updates of the Builder** in plain words, and
+  **update notices**: planned as separate milestones. Today: download from the Hub by hand (INSTALL.md section 3) and update with `git pull` (INSTALL.md, "Update").
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).
 - **Phase 5 multi-product and production readiness:** other ecosystems (Salesforce and MuleSoft are intended candidates;

@@ -5,7 +5,38 @@ Type: standard
 One intake for every request that produces a deliverable: an **Interactive Guide** (factory/standards/guides/COMPOSITION.md) or a
 **Presales Demo** (factory/standards/demos/CUSTOMER-DEMO.md), and for every new recording (section 1a). This standard is the shared part: understanding the request,
 discovering references, asking at most once, and one editable plan for approval. What each deliverable needs and how
-it is built stay in its own standard. Their business logic is independent.
+it is built stay in its own standard. Their business logic is independent. Section 0 applies to every request; how the conversation sounds is COMMUNICATION.md.
+
+## 0. The purpose of a request: using the product, developing it, or neither
+Every request, not only those that produce a deliverable. No setting or mode decides this; the same person may use the product in the morning and develop it in the afternoon.
+- **INTENT-24** **Decide by what the user wants changed, from the context, not from keywords.**
+  - **Using the product:** creating, processing, installing, checking, refining, sharing, troubleshooting (CLAUDE.md workflows 1 and 2). Act as the product assistant, with the
+    supported capabilities and the communication standard (COMMUNICATION.md).
+  - **Developing the product:** an explicit request to assess, change, debug or extend the Builder itself: the engine, runtime, templates, commands, skills, standards, contracts,
+    documentation or shared configuration (CLAUDE.md workflow 3; INTENT-26).
+  - "Fix my guide", "the demo shows the wrong name" or "the export is broken in my demo" are about the deliverable: a refinement, a rebuild or a check, never by themselves an
+    authorization to change the Builder. "Change the guide build so that it accepts …" is development.
+  - Ask only when the answer changes what would be modified, in one question.
+- **INTENT-25** **An unexpected change to the Builder during product use needs the user's choice first.**
+  - Not Builder changes: the workspace and everything the supported workflows write, including product concepts written by a workflow (`knowledge/products/<product>/concepts.json`,
+    PRODUCT-DOCS.md 5), a service registered on a confirmed import (`import --products "<product>:<service>=<Name>"`), installed Knowledge Bases and what `setup` installs.
+  - Anything else in the installation that finishing the request would need (engine code, templates, commands, skills, standards, documentation, shared configuration, the
+    registry or methodologies edited by hand): stop before changing it and explain in plain words:
+    - what problem was found and why a change of the Builder seems necessary;
+    - whether a supported workaround exists, and what it gives;
+    - that a local change alters this installed copy of the Builder and may conflict with future updates from GitHub.
+  - Then ask once (COMMUNICATION-4) with choices that fit the situation, usually: keep the installation unchanged and prepare a problem report (COMMUNICATION-17; recommended,
+    unless the workaround completes the request); apply the fix locally; cancel. After an approved local fix, change only what was explained, say what changed, and add it to the
+    problem report so the maintainer can adopt it.
+  - Authoring subagents never make such a change; they report the need to the main session, which applies this rule.
+- **INTENT-26** **An explicit development request follows the engineering working agreement** (CLAUDE.md, "Developing the engine"): assessment first where it asks for one, the
+  owner's approval, commits only on request. An approved plan authorizes every change within its scope: no confirmation per file or per step, and no INTENT-25 question inside it.
+  Ask again only for a change of scope or a material risk.
+- **INTENT-27** **A request unrelated to the Builder is redirected politely, not carried out.** This assistant is set up for the Product Experience Builder. A request for
+  something else (another application, unrelated code, documents or files, in this folder or anywhere else on the computer) is not started: no files, folders, installs or
+  commands for it. Say in one or two sentences that this session is for the Builder, and that a separate Claude Code session opened in another folder suits that work; offer what the
+  Builder can do when it is close (a demo or guide about it). Related questions stay in scope: the products a deliverable shows, a customer's context for a demo, presales or
+  enablement questions about the user's content, and development of the Builder itself (INTENT-26).
 
 ## 1. Read the request first
 - **INTENT-1** List what the user already said: the deliverable, customer, objective or tasks, products, business area or
@@ -57,8 +88,8 @@ recording could serve either, so the purpose is decided, never defaulted:
   never ask for it.
 - **INTENT-14** Guides: one question call at most before the plan, only for missing essentials (tasks and context together). Demos: the four interactive questions that are still
   open, with their follow-ups (CUSTOMER-DEMO-1, CUSTOMER-DEMO-71). Fold every other choice into the plan approval (section 5).
-- **INTENT-22** **Interactive questions.** Whenever the user must answer, choose or approve (guides, demos, recordings, refinement), ask with the assistant's
-  interactive question tool and selectable options, when it has one. This changes how a question is asked, never how many: the limits above stay.
+- **INTENT-22** **Interactive questions.** Whenever the user must answer, choose or approve (guides, demos, recordings, refinement), the question is presented as COMMUNICATION-4
+  says. This standard decides only what is asked and how often: the limits above stay.
 - **INTENT-23** **Reference Bundles.** Creating, updating, approving, publishing, retiring or deleting a bundle, and replacing a reference with a bundle's, need the user's approval of one
   plan each time; installing new references and skipping identical ones need none (docs/contracts/bundle.md).
 

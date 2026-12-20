@@ -13,6 +13,8 @@
  *   ofHost(h)          the ecosystem a web host belongs to, or null
  *   title(id, s?)      the display name of an ecosystem, or of its service s (the id itself when it has no name)
  *   register(entry)    adds an application to the workspace's registry (a known one: its new web addresses)
+ *   registerService(ecosystem, { id, title })   adds a new service, confirmed by the user, to the registry that holds the ecosystem
+ *                      (classify.js parse returns them); false when it is registered already
  *   nameWords(ids?)    words that never identify a product (vendor, deployment, platform), of these ecosystems (default: all)
  *   knowledgeBases(l)  ids of the Knowledge Bases of these products ([{ id, services }]): those the ecosystem names in `knowledge_bases` (an id, or
  *                      { id, services } for some of its services), else the one with its own id; never another ecosystem's, installed or not
@@ -46,6 +48,30 @@ function register(entry) {
   const d = { schema_name: 'ecosystems', schema_version: '1', ecosystems: all };
   fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(d, null, 1) + '\n'); memo = null;
 }
+// a new service of a registered ecosystem ({ id, title }), confirmed by the user on import or classification: written where the
+// ecosystem is registered (the installation's registry or the workspace's). The installation's file is laid out by hand, one service
+// per line, so the service is added as one line and the result is verified by parsing it (insertService).
+function registerService(ecosystem, service) {
+  const e = get(ecosystem); if (!e) throw new Error('no ecosystem ' + ecosystem);
+  if (e.products.includes(service.id)) return false;
+  const f = e.local ? PATHS.ecosystems() : PATHS.engine('knowledge', 'ecosystems.json');
+  fs.writeFileSync(f, insertService(fs.readFileSync(f, 'utf8'), ecosystem, service)); memo = null;
+  return true;
+}
+function insertService(text, ecosystem, service) {
+  const d = JSON.parse(text), e = (d.ecosystems || []).find(x => x.id === ecosystem); if (!e) throw new Error('no ecosystem ' + ecosystem + ' in the registry');
+  const entry = { id: service.id, title: service.title }, expected = JSON.parse(text); expected.ecosystems.find(x => x.id === ecosystem).products = [...(e.products || []), entry];
+  const at = text.search(new RegExp('"id":\\s*"' + ecosystem.replace(/[-]/g, '\\-') + '"')), open = at < 0 ? -1 : text.indexOf('"products"', at);
+  const bracket = open < 0 ? -1 : text.indexOf('[', open);
+  if (bracket >= 0) {   // the closing bracket of this products list (no brackets occur inside its entries' strings in practice; verified below)
+    let depth = 0, close = -1; for (let i = bracket; i < text.length; i++) { const c = text[i]; if (c === '[') depth++; else if (c === ']' && !--depth) { close = i; break; } }
+    const body = text.slice(bracket + 1, close), line = /\n([ \t]*)\{/.exec(body), indent = line ? line[1] : '    ', json = JSON.stringify(entry).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }');
+    const last = body.replace(/\s+$/, ''), tail = body.slice(last.length);
+    const out = text.slice(0, bracket + 1) + (last.trim() ? last + ',\n' + indent + json + tail : '\n' + indent + json + '\n' + indent.slice(1)) + text.slice(close);
+    try { if (JSON.stringify(JSON.parse(out)) === JSON.stringify(expected)) return out; } catch { /* rewritten whole below */ }
+  }
+  return JSON.stringify(expected, null, 1) + '\n';   // a layout the line insertion does not recognise: the same content, rewritten
+}
 const ofProduct = p => list().find(e => e.products.includes(String(p || '').toLowerCase())) || get(String(p || '').toLowerCase());
 const nameWords = ids => [...new Set(list().filter(e => !ids || ids.includes(e.id)).flatMap(e => e.product_name_words || []).map(w => String(w).toLowerCase()))];
 function knowledgeBases(products) {
@@ -73,4 +99,4 @@ function brandOfEcosystem(id) {
   return { id: e.id, title: e.title, accent: b.accent, logo, height: b.logo_height || 44, ground: b.ground || 'none',
     accents: list().filter(x => x.brand).map(x => ({ id: x.id, title: x.title, accent: x.brand.accent })) };
 }
-module.exports = { list, get, title, register, ofHost, hostOf, brandOf, brandOfEcosystem, ofProduct, nameWords, knowledgeBases };
+module.exports = { list, get, title, register, registerService, insertService, ofHost, hostOf, brandOf, brandOfEcosystem, ofProduct, nameWords, knowledgeBases };

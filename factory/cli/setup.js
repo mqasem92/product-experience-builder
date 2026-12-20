@@ -330,13 +330,76 @@ function health() {
   // the registry's services were reviewed against a version of each installed Knowledge Base of their ecosystem (docs/contracts/ecosystems.md, Maintenance)
   for (const e of ECO.list().filter(x => !x.local)) for (const id of ECO.knowledgeBases([{ id: e.id }])) {
     const now = kbs.find(s => s.id === id), r = (e.services_reviewed || {})[id];
-    if (now && (!r || now.version > r.version)) W.push('registry ' + e.id + ': its services were ' + (r ? 'reviewed against version ' + r.version : 'never reviewed against') + ' of the Knowledge Base ' + id + '; version ' + now.version + ' is installed: review the registry for new, renamed or retired products (docs/contracts/ecosystems.md, Maintenance)');
+    if (now && (!r || now.version > r.version)) W.push('for the maintainer (nothing to do for your work): registry ' + e.id + ': its services were ' + (r ? 'reviewed against version ' + r.version : 'never reviewed against') + ' of the Knowledge Base ' + id + '; version ' + now.version + ' is installed: review the registry for new, renamed or retired products (docs/contracts/ecosystems.md, Maintenance)');
   }
   // experiences that keep a retained reference (library/bundle.js) have it
   for (const d of require('../library/bundle.js').keeping(true)) for (const [id, p] of Object.entries(PATHS.retainedOf(d) || {})) if (!fs.existsSync(path.join(ROOT, p))) E.push(rel(d) + ': its retained ' + id + ' is missing (' + p + ')');
   return { errors: E, warnings: W, info: I };
 }
+// ---- doctor --summary: what is ready, what the workspace holds, what is waiting and what can be made. Fast and read-only: folder listings and
+// small files only (no manifest scan, no knowledge runtime, no network), for a first start or a returning user (docs/user/USER-GUIDE.md section 0) ----
+// the Builder's version: the newest dated entry of CHANGES.md (the user-facing changelog) and, in a Git clone, the commit
+function version() {
+  const t = fs.existsSync(path.join(PATHS.ENGINE, 'CHANGES.md')) ? fs.readFileSync(path.join(PATHS.ENGINE, 'CHANGES.md'), 'utf8') : '', m = /^## (\d{4}-\d{2}-\d{2}(?:\.\d+)?)\b[:\s-]*(.*)$/m.exec(t);
+  let commit = null;
+  if (fs.existsSync(path.join(PATHS.ENGINE, '.git'))) try { commit = require('child_process').execFileSync('git', ['-C', PATHS.ENGINE, 'log', '-1', '--format=%h %cs'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { /* no git: the changelog date is enough */ }
+  return { version: m ? m[1] : null, title: m ? m[2].trim() : null, commit };
+}
+// the Product Experience Capture version of the newest recording (its manifest's `recorder`), read without loading the recording
+function captureSeen() {
+  const ZIP = require('../platform/zip.js'), files = [];
+  const add = d => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isFile() && /\.pxcap$/i.test(e.name)) files.push(p); else if (e.isDirectory()) for (const f of lsFiles(p).filter(x => /\.pxcap$/i.test(x))) files.push(path.join(p, f)); } };
+  for (const k of PATHS.KINDS) { add(PATHS.inbox(k)); for (const id of PATHS.ids('recordings', k)) add(path.join(PATHS.recordings(k, id), 'original')); }
+  const newest = files.map(f => ({ f, t: fs.statSync(f).mtimeMs })).sort((a, b) => b.t - a.t)[0];
+  if (!newest) return null;
+  try { const r = JSON.parse(ZIP.entry(newest.f, 'manifest.json')).recorder || {}; return r.version ? { version: String(r.version), browser: r.browser || null } : null; } catch { return null; }
+}
+function summary() {
+  const OS = require('../platform/os.js'), RT = require('../platform/knowledge.js'), EN = (...p) => path.join(PATHS.ENGINE, ...p);
+  const major = +process.versions.node.split('.')[0], NODE_MIN = +(/\d+/.exec(readJSON(EN('package.json'))?.engines?.node || '24') || [24])[0];
+  const want = readJSON(EN('package.json')).devDependencies.playwright, have = (readJSON(EN('node_modules', 'playwright', 'package.json')) || {}).version;
+  const bases = RT.installed().map(id => ({ id, title: (readJSON(path.join(RT.home(), id, 'kb.json')) || {}).title || id, version: (readJSON(path.join(RT.home(), id, 'current.json')) || {}).version || null }));
+  const setup = { node: { ok: major >= NODE_MIN, version: process.versions.node, needs: NODE_MIN }, browser_engine: !!OS.chrome() && have === want, knowledge_runtime: RT.ready(), knowledge_bases: bases };
+  const count = (kind) => PATHS.owners(kind).reduce((n, o) => n + lsDirs(o.dir).length, 0);
+  const outputs = [...PATHS.KINDS.flatMap(k => PATHS.owners(k).flatMap(o => lsDirs(o.dir).map(id => ({ kind: k === 'demos' ? 'demo' : 'guide', context: o.owner, id, file: path.join(o.dir, id, k === 'demos' ? 'demo.html' : 'guide.html') })))),
+    ...PATHS.playbookOwners().flatMap(o => lsDirs(o.dir).map(id => ({ kind: 'playbook', context: o.owner, id, file: path.join(o.dir, id, 'playbook.html') })))].filter(x => fs.existsSync(x.file));
+  const recent = outputs.map(x => ({ ...x, t: fs.statSync(x.file).mtimeMs })).sort((a, b) => b.t - a.t).slice(0, 3).map(x => ({ kind: x.kind, context: x.context, name: x.id, file: rel(x.file), built: new Date(x.t).toISOString().slice(0, 10) }));
+  const bundles = Object.entries((readJSON(path.join(ROOT, 'library', 'bundles.json')) || {}).bundles || {}).map(([id, b]) => ({ id, title: b.title || id, version: b.version }));
+  const waiting = { recordings: PATHS.KINDS.reduce((n, k) => n + (fs.existsSync(PATHS.inbox(k)) ? fs.readdirSync(PATHS.inbox(k), { withFileTypes: true }).filter(e => (e.isFile() && /\.pxcap$/i.test(e.name)) || (e.isDirectory() && lsFiles(path.join(PATHS.inbox(k), e.name)).some(f => /\.pxcap$/i.test(f)))).length : 0), 0),
+    bundles: lsFiles(PATHS.bundleInbox()).filter(f => /\.pxbundle$/i.test(f)).length, knowledge_packages: lsFiles(PATHS.knowledgeInbox()).filter(f => /\.kb\.zip$/i.test(f)).length };
+  const content = { demo_references: PATHS.ids('references', 'demos').length, guide_references: PATHS.ids('references', 'guides').length, demo_recordings: PATHS.ids('recordings', 'demos').length, guide_recordings: PATHS.ids('recordings', 'guides').length,
+    demos: count('demos'), guides: count('guides'), playbooks: PATHS.playbookOwners().reduce((n, o) => n + lsDirs(o.dir).length, 0), bundles };
+  const methodologies = require('../knowledge/methodology.js').list().map(m => m.id);
+  const can = [];
+  if (content.demo_references) can.push('Presales Demos for a customer, an industry, a use case or a product, from ' + content.demo_references + ' Reference Demo(s)');
+  if (content.guide_references) can.push('Interactive Guides, alone or combined, generic or for a customer, from ' + content.guide_references + ' Guide Reference(s)');
+  if (methodologies.length) can.push('Implementation Playbooks (' + methodologies.join(', ') + ')');
+  can.push('New references from a recording of Product Experience Capture');
+  const next = [];
+  if (!setup.node.ok) next.push('Install Node.js ' + NODE_MIN + ' or newer');
+  if (!setup.browser_engine) next.push('Finish the installation: node factory/factory.js setup');
+  if (waiting.bundles || waiting.knowledge_packages) next.push('Install what is waiting in the inbox (sync): ' + [waiting.bundles && waiting.bundles + ' bundle(s)', waiting.knowledge_packages && waiting.knowledge_packages + ' knowledge package(s)'].filter(Boolean).join(', '));
+  if (waiting.recordings) next.push('Process ' + waiting.recordings + ' recording(s) waiting in the inbox');
+  if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: a Reference Bundle from the Product Experience Hub, or a new recording (docs/user/INSTALL.md section 3)');
+  if (!bases.length) next.push(setup.knowledge_runtime ? 'Optional: install a Knowledge Package for official product documentation' : 'Optional: official product documentation needs the knowledge runtime (uv, then setup)');
+  return { builder: version(), workspace: { folder: ROOT, layout: PATHS.LAYOUT }, setup, content, waiting, capture: captureSeen(), recent, can_make: can, next,
+    ready: setup.node.ok && setup.browser_engine };
+}
+function printSummary(s) {
+  const L = [];
+  L.push('Product Experience Builder ' + (s.builder.version || '(version unknown)') + (s.builder.commit ? ' · commit ' + s.builder.commit : ''));
+  L.push('Installation: ' + (s.ready ? 'ready' : 'not finished') + ' · Node.js ' + s.setup.node.version + ' · browser engine ' + (s.setup.browser_engine ? 'ready' : 'missing') + ' · product documentation ' + (s.setup.knowledge_bases.length ? s.setup.knowledge_bases.map(b => b.title + (b.version ? ' v' + b.version : '')).join(', ') : s.setup.knowledge_runtime ? 'none installed' : 'not set up (optional)'));
+  L.push('Workspace: ' + s.workspace.folder);
+  const c = s.content; L.push('Library: ' + c.demo_references + ' Reference Demo(s), ' + c.guide_references + ' Guide Reference(s), ' + (c.demo_recordings + c.guide_recordings) + ' recording(s)' + (c.bundles.length ? '; bundles: ' + c.bundles.map(b => b.title + ' v' + b.version).join(', ') : ''));
+  L.push('Made here: ' + c.demos + ' demo(s), ' + c.guides + ' guide(s), ' + c.playbooks + ' playbook(s)' + (s.recent.length ? '; latest: ' + s.recent.map(r => r.name + ' (' + r.kind + ', ' + r.built + ')').join(', ') : ''));
+  const w = s.waiting; if (w.recordings + w.bundles + w.knowledge_packages) L.push('Waiting in the inbox: ' + [w.recordings && w.recordings + ' recording(s)', w.bundles && w.bundles + ' bundle(s)', w.knowledge_packages && w.knowledge_packages + ' knowledge package(s)'].filter(Boolean).join(', '));
+  if (s.capture) L.push('Newest recording made with Product Experience Capture ' + s.capture.version + (s.capture.browser ? ' (' + s.capture.browser + ')' : ''));
+  L.push('You can make: ' + s.can_make.join('; '));
+  if (s.next.length) L.push('Next: ' + s.next.join('; '));
+  console.log(L.join('\n'));
+}
 function doctor() {
+  if (opt.summary) { const s = summary(); if (opt.json) console.log(JSON.stringify(s, null, 1)); else printSummary(s); return; }
   const { errors: E, warnings: W, info: I } = health();
   if (opt.json) { console.log(JSON.stringify({ ok: !E.length, errors: E, warnings: W, info: I }, null, 1)); }
   else {

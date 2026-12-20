@@ -7,10 +7,14 @@ description: Generate a Presales Demo from the reference library for a customer,
 
 Paths below such as `inbox/`, `library/`, `experiences/` and `archive/` are inside the workspace folder (`workspace/` by default; docs/contracts/workspace.md).
 
-Product Experience Builder: a Presales Demo is an independent, personalized derivative of a Reference Demo. The shared intake `factory/standards/shared/INTENT.md` applies first: read what the request already says (INTENT-1), never redirect a demo
+Product Experience Builder: a Presales Demo is an independent, personalized derivative of a Reference Demo.
+
+Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
+
+The shared intake `factory/standards/shared/INTENT.md` applies first: read what the request already says (INTENT-1), never redirect a demo
 request to another deliverable silently (INTENT-3), never ask again for anything given (INTENT-2), and propose
 separate deliverables when the capabilities do not form one story (INTENT-16). `node factory/factory.js library "<key words>" --demos` ranks Demo References.
-**Discovery: `AskUserQuestion`, in this exact order (CUSTOMER-DEMO-1, 71, 75; read them first).** Skip what is already answered; add no option or question; never use a plain-text questionnaire.
+**Discovery, in this exact order (CUSTOMER-DEMO-1, 71, 75; read them first).** Skip what is already answered; add no option or question.
 1. *Who is this demo for?* Customer-specific · Industry-specific · Generic Demo. Then, if needed, the customer's name or the industry.
 2. *What would you like to demonstrate?* Select from the Reference Library · Describe what I want to demonstrate. Only after "Reference Library": the references, as a multi-select. After "Describe": the objectives, products or capabilities. Never show or name references before this answer.
    As soon as the references are known, start `node factory/factory.js customer prepare <reference>` for each, in the background (Bash `run_in_background`), and go on with the questions: it makes, once per reference, what every demo of it reuses (discovery, step pictures, screen texts), so `pack` takes seconds after the approval (L-133). Already prepared: it returns at once.
@@ -58,7 +62,7 @@ research, the mode (Standard, Executive, Business, Technical), the demo brief, t
   text, changes it in the file that owns it and runs the one check); structural ones go to the story author. A material change (a record rewritten, the frame changed, a step re-planned) gets one targeted recheck by a fresh reviewer of the changed steps only, with `check` again.
 - While an author or reviewer works, change no Factory code: every engine change discards the cached screens.
 
-**One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval with `AskUserQuestion`. Ask even when only one reference fits or the
+**One demo brief, approved once (CUSTOMER-DEMO.md 3, CUSTOMER-DEMO-7, 11):** the storyline, the references (one, or a composition, CUSTOMER-DEMO-16), the coverage of each need (journey, glimpse, missing), the length and the limits; use the user's answers, and ask once for approval (COMMUNICATION-4). Ask even when only one reference fits or the
 user named one. Record the answer with `node factory/factory.js approve <output> --statement "<the user's words>"`
 (the engine writes `selection` with the mode, the references and their edits revisions); `pack` refuses without it.
 Standard writes the opening, closing, bridges and content map, and adapts words or highlights where it helps (CUSTOMER-DEMO-66); the other modes start from a plan (CUSTOMER-DEMO-67).
@@ -74,7 +78,7 @@ truth for what the demo shows (PRODUCT-DOCS-5).
 
 Customer research is reused from `experiences/<slug>/profile/customer.json`; another context keeps `profile/context.json` (CUSTOMER-DEMO-53). Choose a short demo folder name that
 describes the story, e.g. `executive-trusted-data`. At the end, give the path of `demo.html` and
-the summary required by CUSTOMER-DEMO.md. Later changes go through the refine-demo skill, not a new generation. Never build or offer the Studio
+the summary required by CUSTOMER-DEMO.md, as one delivery summary (COMMUNICATION-10), with the most likely next step when useful (a change in their words, related guides, sharing the single file; COMMUNICATION-15). Later changes go through the refine-demo skill, not a new generation. Never build or offer the Studio
 unless the user asks to edit by hand (`factory.js studio <demo>`).
 
 Efficiency (W1): validate by the scope of the change (docs/architecture/SOLUTION-GUIDE.md 6.2): content iterations use the build's `--check` only; `factory.js check` (browser) only after a runtime, template or player change and at acceptance. Builds and `--check` runs are incremental (unchanged screens, evidence and validations are reused) and `factory.js check` reuses a passing result for an unchanged built page (`--force` walks it again). Subagent usage is recorded automatically (SubagentStop hook); use `metrics note` only where the hook is unavailable. Brief authoring subagents with `factory.js evidence <id> --visits a-b` and, for guide refinements, `--steps` (docs/architecture/SOLUTION-GUIDE.md 6.3).
