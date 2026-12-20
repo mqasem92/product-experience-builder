@@ -376,16 +376,17 @@ function summary() {
     demos: count('demos'), guides: count('guides'), playbooks: PATHS.playbookOwners().reduce((n, o) => n + lsDirs(o.dir).length, 0), bundles };
   const methodologies = require('../knowledge/methodology.js').list().map(m => m.id);
   const can = [];
-  if (content.demo_references) can.push('Presales Demos for a customer, an industry, a use case or a product, from ' + content.demo_references + ' Reference Demo(s)');
+  if (content.demo_references) can.push(content.demo_references + ' Reference Demo(s), reusable and ready to explore as they are, or tailored into a Presales Demo for a customer, an industry, a use case or a product');
   if (content.guide_references) can.push('Interactive Guides, alone or combined, generic or for a customer, from ' + content.guide_references + ' Guide Reference(s)');
   if (methodologies.length) can.push('Implementation Playbooks (' + methodologies.join(', ') + ')');
+  if (bases.length) can.push('Answers to product questions from the official documentation in the installed Knowledge Bases (' + bases.map(b => b.title).join(', ') + '), no recording needed');
   can.push('New references from a recording of Product Experience Capture');
   const next = [];
   if (!setup.node.ok) next.push('Install Node.js ' + NODE_MIN + ' or newer');
   if (!setup.browser_engine) next.push('Finish the installation: node factory/factory.js setup');
   if (waiting.bundles || waiting.knowledge_packages) next.push('Install what is waiting in the inbox (sync): ' + [waiting.bundles && waiting.bundles + ' bundle(s)', waiting.knowledge_packages && waiting.knowledge_packages + ' knowledge package(s)'].filter(Boolean).join(', '));
   if (waiting.recordings) next.push('Process ' + waiting.recordings + ' recording(s) waiting in the inbox');
-  if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: a published Reference Bundle (get), or a new recording (docs/user/INSTALL.md section 3)');
+  if (!content.demo_references && !content.guide_references && !content.guide_recordings && !waiting.recordings && !waiting.bundles) next.push('Get content: say "Get started" for the published Reference Bundles, or make a new recording');
   // a newer version, from the cached update check (factory/update/check.js; no network here)
   const st = readJSON(EN('.update-state.json')) || {}, upd = st.ok && st.behind && (st.new_entries || []).length ? { version: st.new_entries[0].version, title: st.new_entries[0].title, checked: (st.checked_at || '').slice(0, 10) } : null;
   if (upd) next.push('Update the Builder to ' + upd.version + ' (' + upd.title + '): node factory/factory.js update');

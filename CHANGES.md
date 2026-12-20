@@ -3,6 +3,15 @@
 Changes that matter to people who use the Builder, newest first. The date of the newest entry is the Builder's version (`node factory/factory.js doctor --summary` shows it).
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
+## 2026-12-20.4: Installation in one command
+- A new colleague installs the Builder with one command, in PowerShell on Windows or Terminal on macOS (README, "Get started"): with Claude Code already installed, it installs what else is missing (Git, Node.js, uv) after one question, puts the Builder in the home folder (or a folder you type), prepares everything and opens Claude Code there.
+- Claude then guides the rest in the same conversation: your products, their Knowledge Bases (searchable as soon as they are installed), ready-made Reference Bundles, Product Experience Capture for a browser on your computer, and your first demo or guide. No restart is needed.
+- "What can I make?" now also mentions questions answered directly from the installed product documentation.
+- New Product Experience Capture installations go into your home folder, which OneDrive does not synchronize; an existing installation stays where it is. Claude no longer repeats installation steps for a browser that already has Capture.
+- The installation guide (README "Get started", docs/user/INSTALL.md) is now step by step: Option 1, one command (recommended), or Option 2, manual, each for Windows and macOS separately. Updates, workspaces and moving to another computer are in docs/user/MAINTENANCE.md.
+
+Action needed: none.
+
 ## 2026-12-20.3: Guided installation and published content
 - A new colleague installs the Builder with one prompt in Claude Code (README, "Install with Claude"): Claude installs it into the folder Claude Code was opened in, asks before installing any program, asks which products you work with and installs what you choose. An interrupted setup continues where it stopped ("continue the setup").
 - "What can I install?" lists the Knowledge Bases, Reference Bundles and Product Experience Capture versions published for your products, with what is already installed here. Claude downloads, checks and installs what you choose: no files to move by hand.
@@ -16,7 +25,7 @@ Action needed: none.
 - Product knowledge and services added on your computer are kept and combined with the new version; every file an update changes is first kept in `archive/updates/`.
 - "Go back to the previous version" undoes the last update; if you changed something since, Claude asks first. The five newest update archives are kept.
 - At most once a day, at the start of a session, the Builder checks quietly whether a newer version exists, and Claude mentions it once.
-- An installation from before this version updates to it once with `git fetch origin`, then `git show origin/main:factory/update/bootstrap.js | node -` (docs/user/INSTALL.md, "Update").
+- An installation from before this version updates to it once with `git fetch origin`, then `git show origin/main:factory/update/bootstrap.js | node -` (docs/user/MAINTENANCE.md, "Update the Builder").
 
 Action needed: none.
 
@@ -32,4 +41,4 @@ Action needed: none.
 Action needed: none.
 
 ## Earlier
-After the update of 2026-12-13 (Customer-Inspired Personalization), rebuild your existing Demo References once: [docs/user/INSTALL.md](docs/user/INSTALL.md), "Update".
+After the update of 2026-12-13 (Customer-Inspired Personalization), rebuild your existing Demo References once: [docs/user/MAINTENANCE.md](docs/user/MAINTENANCE.md), "Update the Builder".

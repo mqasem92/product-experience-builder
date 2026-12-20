@@ -117,18 +117,18 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 
 **Prompts**
 > "Is everything ready?" · "What can I do?" · "Where was I?" · "I'm new here." (a short overview: `doctor --summary`)
-> "Set up the Builder for me." / "Continue the setup." / "Add MuleSoft." / "What can I install?" (skill getting-started; a new computer: INSTALL.md)
+> "Get started." / "Continue the setup." / "Add MuleSoft." / "What can I install?" (skill getting-started; a new computer: the one command in INSTALL.md)
 > "Sync my inbox."
 > "Set up a new workspace in <folder> and use it."
 > "Check the workspace." (runs `doctor`)
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
 
 **Commands** (`node factory/factory.js …`)
-- `start` (the guided setup's checklist: Setup, Configure, Create, and the next step; `--products`, `--bundles`, `--capture` record the choices), `get` (what can be installed, by product, and what is installed here; a list checked in the last 10 minutes is reused, `--refresh` asks now), `get knowledge <id>`, `get bundle <id>`, `get capture <browser>`: content straight from where it is
+- `start` (the guided setup's checklist: Setup, Configure, Create, and the next step; `--products`, `--bundles`, `--capture` record the choices, `--loaded` that Capture shows in the browser), `get` (what can be installed, by product, and what is installed here; a list checked in the last 10 minutes is reused, `--refresh` asks now), `get knowledge <id>`, `get bundle <id>`, `get capture <browser>`: content straight from where it is
   published, verified and installed (docs/contracts/distribution.md). Usually Claude runs these for you.
 - `update` (the plan; nothing changes), `update --apply --to <commit> --approve <code> --statement "<your words>" [--prefer new|mine]`, `update --undo [--force]`, `update --check`: the Builder's own
   updates (the assistant runs them; skill maintain-installation). An installation from before the update command: `git fetch origin`, then
-  `git show origin/main:factory/update/bootstrap.js | node -` (INSTALL.md, "Update").
+  `git show origin/main:factory/update/bootstrap.js | node -` (MAINTENANCE.md, "Update the Builder").
 - `doctor --summary [--json]`: a readiness overview in about a second, read-only and without network: the Builder's version (the newest entry of `CHANGES.md`, the list
   of what's new), the installation (Node.js, the browser engine, product documentation), what the library holds, what is waiting in the inbox, your latest deliverables, the
   Product Experience Capture version of your newest recording, what you can make and the easiest next step. The full check is `doctor`.
@@ -167,7 +167,7 @@ is kept in `archive/updates/` before it changes; only a change that overlaps one
 current request. Details: [../contracts/update.md](../contracts/update.md).
 
 **Moving to another machine:** copy the workspace folder, install the Factory there, point it at the folder
-(`FACTORY_WORKSPACE` or `factory.local.json`) and run `doctor` ([INSTALL.md](INSTALL.md)). Updating the engine
+(`FACTORY_WORKSPACE` or `factory.local.json`) and run `doctor` ([MAINTENANCE.md](MAINTENANCE.md)). Updating the engine
 (`git pull`) never touches the workspace.
 
 ---
@@ -293,7 +293,7 @@ its supporting documents and its own reasoning. A product without a Knowledge Ba
 
 ### First time on a computer
 Install `uv` (docs.astral.sh/uv), put the packages into `workspace/inbox/knowledge/`, run `node factory/factory.js setup` (internet once), restart Claude Code and approve the
-`product-knowledge` server when asked. Everything: [INSTALL.md](INSTALL.md).
+`product-knowledge` server when asked. Everything: [MAINTENANCE.md](MAINTENANCE.md), "Knowledge Bases".
 
 ### More prompts
 > "Which product documentation is installed?" · "Is the MuleSoft documentation installed?"
@@ -1028,7 +1028,7 @@ doctor [--fix] [--json]                  check layout, stored references, record
 doctor --summary [--json]                readiness overview: version, installation, library, inbox, latest deliverables, what you can make
 update [--json]                          the update plan of the Builder (fetches; nothing changes)
 update --apply --to <commit> --approve <code> --statement "…" [--prefer new|mine] [--mine "<item>,…"]   apply exactly the approved plan and version
-start [--json] [--products <ids>] [--bundles <ids|none>] [--capture <browser|later>]   the guided setup's checklist and next step
+start [--json] [--products <ids>] [--bundles <ids|none>] [--capture <browser|later>] [--loaded]   the guided setup's checklist and next step
 get [--json] [--offline | --refresh]     what can be installed (Knowledge Bases, bundles, Capture) and what is installed here
 get knowledge|bundle <id> [--force]      download, verify and install the newest version
 get capture <browser> [--folder <path>]  Capture for chrome, edge, brave, firefox or safari, in one fixed folder; then the browser's steps

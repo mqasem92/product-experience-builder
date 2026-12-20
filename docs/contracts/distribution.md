@@ -36,7 +36,7 @@ request. No credentials, no tokens, no other service. Several people behind one 
 | `get [--json] [--offline | --refresh]` | What can be installed, by product, with what is installed here and whether a newer version exists. `--offline`: the last list, no request; `--refresh`: ask now even when the list is recent |
 | `get knowledge <id or product>` | The newest Knowledge Base into `inbox/knowledge/`, then the usual installation (`knowledge`: checked, the previous version kept for rollback). It needs the knowledge runtime (uv, `setup`); without it the package waits in the inbox. The first Knowledge Base needs a restart of Claude Code |
 | `get bundle <id>` | The newest bundle into `inbox/bundles/`, then the usual bundle import (docs/contracts/bundle.md: changes made here are kept; a package it refuses stays in the inbox) |
-| `get capture <browser>` | Capture for `chrome`, `edge`, `brave`, `firefox` or `safari` (Mac only), unpacked into one fixed folder per browser family, default `<Documents>/Product Experience Capture/<family>` (Documents as Windows reports it, also when moved to OneDrive), `--folder` for another. Then the browser's steps |
+| `get capture <browser>` | Capture for `chrome`, `edge`, `brave`, `firefox` or `safari` (Mac only), unpacked into one fixed folder per browser family. An existing installation stays where it is (the folder recorded in `factory.local.json`, or `<Documents>/Product Experience Capture/<family>` from before); a new one goes into `<home>/Product Experience Capture/<family>`, which OneDrive and iCloud Drive do not synchronize; `--folder` for another. Then the steps of a browser new to that folder; a browser that already loads it only reloads it after a newer version, and nothing is repeated when it is current |
 
 An installed version that is the newest published is not downloaded again (`--force` does). Every download streams to `<file>.part`, is checked against
 the published size and SHA-256 fingerprint and only then gets its name; a download that fails, stalls for 30 s or does not match leaves nothing
@@ -52,8 +52,12 @@ the browser closes; Safari also after 24 hours), which the steps say. The choice
 `start [--json]` shows Setup (Node.js, the installation, the knowledge runtime), Configure (products, their Knowledge Bases, Reference Bundles, Capture) and
 Create (the library, what can be made), and the one next step (`next.step`: node, setup, products, runtime, knowledge, bundles, capture, create). Every step
 is recognized from what is installed, so an interrupted setup continues where it stopped. The choices that cannot be seen are recorded with
-`--products <ids>` (registered ecosystems), `--bundles <ids|none>` and `--capture <browser|later>`, in `factory.local.json` ("onboarding"). Products with
-published content come first. The skill `getting-started` follows it; docs/user/SETUP-WITH-CLAUDE.md comes before it, when the Builder is not there yet.
+`--products <ids>` (registered ecosystems), `--bundles <ids|none>`, `--capture <browser|later>` and `--loaded` (the user confirmed Capture shows in that
+browser), in `factory.local.json` ("onboarding"). Capture is reported in three states: downloaded (its folder), in the browser (confirmed, or in use
+because a recording made with it is here) and not confirmed, since a browser's extensions cannot be inspected; Capture in use with the newest version
+is not installed again. The browsers installed on the computer are found from the program locations in `knowledge/distribution.json`
+(`capture.programs`) and offered first. Products with
+published content come first. The skill `getting-started` follows it; The installation scripts (`install.ps1`, `install.sh`) come before it.
 
 ## Limits
 - Corporate proxies: Node.js uses `HTTPS_PROXY` only when `NODE_USE_ENV_PROXY=1` is set. Otherwise the manual link is the fallback.

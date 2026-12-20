@@ -10,8 +10,10 @@
  *   get bundle <id> [--force]                downloads a Reference Bundle into inbox/bundles/ and installs it (bundle import rules: your changes are kept)
  *   get capture <browser> [--folder <path>] [--force]
  *                                            Product Experience Capture for chrome, edge, brave, firefox or safari, unpacked into one fixed folder
- *                                            (default: Documents/Product Experience Capture/<chromium|firefox|safari>), replaced in place by a newer
- *                                            version so that the browser keeps it; the previous download is kept. Prints the browser's steps.
+ *                                            (an existing installation stays where it is; new: <home>/Product Experience Capture/<chromium|firefox|safari>,
+ *                                            which OneDrive and iCloud Drive do not synchronize), replaced in place by a newer
+ *                                            version so that the browser keeps it; the previous download is kept. Prints the steps of a browser new to the
+ *                                            folder; a browser that already loads it only reloads it after a newer version.
  * A failed or refused download changes nothing and names the link and the inbox folder for a manual download.
  */
 const { fs, path, PATHS, rel, die, pos, opt, readJSON, today } = require('./common.js');
@@ -84,7 +86,7 @@ async function knowledge() {
   console.log('Verified: ' + (d.verified ? 'size and SHA-256 match the published file.' : 'size matches (no fingerprint was published).'));
   if (!H.runtime) return console.log('It waits in ' + where(PATHS.knowledgeInbox()) + '/: Knowledge Bases need the knowledge runtime (install uv, then node factory/factory.js setup), which installs it.');
   K.install();
-  if (first && !process.exitCode) console.log('This is the first Knowledge Base here: close Claude Code and open it again, so that it can search it.');
+  if (first && !process.exitCode) console.log('This is the first Knowledge Base here: it can be searched right away.');
 }
 
 async function bundle() {
@@ -102,6 +104,22 @@ function documents() {
     const m = /Personal\s+REG_\w+\s+(.+)/.exec(o); if (m && fs.existsSync(m[1].trim())) return m[1].trim();   // also when Documents is moved, e.g. to OneDrive
   } catch { /* the usual place */ }
   return path.join(os.homedir(), 'Documents');
+}
+// where Capture goes: --folder; else an existing installation stays where it is (the recorded folder, or <Documents>/<folder> from before);
+// else the home folder, which OneDrive and iCloud Drive do not synchronize (a synchronized copy can be offline or locked when the browser loads it)
+function captureBase(fam) {
+  const name = R.config(ENGINE).capture.folder, had = local().capture;
+  if (opt.folder) return path.resolve(String(opt.folder));
+  if (had && had.folder && had.family === fam && fs.existsSync(path.join(had.folder, 'manifest.json'))) return path.dirname(had.folder);
+  const old = path.join(documents(), name); if (fs.existsSync(path.join(old, fam, 'manifest.json'))) return old;
+  return path.join(os.homedir(), name);
+}
+// the browsers installed on this computer, from the program locations in knowledge/distribution.json → [{ id, name, kept }]
+function browsers() {
+  const c = R.config(ENGINE).capture, at = (c.programs || {})[process.platform] || {};
+  const expand = p => p.replace(/%([^%]+)%/g, (m, v) => process.env[v] || m).replace(/^~(?=\/)/, os.homedir());
+  return Object.keys(at).filter(id => at[id].some(p => !/%/.test(expand(p)) && fs.existsSync(expand(p))))
+    .map(id => ({ id, name: c.names[id], kept: c.kept.includes(id) }));
 }
 // the entries of the package below its one top folder; a name that could leave the folder refuses the whole package
 function unpack(file, dir) {
@@ -128,9 +146,15 @@ async function capture() {
   const fam = cap.browsers[b]; if (!fam) die('which browser? ' + Object.keys(cap.browsers).join(', '));
   if (b === 'safari' && process.platform !== 'darwin') die('Safari is on a Mac only. On this computer: ' + Object.keys(cap.browsers).filter(x => x !== 'safari').join(', '));
   const a = cap.assets[fam]; if (!a) die('version ' + cap.version + ' has no package for ' + cap.names[b]);
-  const base = opt.folder ? path.resolve(String(opt.folder)) : path.join(documents(), require('../update/releases.js').config(ENGINE).capture.folder), dir = path.join(base, fam);
+  const base = captureBase(fam), dir = path.join(base, fam), had = local().capture || {};
+  const prepared = had.family === fam && had.folder === dir ? (had.browsers || (had.browser ? [had.browser] : [])) : [];   // browsers already given this folder
   const was = (readJSON(path.join(dir, 'manifest.json')) || {}).version || null;
-  if (was === cap.version && !opt.force) { remember('capture', { browser: b, family: fam, version: was, folder: dir, installed: (local().capture || {}).installed || today() }); return console.log('Product Experience Capture ' + was + ' is in ' + dir + ', the newest version. Nothing to do.'); }
+  if (was === cap.version && !opt.force) {
+    remember('capture', { browser: b, browsers: [...new Set([...prepared, b])], family: fam, version: was, folder: dir, installed: had.installed || today() });
+    if (prepared.includes(b)) return console.log('Product Experience Capture ' + was + ' is in ' + dir + ', the newest version. Nothing to do.');
+    // the same folder serves another browser of the family: no download, only that browser's steps
+    return console.log('Product Experience Capture ' + was + ' is already in ' + dir + ' (the newest version).\nIn ' + cap.names[b] + ':\n' + steps(b, dir, false).map((s, i) => '  ' + (i + 1) + '. ' + s).join('\n'));
+  }
   const keep = path.join(base, 'downloads'), d = await (async () => { console.log('Downloading ' + a.file + ' (' + mb(a.size) + ') …'); try { return await R.download(a.url, path.join(keep, a.file), { size: a.size, sha256: a.sha256 }); } catch (e) { die('the download failed: ' + e.message + '. Nothing was changed.\nTo do it by hand: ' + cap.page); } })();
   const tmp = dir + '.new';
   try { unpack(d.file, tmp); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); die('the package was not unpacked: ' + e.message + '. Nothing was changed.'); }
@@ -140,9 +164,11 @@ async function capture() {
   for (const f of fs.readdirSync(tmp)) fs.renameSync(path.join(tmp, f), path.join(dir, f));
   fs.rmSync(tmp, { recursive: true, force: true });
   for (const f of fs.readdirSync(keep).filter(f => f.endsWith('-' + fam + '.zip')).sort((x, y) => fs.statSync(path.join(keep, y)).mtimeMs - fs.statSync(path.join(keep, x)).mtimeMs).slice(2)) fs.rmSync(path.join(keep, f), { force: true });
-  remember('capture', { browser: b, family: fam, version: cap.version, folder: dir, installed: today() });
+  const all = [...new Set([...prepared, b])];
+  remember('capture', { browser: b, browsers: all, family: fam, version: cap.version, folder: dir, installed: today() });
   console.log('Product Experience Capture ' + cap.version + (was ? ' replaces ' + was : '') + ' in ' + dir + ' (verified: ' + (d.verified ? 'size and SHA-256' : 'size') + '; the download is kept in ' + keep + ').');
-  console.log('In ' + cap.names[b] + ':\n' + steps(b, dir, !!was && cap.kept.includes(b)).map((s, i) => '  ' + (i + 1) + '. ' + s).join('\n'));
+  // a newer version in a folder a browser already loads: that browser only reloads it; a browser new to the folder gets the full steps
+  for (const x of all) if (x === b || (was && cap.kept.includes(x))) console.log('In ' + cap.names[x] + ':\n' + steps(x, dir, !!was && prepared.includes(x) && cap.kept.includes(x)).map((s, i) => '  ' + (i + 1) + '. ' + s).join('\n'));
 }
 
 function get() {
@@ -152,4 +178,4 @@ function get() {
   return run();
 }
 
-module.exports = { commands: { get: () => Promise.resolve(get()).catch(e => die(e.message)) }, documents, unpack, steps };
+module.exports = { commands: { get: () => Promise.resolve(get()).catch(e => die(e.message)) }, documents, unpack, steps, browsers };

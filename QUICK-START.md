@@ -2,9 +2,9 @@
 
 Type: reference
 
-You work by talking to an AI assistant (Claude Code) in this folder. You do not need to remember commands or handle
+After installation ([docs/user/INSTALL.md](docs/user/INSTALL.md)), you work by talking to an AI assistant (Claude Code) in this folder. You do not need to remember commands or handle
 files. Every Presales Demo is one `demo.html` and every Interactive Guide one `guide.html`; both work offline. More
-detail: [docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md) (prompt playbook), [docs/user/INSTALL.md](docs/user/INSTALL.md),
+detail: [docs/user/USER-GUIDE.md](docs/user/USER-GUIDE.md) (prompt playbook), [docs/user/MAINTENANCE.md](docs/user/MAINTENANCE.md) (updates, workspaces),
 [docs/architecture/SOLUTION-GUIDE.md](docs/architecture/SOLUTION-GUIDE.md).
 
 ## 1. Check the installation
@@ -13,7 +13,7 @@ Ask the assistant "Is everything ready?", or in a terminal:
 node factory/factory.js doctor --summary
 ```
 It says in a few lines what is installed, what your library holds, what is waiting in the inbox and what you can make. The full check is `node factory/factory.js doctor`;
-it ends with "No problems found" when ready. What changed in each update: [CHANGES.md](CHANGES.md). Not installed yet, or nothing in it yet: [docs/user/INSTALL.md](docs/user/INSTALL.md).
+it ends with "No problems found" when ready. What changed in each update: [CHANGES.md](CHANGES.md). Nothing in it yet: say "Get started".
 
 ## 2. Where things are
 Your content lives in your **workspace**, the `workspace/` folder of this installation by default (`doctor` shows where). Paths below are inside it. Items move through three stages: **inbox** (incoming), **library** (reusable), **experiences** (generated deliverables).

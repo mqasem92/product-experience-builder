@@ -8,9 +8,9 @@ The GitHub landing page of the Product Experience Builder. Visuals: docs/assets/
 </p>
 
 <p align="center">
-  <a href="#install-with-claude"><img src="docs/assets/readme/button-claude.svg" height="48" alt="Install with Claude (recommended)"></a>
+  <a href="#get-started"><img src="docs/assets/readme/button-start.svg" height="48" alt="Get started: one paste"></a>
   &nbsp;
-  <a href="#manual-installation"><img src="docs/assets/readme/button-manual.svg" height="48" alt="Manual installation"></a>
+  <a href="docs/user/INSTALL.md#option-2--manual-installation"><img src="docs/assets/readme/button-manual.svg" height="48" alt="Manual installation"></a>
 </p>
 
 <p align="center">
@@ -70,39 +70,182 @@ You work with Claude in plain language, for example *"Create a demo for a Europe
 
 ## Get started
 
-### Install with Claude
+Two ways to install. After installation, Claude guides you through your products, content and first deliverable.
 
-Recommended. Claude checks your computer, asks before installing anything, and guides you to your first experience. It picks up where it stopped if the setup is interrupted.
+> [!NOTE]
+> **Before you start:** Claude Code installed and signed in with your company's Claude account. Also Windows 10/11 or macOS 13 or newer, about 2 GB of free space, and permission to install programs.
 
-1. Install [Claude Code](https://claude.com/claude-code) and sign in.
-2. Open it in the folder where the Builder should live, for example your Documents folder. Claude installs it into a `product-experience-builder` folder there and tells you the full path.
-3. Paste this:
+### Option 1 · One-command installation &nbsp; <img src="docs/assets/readme/badge-recommended.svg" height="18" alt="Recommended">
 
-```text
-Set up the Product Experience Builder in this folder, following
-https://github.com/mqasem92/product-experience-builder/blob/main/docs/user/SETUP-WITH-CLAUDE.md
-```
-
-With your approval, Claude installs what is missing (Git, Node.js), sets up the Builder, asks which products you work with, installs their Knowledge Bases and the Reference Bundles you choose, and, if you will record, prepares Product Experience Capture for your browser. How long it takes depends mostly on your connection: the downloads are the largest part.
-
-### Manual installation
+One command checks your computer, installs what is missing (Git, Node.js, uv), sets up the Builder and opens Claude Code.
 
 <details>
-<summary><b>Step by step</b>, for those who prefer the terminal</summary>
+<summary><b>Windows</b> &nbsp;·&nbsp; 4 steps</summary>
 <br>
 
-You need [Node.js](https://nodejs.org) 24 or newer, [Git](https://git-scm.com) and [Claude Code](https://claude.com/claude-code). [uv](https://docs.astral.sh/uv) is recommended, for searching official product documentation.
+#### Step 1 &nbsp;·&nbsp; Open PowerShell
+Press the **Windows key**, type **PowerShell** and press **Enter**.
 
-```text
+#### Step 2 &nbsp;·&nbsp; Paste this command and press Enter
+```powershell
+irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex
+```
+
+#### Step 3 &nbsp;·&nbsp; Confirm the installation folder
+The installer shows the folder and what it will install, then asks one question.
+
+| You | Result |
+|---|---|
+| Press **Enter** | Installs into `C:\Users\<you>\product-experience-builder` (recommended: OneDrive does not synchronize it) |
+| Type a folder, for example `D:\Work\product-experience-builder`, and press **Enter** | Installs there instead |
+| Type **N** and press **Enter** | Stops; nothing is changed |
+
+Windows may ask whether to allow an installation: choose **Yes**. The installer ends with **Ready.**
+
+#### Step 4 &nbsp;·&nbsp; Continue in Claude Code
+Claude Code opens in the Builder's folder. Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
+
+**Next time:** open PowerShell and start Claude Code in the Builder's folder:
+```powershell
+cd product-experience-builder
+claude
+```
+Installed in another folder? Use that folder instead, for example `cd "D:\Work\product-experience-builder"`. The installer shows your exact command when it finishes.
+
+</details>
+
+<details>
+<summary><b>macOS</b> &nbsp;·&nbsp; 4 steps</summary>
+<br>
+
+#### Step 1 &nbsp;·&nbsp; Open Terminal
+Press **Command-Space**, type **Terminal** and press **Return**.
+
+#### Step 2 &nbsp;·&nbsp; Paste this command and press Return
+```bash
+curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash
+```
+
+#### Step 3 &nbsp;·&nbsp; Confirm the installation folder
+The installer shows the folder and what it will install, then asks one question.
+
+| You | Result |
+|---|---|
+| Press **Return** | Installs into `/Users/<you>/product-experience-builder` (recommended: iCloud Drive does not synchronize it) |
+| Type a folder, for example `~/Work/product-experience-builder`, and press **Return** | Installs there instead |
+| Type **N** and press **Return** | Stops; nothing is changed |
+
+If a window from Apple asks to install developer tools, choose **Install** and wait. When asked for your password, type your Mac password (nothing appears while you type). The installer ends with **Ready.**
+
+#### Step 4 &nbsp;·&nbsp; Continue in Claude Code
+Claude Code opens in the Builder's folder. Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
+
+**Next time:** open Terminal and start Claude Code in the Builder's folder:
+```bash
+cd product-experience-builder
+claude
+```
+Installed in another folder? Use that folder instead, for example `cd ~/Work/product-experience-builder`. The installer shows your exact command when it finishes.
+
+</details>
+
+### Option 2 · Manual installation
+
+Install Git, Node.js and uv yourself, then the Builder. Use this when your company does not allow the one-command installation.
+
+<details>
+<summary><b>Windows</b> &nbsp;·&nbsp; 7 steps</summary>
+<br>
+
+#### Step 1 &nbsp;·&nbsp; Open PowerShell
+Press the **Windows key**, type **PowerShell** and press **Enter**.
+
+#### Step 2 &nbsp;·&nbsp; Install Git
+```powershell
+winget install -e --id Git.Git
+```
+
+#### Step 3 &nbsp;·&nbsp; Install Node.js
+```powershell
+winget install -e --id OpenJS.NodeJS.LTS
+```
+
+#### Step 4 &nbsp;·&nbsp; Install uv (for searching product documentation)
+```powershell
+winget install -e --id astral-sh.uv
+```
+
+#### Step 5 &nbsp;·&nbsp; Close PowerShell, open it again, and check
+```powershell
+git --version; node --version; uv --version
+```
+Each line shows a version number; Node.js must be 24 or newer.
+
+#### Step 6 &nbsp;·&nbsp; Download and set up the Builder
+```powershell
 git clone https://github.com/mqasem92/product-experience-builder.git
 cd product-experience-builder
 node factory/factory.js setup
-node factory/factory.js get
 ```
+This installs into `C:\Users\<you>\product-experience-builder`. For another folder, go there first, for example `cd D:\Work`. The setup takes a few minutes and ends with *The installation is ready*.
 
-`get` lists the Knowledge Bases, Reference Bundles and recorder versions you can install; `get knowledge <id>`, `get bundle <id>` and `get capture <browser>` install them. Then open Claude Code in the folder (`claude`) and say *"What can I make?"*. The full walkthrough: [docs/user/INSTALL.md](docs/user/INSTALL.md).
+#### Step 7 &nbsp;·&nbsp; Start Claude Code
+```powershell
+claude "Get started"
+```
+Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
 
 </details>
+
+<details>
+<summary><b>macOS</b> &nbsp;·&nbsp; 7 steps</summary>
+<br>
+
+#### Step 1 &nbsp;·&nbsp; Open Terminal
+Press **Command-Space**, type **Terminal** and press **Return**.
+
+#### Step 2 &nbsp;·&nbsp; Install Apple's developer tools (includes Git)
+```bash
+xcode-select --install
+```
+Choose **Install** in the window that opens and wait until it has finished. If it says the tools are already installed, continue.
+
+#### Step 3 &nbsp;·&nbsp; Install Node.js
+Download the **LTS** installer for macOS from [nodejs.org](https://nodejs.org/en/download), open it and follow its steps.
+
+#### Step 4 &nbsp;·&nbsp; Install uv (for searching product documentation)
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+#### Step 5 &nbsp;·&nbsp; Close Terminal, open it again, and check
+```bash
+git --version; node --version; uv --version
+```
+Each line shows a version number; Node.js must be 24 or newer.
+
+If `uv` is not found, add its folder to your path, then close and open Terminal again:
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
+```
+
+#### Step 6 &nbsp;·&nbsp; Download and set up the Builder
+```bash
+git clone https://github.com/mqasem92/product-experience-builder.git
+cd product-experience-builder
+node factory/factory.js setup
+```
+This installs into `/Users/<you>/product-experience-builder`. For another folder, go there first, for example `cd ~/Work`. The setup takes a few minutes and ends with *The installation is ready*.
+
+#### Step 7 &nbsp;·&nbsp; Start Claude Code
+```bash
+claude "Get started"
+```
+Confirm that you trust the folder if asked. Claude then asks which products you work with and sets up your content.
+
+</details>
+
+<sub>Something not working? [Troubleshooting](docs/user/INSTALL.md#troubleshooting) · The same steps on one page: [INSTALL.md](docs/user/INSTALL.md)</sub>
 
 ## Content to start from
 
@@ -118,7 +261,8 @@ Ready-made **Reference Bundles** (demos and guides) and **Knowledge Bases** (off
 
 | | |
 |---|---|
-| [Installation](docs/user/INSTALL.md) | From nothing to the first demo or guide; updates and problems |
+| [Installation](docs/user/INSTALL.md) | Install on Windows or macOS, step by step |
+| [Maintenance](docs/user/MAINTENANCE.md) | Updates, workspaces, moving to another computer |
 | [Quick start](QUICK-START.md) | Where things are, and the main requests to Claude |
 | [User Guide](docs/user/USER-GUIDE.md) | Every journey with prompts, commands, results and approvals |
 | [Reference Bundles](docs/user/BUNDLE-GUIDE.md) | Use, make, share and update bundles |

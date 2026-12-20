@@ -20,7 +20,8 @@ an engine development session: [project/CURRENT-STATE.md](project/CURRENT-STATE.
 
 | Document | What it answers |
 |---|---|
-| [user/INSTALL.md](user/INSTALL.md) | **Start here:** from nothing to a first demo or guide; updates; special cases |
+| [user/INSTALL.md](user/INSTALL.md) | **Start here:** install on Windows or macOS (one command, or manual) |
+| [user/MAINTENANCE.md](user/MAINTENANCE.md) | Updates, workspaces, Knowledge Bases, moving to another computer, older installations |
 | [../QUICK-START.md](../QUICK-START.md) | Where things are and the main journeys |
 | [user/USER-GUIDE.md](user/USER-GUIDE.md) | How to use the product in plain words, with a prompt playbook |
 | [user/BUNDLE-GUIDE.md](user/BUNDLE-GUIDE.md) | Reference Bundles for users, contributors and maintainers; the Product Experience Hub |
