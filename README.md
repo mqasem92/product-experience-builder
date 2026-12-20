@@ -74,16 +74,13 @@ You need a Claude subscription that includes Claude Code (Pro, Max, Team or Ente
 
 **1. Paste one command.** It shows what it will do and asks once before installing anything.
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><b>Windows</b>: open <b>PowerShell</b> (Windows key, type <i>PowerShell</i>, Enter)</td>
-    <td width="50%" valign="top"><b>macOS</b>: open <b>Terminal</b> (Command-Space, type <i>Terminal</i>, Return)</td>
-  </tr>
-</table>
+**Windows**: open **PowerShell** (Windows key, type *PowerShell*, Enter) and paste:
 
 ```powershell
 irm https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.ps1 | iex
 ```
+
+**macOS**: open **Terminal** (Command-Space, type *Terminal*, Return) and paste:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mqasem92/product-experience-builder/main/install.sh | bash
