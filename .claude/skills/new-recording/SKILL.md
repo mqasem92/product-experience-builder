@@ -11,6 +11,9 @@ Product Experience Builder: recordings become Interactive Product Guide sources 
 
 Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask. What is made here is reusable **Reference** material, not yet a demo or guide for an audience (COMMUNICATION-14).
 
+**Knowledge Base on demand (skill marketplace).** Once the recording's products are known (`recording classify`), a product without its Knowledge Base
+here gets the marketplace skill's on-demand check before authors start; the import and the other preparation continue meanwhile (INTENT-28).
+
 **Purpose first (factory/standards/shared/INTENT.md 1a, INTENT-5, INTENT-6).** A recording becomes a guide recording (teaching tasks: Guide References)
 or a demo recording (showing a capability: a Reference Demo). Use what the conversation says (the inbox subfolder, the
 user's words); when nothing says it or the words fit both, ask once (COMMUNICATION-4), together with a missing authorization.

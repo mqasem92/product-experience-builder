@@ -139,7 +139,9 @@ understanding also goes into `knowledge.json` (references), as before.
   its screens, the supporting documents and what the user says.
 - A product's documentation also describes its connections to other products (a connector to another vendor's system). Say what the connection does; what the
   other product does is not this product's capability. "Not covered by the documentation" is said only after searching for it.
-- **PRODUCT-DOCS-15** **If it is unavailable:** use web research and the other sources. Don't mention its absence.
+- **PRODUCT-DOCS-15** **If it is not installed:** the main session checks the Hub on demand before answering or starting authors (skill marketplace,
+  "The on-demand check"). Published: offer it once; accepted, wait for it before answers or content that rest on it (INTENT-28). Not published, declined,
+  or the Hub cannot be read: use web research and the other sources, and don't mention the absence. An authoring subagent never offers or installs one.
 - **PRODUCT-DOCS-16** **Updates:** new versions arrive in `workspace/inbox/knowledge/` and are installed only with `factory.js knowledge`.
 
 ## 7. Writing with it

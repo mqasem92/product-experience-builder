@@ -3,6 +3,14 @@
 Changes that matter to people who use the Builder, newest first. The date of the newest entry is the Builder's version (`node factory/factory.js doctor --summary` shows it).
 Each entry says whether you need to do anything after updating. Improvements without an entry arrive with the next update all the same.
 
+## 2026-12-20.5: The Marketplace
+- Ask "What's on the Hub?" or "Show me the Marketplace": Claude shows what is installed and what can be downloaded (Reference Bundles and Knowledge Bases), your products first. Pick any number of items by their numbers, a product or *all*; Claude installs them and continues.
+- "I want to create a new demo. What's available?" (or a guide) now starts with what you can build on: installed and downloadable references in one table, before any other question.
+- When a request needs a reference or a product's Knowledge Base you don't have, Claude checks the Hub, offers it once, and continues your request after installing it. Answers that rest on the Knowledge Base wait until it is installed.
+- The Hub is read only when needed: nothing runs on a schedule and nothing announces new content.
+
+Action needed: none.
+
 ## 2026-12-20.4: Installation in one command
 - A new colleague installs the Builder with one command, in PowerShell on Windows or Terminal on macOS (README, "Get started"): with Claude Code already installed, it installs what else is missing (Git, Node.js, uv) after one question, puts the Builder in the home folder (or a folder you type), prepares everything and opens Claude Code there.
 - Claude then guides the rest in the same conversation: your products, their Knowledge Bases (searchable as soon as they are installed), ready-made Reference Bundles, Product Experience Capture for a browser on your computer, and your first demo or guide. No restart is needed.

@@ -48,6 +48,12 @@ whose names could leave the folder, or without `manifest.json`, is refused as a 
 the browser closes; Safari also after 24 hours), which the steps say. The choice (browser, version, folder) is kept in `factory.local.json`
 (machine-local); without it, the version is taken from the newest recording's `recorder`.
 
+## The Marketplace: on demand only
+The skill `marketplace` is the conversation around `get`, with no command of its own. Browsing reads the live list (`get --json --refresh`); the
+installations that follow reuse it (the 10-minute rule above), so what is installed is what was shown. Another workflow checks the Hub only when its
+request needs a reference or a product's Knowledge Base that is not installed (`get --json`), and offers it once (INTENT-28, PRODUCT-DOCS-15). Nothing
+reads the Hub on a schedule, at the start of a session or to announce new content (release notices are A3, deferred).
+
 ## `start`: the guided setup's checklist
 `start [--json]` shows Setup (Node.js, the installation, the knowledge runtime), Configure (products, their Knowledge Bases, Reference Bundles, Capture) and
 Create (the library, what can be made), and the one next step (`next.step`: node, setup, products, runtime, knowledge, bundles, capture, create). Every step

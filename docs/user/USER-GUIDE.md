@@ -117,11 +117,19 @@ confirm. Details: [BUNDLE-GUIDE.md](BUNDLE-GUIDE.md) section 2.
 
 **Prompts**
 > "Is everything ready?" · "What can I do?" · "Where was I?" · "I'm new here." (a short overview: `doctor --summary`)
-> "Get started." / "Continue the setup." / "Add MuleSoft." / "What can I install?" (skill getting-started; a new computer: the one command in INSTALL.md)
+> "Get started." / "Continue the setup." / "Add MuleSoft." (skill getting-started; a new computer: the one command in INSTALL.md)
+> "What's on the Hub?" · "Show me the Marketplace." · "What's available for MuleSoft?" · "Get the AI governance bundle." (skill marketplace: the live list from
+> GitHub, installed ✓ and available to download numbered; reply with numbers, a product, a type or *all*; Claude installs them and continues)
 > "Sync my inbox."
 > "Set up a new workspace in <folder> and use it."
 > "Check the workspace." (runs `doctor`)
 > "Show me what migrating to the new layout would change." (the dry run; nothing changes)
+
+**The Marketplace (on demand).** Ask what is on the Hub and Claude reads the live list from GitHub: what is installed (✓, with updates) and what can be
+downloaded (numbered, with its contents and size), your products first. Choose any number of items by their numbers, a product, a type or *all*;
+Claude installs them and carries on. Asking what is available while creating something ("I want to create a new demo. What's available?") shows the installed and downloadable references first, in one table to choose from, before any other question. A request that needs something you don't have works the same way: Claude uses your installed content first,
+and only when a reference or a product's Knowledge Base is missing does it check the Hub and offer it (once) before continuing your request. Answers
+that rest on a Knowledge Base wait until it is installed. The Hub is never read on a schedule and nothing announces new content.
 
 **Commands** (`node factory/factory.js …`)
 - `start` (the guided setup's checklist: Setup, Configure, Create, and the next step; `--products`, `--bundles`, `--capture` record the choices, `--loaded` that Capture shows in the browser), `get` (what can be installed, by product, and what is installed here; a list checked in the last 10 minutes is reused, `--refresh` asks now), `get knowledge <id>`, `get bundle <id>`, `get capture <browser>`: content straight from where it is
@@ -1104,7 +1112,7 @@ Skills: `/new-recording`, `/customer-demo`, `/refine-demo`, `/demo-library`, `/i
 ## Not available yet
 Deferred ideas; don't rely on them. The roadmap is in [ROADMAP.md](../project/ROADMAP.md).
 - **Implementation Playbooks** (section 11d) are on the feature branch, awaiting acceptance; not yet on `main`. Not available: project-document intake (removed: context comes from the conversation), other products' methodologies until they are installed (MDM Customer 360 is the next validation, P5), a screen-reader review of the playbook page.
-- **Notices of new Knowledge Base, bundle and Capture releases** at the start of a session. Today: ask "What can I install?" (`get`), which shows what is
+- **Notices of new Knowledge Base, bundle and Capture releases** at the start of a session (A3). Today: ask "What's on the Hub?" (the Marketplace), which shows what is
   newer than what is installed. Updates of the Builder itself are noticed already (section 0).
 - **Learning Paths** and **Knowledge Assessments**.
 - Guides in a demo built inside the Studio (the normal build includes them).

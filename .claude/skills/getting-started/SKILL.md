@@ -1,6 +1,6 @@
 ---
 name: getting-started
-description: Set up the Product Experience Builder on this computer and get the user to their first experience: installation, products, Knowledge Bases, ready-made Reference Bundles, Product Experience Capture. Use for "Get started" (the installer opens Claude Code with it), "install the Builder", "set it up for me", "set up the Product Experience Builder", "finish the setup", "continue the setup", "add a product", "I work with MuleSoft now", "install the Capture extension", "set up recording in Edge", "what can I install?", "download the Knowledge Base", "get the Customer 360 bundle". Not for updating the Builder itself (maintain-installation) or installing files already in the inbox (demo-library: "sync my inbox").
+description: Set up the Product Experience Builder on this computer and get the user to their first experience: installation, products, Knowledge Bases, ready-made Reference Bundles, Product Experience Capture. Use for "Get started" (the installer opens Claude Code with it), "install the Builder", "set it up for me", "set up the Product Experience Builder", "finish the setup", "continue the setup", "add a product", "I work with MuleSoft now", "install the Capture extension", "set up recording in Edge". Not for browsing or installing published content after setup (marketplace: "what's on the Hub?", "get the Customer 360 bundle"), not for updating the Builder itself (maintain-installation) or installing files already in the inbox (demo-library: "sync my inbox").
 ---
 
 # Getting started: setup, configuration, first experience
@@ -35,5 +35,5 @@ continue with the remaining steps, and return to it at the end. GitHub's limit f
 list is used (`catalog_errors`). A company proxy: Node.js needs `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY` set; otherwise the manual links.
 An Intel Mac: the Knowledge Bases' release notes may exclude it; read the release page the command names before offering one.
 
-**Later.** The same skill adds a product (`start --products <all ids, old and new>`), a Knowledge Base, a bundle or Capture for another browser at any
-time; `get` shows what is published and what is installed. `get --refresh` asks GitHub now when the user knows something was just published.
+**Later.** The same skill adds a product (`start --products <all ids, old and new>`) or Capture for another browser at any time. Browsing and
+installing published Knowledge Bases and bundles after setup is the marketplace skill.

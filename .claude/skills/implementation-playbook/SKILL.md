@@ -9,6 +9,9 @@ Paths such as `experiences/` are inside the workspace folder (`workspace/` by de
 
 Conversation: `factory/standards/shared/COMMUNICATION.md` defines how to talk to the user (tone, format, questions, progress, delivery, problems); this skill says what to accomplish and ask.
 
+**Knowledge Base on demand (skill marketplace).** Before `playbook prepare`, the methodology's products need their Knowledge Base: one not installed gets
+the marketplace skill's on-demand check; accepted, `prepare` and the authors wait until it is installed (INTENT-28, PRODUCT-DOCS-15).
+
 Follow `factory/standards/playbooks/CREATION.md` for the workflow and `factory/standards/shared/INTENT.md` for the intake. The authors follow `factory/standards/playbooks/PLAYBOOK.md`, and the files are in `docs/contracts/playbook.md`.
 
 ## 1. Discovery

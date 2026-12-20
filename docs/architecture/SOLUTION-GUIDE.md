@@ -445,6 +445,10 @@ Format and rules: [contracts/bundle.md](../contracts/bundle.md); use: [BUNDLE-GU
   `knowledge/distribution.json` `capture.programs`; downloaded / confirmed / not confirmed), the first deliverable. Because the session starts in the
   Builder's folder after setup, its settings, skills, subagents and `product-knowledge` server are loaded from the start; the server reads the Knowledge Base
   folder on every call, so a Knowledge Base installed during the session is searchable at once (only its start-up introduction still says "none yet").
+- **The Marketplace** (skill `marketplace` over `get`; INTENT-28, PRODUCT-DOCS-15, COMMUNICATION-20). On demand only: asked what is on the Hub, Claude
+  reads the live list, shows installed (✓) and downloadable (numbered) content by product, takes any number of choices by number, product, type or
+  "all", installs them and continues. Other workflows use installed content first and check the Hub only when a reference or a product's Knowledge
+  Base is missing; accepted installs are a step of the request, and work that rests on a Knowledge Base waits for it. No schedule, no notices.
 - **Content from where it is published** (`get`, contract docs/contracts/distribution.md; accepted 2026-12-20, D-P36). The catalog of Knowledge Bases,
   Reference Bundles and Capture is read from the public releases of the Hub and the Capture repository (`factory/update/releases.js`: without sign-in; a list checked in the last 10 minutes is reused,
   an older one is asked for conditionally; cached); every download is checked against its published size and SHA-256, then installed the usual way (`knowledge`, bundle import). Capture is unpacked into one

@@ -9,6 +9,6 @@ let s = ''; process.stdin.on('data', d => s += d).on('end', () => {
   const asked = [].concat(a.knowledge_bases || []), have = RT.installed(), bad = asked.filter(x => !have.includes(x));
   if (asked.length && !bad.length) return;
   console.error((asked.length ? 'Not an installed Knowledge Base: ' + bad.join(', ') : 'Name the Knowledge Bases to search in knowledge_bases') + '. Installed: ' + (have.join(', ') || 'none')
-    + '. Use only those of the product in question; a product without one has none (PRODUCT-DOCS-15). For a reference, demo or guide: factory.js knowledge search "<words>" --for <item>.');
+    + '. Use only those of the product in question; a product without one installed: check the Hub on demand (skill marketplace), else the web (PRODUCT-DOCS-15). For a reference, demo or guide: factory.js knowledge search "<words>" --for <item>.');
   process.exitCode = 2;
 });
