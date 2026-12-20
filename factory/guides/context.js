@@ -63,9 +63,9 @@ function baseline(refPath) {
 // the recording world's business values kept as recorded (they show unchanged on the learner screens)
 function worldKeep(recording) {
   const w = require('../content/world.js').load(recording);
-  // a keep entry is one value or a list of short values ("Example Org, Jordan Lee, JL"); a sentence stays whole
-  const parts = t => { const p = String(t).split(/,\s*/); return /[.!?]$/.test(String(t).trim()) || p.some(x => words(x) > 4) ? [String(t)] : p; };
-  return ((w && w.keep) || []).filter(k => k.class === 'business').flatMap(k => parts(k.text)).map(s => s.trim()).filter(s => s.length >= 2);
+  // a keep entry is one value or a list of short values ("Example Org, Jordan Lee, JL"); a sentence stays whole (T.keepEntry: one rule)
+  const parts = k => { const e = T.keepEntry(k); return !e ? [] : e.items.length ? e.items : [e.text]; };
+  return ((w && w.keep) || []).filter(k => k.class === 'business').flatMap(parts).map(s => s.trim()).filter(s => s.length >= 2);
 }
 
 // ---- tell-tale terms of a recording's general world (world.json "terms": its industry and organization names) ----
@@ -111,7 +111,7 @@ function pairs(c, ref) {
 const taskValues = c => (c.assets || []).flatMap(a => Object.entries(a.task_values || {}).flatMap(([ref, vals]) => Object.entries(vals || {}).map(([from, to]) => ({ from: String(from), to: String(to), asset: a.id, scope: refKey(ref) }))));
 const allTo = c => [...pairs(c), ...taskValues(c)].map(p => p.to);   // every context value (a baseline value inside one is not a leftover)
 const worldValues = c => (c.assets || []).flatMap(a => Object.entries(a.values || {}).map(([value, to]) => ({ value, to, asset: a.id, type: a.type })));
-const keptTexts = c => new Set((c.keep || []).map(k => norm(k.text)));
+const keptTexts = c => new Set((c.keep || []).flatMap(T.keepTexts).map(norm));   // a typed list keeps each item (L-191)
 
 // ---- one reference's overlay: map, derived story and learner layer ----
 // GLC: edits = the output's task edits (guides/outputs.js): its own story / learner layer replaces the reference's here
@@ -256,10 +256,12 @@ function check(c, seq, v) {
       const hint = task ? hintOf.get(task.path) || hintOf.set(task.path, hints([task])).get(task.path) : hintAll, k = task ? task.path + '|' + from : from, at = task ? ' in ' + task.path : '';
       if (!String(to).trim()) E.push(w + ': "' + from + '" maps to an empty value' + at);
       if (from === to) W.push(w + ': "' + from + '" maps to itself (list it in keep instead)');
+      // a guide-wide value of a kept text contradicts the keep list; a task's own value (task_values) is the documented exception for that task
+      else if (!task && keptTexts(c).has(norm(from))) E.push(w + ': "' + from + '" is kept (keep) and mapped for the whole guide: decide which (remove the value or the keep item), or map it only in the task that needs it (task_values)');
       // a global value is substituted as a whole word in every task: inside a kept text ("Branch" in "Branch Network") it
       // rewrites what the keep list protects. Scope it to the task that shows it (task_values).
       if (!task) { const re = new RegExp('(^|[^A-Za-z0-9])' + String(from).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])', 'i');
-        const hit = (c.keep || []).map(x => String((x && x.text) || x)).find(t => t.toLowerCase() !== String(from).toLowerCase() && re.test(t));
+        const hit = (c.keep || []).flatMap(T.keepTexts).find(t => t.toLowerCase() !== String(from).toLowerCase() && re.test(t));
         if (hit) W.push(w + ': the global value "' + from + '" is part of the kept text "' + hit + '" and would be replaced inside it in every task: put it in task_values for the task that shows it'); }
       if (froms.has(k) && froms.get(k) !== a.id) E.push('"' + from + '" belongs to ' + froms.get(k) + ' and ' + a.id + ': one identity per value' + (task ? ' in this task (' + task.path + ')' : '')); froms.set(k, a.id);
       // screen values are business content ("recorded when the payment is confirmed" is fine); the making-of rule

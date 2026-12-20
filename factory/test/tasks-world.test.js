@@ -164,3 +164,18 @@ test('discovery: a progress marker is a text a persistent label gains and loses;
     screens: Array.from({ length: N }, (_, k) => ({ node_key: 'n' + k, url_path: '/p', items: labels(k + 1) })) };
   assert.deepStrictEqual(TK.analyze(ev).markers, [{ text: 'has unsaved changes', from: 3, to: 6, gone: 7 }]);
 });
+
+test('world check: a text is either kept or mapped; a typed keep list counts item by item, and a content map over the world honours its items (L-191)', () => {
+  const a = 'zz-wk-' + process.pid;
+  try {
+    tmpWorld(a, { organization: 'Maple Court', entities: [
+      { from: 'mrn', to: 'case_ref', asset: 'field:mrn', field: 'name', naming: 'technical' },
+      { from: 'Old name', to: 'Stores and Orders', asset: 'domain:one', field: 'name' }],
+    keep: [{ text: 'mrn, patient_id; blood_type', class: 'technical' }] });
+    const r = WD.check(a, { coverage: false }), hit = r.E.filter(e => /is kept \(keep list\) and mapped/.test(e));
+    assert.strictEqual(hit.length, 1, r.E.join('\n')); assert.ok(/"mrn"/.test(hit[0]));
+    // the effective map of a guide whose own content map keeps a typed list: the world's entry for a listed item does not apply
+    const eff = WD.effective(WD.load(a), { entities: [], keep: [{ text: 'mrn, patient_id' }] });
+    assert.ok(!eff.entities.some(e => e.from === 'mrn') && eff.entities.some(e => e.from === 'Old name'));
+  } finally { fs.rmSync(path.dirname(wfile(a)), { recursive: true, force: true }); }
+});

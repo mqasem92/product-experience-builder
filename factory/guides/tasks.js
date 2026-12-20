@@ -16,7 +16,9 @@
  *
  *   node factory/guides/tasks.js --recording <id>                    outline, signals, candidate segments
  *   node factory/guides/tasks.js --recording <id> --steps 8-11       detail of those recorded steps only
- *   node factory/guides/tasks.js --recording <id> --private-check [--fix]   private-data check of every screen (people, user names, initials, e-mail, leaks, product labels)
+ *   node factory/guides/tasks.js --recording <id> --private-check [--fix]   private-data check of every screen (people, user names, initials, e-mail, leaks, product labels);
+ *        only the recorder's environment and people in operational places (content/privacy.js classify, L-192); --fix maps them and gives
+ *        a new map its privacy level (factory.js recording privacy sets it by the user's decision)
  *   node factory/guides/tasks.js --recording <id> --apply            validate catalog.json, write catalog.md, stamp revision
  *   node factory/guides/tasks.js --list [<words>]                    tasks and subtasks of every catalog (ranked by words)
  *
@@ -112,8 +114,8 @@ function analyze(ev, pv) {
 }
 
 // post-map check: raw mapped values still visible after the map is applied, e-mail addresses, and product labels that the map treats as people
-function audit(ev, P) {
-  const F = facts(ev), leaks = [], mails = [], native = [];
+function audit(ev, P, F = facts(ev)) {
+  const leaks = [], mails = [], native = [];
   ev.screens.forEach((s, si) => {
     const strs = [...s.items.map(i => ['items', i.label, i.region + '/' + i.kind + ' #' + i.id]), ...(s.breadcrumb || []).map(z => ['breadcrumb', z, 'breadcrumb']), ['name', s.name, 'screen name'], ['dialog', s.dialog, 'dialog title']];
     for (const [, v, ctx] of strs) { if (!v) continue; const c = P.clean(String(v)), t = String(v);
@@ -122,18 +124,6 @@ function audit(ev, P) {
   });
   for (const e of P.ents) if (e.from && !F.person.has(e.from) && isProduct(e.from, F, true) && !(SHAPES.find(z => z[0] === 'initials')[1].test(e.from))) native.push(e);
   return { leaks, mails, native };
-}
-// e-mail addresses in the recorded screens (text and attributes of the normalized previews; scripts and styles
-// excluded): the pipeline masks them as [email]. Reads the recording contract, so it works for any capture provider.
-function rawEmails(id) {
-  const dir = PATHS.internal(recDirOf(id), 'previews'); let n = 0;
-  if (!fs.existsSync(dir)) return 0;
-  const ST = require('../platform/store.js');
-  for (const f of fs.readdirSync(dir).filter(z => z.endsWith('.html'))) {
-    try { const html = ST.readScreen(path.join(dir, f)).html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' '); n += (html.match(EMAIL) || []).length; }
-    catch (e) { /* unreadable screen: skipped */ }
-  }
-  return n;
 }
 // the tenant and captured page URLs of a recording (factory/capture/recording.js); the tenant is only compared, never printed or stored
 const captureUrls = id => REC.captureUrls(recDirOf(id)), tenantOf = id => REC.tenantOf(recDirOf(id));
@@ -179,6 +169,7 @@ function fixMap(id, found, P) {
   fs.writeFileSync(mapFile(id), JSON.stringify({ ...(P.map || {}), entities: ents }, null, 2) + '\n');
   return ents.length - P.ents.length;
 }
+
 
 // ---- printing (always through the private map) ----
 const q = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -318,32 +309,46 @@ if (require.main === module) (() => {
       if (!entries(val('recording')).length) die('no task catalog yet: factory.js guide discover <recording> (guide recordings: ' + (guideRecordings().join(', ') || 'none') + ')');
       console.log(r.length ? r.map(label).map(s => '- ' + s).join('\n') : 'No task matches "' + w + '". All: ' + entries(val('recording')).map(label).join(' | ')); return; }
     const id = val('recording') || die('usage: tasks.js --recording <id> [--steps a-b | --private-check [--fix] | --apply]   |   --list [<words>]');
-    const ev = ensureEvidence(id), P = privacy(id), A = analyze(ev, P);
+    const M = require('../platform/metrics.js');
+    const ev = M.time('evidence check', () => ensureEvidence(id));
+    let P = privacy(id); const A = M.time('signals', () => analyze(ev, P));
     if (has('private-check')) {
-      const found = uncovered(ev, P);
       if (!P.exists && !has('fix')) die('no catalog/private-map.json yet: run with --private-check --fix (or copy a map of this recording)');
-      const au = audit(ev, P), raw = rawEmails(id), where = l => [...new Set(l.map(x => 'step ' + stepsOf(ev, x.si).slice(0, 4).join('/') + ' ' + x.ctx))].slice(0, 6).join('; ');
-      console.log('Private-data check: ' + found.length + ' uncovered person value(s); ' + au.leaks.length + ' mapped value(s) still visible after the map; ' + au.mails.length + ' e-mail address(es) in the evidence text; ' + au.native.length + ' product label(s) mapped as people; e-mail addresses in the raw captures: ' + raw + ' (masked as [email] by the pipeline); map ' + P.ents.length + ' entries' + (P.keep.length ? ', ' + P.keep.length + ' text(s) kept on purpose' : '') + '.');
+      const F = facts(ev), classify = () => M.time('privacy classify', () => PV.classify(ev, P, F));   // one evidence pass for the facts, reused
+      let C = classify();
+      const save = map => { P.map = map; fs.mkdirSync(catDirOf(id), { recursive: true }); fs.writeFileSync(mapFile(id), JSON.stringify(map, null, 2) + '\n'); };
+      if (has('fix')) {   // the recorder's own environment (login e-mail, organization, internal hostnames), then the people in operational places
+        const prev = PATHS.internal(recDirOf(id), 'previews'), fresh = !P.exists;
+        const env = !fs.existsSync(prev) ? [] : M.time('recorder detect', () => PV.detect(ev, fs.readdirSync(prev).filter(z => z.endsWith('.html')).map(z => path.join(prev, z)), { known: P.ents, keep: P.keep, hosts: captureUrls(id).map(c => c.u.host) }))
+          .filter(e => !P.ents.some(x => x.from === e.from) && !C.found.some(x => x.label === e.from));
+        if (env.length) { P.ents.push(...env); save({ ...(P.map || {}), entities: P.ents }); console.log('Added automatically: ' + env.map(e => e.kind + ' → "' + e.to + '"').join(', ')); }
+        // a new map gets its privacy level (a map written before L-192 keeps its behaviour until the user sets one)
+        if (fresh) { const pr = PV.initialPrivacy(id, P.ents, PV.exposure(ev, P, F)); save({ ...(P.map || {}), entities: P.ents, privacy: pr }); console.log('Privacy level: ' + pr.level + ' (' + pr.why + ')'); }
+        if (env.length || fresh) { P = privacy(id); C = classify(); }
+        if (C.found.length) { console.log('Added ' + fixMap(id, C.found, P) + ' map entries with synthetic replacements (people in operational places): ' + rel(mapFile(id))); P = privacy(id); C = classify(); }
+      }
+      const level = PV.levelOf(P.map), ex = PV.exposure(ev, P, F), escalate = ex.n >= PV.EXPOSURE_MIN && level && level !== 'extended' && P.map.privacy.source !== 'user';
+      if (escalate && has('fix')) { save({ ...P.map, privacy: { ...P.map.privacy, level: 'extended', source: 'exposure', why: ex.n + ' addresses at the recorder\'s own domain outside operational places', at: new Date().toISOString().slice(0, 10) } }); P = privacy(id); C = classify();
+        if (C.found.length) { fixMap(id, C.found, P); P = privacy(id); C = classify(); } }
+      const au = M.time('privacy audit', () => audit(ev, P, F)), where = l => [...new Set(l.map(x => 'step ' + stepsOf(ev, x.si).slice(0, 4).join('/') + ' ' + x.ctx))].slice(0, 6).join('; ');
+      const lv = PV.levelOf(P.map), mask = x => x.form + ', ' + x.label.length + ' chars, starting "' + x.label[0] + '…"' + (x.header ? ', column "' + P.clean(x.header) + '"' : '') + ' (' + P.clean(x.why) + (x.steps.length ? '; steps ' + x.steps.slice(0, 6).join(',') : '') + ')';
+      console.log('Private-data check: ' + C.found.length + ' person value(s) in operational places not covered; ' + C.conflicts.length + ' keep-list conflict(s); ' + au.leaks.length + ' mapped value(s) still visible after the map; ' + au.mails.length + ' e-mail address(es) in the evidence text (masked as [email] in everything printed); ' + au.native.length + ' product label(s) mapped as people; map ' + P.ents.length + ' entries' + (P.keep.length ? ', ' + P.keep.length + ' keep entr' + (P.keep.length === 1 ? 'y' : 'ies') : '') + '.');
+      console.log('- Privacy level: ' + (lv ? lv + ' (' + (P.map.privacy.source || 'set') + ')' : 'none: a map written before L-192 (behaves as before; factory.js recording privacy ' + id + ' <level> sets one)') + ' · business e-mail addresses: ' + (lv === 'trusted' ? 'kept' : lv ? 'replaced by synthetic ones of the same pattern' : 'as before') + (ex.domains && lv ? ' · the recorder\'s e-mail domain(s): ' + ex.domains + ', always replaced' : ''));
+      if (ex.n >= PV.EXPOSURE_MIN && PV.levelOf(P.map) !== 'extended') console.log('- Possible real people: ' + ex.n + ' address(es) at the recorder\'s own domain outside operational places. ' + (P.map && P.map.privacy && P.map.privacy.source === 'user' ? 'Kept at the level the user set.' : 'Run --fix (extended protection), or ask the user once and record the answer: factory.js recording privacy ' + id + ' trusted|extended --statement "<their words>"'));
       { const mine = new Map(P.ents.map(e => [e.from, e.to])), diff = new Set();
         for (const r of sameOrganization(id).same) { const f = mapFile(r); if (fs.existsSync(f)) for (const e of (readJSON(f).entities || [])) if (mine.has(e.from) && mine.get(e.from) !== e.to) diff.add(mine.get(e.from) + ' (here) vs ' + e.to + ' (' + r + ')'); }
         if (diff.size) console.log('- The same recorded value has another replacement in another recording (one person, one placeholder): ' + [...diff].join('; ')); }
+      if (C.found.length) console.log('- Not covered (--fix maps them): ' + C.found.slice(0, 12).map(mask).join('; '));
+      if (C.conflicts.length) console.log('- Keep-list conflicts (remove the keep item, or the map entry): ' + C.conflicts.slice(0, 12).map(mask).join('; '));
       if (au.leaks.length) console.log('- Mapped value still visible after the map (counts, locations only): ' + au.leaks.length + ' at ' + where(au.leaks));
-      if (au.mails.length) console.log('- E-mail address in the evidence text: ' + au.mails.length + ' at ' + where(au.mails));
       if (au.native.length) console.log('- Product label(s) mapped as people (--fix never adds these; remove the map entries by hand): ' + au.native.map(e => e.from.length + ' chars, starts "' + e.from[0] + '…"').join('; '));
-      if (found.length) console.log('- Uncovered (shown masked): ' + found.map(f => f.shape + ' "' + f.label[0] + '…" (' + f.label.length + ' chars, steps ' + f.steps.slice(0, 6).join(',') + '; ' + [...new Set(f.where.map(w => w.replace(/ #\d+$/, '')))].join(', ') + ')').join('; '));
-      if (has('fix')) {   // the recorder's own environment too (login e-mail, organization, internal hostnames)
-        const have = fs.existsSync(mapFile(id)) && readJSON(mapFile(id)), prev = PATHS.internal(recDirOf(id), 'previews');
-        const env = !fs.existsSync(prev) ? [] : PV.detect(ev, fs.readdirSync(prev).filter(z => z.endsWith('.html')).map(z => path.join(prev, z)), { known: P.ents, keep: (have && have.keep) || [], hosts: captureUrls(id).map(c => c.u.host) })
-          .filter(e => !P.ents.some(x => x.from === e.from) && !found.some(x => x.label === e.from));
-        if (env.length) { P.ents.push(...env); P.map = { ...(P.map || {}), entities: P.ents }; fs.mkdirSync(catDirOf(id), { recursive: true }); fs.writeFileSync(mapFile(id), JSON.stringify(P.map, null, 2) + '\n'); console.log('Added automatically: ' + env.map(e => e.kind + ' → "' + e.to + '"').join(', ')); }
-      }
-      if (found.length && has('fix')) { const n = fixMap(id, found, P); console.log('Added ' + n + ' map entries with synthetic replacements (person-like values only): ' + rel(mapFile(id)) + '. Run --private-check again.'); }
-      else if (found.length) console.log('Run with --fix to add synthetic replacements (nothing was printed unmasked).');
-      if (found.length || au.leaks.length || au.mails.length || au.native.length) process.exitCode = 1; else console.log('Private data: no uncovered value, no leak, no product label mapped as a person.');
+      if (C.unmatched) console.log('- Keep text(s) that match no text on the screens (exact text; a typo protects nothing): ' + C.unmatched);
+      if (C.found.length || C.conflicts.length || au.leaks.length || au.native.length || (ex.n >= PV.EXPOSURE_MIN && PV.levelOf(P.map) && PV.levelOf(P.map) !== 'extended' && P.map.privacy.source !== 'user')) process.exitCode = 1;
+      else console.log('Private data: the recorder and the people in operational places are covered; no leak, no product label mapped as a person.');
       return; }
     if (!P.exists) die('no catalog/private-map.json: nothing is printed until recorded people and organizations are covered. Run: --private-check --fix (or copy a map of this recording into ' + rel(catDirOf(id)) + ')');
-    const un = uncovered(ev, P);
-    if (un.length) die(un.length + ' person value(s) are not covered by the private map: run --private-check --fix first (steps ' + [...new Set(un.flatMap(x => x.steps))].join(', ') + ')');
+    const un = M.time('privacy gate', () => uncovered(ev, P));
+    if (un.length) die(un.length + ' private value(s) not covered or in conflict with the keep list: run --private-check (--fix maps the people in operational places) first (steps ' + [...new Set(un.flatMap(x => x.steps))].join(', ') + ')');
     if (has('apply')) {
       const f = path.join(catDirOf(id), 'catalog.json'); if (!fs.existsSync(f)) die('write ' + rel(f) + ' first (factory/standards/guides/TASKS.md)');
       const cat = readJSON(f), errs = validate(id, cat, ev, P, A);
@@ -354,6 +359,6 @@ if (require.main === module) (() => {
       console.log('Catalog valid: ' + cat.tasks.length + ' tasks, ' + (cat.subtasks || []).length + ' shared subtasks, ' + (cat.unassigned || []).length + ' unassigned range(s) · revision ' + cat.revision + ' · ' + rel(path.join(catDirOf(id), 'catalog.md')));
       return; }
     if (val('steps')) { const m = String(val('steps')).match(/^(\d+)(?:-(\d+))?$/); if (!m) die('--steps a-b'); const s1 = +m[1], s2 = +(m[2] || m[1]); if (s1 < 1 || s2 < s1 || s2 > A.N) die('steps outside 1–' + A.N); console.log(detail(ev, P, A, s1, s2)); return; }
-    console.log(outline(id, ev, P, A));
+    console.log(M.time('outline', () => outline(id, ev, P, A)));
   } catch (e) { die(e.message); }
 })();

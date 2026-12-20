@@ -30,7 +30,7 @@ function guideNew() {
   const cat = TK.catDirOf(e.recording), I = PATHS.internal(dir), copy = (f, to) => { if (fs.existsSync(path.join(cat, f))) fs.copyFileSync(path.join(cat, f), path.join(I, to || f)); return fs.existsSync(path.join(cat, f)); };
   fs.mkdirSync(I, { recursive: true });
   const hasPrivate = copy('private-map.json');
-  fs.writeFileSync(path.join(I, 'content-map.json'), JSON.stringify({ schema_name: 'content-map', schema_version: '1', entities: [], elements: [], source_terms: [] }, null, 2) + '\n');
+  fs.writeFileSync(path.join(I, 'content-map.json'), JSON.stringify({ schema_name: 'content-map', schema_version: '1', email: false, entities: [], elements: [], source_terms: [] }, null, 2) + '\n');
   fs.writeFileSync(path.join(I, 'source.json'), JSON.stringify({ schema_name: 'guide-source', schema_version: '2', recording: e.recording, steps: e.steps,
     maps: [...(hasPrivate ? [{ file: 'private-map.json', private: true, note: 'people and organization on the recorded screens (copied from the task catalog)' }] : []), { file: 'content-map.json', note: 'the guide\'s sample values' }],
     catalog: { recording: e.recording, revision: e.revision, task: e.id, steps: e.steps }, ...(dec ? { supersedes: dec.replaces } : {}), created: 'G3 from the task catalog (' + today() + ')' }, null, 2) + '\n');

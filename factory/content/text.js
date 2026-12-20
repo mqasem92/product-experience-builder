@@ -127,7 +127,41 @@ function compile(map, node) {
   const tech = [...exact.keys()].filter(f => TECHNAME.test(f));
   const techRe = tech.length ? new RegExp(tech.sort((a, b) => b.length - a.length).map(f => '(?<![\\p{L}\\p{N}_])' + esc(f) + '(?![\\p{L}\\p{N}_])').join('|'), 'gu') : null;
   const elements = new Map((map.elements || []).filter(e => e.node_key === node).map(e => [String(e.id).replace(/^#/, ''), e]));
-  return { exact, re, byFrom, techRe, longExact, elements, email: map.email === false ? null : map.email || 'demo.user@example.com' };   // email false: only the map's own addresses (targeted)
+  return { exact, re, byFrom, techRe, longExact, elements, email: emailOf(map) };
+}
+// The e-mail rule of a map (L-192):
+//   a private map with a privacy level   per address (emailRule): the recorder's domains always, every business address in an unknown or
+//                                        sensitive recording (cautious, extended); a trusted demo environment keeps its business addresses
+//   email false                          none: only the map's own entries (new business maps are written so: business addresses stay)
+//   email "<address>"                    every address becomes it
+//   no field                             a map written before L-192: every address becomes demo.user@example.com, as it always did
+//                                        (approved content keeps its screens and its bound values)
+const LEGACY_EMAIL = 'demo.user@example.com';
+const emailOf = map => map.privacy && map.privacy.level ? emailRule(map.privacy) : map.email === false ? null : map.email || LEGACY_EMAIL;
+// reserved for documentation and tests (RFC 2606, RFC 6761): never anybody's address, always kept
+const RESERVED_MAIL = /@(?:[\w-]+\.)*(?:example\.(?:com|org|net)|example|test|invalid|localhost)$/i;
+function emailRule(p) {
+  const doms = new Set((p.domains || []).map(d => String(d).toLowerCase())), all = p.level === 'cautious' || p.level === 'extended';
+  return addr => { const d = addr.slice(addr.lastIndexOf('@') + 1).toLowerCase();
+    return RESERVED_MAIL.test(addr) || !(all || doms.has(d) || [...doms].some(x => d.endsWith('.' + x))) ? addr : pseudoMail(addr, p.salt || ''); };
+}
+// A synthetic address of the same pattern: letters stay letters (case kept, pronounceable), digits stay digits, separators and the
+// top-level domain stay. The same address always gives the same result (within one salt), different addresses differ, and every
+// address of one domain shares one synthetic domain: distinct values, repeats, frequencies, patterns and lengths stay true.
+function pseudoMail(addr, salt) {
+  const at = addr.lastIndexOf('@'), local = addr.slice(0, at), dom = addr.slice(at + 1), dot = dom.lastIndexOf('.');
+  return pseudoPart(local, salt + '|' + addr.toLowerCase()) + '@' + pseudoPart(dom.slice(0, dot), salt + '|@' + dom.toLowerCase()) + dom.slice(dot);
+}
+const CONS = 'bcdfghjklmnprstvz', VOW = 'aeiou';
+function pseudoPart(s, seed) {
+  let h = require('crypto').createHash('sha256').update(seed).digest(), k = 0, out = '', v = false;
+  const next = () => { if (k >= h.length) { h = require('crypto').createHash('sha256').update(h).digest(); k = 0; } return h[k++]; };
+  for (const ch of s) {
+    if (/\p{L}/u.test(ch)) { const c = v ? VOW[next() % VOW.length] : CONS[next() % CONS.length]; v = !v; out += ch === ch.toUpperCase() && ch !== ch.toLowerCase() ? c.toUpperCase() : c; }
+    else if (/\d/.test(ch)) { out += String(next() % 10); v = false; }
+    else { out += ch; v = false; }
+  }
+  return out;
 }
 
 // Apply a compiled map to one capture's HTML. Returns { html, hits: [{entity|element, id, where, before, after}] , problems }
@@ -196,7 +230,8 @@ function personalize(html, cm, node, opts = {}) {
   const mail = (t, c, where) => {
     const r = swap(t, c, where), v = r === undefined ? t : r;
     if (!cm.email || !EMAIL.test(v)) return r;
-    return v.replace(EMAILS, m0 => { hits.push({ email: true, id: c.id, where, before: '[e-mail address]', after: cm.email }); return cm.email; });
+    const out = v.replace(EMAILS, m0 => { const to = typeof cm.email === 'function' ? cm.email(m0) : cm.email; if (to === m0) return m0; hits.push({ email: true, id: c.id, where, before: '[e-mail address]', after: typeof cm.email === 'function' ? '[synthetic address]' : to }); return to; });
+    return out === v ? r : out;
   };
   const fin = opts.collect ? new Map() : null, note = (v, id) => { if (!/\S/.test(v)) return; const k = (id || '') + '\u0000' + v; if (!fin.has(k)) fin.set(k, [v, id || null]); };
   const out = walk(html, (t, c) => { const r = mail(t, c, 'text'); if (fin) note(r === undefined ? t : r, c.id); return r; }, (n, v, c) => { const r = mail(v, c, n); if (fin) note(r === undefined ? v : r, c.id); return r; });
@@ -314,4 +349,15 @@ function imageRuleErrors(images) {
     if (r && r.screens !== undefined && (!Array.isArray(r.screens) || !r.screens.length)) out.push(w + ': "screens" lists the screens it applies to, or is left out for all (an empty list applies to none)');
     return out; });
 }
-module.exports = { imageRuleErrors, bounded, truncOf, truncCore, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };
+// A keep entry (a string, or { text, … }) as every reader reads it (L-191): its whole text, and, when it is a typed list of short
+// items ("mrn, patient_id; blood_type": items of at most 4 words, separated by commas, semicolons or line breaks, not a sentence),
+// each item. One rule for the private map, business worlds, content maps and guide contexts. What an item may protect is the
+// reader's decision: content readers keep it as recorded; the private-data check never lets a list item exempt a value that
+// shows person evidence (content/privacy.js). → { text, items } or null
+function keepEntry(k) {
+  const t = String((k && typeof k === 'object' ? k.text : k) ?? '').trim(); if (!t) return null;
+  const parts = t.split(/\s*[,;\n]\s*/).filter(Boolean);
+  return { text: t, items: parts.length > 1 && !/[.!?]$/.test(t) && parts.every(p => p.split(/\s+/).length <= 4) ? parts : [] };
+}
+const keepTexts = k => { const e = keepEntry(k); return e ? [e.text, ...e.items] : []; };
+module.exports = { TEXT_ATTRS, LEGACY_EMAIL, emailOf, emailRule, pseudoMail, keepEntry, keepTexts, imageRuleErrors, bounded, truncOf, truncCore, baselineMap, baselineHtml, readBaseline, readPacked, entered, readCapture, writeCapture, walk, strings, compile, personalize, personalizeText, decode, emptyImages };

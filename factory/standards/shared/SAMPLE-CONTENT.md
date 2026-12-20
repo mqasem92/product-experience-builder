@@ -83,7 +83,10 @@ mapped to **one coherent fictional world** (the general world, used by generic g
     when one is still shown or written (remnants and hybrids such as "Insurance Travel Agency").
   - **SAMPLE-CONTENT-19** Technical names change only consistently and keep their convention (`DW_CLAIMS` → `DW_PATIENTS`, `twinPines` →
     `northwind`): the check refuses a changed form. Relationships stay true (a column keeps its table).
-  - `keep` entries may list short values separated by commas (native labels: "Actions, Sensitivity, Owner").
+  - `keep` entries may list short values separated by commas, semicolons or line breaks (native labels: "Actions, Sensitivity, Owner"):
+    each item of at most 4 words counts, and the whole text too; a sentence stays whole. The same rule reads every keep list (worlds,
+    content maps, guide contexts, private maps; L-191). A text is either kept or mapped: an entry that replaces a kept text or item is an
+    error, and a keep item that matches nothing on the screens is reported. In a private map a list item never exempts a person (TASKS-6).
 - Check: `node factory/content/world.js --recording <id> --check` (schema, identities, one name per asset, native labels,
   technical form, terms, and **coverage**: no business string left unmapped or unkept).
 

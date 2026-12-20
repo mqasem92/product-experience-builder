@@ -698,8 +698,13 @@ values. It is made from a **guide recording** (`library/<product>/recordings/gui
 **What the assistant does** (skills `/new-recording`, `/demo-library`; standards `factory/standards/guides/TASKS.md`, `GUIDING.md`)
 - **Import:** `inbox` → you confirm the products → `import <file> --id <id> --products "…"` (a guide recording is imported only). A recording from outside the inbox
   must be named a demo or a guide recording; the assistant asks when it is unclear.
-- **Find the tasks (once per recording):** `guide discover <recording> --private-check` (completing the private map when
-  any screen shows people the map doesn't cover, and listing under `keep` what only looks like a person); the AI reads the compact outline and boundary signals (return to the
+- **Find the tasks (once per recording):** `guide discover <recording> --private-check --fix` (it replaces who recorded and where (your name, login, e-mail
+  addresses at your organization's domain, organization, internal hostnames) and the real users the product shows as users (created by, owner,
+  user administration). Your demo's business content stays as recorded: customer records, sample names and addresses, profiling results,
+  column names. A new recording starts **cautious**: business e-mail addresses become synthetic ones of the same pattern, so counts and
+  frequencies stay true. Say "this is our demo environment with synthetic data" and they stay as recorded; say a recording holds real or
+  production data and names and e-mail addresses are replaced everywhere. You are asked only when the check finds signs of real people.
+  Keep lists may be typed as "mrn, patient_id": each item counts, but never for a person); the AI reads the compact outline and boundary signals (return to the
   start screen, URL changes, dialogs, tab changes, "unsaved changes" style markers: a text a label gains and loses, never an object's name or a list counter) and the detail of uncertain steps
   only; it writes the task catalog and validates it with `guide discover <recording> --apply`. Result:
   `library/<product>/recordings/guides/<id>/_internal/catalog/catalog.md`: tasks with their steps, prerequisites and completion
@@ -1032,6 +1037,7 @@ tidy [--apply] [--clear-cache] [--compact] [--expand <folder>.packed]   list / a
 cache [--evict | --clear [type…]]        shared cache: size and budget per type (guide-screens, pack, render, memo); evict to budget; clear
 recording classify <id> [--products "…"]   show or correct the products of a recording (moves what belongs elsewhere)
 recording list [--json] | archive|restore|verify <id> [--demo]   processed recordings: archive (packed, verified, heavy files removed), restore, verify
+recording privacy <id> trusted|cautious|extended --statement "…"   your decision on a recording's privacy level (synthetic demo data, unknown, real or sensitive)
 recording organization [<scope> --recordings a,b --statement "…"]   list / declare an organization scope (section 11c)
 guide discover <recording> [--steps a-b | --apply | --private-check [--fix]]   task outline, detail, catalog validation
 guide tasks ["<words>"] [--from <recording>]   list the catalog's tasks and shared subtasks, ranked by your words

@@ -22,8 +22,22 @@ needs, and which sequences repeat inside several tasks.
 - **TASKS-5** No invention and no unsupported claims (PRODUCT-DOCS-4, PRODUCT-DOCS-5).
 - **TASKS-6** **Never open `catalog/evidence/evidence.{json,md}` or the recording's screens directly: they hold the recorded
   people and organizations.** Everything the tool prints has `catalog/private-map.json` applied. Before the first
-  look run `--private-check --fix`: it adds the signed-in person, e-mail address, organization and internal hostnames, and the person values it reports. It checks every screen: person columns (user name, owner, steward, created/modified by), the header user menu, avatar initials, e-mail addresses and any mapped value still visible after the map; product labels (Log Out, Settings, tabs, headers, ALL-CAPS, repeated control labels) are never mapped as people. A
-  flagged value that is **not** a person (a label, a group name) goes into the map's `keep` list after you looked at it; never a name of a person.
+  look run `--private-check --fix`. Privacy protects **who recorded and where, and the real users the product shows as users** (L-192):
+  the signed-in person (name, login, initials, user-name forms, greeting), the login e-mail address and every address at the recorder's own
+  e-mail domain, the organization, internal hostnames, and people in operational places: person columns (created/modified by, owner,
+  steward, assignee, login, user name), the header user menu, a person label next to a value, and the name and e-mail columns of a list of
+  users (a list with an account column, or one that shows the recorder or the recorder's domain). Business content is never inspected:
+  customer records, sample names, addresses and phone numbers, profiling results, column names and data types stay as recorded. `--fix`
+  maps everything it finds (replacing a synthetic demo user costs nothing); product labels are never mapped as people.
+  **The privacy level** (the map's `privacy`): `cautious` for a new map (an unknown environment: business e-mail addresses become
+  synthetic ones of the same pattern, so distinct values, repeats and frequencies stay true), `trusted` once the user says the environment
+  holds synthetic demo data (business addresses stay), `extended` when the user says the recording holds real, production or sensitive data,
+  or when the check finds addresses at the recorder's own domain in business content (name and e-mail columns then count as people).
+  Record the user's words: `factory.js recording privacy <recording> trusted|cautious|extended --statement "…"`. Ask only when the check
+  reports possible real people, never routinely; a recording of a declared organization scope inherits a level the user set for another
+  one. Business vocabulary (customer, patient, employee, contact) is never evidence. A map written before L-192 has no level and behaves as before.
+  **Keep list:** a value that is not a person goes into the map's `keep` list as its exact text (a typed list counts item by item,
+  SAMPLE-CONTENT.md); an item never exempts a person: the check reports it as a conflict to resolve. Never keep the name of a person.
 - **TASKS-7** Do not read earlier analyses or other guides' source: the catalog stands on this recording's evidence.
 
 ## Method

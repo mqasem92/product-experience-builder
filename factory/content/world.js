@@ -47,7 +47,7 @@ function load(rec) {
 function effective(world, own) {
   own = own || {};
   if (!world) return own;
-  const mine = new Set((own.entities || []).map(e => e.from)), kept = new Set((own.keep || []).map(k => norm(k.text)));
+  const mine = new Set((own.entities || []).map(e => e.from)), kept = new Set((own.keep || []).flatMap(T.keepTexts).map(norm));   // a typed list keeps each item (L-191)
   const els = new Set((own.elements || []).map(e => e.node_key + '#' + e.id));
   return { ...own,
     entities: [...(own.entities || []), ...world.entities.filter(e => !mine.has(e.from) && !kept.has(norm(e.from))).map(e => ({ ...e, world: true }))],
@@ -182,8 +182,8 @@ function source(rec) {
 }
 // a text's short, stable reference: a world entry may name it ("ref") instead of copying a long text (resolved to "from" by --check)
 const refOf = t => require('crypto').createHash('sha1').update(String(t)).digest('hex').slice(0, 8);
-// a keep entry is one value or a list of short values ("Actions, Sensitivity, Owner"); a sentence stays whole
-const keepTexts = k => { const t = String(k.text), parts = t.split(/\s*,\s*/); return parts.length > 1 && parts.every(p => p && p.split(/\s+/).length <= 4) ? [t, ...parts] : [t]; };
+// a keep entry is one value or a list of short values ("Actions, Sensitivity, Owner"); a sentence stays whole (one rule for every reader: T.keepEntry)
+const keepTexts = T.keepTexts;
 // a screen's business-text candidates in document order. long (demo worlds): every text up to 4000 characters, hidden and scrolled
 // content included, with the capture id of its element; guide worlds keep their short form (160 characters, the recording's screens).
 function screenStrings(f, long = false) {
@@ -258,7 +258,7 @@ function coverage(rec, opts = {}) {
     items.push({ text: t, ref: refOf(t), id: idOf.get(t) || null, screens: n, nodes: [...(nodes.get(t) || [])], first: at.get(t), steps: range(where.get(t) || []), frequent: !en && files.length > 4 && n > files.length * (opts.chrome || 0.6),
       ...(en ? { entered: { field: [...en.fields].join(' / '), kind: en.kind, steps: range(en.steps), dep: en.dep } } : {}) });
   }
-  return { kind: src.kind, items: long ? items : items.sort((a, b) => (!!b.entered - !!a.entered) || b.screens - a.screens), screens: files.length, order: files.map(f => f.slice(0, -5)) };
+  return { kind: src.kind, items: long ? items : items.sort((a, b) => (!!b.entered - !!a.entered) || b.screens - a.screens), screens: files.length, order: files.map(f => f.slice(0, -5)), seen: () => [...freq.keys()].map(norm) };
 }
 // every candidate text of a world's screens by its ref (resolving "ref" entries; the coverage without any world)
 function texts(rec) { const cv = coverage(rec, { world: null }); return cv.unavailable ? null : new Map(cv.items.map(i => [i.ref, i])); }
@@ -357,7 +357,10 @@ function check(rec, opts = {}) {
     const om = new Map(o.entities.map(e => [e.from, e]));
     for (const e of w.entities) { const x = om.get(e.from); if (x && x.to !== e.to) E.push('world: "' + String(e.from).slice(0, 50) + '" is "' + String(e.to).slice(0, 40) + '" here but "' + String(x.to).slice(0, 40) + '" in the world of ' + other + ' (one general world per tenant: use the same value)'); if (x && x.asset !== e.asset) W.push('world: "' + String(e.from).slice(0, 50) + '" has asset ' + e.asset + ' here, ' + x.asset + ' in ' + other); }
   }
-  for (const k of w.keep) { const p = String(k.text).split(/\s*,\s*/); if (p.length > 2 && keepTexts(k).length === 1) W.push('world keep "' + String(k.text).slice(0, 50) + '…": read as one sentence (an item has more than 4 words); its items do not count separately: split it'); }
+  for (const k of w.keep) { const p = String(k.text).split(/\s*[,;]\s*/); if (p.length > 2 && keepTexts(k).length === 1) W.push('world keep "' + String(k.text).slice(0, 50) + '…": read as one sentence (an item has more than 4 words, or it ends like a sentence); its items do not count separately: split it'); }
+  // one value is either kept or mapped (L-191): a kept text (or an item of a kept list) that an entry also replaces is a contradiction to decide
+  { const kept = new Set(w.keep.flatMap(keepTexts).map(norm));
+    for (const e of w.entities) if (kept.has(norm(e.from)) && norm(e.from) !== norm(e.to)) E.push('world: "' + String(e.from).slice(0, 50) + '" is kept (keep list) and mapped to "' + String(e.to).slice(0, 40) + '": decide which (remove the entry or the keep item)'); }
   for (const k of w.keep) if (k.class === 'business') { const o = orgIn(String(k.text), orgs); if (o) E.push('world keep "' + String(k.text).slice(0, 50) + '" (business) names the organization' + (o === w.organization ? '' : ' of another world') + ': rebind it to a value of this world (SAMPLE-CONTENT.md)'); }
   for (const k of w.keep) if (!/^(native|technical|configuration|business)$/.test(k.class || '')) E.push('world keep "' + String(k.text).slice(0, 50) + '": class native, technical, configuration or business');
   if (opts.coverage !== false) {
@@ -365,6 +368,9 @@ function check(rec, opts = {}) {
     if (cv.unavailable) W.push('coverage not checked: ' + (demo ? 'no Demo Reference of this recording is in the library' : 'the recording is not available'));
     const fq = demo ? [] : cv.items.filter(i => i.frequent); if (fq.length) W.push(fq.length + ' string(s) shown on most screens are neither mapped nor kept (interface or business? keep or map them), e.g. ' + fq.slice(0, 6).map(i => '"' + i.text.slice(0, 40) + '"').join(', '));
     if (!demo) cv.items = cv.items.filter(i => !i.frequent);   // a demo world names every text of its screens (a packed screen holds hidden panes too)
+    // a keep item that matches nothing on the screens protects nothing (a typo, or another recording's value): said, never silently ignored
+    if (!cv.unavailable && cv.seen) { const seen = cv.seen(), dead = [...new Set(w.keep.map(T.keepEntry).filter(Boolean).flatMap(e => e.items.length ? e.items : [e.text]))].filter(t => { const k = norm(t); return k.length >= 2 && !seen.some(x => x === k || x.includes(k)); });
+      if (dead.length) W.push(dead.length + ' keep item(s) match nothing on the recording screens (a typo, or a text of another recording?), e.g. ' + dead.slice(0, 6).map(t => '"' + t.slice(0, 40) + '"').join(', ')); }
     if (cv.items.length) E.push(cv.items.length + ' business string(s) on the recording screens are neither mapped nor kept (node factory/content/world.js --recording ' + rec + '), e.g. ' + cv.items.slice(0, 6).map(i => '"' + i.text.slice(0, 40) + '"').join(', '));
   }
   return { E, W };

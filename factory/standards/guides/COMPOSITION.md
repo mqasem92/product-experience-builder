@@ -249,7 +249,9 @@ recorded interactions and the approved educational content stay as they are. Cod
   enter the customer world; global values do, as before.
 - **COMPOSITION-46** **One identity per value:** a baseline value belongs to one context asset only in each task (globally, and once
   more per task through `task_values`), and each asset has one name everywhere. A bound value that stays as it is (a
-  good name) is left out of `values` and listed in `keep`.
+  good name) is left out of `values` and listed in `keep`. A text both kept and mapped by a global value is an error (decide which); a
+  task's own value (`task_values`) is the exception for that task. A `keep` entry may list short values (one rule for every keep list,
+  SAMPLE-CONTENT.md).
 
 ### Meaningful content, generated rather than adapted
 - **COMPOSITION-47** **Follow factory/standards/shared/BUSINESS-CONTENT.md for every business value.** The baseline values in the pack are

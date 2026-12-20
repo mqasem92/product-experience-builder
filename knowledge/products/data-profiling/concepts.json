@@ -1,0 +1,517 @@
+{
+  "schema_name": "product-concepts",
+  "schema_version": "1",
+  "product": "data-profiling",
+  "title": "Data Profiling",
+  "knowledge": {
+    "knowledge_base": "informatica",
+    "version": 4,
+    "checked_at": "2026-12-20"
+  },
+  "concepts": [
+    {
+      "id": "feature:data-profiling",
+      "name": "Data Profiling",
+      "kind": "feature",
+      "definition": "The IDMC service for creating and running data profiling tasks and viewing their results, to understand the structure of data and the completeness, conformity and consistency of the data in a source.",
+      "native": ["Data Profiling", "Cloud Data Profiling"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "creates and runs" },
+        { "to": "feature:explore", "label": "organizes assets in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 8, "ref": "informatica:cd419791c6-b45e21a78b54" }
+      ]
+    },
+    {
+      "id": "feature:explore",
+      "name": "Explore",
+      "kind": "feature",
+      "definition": "The IDMC page, shared by most services, where projects, their folders and their assets are browsed and managed; when several services are used, their projects, folders and assets all appear here.",
+      "native": ["Explore", "All Projects", "Find"],
+      "relations": [
+        { "to": "asset-type:project", "label": "lists" }
+      ],
+      "sources": [
+        { "doc": "CDP_July2024_AssetManagement_en.pdf", "page": 6, "ref": "informatica:87bf81b1e2-3f5d2e4013ac" },
+        { "doc": "CDP_October2026_GettingStarted_en.pdf", "page": "24-25", "ref": "informatica:8ae5814787-baf027c42033" }
+      ]
+    },
+    {
+      "id": "asset-type:project",
+      "name": "Project",
+      "kind": "asset-type",
+      "definition": "A top-level container on the Explore page that organizes the assets of an initiative in folders and assets. Data profiling tasks are saved in the Default project when no other project or folder is chosen.",
+      "native": ["Project", "Projects", "All Projects", "Default"],
+      "fields": ["Name", "Updated On", "Description"],
+      "relations": [
+        { "to": "feature:explore", "label": "is listed on" },
+        { "to": "asset-type:folder", "label": "contains" },
+        { "to": "asset-type:data-profiling-task", "label": "contains" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_GettingStarted_en.pdf", "page": "24-25", "ref": "informatica:8ae5814787-baf027c42033" },
+        { "doc": "CDP_October2026_GettingStarted_en.pdf", "page": "6-7", "ref": "informatica:8ae5814787-b0c9ac29ab7c" }
+      ]
+    },
+    {
+      "id": "asset-type:folder",
+      "name": "Folder",
+      "kind": "asset-type",
+      "definition": "A folder inside a project that groups related assets; a project has one level of folders (no folders within folders).",
+      "native": ["Folder", "Folders"],
+      "fields": ["Name", "Type", "Updated On", "Description", "Tags", "Status"],
+      "relations": [
+        { "to": "asset-type:project", "label": "is part of" },
+        { "to": "asset-type:data-profiling-task", "label": "contains" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_GettingStarted_en.pdf", "page": "24-25", "ref": "informatica:8ae5814787-baf027c42033" }
+      ]
+    },
+    {
+      "id": "asset-type:data-profiling-task",
+      "name": "Data Profiling Task",
+      "kind": "asset-type",
+      "naming": "technical",
+      "definition": "An asset, also called a profile, that analyzes the columns of one source object (such as a table or a file) and reports their characteristics such as value frequencies, patterns and data types. It is defined on a connection and source object, can carry data quality rules and a schedule, and is run to produce profile results.",
+      "native": ["Data Profiling Task", "Data Profiling Tasks", "Profile", "Profiles", "Data Profile"],
+      "fields": ["Name", "Description", "Location", "Created by", "Last Updated", "Connection", "Source Object"],
+      "relations": [
+        { "to": "asset-type:folder", "label": "is part of" },
+        { "to": "asset-type:project", "label": "is part of" },
+        { "to": "term:profile-run", "label": "has" },
+        { "to": "feature:profile-definition", "label": "is defined on" },
+        { "to": "term:rule", "label": "can have" },
+        { "to": "feature:insights", "label": "can have" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 8, "ref": "informatica:cd419791c6-b45e21a78b54" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 104, "ref": "informatica:cd419791c6-f0c6029e2795" }
+      ]
+    },
+    {
+      "id": "term:profile-run",
+      "name": "Profile run",
+      "kind": "term",
+      "definition": "One execution of a profile that produces a set of results for its columns and rules. Earlier runs stay available: the latest or an earlier run can be chosen for viewing and two runs can be compared. The results header names the run number, the number of columns and rules, the number of rows profiled and the run time.",
+      "native": ["Profile run", "Profile Run", "Choose Profile Run", "Compare Profile Runs", "Latest", "Rows", "All rows"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "belongs to" },
+        { "to": "feature:profile-results", "label": "produces" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "111-113", "ref": "informatica:cd419791c6-a72e5c9b01fa" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "129-130", "ref": "informatica:cd419791c6-5c9bbc830434" }
+      ]
+    },
+    {
+      "id": "feature:profile-results",
+      "name": "Results",
+      "kind": "feature",
+      "definition": "The tab of a profile that appears after the profile has run. Its summary view lists every column and rule of the chosen run with their statistics, which can be filtered (View and With), sorted and searched; clicking a column opens its detailed view, beside the Details and Rules area and the Data Preview area.",
+      "native": ["Results", "Columns and Rules", "Columns", "Rules", "All Statistics", "View", "With", "Show Filters", "Sort", "Find", "Settings"],
+      "relations": [
+        { "to": "term:profile-run", "label": "shows the results of" },
+        { "to": "attribute:value-distribution", "label": "shows" },
+        { "to": "feature:column-detailed-view", "label": "opens" },
+        { "to": "feature:data-preview", "label": "includes" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "111-113", "ref": "informatica:cd419791c6-a72e5c9b01fa" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 113, "ref": "informatica:cd419791c6-cf8ab7d1c9cc" }
+      ]
+    },
+    {
+      "id": "attribute:value-distribution",
+      "name": "Value Distribution",
+      "kind": "attribute",
+      "definition": "A horizontal bar per column or rule that shows the share of null, distinct and non-distinct values.",
+      "native": ["Value Distribution"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" }
+      ]
+    },
+    {
+      "id": "attribute:null-values",
+      "name": "Null values",
+      "kind": "attribute",
+      "definition": "The number (# Null) and percentage (% Null) of rows whose value in the column or rule output is null. Percentages show two decimals: 100% means every value meets the condition, 0% none, and anything between shows that at least one value differs.",
+      "native": ["% Null", "# Null", "100% Null"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "114-115", "ref": "informatica:cd419791c6-cf458696d30f" }
+      ]
+    },
+    {
+      "id": "attribute:distinct-values",
+      "name": "Distinct values",
+      "kind": "attribute",
+      "definition": "The number (# Distinct) and percentage (% Distinct) of distinct values in the column or rule output; a column that is 100% distinct holds a different value in every row.",
+      "native": ["% Distinct", "# Distinct", "100% Distinct"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 113, "ref": "informatica:cd419791c6-cf8ab7d1c9cc" }
+      ]
+    },
+    {
+      "id": "attribute:non-distinct-values",
+      "name": "Non-distinct values",
+      "kind": "attribute",
+      "definition": "The number (# Non-distinct) and percentage (% Non-distinct) of rows whose value in the column or rule output also appears in other rows (repeated values).",
+      "native": ["% Non-distinct", "# Non-distinct"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" }
+      ]
+    },
+    {
+      "id": "attribute:blank-values",
+      "name": "Blank values",
+      "kind": "attribute",
+      "definition": "The number (# Blank) and percentage (% Blank) of rows that have no value (empty) in the column or rule output.",
+      "native": ["# Blank", "% Blank"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "122-123", "ref": "informatica:cd419791c6-844e0507903b" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" }
+      ]
+    },
+    {
+      "id": "attribute:pattern-statistics",
+      "name": "Pattern statistics",
+      "kind": "attribute",
+      "definition": "The number of different patterns found in the column or rule output (# Patterns) and the percentage of rows that follow the most frequent pattern (% of Top Pattern).",
+      "native": ["# Patterns", "% of Top Pattern"],
+      "relations": [
+        { "to": "term:pattern", "label": "counts" },
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" }
+      ]
+    },
+    {
+      "id": "attribute:value-length",
+      "name": "Minimum and Maximum Length",
+      "kind": "attribute",
+      "definition": "The length of the shortest (Minimum Length) and longest (Maximum Length) value in the column.",
+      "native": ["Minimum Length", "Maximum Length"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" }
+      ]
+    },
+    {
+      "id": "attribute:value-range",
+      "name": "Minimum and Maximum Value",
+      "kind": "attribute",
+      "definition": "The lowest (Minimum Value) and highest (Maximum Value) value in the column. With the Sensitive Data - view privilege configured for a role, these values are hidden in the column comparison.",
+      "native": ["Minimum Value", "Maximum Value"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 122, "ref": "informatica:cd419791c6-959ef7a40432" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 11, "ref": "informatica:cd419791c6-8eb941141b73" }
+      ]
+    },
+    {
+      "id": "feature:column-detailed-view",
+      "name": "Column detailed view",
+      "kind": "feature",
+      "definition": "The view that opens when a column (or rule output) is clicked in the summary: it shows the count of distinct values, a value frequency chart and table, and, in the Details and Rules area, the trend, data types, patterns, most frequent values and the column's rules. Back to Summary returns to the summary view.",
+      "native": ["Column", "Back to Summary", "Details", "Rules", "Most Frequent Values", "Numeric Column Statistics"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is part of" },
+        { "to": "term:value-frequency", "label": "shows" },
+        { "to": "term:pattern", "label": "shows" },
+        { "to": "term:data-type", "label": "shows" },
+        { "to": "feature:trend", "label": "shows" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "115-116", "ref": "informatica:cd419791c6-cf37e9cef78a" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "116-117", "ref": "informatica:cd419791c6-85e21f28de06" }
+      ]
+    },
+    {
+      "id": "term:value-frequency",
+      "name": "Value frequency",
+      "kind": "term",
+      "definition": "How often each value occurs in a column: the value distribution table lists each value with its frequency (count), percentage and length, and can be sorted by Frequency or Value, ascending or descending, showing 50, 75 or 100 values at a time.",
+      "native": ["Frequency", "Value", "Percentage", "Length", "Descending", "Ascending", "50 Values", "#"],
+      "relations": [
+        { "to": "feature:column-detailed-view", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "115-116", "ref": "informatica:cd419791c6-cf37e9cef78a" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "122-123", "ref": "informatica:cd419791c6-844e0507903b" }
+      ]
+    },
+    {
+      "id": "term:pattern",
+      "name": "Pattern",
+      "kind": "term",
+      "definition": "The inferred format of the values in a column, written with symbols: 9 for a digit, X for a letter, b for a space, P and Q for opening and closing parentheses, with a count in parentheses for runs longer than three (for example 9(8) is an eight-digit number). The Patterns section shows each pattern with its share of rows.",
+      "native": ["Patterns", "Pattern", "Pattern Outliers"],
+      "relations": [
+        { "to": "feature:column-detailed-view", "label": "is shown in" },
+        { "to": "attribute:pattern-statistics", "label": "is counted by" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "122-123", "ref": "informatica:cd419791c6-844e0507903b" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 117, "ref": "informatica:cd419791c6-817f56fe04ed" }
+      ]
+    },
+    {
+      "id": "term:data-type",
+      "name": "Documented and inferred data types",
+      "kind": "term",
+      "definition": "The documented data type is the type declared for the column in the source; the inferred data types are the types the profile detects in the actual values, each with its share of rows (nulls included in the percentage). A mismatch between the two is reported as conflicting data types.",
+      "native": ["Data Types", "Documented Data Type", "Inferred Data Type", "Conflicting Data types"],
+      "relations": [
+        { "to": "feature:column-detailed-view", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 117, "ref": "informatica:cd419791c6-817f56fe04ed" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 113, "ref": "informatica:cd419791c6-cf8ab7d1c9cc" }
+      ]
+    },
+    {
+      "id": "term:outlier",
+      "name": "Outlier",
+      "kind": "term",
+      "definition": "A value, frequency or pattern of a column that falls outside the expected range; detected during the profile run when Detect Outliers is on (the default) and highlighted in the results.",
+      "native": ["Outliers", "Value Frequency Outliers", "Pattern Outliers", "Detect Outliers"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "123-124", "ref": "informatica:cd419791c6-709c04194655" }
+      ]
+    },
+    {
+      "id": "feature:trend",
+      "name": "Trend",
+      "kind": "feature",
+      "definition": "A line chart in the column details that shows how the percentages of null, distinct and non-distinct values change across up to ten profile runs around the selected run.",
+      "native": ["Trend"],
+      "relations": [
+        { "to": "feature:column-detailed-view", "label": "is part of" },
+        { "to": "term:profile-run", "label": "compares" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "116-117", "ref": "informatica:cd419791c6-85e21f28de06" }
+      ]
+    },
+    {
+      "id": "feature:data-preview",
+      "name": "Data Preview",
+      "kind": "feature",
+      "definition": "The area of the Results tab that shows up to 10 rows of the profiled source; choosing a value, pattern or data type adds it as a filter, and Apply shows the matching source rows (drill down). Drill down needs the Drilldown option on in the profile settings and Data Preview privileges.",
+      "native": ["Data Preview", "Apply", "Drill down", "Drilldown"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "is part of" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "117-118", "ref": "informatica:cd419791c6-b4e3336b07b4" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "71-72", "ref": "informatica:cd419791c6-41c30a97aeea" }
+      ]
+    },
+    {
+      "id": "feature:profile-definition",
+      "name": "Definition",
+      "kind": "feature",
+      "definition": "The tab that holds what a profile runs on: Asset Details (name, description, location, creator, last update, storage used), Source Details (connection, source object, formatting options for files), the columns and filters to profile, Profile Settings and the Enable CLAIRE capabilities option. Changes apply to the next run.",
+      "native": ["Definition", "Asset Details", "Source Details", "Profile Settings", "Formatting Options", "Filters", "Location", "Created by", "Last Updated", "CLAIRE capabilities", "Enable CLAIRE capabilities"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "defines" },
+        { "to": "asset-type:connection", "label": "uses" },
+        { "to": "attribute:sampling", "label": "includes" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "120-121", "ref": "informatica:cd419791c6-fd2f0e1d2b20" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "51-52", "ref": "informatica:cd419791c6-423974acc0b3" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "95-97", "ref": "informatica:cd419791c6-e8fdeb058819" }
+      ]
+    },
+    {
+      "id": "asset-type:connection",
+      "name": "Connection",
+      "kind": "asset-type",
+      "naming": "technical",
+      "definition": "The link to a data source, created in Administrator, through which a profile reads its source object; a flat file connection, for example, names a runtime environment, a directory, a date format and a code page.",
+      "native": ["Connection", "Source Object"],
+      "relations": [
+        { "to": "feature:profile-definition", "label": "is chosen in" },
+        { "to": "term:runtime-environment", "label": "runs on" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "51-52", "ref": "informatica:cd419791c6-423974acc0b3" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "25-27", "ref": "informatica:cd419791c6-0a9120d1d323" }
+      ]
+    },
+    {
+      "id": "attribute:sampling",
+      "name": "Run profile on (sampling)",
+      "kind": "attribute",
+      "definition": "The Profile Settings option that decides which rows a run analyzes: all rows, the first n rows or a random sample of n rows (the options available depend on the connection). The Drilldown option in the same area allows drilling down to source rows.",
+      "native": ["Run profile on", "All rows", "First n rows", "Random sample n rows", "Drilldown"],
+      "relations": [
+        { "to": "feature:profile-definition", "label": "is part of" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "71-72", "ref": "informatica:cd419791c6-41c30a97aeea" }
+      ]
+    },
+    {
+      "id": "term:runtime-environment",
+      "name": "Runtime environment (Secure Agent)",
+      "kind": "term",
+      "definition": "Where a profile actually runs: a Secure Agent or Secure Agent group, or a serverless runtime environment, managed in Administrator. A profile uses the runtime environment chosen on its Schedule tab, or else the default one configured for its connection.",
+      "native": ["Runtime Environment", "Secure Agent", "Secure Agent group", "Serverless runtime environment"],
+      "relations": [
+        { "to": "asset-type:connection", "label": "is used by" },
+        { "to": "feature:schedule", "label": "is chosen in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "91-92", "ref": "informatica:cd419791c6-49764756ce2f" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "19-20", "ref": "informatica:cd419791c6-d29fb81a9d13" }
+      ]
+    },
+    {
+      "id": "feature:schedule",
+      "name": "Schedule",
+      "kind": "feature",
+      "definition": "The tab where a profile's schedule (run manually or on a schedule), runtime environment, email notifications, insights and advanced options such as outlier detection are set.",
+      "native": ["Schedule", "Schedules", "Run this task on a schedule", "Do not run this task on a schedule"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "configures" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 91, "ref": "informatica:cd419791c6-518bbd8e1603" }
+      ]
+    },
+    {
+      "id": "term:rule",
+      "name": "Rule (data quality asset on a profile)",
+      "kind": "term",
+      "definition": "A Data Quality asset (rule specification, cleanse, parse or verifier) added on the Rules tab, with source columns mapped to its inputs. When the profile runs, each rule output gets its own row of statistics in the results, and the header counts the rules in the run. Approved insights also add rule specifications automatically.",
+      "native": ["Rules", "Rule", "Rule Specification", "Add Rule", "Rule Settings"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "is added to" },
+        { "to": "term:rule-occurrence", "label": "is the basis of" },
+        { "to": "feature:profile-results", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 78, "ref": "informatica:cd419791c6-4d694a0c1c53" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 82, "ref": "informatica:cd419791c6-4f7afe523ad0" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 103, "ref": "informatica:cd419791c6-e65b2c281ed9" }
+      ]
+    },
+    {
+      "id": "term:rule-occurrence",
+      "name": "Rule occurrence",
+      "kind": "term",
+      "definition": "A set of metrics created on the Metrics tab from a rule specification linked to the profile, with valid-score thresholds; after the profile runs again, its scores feed a scorecard that measures and tracks data quality (viewed in Data Governance and Catalog).",
+      "native": ["Rule Occurrence", "Rule Occurrences", "Metrics", "Scorecard Metrics", "Scorecard", "Rule Occurrence Thresholds"],
+      "relations": [
+        { "to": "term:rule", "label": "is created from" },
+        { "to": "asset-type:data-profiling-task", "label": "belongs to" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 86, "ref": "informatica:cd419791c6-77a5be8078cf" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 88, "ref": "informatica:cd419791c6-b4bc036386d4" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 88, "ref": "informatica:cd419791c6-a68f01b0cc73" }
+      ]
+    },
+    {
+      "id": "feature:insights",
+      "name": "Insights",
+      "kind": "feature",
+      "definition": "The tab where the CLAIRE engine lists data quality issues it found in the profiled data, when CLAIRE capabilities are enabled on the Definition tab (on by default). Each insight has a statement, a score, a type, the columns concerned and a review status; approving an insight creates a rule specification and adds it to the profile.",
+      "native": ["Insights", "Insight Statement", "Score", "Insight Type", "Columns", "Status", "All Insight Types", "All Columns", "CLAIRE"],
+      "relations": [
+        { "to": "asset-type:data-profiling-task", "label": "belongs to" },
+        { "to": "attribute:insight-type", "label": "has" },
+        { "to": "attribute:insight-score", "label": "has" },
+        { "to": "attribute:insight-status", "label": "has" },
+        { "to": "term:rule", "label": "creates when approved" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 95, "ref": "informatica:cd419791c6-6f06bd80f939" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "95-97", "ref": "informatica:cd419791c6-e8fdeb058819" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 103, "ref": "informatica:cd419791c6-e65b2c281ed9" }
+      ]
+    },
+    {
+      "id": "attribute:insight-type",
+      "name": "Insight Type",
+      "kind": "attribute",
+      "definition": "The kind of check that produced an insight, for example Completeness Check (nulls, blanks, empty or all-zero values), Uniqueness Check, Column Length Deviation (value lengths vary widely), Number Value Distribution, Date Validity Check, Date-Locale Check, day, month and year distributions, and variations between runs.",
+      "native": ["Insight Type", "Completeness Check", "Uniqueness Check", "Column Length Deviation", "Number Value Distribution", "Date Validity Check", "Date-Locale Check", "Day-Date Distribution", "Month-Date Distribution", "Year-Date Distribution", "Completeness Variation", "Distinct Variation"],
+      "relations": [
+        { "to": "feature:insights", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 98, "ref": "informatica:cd419791c6-c123a112a545" }
+      ]
+    },
+    {
+      "id": "attribute:insight-score",
+      "name": "Score",
+      "kind": "attribute",
+      "definition": "How strong the data anomaly behind an insight is: High, Medium or Low; insights can be reviewed from the highest score down.",
+      "native": ["Score", "High", "Medium", "Low"],
+      "relations": [
+        { "to": "feature:insights", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 98, "ref": "informatica:cd419791c6-c123a112a545" }
+      ]
+    },
+    {
+      "id": "attribute:insight-status",
+      "name": "Status",
+      "kind": "attribute",
+      "definition": "The review state of an insight: blank when first generated, Approved, Pending or Reject, Pending after a review, and Approved or Disapproved once the profile is saved.",
+      "native": ["Status", "Approved, Pending", "Reject, Pending", "Approved", "Disapproved", "Hide Rejected Insights"],
+      "relations": [
+        { "to": "feature:insights", "label": "is shown in" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 102, "ref": "informatica:cd419791c6-3e83bd439550" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": 103, "ref": "informatica:cd419791c6-7404e8a767bd" }
+      ]
+    },
+    {
+      "id": "term:profile-results-access",
+      "name": "Access to profile results",
+      "kind": "term",
+      "definition": "Viewing a profile needs Read permission on it and a role with the Data Profiling results - view feature, which the system-defined Admin, Designer, Monitor and Operator roles include. Drill down comes with the Admin and Designer roles; the Data Preview tab also needs the Data Integration Data Previewer role.",
+      "native": ["Data Profiling results - view", "Drill down", "Admin", "Designer", "Monitor", "Operator", "Data Integration Data Previewer", "Read"],
+      "relations": [
+        { "to": "feature:profile-results", "label": "controls" }
+      ],
+      "sources": [
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "9-10", "ref": "informatica:cd419791c6-7c6ff73bfc8e" },
+        { "doc": "CDP_October2026_DataProfiling_en.pdf", "page": "10-11", "ref": "informatica:cd419791c6-5d000a2d45fb" }
+      ]
+    }
+  ]
+}

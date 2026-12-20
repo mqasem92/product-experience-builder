@@ -16,7 +16,7 @@ There is no default.
 
 **Demo or guide recording.** The inbox subfolder gives the kind: `inbox/demos/` (a demo recording, which becomes a
 Reference Demo) or `inbox/guides/` (a task-focused guide recording; import only, no reference. Then find its tasks:
-`factory.js guide discover <id> --private-check --fix`, write the catalog by `factory/standards/guides/TASKS.md`, `guide discover <id> --apply`;
+`factory.js guide discover <id> --private-check --fix` (it maps the recorder and the users in operational places and sets the privacy level, TASKS-6; ask the user only when it reports possible real people, then `recording privacy <id> trusted|extended --statement "<their words>"`; when the user has said the environment holds synthetic demo data, record `trusted` the same way), write the catalog by `factory/standards/guides/TASKS.md`, `guide discover <id> --apply`;
 Guide References are created from a catalog task with `factory.js guide new --task "<words>"`).
 **Automatic generation for a newly imported guide recording (not for existing ones):** after the catalog is applied run
 `factory.js guide plan <id>` (writes catalog/plan.md). **Mandatory Task Discovery Review:** show the user the consolidated plan,
